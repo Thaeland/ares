@@ -192,6 +192,7 @@ class GatewayTurnApplicationController {
   final OperationalActivityStore _activityStore;
   final Map<String, GatewayTurnApplicationSession> _sessions = {};
   final Map<String, Object?> _sessionMutations = {};
+  final Map<String, String> _scopeByConnection = {};
   final Map<String, NormalGatewayApplicationSession> _normalSessions = {};
   final Map<String, String> _normalScopeBySlot = {};
   final Map<String, ChatPresentationRegistry> _presentations = {};
@@ -307,6 +308,7 @@ class GatewayTurnApplicationController {
       }
     }
     _sessionMutations[key] = ConnectionMutationBarrier.capture(connection.id);
+    _scopeByConnection[connection.id] = key;
     final session = _sessions.putIfAbsent(
       key,
       () => _sessionFactory(connection),
@@ -428,6 +430,16 @@ class GatewayTurnApplicationController {
         }
       }
     }
+    final recoveryScope = _scopeByConnection.remove(connectionId);
+    if (recoveryScope != null) {
+      _sessionMutations.remove(recoveryScope);
+      final recovery = _sessions.remove(recoveryScope);
+      if (recovery != null) {
+        removedSession = true;
+        _forwardedSessions.remove(recovery);
+        unawaited(recovery.close());
+      }
+    }
     if (removedSession) _notifyActivityListeners();
   }
 
@@ -451,6 +463,9 @@ class GatewayTurnApplicationController {
       }
     }
     if (removedSession) _notifyActivityListeners();
+    for (final id in _scopeByConnection.keys.toList(growable: false)) {
+      if (!connectionIds.contains(id)) revokeConnection(id);
+    }
   }
 
   /// True while any retained session has an unresolved turn OR a legacy
@@ -535,6 +550,7 @@ class GatewayTurnApplicationController {
     _legacyTurns.clear();
     _sessions.clear();
     _sessionMutations.clear();
+    _scopeByConnection.clear();
     // Listeners must observe the true→false flip even when both a legacy
     // send and a retained recovery session were active at shutdown.
     if (hadTrackedTurns) _notifyActivityListeners();
