@@ -1448,14 +1448,16 @@ void main() {
       expect(identical(f.session.findChat('held-local'), owner), isTrue);
       expect(identical(f.session.findChat('held-stored'), owner), isTrue);
 
-      // Re-acquiring a hold on a parked owner keeps it out of eviction even
-      // while the idle LRU overflows around it.
+      // Re-acquiring a hold on a parked owner takes it out of the idle list,
+      // so the very first overflow eviction goes straight to the oldest churn
+      // owner instead of stalling on the re-held one.
       f.session.holdChat('held-local');
-      for (var i = 0; i < 12; i++) {
+      for (var i = 0; i < 9; i++) {
         f.chat('churn-$i');
         f.session.holdChat('churn-$i');
         f.session.releaseChat('churn-$i');
       }
+      expect(f.session.findChat('churn-0'), isNull);
       expect(identical(f.session.findChat('held-local'), owner), isTrue);
     },
   );
