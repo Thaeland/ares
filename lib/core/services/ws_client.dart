@@ -827,71 +827,75 @@ class WsClient {
     // matching the desktop channel): streaming events keep the heartbeat
     // deadline reset even if the pong for one ping raced past it.
     _lastLivenessMs = DateTime.now().millisecondsSinceEpoch;
-    try {
-      Map<String, dynamic> data;
-      if (msg is String) {
+    Map<String, dynamic> data;
+    if (msg is String) {
+      try {
         data = jsonDecode(msg) as Map<String, dynamic>;
-      } else if (msg is Map<String, dynamic>) {
-        data = msg;
-      } else {
+      } catch (_) {
+        // A malformed frame is the gateway's problem, not ours: drop it and
+        // keep the socket. Everything below is internal dispatch — a throw
+        // there is a bug in this client and must surface, not be swallowed
+        // here as a "parse error".
         return;
       }
+    } else if (msg is Map<String, dynamic>) {
+      data = msg;
+    } else {
+      return;
+    }
 
-      final id = data['id'];
-      final method = data['method'] as String?;
-      final params = data['params'];
+    final id = data['id'];
+    final method = data['method'] as String?;
+    final params = data['params'];
 
-      // JSON-RPC is peer-to-peer. Hermes uses string IDs (`srq-...`) for
-      // server→client requests so they cannot collide with our integer IDs.
-      // Route these before the normal response path; treating them as an
-      // unknown response silently drops clarify/approval/secret prompts.
-      if (id is String && method != null && method != 'event') {
-        _deliverServerRequest(
-          id,
-          method,
-          params is Map<String, dynamic> ? params : const {},
-        );
+    // JSON-RPC is peer-to-peer. Hermes uses string IDs (`srq-...`) for
+    // server→client requests so they cannot collide with our integer IDs.
+    // Route these before the normal response path; treating them as an
+    // unknown response silently drops clarify/approval/secret prompts.
+    if (id is String && method != null && method != 'event') {
+      _deliverServerRequest(
+        id,
+        method,
+        params is Map<String, dynamic> ? params : const {},
+      );
+      return;
+    }
+
+    // Server-pushed events have the JSON-RPC method `event` and carry their
+    // actual type/session/payload inside params.
+    if (method == 'event' && id == null && params is Map<String, dynamic>) {
+      if (params['type'] == 'gateway.ready') {
+        _handleGatewayReady(data, generation);
+        _advertiseServerRequestSupport();
         return;
       }
+      final event = parseGatewayEvent(params);
+      if (event != null) _dispatchEvent(event);
+      return;
+    }
 
-      // Server-pushed events have the JSON-RPC method `event` and carry their
-      // actual type/session/payload inside params.
-      if (method == 'event' && id == null && params is Map<String, dynamic>) {
-        if (params['type'] == 'gateway.ready') {
-          _handleGatewayReady(data, generation);
-          _advertiseServerRequestSupport();
-          return;
+    // Response to a request (has id, may have method for streaming completion)
+    if (id != null) {
+      final pending = _pending[id];
+      if (pending != null) {
+        _pending.remove(id);
+        pending.timer?.cancel();
+        if (method == null || params == null) {
+          _streams.remove(id);
         }
-        final event = parseGatewayEvent(params);
-        if (event != null) _dispatchEvent(event);
+        _noteSessionFences(pending, data);
+        pending.completer.complete(data);
+        // Internal request state is terminal before observers see the final
+        // stream event. Observer failures cannot retain a pending request.
+        if (method != null && params != null) {
+          _dispatchStreamEvent(
+            id,
+            method,
+            params is Map<String, dynamic> ? params : {},
+          );
+        }
         return;
       }
-
-      // Response to a request (has id, may have method for streaming completion)
-      if (id != null) {
-        final pending = _pending[id];
-        if (pending != null) {
-          _pending.remove(id);
-          pending.timer?.cancel();
-          if (method == null || params == null) {
-            _streams.remove(id);
-          }
-          _noteSessionFences(pending, data);
-          pending.completer.complete(data);
-          // Internal request state is terminal before observers see the final
-          // stream event. Observer failures cannot retain a pending request.
-          if (method != null && params != null) {
-            _dispatchStreamEvent(
-              id,
-              method,
-              params is Map<String, dynamic> ? params : {},
-            );
-          }
-          return;
-        }
-      }
-    } catch (_) {
-      // Ignore parse errors
     }
   }
 
