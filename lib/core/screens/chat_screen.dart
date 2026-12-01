@@ -1595,6 +1595,9 @@ class _ChatScreenState extends State<ChatScreen>
       lineageRootId: widget.session.lineageRootId,
       workingDirectory: widget.projectWorkingDirectory,
     );
+    // The route owns this owner for its whole lifetime (including while
+    // backgrounded with no live subscription); release pairs with dispose.
+    _normalSession!.holdChat(widget.session.id);
     if (_textController.text.isNotEmpty || widget.initialComposerText != null) {
       _normalChat!.invalidateDraftRecovery();
     }
@@ -3106,6 +3109,7 @@ class _ChatScreenState extends State<ChatScreen>
     final subscription = _normalSubscription;
     if (subscription != null) normalChat?.unsubscribe(subscription);
     if (reservation != null) normalChat?.cancelPreparation(reservation);
+    if (normalChat != null) _normalSession?.releaseChat(widget.session.id);
     _openTaskController?.dispose();
     _openTaskController = null;
     WidgetsBinding.instance.removeObserver(this);
