@@ -342,7 +342,8 @@ class NormalGatewayApplicationSession {
       final oldest = _idle.removeAt(0);
       if (!_evictIfIdle(oldest)) {
         // Still busy (streaming in the background, held draft): keep it
-        // resident and try the next-oldest idle owner instead.
+        // resident and stop this overflow attempt rather than evicting
+        // past it — the LRU order must not skip a protected head.
         _idle.add(oldest);
         break;
       }
