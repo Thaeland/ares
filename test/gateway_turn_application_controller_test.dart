@@ -32,6 +32,53 @@ void main() {
     expect(() => controller.sessionFor(connection), throwsStateError);
   });
 
+  test('revoking a connection closes and drops its recovery session', () async {
+    final created = <_FakeApplicationSession>[];
+    final controller = GatewayTurnApplicationController(
+      sessionFactory: (_) {
+        final session = _FakeApplicationSession();
+        created.add(session);
+        return session;
+      },
+    );
+
+    controller.sessionFor(_connection());
+    expect(controller.retainedSessionCount, 1);
+    final original = created.single;
+
+    controller.revokeConnection('remote-profile');
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.retainedSessionCount, 0);
+    expect(original.closeCount, 1);
+
+    // A re-added connection with the same id gets a fresh session, not the
+    // closed one.
+    final fresh = controller.sessionFor(_connection());
+    expect(identical(fresh, original), isFalse);
+    expect(controller.retainedSessionCount, 1);
+    await controller.close();
+  });
+
+  test('retainConnections revokes recovery sessions for dropped ids', () async {
+    final created = <_FakeApplicationSession>[];
+    final controller = GatewayTurnApplicationController(
+      sessionFactory: (_) {
+        final session = _FakeApplicationSession();
+        created.add(session);
+        return session;
+      },
+    );
+    controller.sessionFor(_connection());
+    controller.sessionFor(_connection(apiKey: 'other', id: 'second'));
+    expect(controller.retainedSessionCount, 2);
+
+    controller.retainConnections({'remote-profile'});
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.retainedSessionCount, 1);
+    expect(created.map((s) => s.closeCount), [0, 1]);
+    await controller.close();
+  });
+
   test('changed credentials create a distinct application scope', () async {
     final created = <_FakeApplicationSession>[];
     final controller = GatewayTurnApplicationController(
@@ -161,8 +208,8 @@ void main() {
   });
 }
 
-SavedConnection _connection({String apiKey = 'secret'}) => SavedConnection(
-  id: 'remote-profile',
+SavedConnection _connection({String apiKey = 'secret', String id = 'remote-profile'}) => SavedConnection(
+  id: id,
   label: 'Remote',
   host: '127.0.0.1',
   port: 8642,
