@@ -229,8 +229,14 @@ class AutoMessagingService {
         storedSessionId: sessionId,
         title: session.title,
       );
+      // Hold across the send so the automated turn is never evicted mid-flight;
+      // once it settles the next release lets the idle owner be collected.
+      owner.holdChat(sessionId);
       final reservation = chat.reserve();
-      if (reservation == null) return;
+      if (reservation == null) {
+        owner.releaseChat(sessionId);
+        return;
+      }
       try {
         if (!await allowed()) return;
         await chat.submitPrepared(
@@ -243,6 +249,7 @@ class AutoMessagingService {
         );
       } finally {
         chat.cancelPreparation(reservation);
+        owner.releaseChat(sessionId);
       }
     } catch (_) {
       // Never log content/credentials/provider errors, create a session or resend.

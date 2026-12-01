@@ -306,6 +306,52 @@ class NormalGatewayApplicationSession {
       );
   NormalGatewayChatOwner? findChat(String id) => _aliases[id];
 
+  /// Declares a long-lived consumer (an open route, an in-flight automated
+  /// send) for the owner behind [id]. Until every hold is released the owner
+  /// is never evicted, so a backgrounded route keeps receiving its stream.
+  void holdChat(String id) {
+    final owner = _aliases[id]?._root;
+    if (owner == null || _closed) return;
+    owner._holds++;
+  }
+
+  /// Drops one hold taken via [holdChat]. When the last hold goes away and the
+  /// owner is provably idle — no subscriber, no turn, no pre-wire marker, no
+  /// draft receipt — every alias to it is dropped so its retained buffers can
+  /// be collected. A later [chatFor] rehydrates a fresh owner from history.
+  void releaseChat(String id) {
+    final owner = _aliases[id]?._root;
+    if (owner == null || _closed) return;
+    if (owner._holds <= 0) return; // never held: restore-owned, stays
+    owner._holds--;
+    if (owner._holds > 0) return;
+    if (!_evictIfIdle(owner)) {
+      // A last release can race a still-settling turn (automated sends).
+      // Re-check once the current event loop drains; a reopened route has
+      // taken a fresh hold by then and blocks the eviction.
+      unawaited(
+        Future<void>.delayed(Duration.zero, () {
+          if (owner._holds == 0) _evictIfIdle(owner);
+        }),
+      );
+    }
+  }
+
+  bool _evictIfIdle(NormalGatewayChatOwner owner) {
+    if (_closed || owner._holds > 0) return false;
+    if (owner._listeners.isNotEmpty ||
+        owner.snapshot.hasActiveTurn ||
+        owner._marker != null ||
+        owner._pendingInput.isNotEmpty ||
+        (owner._draftRestoreAllowed && owner._draftToRestore != null)) {
+      return false;
+    }
+    for (final alias in _aliases.keys.toList(growable: false)) {
+      if (identical(_aliases[alias], owner)) _aliases.remove(alias);
+    }
+    return true;
+  }
+
   /// Whether the bound Desktop transport can serve slash-command RPCs. The
   /// catalogue call remains the authority: an older server build fails it and
   /// the composer silently keeps its plain text-send behaviour.
@@ -473,6 +519,8 @@ class NormalGatewayApplicationSession {
     }
     winner._listeners.addAll(loser._listeners);
     loser._listeners.clear();
+    winner._holds += loser._holds;
+    loser._holds = 0;
     loser._redirect = winner;
     if (SystemSleepGate.instance.reconcilePendingFor(loser)) {
       SystemSleepGate.instance.releaseReconcile(loser);
@@ -958,6 +1006,7 @@ class NormalGatewayChatOwner {
   String? _error;
   String? _draftToRestore;
   bool _draftRestoreAllowed = false;
+  int _holds = 0;
   ComposerDraftHandle? _draftHandle;
   Timer? _retryTimer;
   Timer? _baselineTimer;

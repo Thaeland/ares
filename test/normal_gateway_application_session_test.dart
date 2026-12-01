@@ -1393,6 +1393,61 @@ void main() {
     expect(() => changedHost.chatFor('x', title: 'X'), throwsStateError);
     await controller.close();
   });
+
+  test('releaseChat leaves a never-held owner and evicts a held one with every alias', () async {
+    final f = _Fixture();
+    addTearDown(f.close);
+    await f.session.ready;
+    final owner = f.chat('idle-local', stored: 'idle-stored');
+    expect(identical(f.session.findChat('idle-local'), owner), isTrue);
+    expect(identical(f.session.findChat('idle-stored'), owner), isTrue);
+
+    // Never-held owners (restored chats no route has opened) are untouchable.
+    f.session.releaseChat('idle-local');
+    expect(identical(f.session.findChat('idle-local'), owner), isTrue);
+
+    f.session.holdChat('idle-local');
+    f.session.releaseChat('idle-local');
+    expect(f.session.findChat('idle-local'), isNull);
+    expect(f.session.findChat('idle-stored'), isNull);
+    expect(f.session.chats.any((chat) => identical(chat, owner)), isFalse);
+
+    // Reopening the chat yields a fresh owner, not a resurrected one.
+    final reopened = f.chat('idle-local', stored: 'idle-stored');
+    expect(identical(reopened, owner), isFalse);
+  });
+
+  test('releaseChat keeps a held owner and evicts it at its last release', () async {
+    final f = _Fixture();
+    addTearDown(f.close);
+    await f.session.ready;
+    final owner = f.chat('held-local', stored: 'held-stored');
+    f.session.holdChat('held-local');
+    f.session.holdChat('held-local');
+
+    f.session.releaseChat('held-local');
+    expect(identical(f.session.findChat('held-local'), owner), isTrue);
+    f.session.releaseChat('held-local');
+    expect(f.session.findChat('held-local'), isNull);
+    expect(f.session.findChat('held-stored'), isNull);
+  });
+
+  test('releaseChat never evicts an owner with a live subscriber', () async {
+    final f = _Fixture();
+    addTearDown(f.close);
+    await f.session.ready;
+    final owner = f.chat('watched-local', stored: 'watched-stored');
+    final token = owner.subscribe((_) {});
+    f.session.holdChat('watched-local');
+
+    f.session.releaseChat('watched-local');
+    expect(identical(f.session.findChat('watched-local'), owner), isTrue);
+
+    owner.unsubscribe(token);
+    f.session.holdChat('watched-local');
+    f.session.releaseChat('watched-local');
+    expect(f.session.findChat('watched-local'), isNull);
+  });
 }
 
 final _connection = SavedConnection(
