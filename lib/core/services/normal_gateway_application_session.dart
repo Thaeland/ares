@@ -313,27 +313,39 @@ class NormalGatewayApplicationSession {
     final owner = _aliases[id]?._root;
     if (owner == null || _closed) return;
     owner._holds++;
+    _idle.removeWhere((candidate) => identical(candidate, owner));
   }
 
-  /// Drops one hold taken via [holdChat]. When the last hold goes away and the
-  /// owner is provably idle — no subscriber, no turn, no pre-wire marker, no
-  /// draft receipt — every alias to it is dropped so its retained buffers can
-  /// be collected. A later [chatFor] rehydrates a fresh owner from history.
+  /// Drops one hold taken via [holdChat]. When the last hold goes away the
+  /// owner moves to a bounded idle set instead of being dropped: reopening a
+  /// chat right away must keep its in-memory presentation state. Only the
+  /// least-recently-idled owners are evicted when the set overflows, and only
+  /// once they are provably idle (no subscriber, turn, marker, or draft).
   void releaseChat(String id) {
     final owner = _aliases[id]?._root;
     if (owner == null || _closed) return;
     if (owner._holds <= 0) return; // never held: restore-owned, stays
     owner._holds--;
     if (owner._holds > 0) return;
-    if (!_evictIfIdle(owner)) {
-      // A last release can race a still-settling turn (automated sends).
-      // Re-check once the current event loop drains; a reopened route has
-      // taken a fresh hold by then and blocks the eviction.
-      unawaited(
-        Future<void>.delayed(Duration.zero, () {
-          if (owner._holds == 0) _evictIfIdle(owner);
-        }),
-      );
+    _markIdle(owner);
+  }
+
+  static const int _maxIdleChats = 8;
+  final List<NormalGatewayChatOwner> _idle = <NormalGatewayChatOwner>[];
+
+  void _markIdle(NormalGatewayChatOwner owner) {
+    if (_closed || owner._holds > 0) return;
+    if (!_idle.any((candidate) => identical(candidate, owner))) {
+      _idle.add(owner);
+    }
+    while (_idle.length > _maxIdleChats) {
+      final oldest = _idle.removeAt(0);
+      if (!_evictIfIdle(oldest)) {
+        // Still busy (streaming in the background, held draft): keep it
+        // resident and try the next-oldest idle owner instead.
+        _idle.add(oldest);
+        break;
+      }
     }
   }
 
@@ -346,6 +358,7 @@ class NormalGatewayApplicationSession {
         (owner._draftRestoreAllowed && owner._draftToRestore != null)) {
       return false;
     }
+    _idle.removeWhere((candidate) => identical(candidate, owner));
     for (final alias in _aliases.keys.toList(growable: false)) {
       if (identical(_aliases[alias], owner)) _aliases.remove(alias);
     }
@@ -393,6 +406,7 @@ class NormalGatewayApplicationSession {
         _aliases[localSessionId] ??
         _aliases[storedSessionId] ??
         NormalGatewayChatOwner._(this, localSessionId, title, workingDirectory);
+    _idle.removeWhere((candidate) => identical(candidate, owner._root));
     _aliases[localSessionId] = owner;
     owner.title = title;
     owner._lineageRootId = lineageRootId ?? owner._lineageRootId;
@@ -469,6 +483,8 @@ class NormalGatewayApplicationSession {
         ? source
         : canonical;
     final loser = identical(winner, source) ? canonical : source;
+    // The losing body is retired here; it must not linger in the idle LRU.
+    _idle.removeWhere((candidate) => identical(candidate, loser));
     // Merge presentation first: a rejected old prompt cannot borrow a newer
     // canonical composer's authority during its rejection callback.
     presentation?.bind(source.localSessionId, stored);

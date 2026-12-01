@@ -1394,43 +1394,71 @@ void main() {
     await controller.close();
   });
 
-  test('releaseChat leaves a never-held owner and evicts a held one with every alias', () async {
-    final f = _Fixture();
-    addTearDown(f.close);
-    await f.session.ready;
-    final owner = f.chat('idle-local', stored: 'idle-stored');
-    expect(identical(f.session.findChat('idle-local'), owner), isTrue);
-    expect(identical(f.session.findChat('idle-stored'), owner), isTrue);
+  test(
+    'releaseChat parks a released owner and evicts it only on LRU overflow',
+    () async {
+      final f = _Fixture();
+      addTearDown(f.close);
+      await f.session.ready;
+      final owner = f.chat('idle-local', stored: 'idle-stored');
 
-    // Never-held owners (restored chats no route has opened) are untouchable.
-    f.session.releaseChat('idle-local');
-    expect(identical(f.session.findChat('idle-local'), owner), isTrue);
+      // Never-held owners (restored chats no route has opened) are untouchable.
+      f.session.releaseChat('idle-local');
+      expect(identical(f.session.findChat('idle-local'), owner), isTrue);
 
-    f.session.holdChat('idle-local');
-    f.session.releaseChat('idle-local');
-    expect(f.session.findChat('idle-local'), isNull);
-    expect(f.session.findChat('idle-stored'), isNull);
-    expect(f.session.chats.any((chat) => identical(chat, owner)), isFalse);
+      f.session.holdChat('idle-local');
+      f.session.releaseChat('idle-local');
+      // A released owner stays resident so reopening it keeps presentation
+      // state; only the idle LRU overflowing evicts the oldest.
+      expect(identical(f.session.findChat('idle-local'), owner), isTrue);
 
-    // Reopening the chat yields a fresh owner, not a resurrected one.
-    final reopened = f.chat('idle-local', stored: 'idle-stored');
-    expect(identical(reopened, owner), isFalse);
-  });
+      final churn = <NormalGatewayChatOwner>[];
+      for (var i = 0; i < 9; i++) {
+        final next = f.chat('churn-$i');
+        f.session.holdChat('churn-$i');
+        f.session.releaseChat('churn-$i');
+        churn.add(next);
+      }
+      expect(f.session.findChat('idle-local'), isNull);
+      expect(f.session.findChat('idle-stored'), isNull);
+      expect(
+        f.session.chats.any((chat) => identical(chat, churn.last)),
+        isTrue,
+      );
 
-  test('releaseChat keeps a held owner and evicts it at its last release', () async {
-    final f = _Fixture();
-    addTearDown(f.close);
-    await f.session.ready;
-    final owner = f.chat('held-local', stored: 'held-stored');
-    f.session.holdChat('held-local');
-    f.session.holdChat('held-local');
+      // The evicted chat reopens as a fresh owner, not a resurrected one.
+      final reopened = f.chat('idle-local', stored: 'idle-stored');
+      expect(identical(reopened, owner), isFalse);
+    },
+  );
 
-    f.session.releaseChat('held-local');
-    expect(identical(f.session.findChat('held-local'), owner), isTrue);
-    f.session.releaseChat('held-local');
-    expect(f.session.findChat('held-local'), isNull);
-    expect(f.session.findChat('held-stored'), isNull);
-  });
+  test(
+    'releaseChat keeps a held owner resident until its last release',
+    () async {
+      final f = _Fixture();
+      addTearDown(f.close);
+      await f.session.ready;
+      final owner = f.chat('held-local', stored: 'held-stored');
+      f.session.holdChat('held-local');
+      f.session.holdChat('held-local');
+
+      f.session.releaseChat('held-local');
+      expect(identical(f.session.findChat('held-local'), owner), isTrue);
+      f.session.releaseChat('held-local');
+      expect(identical(f.session.findChat('held-local'), owner), isTrue);
+      expect(identical(f.session.findChat('held-stored'), owner), isTrue);
+
+      // Re-acquiring a hold on a parked owner keeps it out of eviction even
+      // while the idle LRU overflows around it.
+      f.session.holdChat('held-local');
+      for (var i = 0; i < 12; i++) {
+        f.chat('churn-$i');
+        f.session.holdChat('churn-$i');
+        f.session.releaseChat('churn-$i');
+      }
+      expect(identical(f.session.findChat('held-local'), owner), isTrue);
+    },
+  );
 
   test('releaseChat never evicts an owner with a live subscriber', () async {
     final f = _Fixture();
@@ -1443,9 +1471,20 @@ void main() {
     f.session.releaseChat('watched-local');
     expect(identical(f.session.findChat('watched-local'), owner), isTrue);
 
+    // A subscriber keeps the owner resident even under idle-LRU pressure.
+    for (var i = 0; i < 12; i++) {
+      f.chat('churn-$i');
+      f.session.holdChat('churn-$i');
+      f.session.releaseChat('churn-$i');
+    }
+    expect(identical(f.session.findChat('watched-local'), owner), isTrue);
+
     owner.unsubscribe(token);
-    f.session.holdChat('watched-local');
-    f.session.releaseChat('watched-local');
+    for (var i = 12; i < 26; i++) {
+      f.chat('churn-$i');
+      f.session.holdChat('churn-$i');
+      f.session.releaseChat('churn-$i');
+    }
     expect(f.session.findChat('watched-local'), isNull);
   });
 }
