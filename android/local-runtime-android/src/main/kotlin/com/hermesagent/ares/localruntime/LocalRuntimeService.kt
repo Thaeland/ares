@@ -202,10 +202,9 @@ class LocalRuntimeService : Service() {
     }
 
     private fun copyAssetIfChanged(assetPath: String, dest: File) {
-        val assetBytes = applicationContext.assets.openFd(assetPath).use { it.length }
-        if (dest.isFile && dest.length() == assetBytes) {
-            return
-        }
+        // JSON notices/manifests may be aapt-compressed: openFd only works for
+        // uncompressed assets. Stream both files; Python verifies the archive
+        // digest before extraction (and reuses its verified snapshot marker).
         val tmp = File(dest.parentFile, "${dest.name}.tmp")
         applicationContext.assets.open(assetPath).use { input ->
             FileOutputStream(tmp).use { output ->

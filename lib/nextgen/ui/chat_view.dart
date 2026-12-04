@@ -3442,7 +3442,9 @@ class _NgChatViewState extends State<NgChatView>
                   ? NgProjectGreeting(chat: chat)
                   : null,
               body: chat.historyError == null
-                  ? ngL.ng_ask_hermes_anything_it_can_run
+                  ? (NgScope.of(context).connection.isLocalDevice
+                        ? ngL.ng_local_experimental_notice
+                        : ngL.ng_ask_hermes_anything_it_can_run)
                   : null,
             );
           },

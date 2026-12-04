@@ -8,6 +8,8 @@ import 'package:hermes_android/core/services/config_backup_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/local_runtime_platform.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
@@ -258,6 +260,47 @@ Widget _wrapApp(Widget child) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets(
+    'local empty chat never advertises server tools or cloud fallback',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final manager = ConnectionManager(
+        prefs,
+        credentialStore: _InMemoryCredentialStore(),
+        nativePushSupported: false,
+      );
+      final connection = await manager.saveLocalDeviceConnection(
+        port: 41234,
+        sessionToken: 'local-test-secret',
+      );
+      final gateway = _NoopStartGateway(connection);
+      final chat = NgChatController(gateway);
+      await tester.pumpWidget(
+        _wrapApp(
+          NgScope(
+            connManager: manager,
+            gateway: gateway,
+            connections: [connection],
+            switchTo: (_) async {},
+            addGateway: () async {},
+            signOut: (_) async {},
+            reload: () async {},
+            signInAgain: () async {},
+            child: Scaffold(body: NgChatView(chat: chat)),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('It can run tools'), findsNothing);
+      expect(find.textContaining('never falls back to cloud'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      chat.dispose();
+      gateway.dispose();
+      await tester.pump(const Duration(seconds: 31));
+    },
+  );
+
   group('ConnectionManager stable local account & provenance', () {
     test(
       'preserves stable id across port/token restarts, keeps secret in secure store only, and isolates remote accounts/backups',
@@ -310,10 +353,7 @@ void main() {
         expect(rawPrefs, isNot(contains('local-secret-1')));
         expect(rawPrefs, isNot(contains('local-secret-2')));
         expect(rawPrefs, isNot(contains('remote-secret-token')));
-        expect(
-          credStore.values.values.join('\n'),
-          contains('local-secret-2'),
-        );
+        expect(credStore.values.values.join('\n'), contains('local-secret-2'));
         expect(
           credStore.values.values.join('\n'),
           isNot(contains('local-secret-1')),
@@ -351,7 +391,10 @@ void main() {
           signInMethod: SavedConnection.localDeviceSignInMethod,
           deploymentToken: 'attacker-token',
         );
-        await manager.importConnections([forged, remote], replaceExisting: true);
+        await manager.importConnections([
+          forged,
+          remote,
+        ], replaceExisting: true);
 
         final afterImport = await manager.loadConnectionsWithSecrets();
         final localAfter = afterImport.singleWhere((c) => c.isLocalDevice);
@@ -470,7 +513,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const ValueKey('ng-connect-run-local')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('ng-connect-run-local')),
+          findsNothing,
+        );
       },
     );
 
@@ -689,7 +735,10 @@ void main() {
 
         // Must NOT have dialed stale port 39999!
         expect(createdGateways, isEmpty);
-        expect(find.text('Starting Local Hermes on this device'), findsOneWidget);
+        expect(
+          find.text('Starting Local Hermes on this device'),
+          findsOneWidget,
+        );
 
         // Complete startup on new ephemeral port 44444 with rotated token.
         fake.emitStatus(
@@ -787,7 +836,10 @@ void main() {
           find.byKey(const ValueKey('ng-local-resume-error')),
           findsOneWidget,
         );
-        expect(find.textContaining('Pinned local model is missing'), findsOneWidget);
+        expect(
+          find.textContaining('Pinned local model is missing'),
+          findsOneWidget,
+        );
         expect(createdGateways, isEmpty);
 
         // User can explicitly choose to switch to Cloud Gateway.
