@@ -6,14 +6,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n/l10n.dart';
+import '../../core/models/hermes_project.dart';
 import '../../core/models/session_search_hit.dart';
 import '../../core/services/session_search_projection.dart';
 import '../../core/services/session_search_preferences.dart';
+import '../../core/widgets/new_chat_sheet.dart' show ProjectPickerSheet;
 import '../../core/widgets/session_search_mode_menu.dart';
 import '../../core/services/session_search_client.dart';
 import '../../core/services/composer_draft_store.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
+import '../../core/services/local_chat_pin_store.dart';
 import '../../core/services/server_profile_switcher.dart';
 import '../../core/services/session_source_filter_preference.dart';
 import '../../core/utils/session_sources.dart';
@@ -47,11 +51,43 @@ class NgSessionsModel extends ChangeNotifier {
   NgSessionsModel(NgScope scope) : _scope = scope {
     _bindSearchAccess();
     _loadExcludedSources();
+    _bindLocalPins();
     sessionSourceFilterChanges.addListener(_onSourceFilterChanged);
     _listen();
   }
 
   Set<String> _excludedSources = const <String>{};
+  late LocalChatPinStore _localPinStore;
+  Set<String> _localPinnedIds = <String>{};
+
+  void _bindLocalPins() {
+    _localPinStore = LocalChatPinStore(
+      _scope.prefs,
+      connectionId: _sourceScopeKey,
+    );
+    _localPinnedIds = <String>{};
+    unawaited(_loadLocalPins(_localPinStore));
+  }
+
+  Future<void> _loadLocalPins(LocalChatPinStore store) async {
+    final ids = await store.load();
+    if (!identical(store, _localPinStore)) return;
+    _localPinnedIds = ids.toSet();
+    notifyListeners();
+  }
+
+  bool isPinnedLocally(String sessionId) => _localPinnedIds.contains(sessionId);
+
+  bool isSessionPinned(Session s) =>
+      s.pinKnown ? s.pinned : _localPinnedIds.contains(s.id);
+
+  Future<bool> toggleLocalPin(String sessionId) async {
+    final next = !_localPinnedIds.contains(sessionId);
+    final updated = await _localPinStore.setPinned(sessionId, pinned: next);
+    _localPinnedIds = updated.toSet();
+    notifyListeners();
+    return next;
+  }
 
   String get _sourceScopeKey => connectionProfileScopeKey(
     _scope.connection.id,
@@ -101,6 +137,7 @@ class NgSessionsModel extends ChangeNotifier {
     _scope = value;
     _bindSearchAccess();
     _loadExcludedSources();
+    _bindLocalPins();
     _seen = null;
     _showSubagents = null;
     _debounce?.cancel();
@@ -652,14 +689,15 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
   /// mouse/keyboard menu both show exactly these.
   List<_NgChatAction> _actionItems(Session s) {
     final unread = widget.model.isUnread(s);
+    final pinned = widget.model.isSessionPinned(s);
+    final canMoveToProject = !widget.model.scope.gateway.isRestOnly;
     return [
-      if (s.pinKnown)
-        (
-          value: 'pin',
-          icon: s.pinned ? Icons.push_pin_outlined : Icons.push_pin,
-          label: s.pinned ? ngL.ng_unpin : ngL.ng_pin,
-          danger: false,
-        ),
+      (
+        value: 'pin',
+        icon: pinned ? Icons.push_pin_outlined : Icons.push_pin,
+        label: pinned ? ngL.ng_unpin : ngL.ng_pin,
+        danger: false,
+      ),
       if (s.id != widget.currentSessionId)
         (
           value: 'read',
@@ -674,6 +712,13 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           value: 'copyId',
           icon: Icons.copy_outlined,
           label: ngL.copy_session_id,
+          danger: false,
+        ),
+      if (canMoveToProject)
+        (
+          value: 'moveToProject',
+          icon: Icons.folder_outlined,
+          label: context.l10n.move_to_project,
           danger: false,
         ),
       (
@@ -812,13 +857,40 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
             widget.model.markUnread(s);
           }
         case 'pin':
-          final pinned = await api.setSessionPinned(
-            sessionId: s.id,
-            pinned: !s.pinned,
-          );
+          if (s.pinKnown) {
+            final pinned = await api.setSessionPinned(
+              sessionId: s.id,
+              pinned: !s.pinned,
+            );
+            if (!currentOwner()) return;
+            widget.model.replace(s.withPinned(pinned));
+            await widget.model.refresh();
+          } else {
+            await widget.model.toggleLocalPin(s.id);
+          }
+        case 'moveToProject':
+          final scope = widget.model.scope;
+          final repo = scope.gateway.projects(scope.prefs).repository;
+          if (repo.current.projects.isEmpty) {
+            await repo.refresh();
+          }
           if (!currentOwner()) return;
-          widget.model.replace(s.withPinned(pinned));
-          await widget.model.refresh();
+          final activeProjects = repo.current.projects
+              .where((p) => !p.archived)
+              .toList();
+          if (activeProjects.isEmpty) {
+            if (mounted) ngToast(context, context.l10n.no_projects_yet);
+            return;
+          }
+          if (!mounted || !currentOwner()) return;
+          final picked = await showModalBottomSheet<HermesProject>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => ProjectPickerSheet(projects: activeProjects),
+          );
+          if (picked == null || !currentOwner()) return;
+          await repo.moveSessionToProject(s.id, picked.id);
+          if (mounted) ngToast(context, picked.name);
         case 'rename':
           final title = await ngPromptText(
             context,
@@ -889,7 +961,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                 .toList(),
           });
           final pinned = _filter == NgSidebarFilter.all
-              ? filtered.where((s) => s.pinned).toList()
+              ? filtered.where(widget.model.isSessionPinned).toList()
               : <Session>[];
           final rest = filtered.where((s) => !pinned.contains(s)).toList();
           return Column(

@@ -15,6 +15,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
@@ -76,6 +77,7 @@ import '../../core/widgets/git_review_pane.dart';
 import '../../core/models/turn_changed_files.dart';
 import '../../core/controllers/hands_free_conversation_controller.dart';
 import '../../core/controllers/voice_composer_controller.dart';
+import '../../core/controllers/voice_recording_controller.dart';
 import '../../core/services/android_voice_composer_adapter.dart';
 import '../../core/services/auto_speak_replies.dart';
 import '../../core/services/chat_density_preference.dart';
@@ -87,12 +89,15 @@ import '../../core/services/gpt_live_conversation.dart';
 import '../../core/services/hands_free_preference.dart';
 import '../../core/services/hands_free_route_observer.dart';
 import '../../core/services/hands_free_voice_platform.dart';
+import '../../core/services/local_voice_recorder.dart';
 import '../../core/services/verbose_mode_preference.dart';
 import '../../core/services/voice_live_engine.dart';
 import '../../core/services/voice_live_mode.dart';
+import '../../core/services/voice_transcription.dart';
 import '../../core/services/wake_voice_request.dart';
 import '../../core/utils/voice_stop_word.dart';
 import '../../core/widgets/barge_in_indicator.dart';
+import '../../core/widgets/voice_recording_controls.dart';
 import '../../core/widgets/gateway_wake_controls.dart';
 import '../../core/widgets/hands_free_voice_controls.dart';
 import '../../core/widgets/voice_composer_controls.dart';
@@ -141,6 +146,9 @@ class NgChatView extends StatefulWidget {
     this.voiceLiveEngineFactory,
     this.voiceComposerAdapter,
     this.handsFreePlatform,
+    this.voiceRecorder,
+    this.voiceTranscription,
+    this.shareTranscript,
     this.screenCapture,
     this.initialSharedPayload,
   });
@@ -188,6 +196,18 @@ class NgChatView extends StatefulWidget {
   @visibleForTesting
   final HandsFreeVoicePlatform? handsFreePlatform;
 
+  /// Test hook: overrides the voice-note recorder.
+  @visibleForTesting
+  final VoiceRecorder? voiceRecorder;
+
+  /// Test hook: overrides recorded voice transcription.
+  @visibleForTesting
+  final Future<String> Function(String path)? voiceTranscription;
+
+  /// Test hook: overrides SharePlus transcript sharing.
+  @visibleForTesting
+  final Future<void> Function(String subject, String text)? shareTranscript;
+
   /// Desktop screen capture; tests pass a fake-channel controller.
   final ScreenCaptureController? screenCapture;
 
@@ -200,9 +220,120 @@ class _NgChatViewState extends State<NgChatView>
   bool _companionLeftDuringTurn = false;
   bool _companionUnread = false;
   bool _chatPrefsLoaded = false;
+  bool _sessionArchived = false;
+  bool _archivingSession = false;
+  late final VoiceRecordingController _voiceRecording;
+  bool _voiceRecordingBound = false;
 
   void _onChatDisplayPrefChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _onVoiceRecordingChanged() {
+    _syncWakeVoicePause();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _startVoiceRecording() async {
+    if (isParkedAutomotive || chat.running) return;
+    if (_handsFreeBound && _handsFree.active) {
+      await _handsFree.stop(reason: HandsFreeStopReason.manualSend);
+    }
+    if (_readAloud.readingKey != null) {
+      try {
+        await _readAloud.stop();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    await _voiceRecording.start();
+  }
+
+  Future<String> _transcribeRecordedVoice(String path) async {
+    final override = widget.voiceTranscription;
+    if (override != null) return override(path);
+    final conn = chat.gateway.connection;
+    final store = VoiceClientRuntime.storeFor(
+      conn,
+      connectionId: conn.id,
+      profile: conn.gatewayProfile,
+    );
+    try {
+      final direct = await store.transcribe(
+        path,
+        fileName: 'recording.m4a',
+        mimeType: 'audio/mp4',
+      );
+      if (direct != null) return direct;
+    } on ClientDirectVoiceException catch (error) {
+      if (mounted) ngToast(context, error.message);
+      throw const VoiceTranscriptionException();
+    }
+    return transcribeVoiceRecording(chat.gateway.dashboard, path);
+  }
+
+  Future<void> _sendRecordedVoice() async {
+    if (chat.running || _listening) return;
+    await _voiceRecording.send(
+      submit: (path, accepted) async {
+        final transcript = await _transcribeRecordedVoice(path);
+        if (!mounted || transcript.trim().isEmpty) return;
+        final sent = await chat.send(transcript.trim());
+        if (sent) accepted();
+      },
+    );
+  }
+
+  Future<void> _exportTranscript() async {
+    final buffer = StringBuffer();
+    for (final item in chat.items) {
+      if (item is NgUserItem && item.text.trim().isNotEmpty) {
+        buffer.writeln('User:\n${item.text.trim()}\n');
+      } else if (item is NgAssistantItem) {
+        if (verboseModeEnabled.value && item.reasoning.trim().isNotEmpty) {
+          buffer.writeln('Thinking:\n${item.reasoning.trim()}\n');
+        }
+        if (item.text.trim().isNotEmpty) {
+          buffer.writeln('Hermes:\n${item.text.trim()}\n');
+        }
+      }
+    }
+    final text = buffer.toString().trim();
+    if (text.isEmpty) return;
+    final subject =
+        chat.title.trim().isNotEmpty ? chat.title.trim() : ngL.ng_new_chat;
+    final customShare = widget.shareTranscript;
+    if (customShare != null) {
+      await customShare(subject, text);
+      return;
+    }
+    await SharePlus.instance.share(ShareParams(subject: subject, text: text));
+  }
+
+  Future<void> _toggleArchiveSession() async {
+    final id = chat.storedId;
+    if (id == null || _archivingSession) return;
+    final next = !_sessionArchived;
+    setState(() => _archivingSession = true);
+    try {
+      final saved = await chat.gateway.sessionApi.setSessionArchived(
+        sessionId: id,
+        archived: next,
+        clearPin: next,
+      );
+      if (!mounted) return;
+      setState(() => _sessionArchived = saved);
+      if (saved) widget.sessions?.remove(id);
+      ngToast(
+        context,
+        saved ? context.l10n.chat_archived : context.l10n.chat_unarchived,
+      );
+    } catch (e) {
+      if (mounted) {
+        ngToast(context, context.l10n.could_not_update_chat_archive(e));
+      }
+    } finally {
+      if (mounted) setState(() => _archivingSession = false);
+    }
   }
 
   @override
@@ -773,6 +904,7 @@ class _NgChatViewState extends State<NgChatView>
     _wake.setPausedForVoice(
       _listening ||
           _startingDictation ||
+          (_voiceRecordingBound && _voiceRecording.recording) ||
           (_handsFreeBound && _handsFree.active) ||
           (_voiceComposerBound &&
               (_voiceComposer.starting || _voiceComposer.releasing)) ||
@@ -903,6 +1035,14 @@ class _NgChatViewState extends State<NgChatView>
           createVoiceComposerAdapter(platform: widget.handsFreePlatform),
     )..addListener(_onVoiceComposerChanged);
     _voiceComposerBound = true;
+    _voiceRecording = VoiceRecordingController(
+      widget.voiceRecorder ??
+          LocalVoiceRecorder(
+            '${chat.gateway.connection.id}:${chat.gateway.profile ?? ''}:${chat.storedId ?? chat.draftKey}',
+          ),
+    )..addListener(_onVoiceRecordingChanged);
+    _voiceRecordingBound = true;
+    unawaited(_voiceRecording.ready);
     _handsFreeAccountEpoch = ConnectionMutationBarrier.capture(
       chat.gateway.connection.id,
     );
@@ -1647,6 +1787,10 @@ class _NgChatViewState extends State<NgChatView>
     _voiceComposerBound = false;
     _voiceComposer
       ..removeListener(_onVoiceComposerChanged)
+      ..dispose();
+    _voiceRecordingBound = false;
+    _voiceRecording
+      ..removeListener(_onVoiceRecordingChanged)
       ..dispose();
     handsFreeEnabled.removeListener(_onHandsFreeEnabledChanged);
     handsFreeRouteObserver.removeListener(_onHandsFreeRouteChanged);
@@ -3107,6 +3251,57 @@ class _NgChatViewState extends State<NgChatView>
                       icon: const Icon(Icons.manage_history),
                       onPressed: () => _openHistory(chat.storedId),
                     ),
+                    if (!isParkedAutomotive ||
+                        chat.items.isNotEmpty ||
+                        chat.storedId != null)
+                      PopupMenuButton<String>(
+                        key: const ValueKey('ng-chat-actions-menu'),
+                        tooltip: context.sharedL10n.release_chat_more_tools,
+                        icon: const Icon(Icons.more_vert),
+                        onSelected: (action) {
+                          if (action == 'record-voice') {
+                            unawaited(_startVoiceRecording());
+                          } else if (action == 'export') {
+                            unawaited(_exportTranscript());
+                          } else if (action == 'archive') {
+                            unawaited(_toggleArchiveSession());
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          if (!isParkedAutomotive)
+                            PopupMenuItem(
+                              value: 'record-voice',
+                              child: ListTile(
+                                leading: const Icon(Icons.mic_outlined),
+                                title: Text(context.l10n.voice_recording_start),
+                              ),
+                            ),
+                          if (chat.items.isNotEmpty)
+                            PopupMenuItem(
+                              value: 'export',
+                              child: ListTile(
+                                leading: const Icon(Icons.share_outlined),
+                                title: Text(context.l10n.export_share),
+                              ),
+                            ),
+                          if (chat.storedId != null)
+                            PopupMenuItem(
+                              value: 'archive',
+                              child: ListTile(
+                                leading: Icon(
+                                  _sessionArchived
+                                      ? Icons.unarchive_outlined
+                                      : Icons.archive_outlined,
+                                ),
+                                title: Text(
+                                  _sessionArchived
+                                      ? context.l10n.unarchive_chat
+                                      : context.l10n.archive_chat,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                   ] else
                     // Narrow panes (< 480 px) fold chat tools into one menu.
                     ListenableBuilder(
@@ -3160,6 +3355,13 @@ class _NgChatViewState extends State<NgChatView>
                           }
                           if (tool == 'workers') workers?.open(context);
                           if (tool == 'history') _openHistory(id);
+                          if (tool == 'record-voice') {
+                            unawaited(_startVoiceRecording());
+                          }
+                          if (tool == 'export') unawaited(_exportTranscript());
+                          if (tool == 'archive') {
+                            unawaited(_toggleArchiveSession());
+                          }
                         },
                         itemBuilder: (_) => [
                           if (widget.onOpenCommandPalette != null)
@@ -3168,6 +3370,14 @@ class _NgChatViewState extends State<NgChatView>
                               child: ListTile(
                                 leading: const Icon(Icons.keyboard_command_key),
                                 title: Text(ngL.palette_open),
+                              ),
+                            ),
+                          if (!isParkedAutomotive)
+                            PopupMenuItem(
+                              value: 'record-voice',
+                              child: ListTile(
+                                leading: const Icon(Icons.mic_outlined),
+                                title: Text(context.l10n.voice_recording_start),
                               ),
                             ),
                           if (_wake.state.offered)
@@ -3204,6 +3414,30 @@ class _NgChatViewState extends State<NgChatView>
                               child: ListTile(
                                 leading: const Icon(Icons.hub_outlined),
                                 title: Text(ngL.workspace_workers),
+                              ),
+                            ),
+                          if (chat.items.isNotEmpty)
+                            PopupMenuItem(
+                              value: 'export',
+                              child: ListTile(
+                                leading: const Icon(Icons.share_outlined),
+                                title: Text(context.l10n.export_share),
+                              ),
+                            ),
+                          if (chat.storedId != null)
+                            PopupMenuItem(
+                              value: 'archive',
+                              child: ListTile(
+                                leading: Icon(
+                                  _sessionArchived
+                                      ? Icons.unarchive_outlined
+                                      : Icons.archive_outlined,
+                                ),
+                                title: Text(
+                                  _sessionArchived
+                                      ? context.l10n.unarchive_chat
+                                      : context.l10n.archive_chat,
+                                ),
                               ),
                             ),
                           PopupMenuItem(
@@ -4127,6 +4361,16 @@ class _NgChatViewState extends State<NgChatView>
                       ),
                     ),
                   ),
+                  if (!isParkedAutomotive &&
+                      (_voiceRecording.recording ||
+                          _voiceRecording.hasDraft ||
+                          _voiceRecording.busy ||
+                          _voiceRecording.error != null))
+                    VoiceRecordingControls(
+                      controller: _voiceRecording,
+                      canSend: !chat.running && !_listening,
+                      onSend: () => unawaited(_sendRecordedVoice()),
+                    ),
                   if (!isParkedAutomotive && _voiceComposer.listening)
                     VoiceComposerIndicator(
                       controller: _voiceComposer,
