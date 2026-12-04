@@ -4,7 +4,7 @@ plugins {
     id("com.chaquo.python")
 }
 
-val probeMode = (findProperty("probeMode") as String?) ?: "probe-314"
+val probeMode = (findProperty("probeMode") as String?) ?: "mobile-hermes-314"
 val probeBuildPython = findProperty("probeBuildPython") as String?
 val repoRoot = rootDir.parentFile.parentFile.parentFile
 
@@ -17,11 +17,20 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0-probe"
+        versionName = "0.2.0-mobile-probe"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            val probeAssets = repoRoot.resolve("build/local-runtime/probe-assets")
+            if (probeMode == "mobile-hermes-314" && probeAssets.isDirectory) {
+                assets.srcDirs("src/main/assets", probeAssets.absolutePath)
+            }
         }
     }
 
@@ -34,6 +43,10 @@ android {
         jniLibs {
             useLegacyPackaging = false
         }
+    }
+
+    androidResources {
+        noCompress += listOf("tgz")
     }
 }
 
@@ -74,6 +87,24 @@ chaquopy {
                     install("-r", repoRoot.resolve("android/local-runtime/requirements-probe-android-314.lock").absolutePath)
                 }
             }
+            "mobile-hermes-314" -> {
+                version = "3.14"
+                buildPython(probeBuildPython ?: "/opt/homebrew/bin/python3.14")
+                pyc {
+                    src = false
+                }
+                pip {
+                    options(
+                        "--require-hashes",
+                        "--find-links",
+                        repoRoot.resolve("build/local-runtime/wheels").absolutePath,
+                    )
+                    install(
+                        "-r",
+                        repoRoot.resolve("android/local-runtime/requirements-hermes-mobile-android-314.lock").absolutePath,
+                    )
+                }
+            }
             else -> error("Unsupported probeMode: $probeMode")
         }
     }
@@ -87,6 +118,14 @@ chaquopy {
                 } else {
                     srcDirs("src/main/python")
                 }
+            }
+        }
+    } else if (probeMode == "mobile-hermes-314") {
+        // Hermes source is extracted onto the REAL Android filesystem from APK assets,
+        // NOT embedded inside Chaquopy's zip AssetFinder.
+        sourceSets {
+            getByName("main") {
+                srcDirs("src/main/python")
             }
         }
     }

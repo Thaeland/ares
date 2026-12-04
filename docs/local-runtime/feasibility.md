@@ -205,4 +205,75 @@ The embedded CPython 3.14 + Chaquopy 17.2.0 + separate `:local_hermes` service a
    - **Exclude `browser-harness`, `watchfiles`, `httptools`, `firecrawl-anydoc`, `Pillow`** from the initial Android V1 text-chat runtime (or make `Pillow` / `firecrawl-anydoc` optional with explicit capability reporting; `uvicorn` already runs on pure-Python `h11`).
 3. **Keep Hermes source on the real filesystem (`Context.filesDir/local-hermes/snapshots/<commit>/source/`), never only inside Chaquopy's zip importer**, so `persistence/sqlite/__init__.py` `rglob` and `hermes_cli` path lookups work unmodified.
 4. **Integrate Chaquopy in a dedicated optional Android library module (`android/local-runtime-android/`)** gated by the ARM64 local-runtime build flag so Ares's existing remote-only multi-ABI / Play / Automotive builds remain completely unaffected.
-5. **Re-run A2–A4 in `tools/local_runtime/probe-android` on `emulator-5580` once those 3–4 wheels are built:** Prove unmodified `run_agent.AIAgent`, `hermes_cli.web_server.app` + `app_lifespan`, `local_models.router`, and real JSON-RPC session create/stream/persist/restart against a deterministic test inference server **before** authorizing Phase B–E UI work.
+5. **Re-run A2–A4 in `tools/local_runtime/probe-android` on `emulator-5580` once those native wheels are built:** Prove unmodified `run_agent.AIAgent`, `hermes_cli.web_server.app` + `app_lifespan`, `local_models.router`, and real JSON-RPC session create/stream/persist/restart against a deterministic test inference server **before** authorizing Phase B–E UI work. Pydantic-core, jiter and psutil are the initial core targets; cryptography plus cffi may add two more wheels if exercised. Do not interpret “3–4 wheels” as a verified complete native closure.
+
+## 10. Parent verification and scope update
+
+The parent independently reran the seven lock/staging unit tests and lock validation: both returned exit 0. It parsed the stored instrumentation XML (six tests, zero failures/errors/skips), inspected the tests, confirmed that both full-dependency Gradle logs fail at `firecrawl-anydoc==0.2.4`, and checked the recorded on-device `psutil`, `fastapi` and `PyBool_Type` error markers. It rehashed the actual probe APK: SHA-256 `8fedd6fb0f01f33eb7c6c44ea39a7f99e8ae64749dbcc5f50482f4ec9911d04f`, matching the retained evidence. This is independent evidence verification, not a second instrumentation run.
+
+**Interpretation:** six passing probe tests do not mean six successful Hermes runtime gates. One probe intentionally confirms that real Hermes imports fail, and another confirms the resvg wheel fails. A2–A4 remain blocked/partial exactly as above.
+
+The parent also downloaded and hash-verified the pinned Qwen3 0.6B GGUF (`639446688` bytes, SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`) and official llama.cpp source (`1579b02545274244eb159d204218d8dfab37baf0`, archive SHA-256 `4dbb399c78926173db017bf6305c2293193d6701def327ecb886790ec8016862`). Artifacts and actual GGUF metadata are retained separately in `/Volumes/Storage/Hermes/workspace/ares-native-feasibility/`. The GGUF's key/value geometry implies `469762048` bytes (448 MiB) of FP16 KV cache at context 4096, excluding weights, scratch, Python, Flutter and OS. **No native model inference or JNI proof was run; A5/A6 are not passes.** The core import gate is sufficient to stop the combined-Hermes proof until its prerequisites are fixed.
+
+Sam subsequently requested complete Classic removal with feature parity in NextGen. That authorised interface migration is running independently in `/Volumes/Storage/Hermes/workspace/ares-nextgen-only`; this blocked local-runtime spike must not prevent the interface cleanup or be mistaken for a working local-Hermes build. Any eventual local setup/settings integration is NextGen-only.
+
+---
+
+## 11. Addendum — Android Native Wheels & Local Hermes Fork Verification (A2–A4 Unblocked)
+
+- **Date:** 2026-12-04
+- **Ares worktree / branch:** `/Volumes/Storage/Hermes/workspace/ares-mobile-native-wheels`, branch `spike/mobile-native-wheels` (based on `12a3774c`)
+- **Local Hermes fork:** `/Volumes/Storage/Hermes/workspace/hermes-ares-runtime`, branch `mobile-runtime/android-portability`
+  - **Upstream base commit:** `13bed071c448c7b2d63a89cc1db1eae2005aaf35` (`NousResearch/hermes-agent` `main`, 3 commits ahead of previously observed `66f987f4...`; `[project.dependencies]` in `pyproject.toml` is identical to `v0.23.6` `a6d60eda2aa6d0bf59189a79647ca8e35600a141`).
+  - **Local fork HEAD:** `d6d90ea26b12d7c08a89b250fd35d6d4559147c7` (2 small commits: `59f37706` mobile capability & subprocess seam + `d6d90ea2` fresh profile `state.db` single-process bootstrap). No remote push performed.
+- **Test target:** Android Emulator `emulator-5580` (`sdk_gphone64_arm64`, `arm64-v8a`, Android 15 / API 35). **Still no physical Android phone attached; zero physical-device performance/memory/thermal claims.**
+
+### 11.1 Updated Gate Verdict
+
+| Gate | Previous Status | New Verified Status | Evidence Summary |
+|---|---|---|---|
+| **A2** Mobile-runtime Android ARM64 `cp314` wheel closure + Chaquopy 17.2.0 / AGP 9.5.3 build | **BLOCKED** | **PASS (mobile-runtime profile)** | Cross-compiled `pydantic-core==2.50.1`, `jiter==0.17.0`, and pinned `psutil==8.0.0` (`380bd2b59c67b0e1b04bbf3a90b11744f4f96644`) from official sources using Android NDK `28.2.13676358`, isolated official Rust `1.99.1` + `aarch64-linux-android` stdlib, and Chaquopy `target-3.14.8-0-arm64-v8a`. Locked all **61** mobile-runtime wheels with `--require-hashes` in [`android/local-runtime/requirements-hermes-mobile-android-314.lock`](../../android/local-runtime/requirements-hermes-mobile-android-314.lock). Chaquopy `:app:installDebugPythonRequirements` and `:app:assembleDebug` (`-PprobeMode=mobile-hermes-314`) exited `0`. All **77/77** `.so` binaries across APK + Chaquopy `.imy` archives passed 16 KB (`0x4000`) ELF alignment and AArch64/Bionic/`libpython3.14.so` linkage audits (`0` failures). Zero GPL/AGPL deps (`pillow-heif` and broken `resvg-py` explicitly excluded). |
+| **A3** On-device Android ARM64 real Hermes imports, real-filesystem SQLite FTS5, TLS & wheel execution | **PARTIAL — CORE BLOCKED** | **PASS** | On `emulator-5580`: verified SHA-256 Hermes snapshot extracted onto real filesystem (`Context.filesDir/local-hermes/snapshots/d6d90ea2.../source`, 3,374 files). `persistence.sqlite` `rglob("*.py")` found **126** files natively (zero Chaquopy zip workaround). Real `run_agent.AIAgent`, `hermes_cli.web_server.app`, `hermes_cli.web_routers.local_models.router`, and `hermes_platform.mobile_runtime.mobile_runtime_profile` all imported and executed from real filesystem. `pydantic_core`, `pydantic`, `jiter`, `openai`, `psutil`, `fastapi`, `aiohttp`, `markupsafe` all verified live on ARM64. |
+| **A4** Real Hermes dashboard `app_lifespan`, auth & WebSocket JSON-RPC session create/send/persist/resume | **BLOCKED** | **PASS (transport/agent integration — NOT local model generation)** | In separate `:local_hermes_probe` process (`worker_pid=7991` vs `main_pid=7947`), real `hermes_cli.web_server.app` + real `app_lifespan` bound `127.0.0.1:37011` against an ephemeral local deterministic test inference server (`127.0.0.1:36129`). Verified HTTP auth (`/api/health` `200`, unauth `/api/sessions` `401`, wrong bearer `401`, valid bearer `200`), WS auth (unauth `/api/ws` rejected `HTTP 403`, authenticated `/api/ws?token=...` -> `gateway.ready`), mobile seam (`cli.exec` cleanly returned `blocked: true` instead of invoking `app_process64`), real `session.create` -> `prompt.submit` (emitted `session.info`, `message.start`, `session.title`, `thinking.delta`, `sessions.changed`, `message.delta`, `message.complete`) -> `session.save` -> `session.close` -> fresh WS #2 `session.list` (`1` session) -> `session.resume` (`2` persisted messages restored from `state.db`, `356,352 B`), and clean cooperative stop (`296 ms`). **Explicit caveat:** backed by a deterministic OpenAI-compatible test HTTP server, **not** an on-device LLM. |
+| **Optional crypto measurement** (`cryptography==50.0.2` + `cffi==2.1.1`) | Unmeasured | **NOT REQUIRED for A2–A4 core** | Empirically measured on-device after full `AIAgent` import + full dashboard lifespan + session create/prompt/persist/resume/stop: `cryptography_in_sys_modules=false` and `cffi_in_sys_modules=false` in both main and worker processes. Encrypted vault (`agent/vault_store.py`), Bitwarden secret source, and `PyJWT[crypto]` remain explicitly gated/fail-closed (no silent plaintext downgrade) until/unless `cryptography`+`cffi` wheels are built. |
+| **A5 / A6** Native `llama.cpp` JNI inference & combined offline Hermes + Qwen3 | **NOT ATTEMPTED** | **NOT ATTEMPTED (STILL OPEN)** | Native `llama.cpp` Android JNI bridge (`A5`) and combined offline Hermes + local Qwen3 generation (`A6`) were not executed in this turn and remain open gates before Phase B–E UI integration. |
+
+### 11.2 Built Native Wheels & Source Provenance
+
+Built reproducibly via [`tools/local_runtime/android_wheels.py`](../../tools/local_runtime/android_wheels.py) (tested by [`python_tests/test_android_wheel_builder.py`](../../python_tests/test_android_wheel_builder.py)):
+
+| Package | Version / Source Pin | Source SHA-256 | Built Wheel (`cp314-cp314-android_24_arm64_v8a`) | Built Wheel SHA-256 | Licence | ELF Audit |
+|---|---|---|---|---|---|---|
+| `pydantic-core` | `2.50.1` (PyPI sdist) | `e50d7b94baac6c7d09927fa5ca5800a0c7ee5015c7fcff65beb3a1931b5a6e09` | `pydantic_core-2.50.1-cp314-cp314-android_24_arm64_v8a.whl` (`2,028,791 B`) | `0603e7b0623a245732990c90fb74073ffc821efcd5ae80226ab7be82e124e4ee` | MIT | `ELF64 AArch64 DYN`, 4x `PT_LOAD 0x4000`, `DT_NEEDED: libpython3.14.so, libdl.so, libc.so` |
+| `jiter` | `0.17.0` (PyPI sdist) | `03e432f226a453851079fb84cd17c6da9991eab723e28d716f14ae3d906e0c12` | `jiter-0.17.0-cp314-cp314-android_24_arm64_v8a.whl` (`310,899 B`) | `a8a4d3801682ae815b19ae02ebce2bb46548f1091dd0bc346f47f5daf69cb1aa` | MIT | `ELF64 AArch64 DYN`, 4x `PT_LOAD 0x4000`, `DT_NEEDED: libpython3.14.so, libdl.so, libc.so` |
+| `psutil` | `8.0.0` (Git commit `380bd2b59c67b0e1b04bbf3a90b11744f4f96644`) | `81edb4d4fc8eed2fbaedaf776061104edf9c902722c59628b0149c0712c1ddc8` | `psutil-8.0.0-cp314-cp314-android_24_arm64_v8a.whl` (`114,595 B`) | `0a4e47e1f1933317aa4af63f857239ce1061a9fd154de59685a43ea417be2579` | BSD-3-Clause | `ELF64 AArch64 DYN`, 4x `PT_LOAD 0x4000`, `DT_NEEDED: libpython3.14.so, libdl.so, libc.so` |
+
+**Toolchain inputs verified by SHA-256:**
+- Chaquopy target: `target-3.14.8-0-arm64-v8a.zip` (`13e1b17b2bd52983e13bf830a47317109f51a00ed23ecd91e8bc7d007c3f9033`, PSF-2.0)
+- Official Rust `1.99.1` macOS host compiler: `rust-1.99.1-aarch64-apple-darwin.tar.xz` (`30976378b6aaefd1861ba475905c6ba22a44c981418ce52285006af26337f98c`, MIT OR Apache-2.0) — required because Homebrew `rustc` embeds `(Homebrew)` in its version string and refuses official `rust-std` `.rlib` crates (`E0514`).
+- Official Rust `1.99.1` Android ARM64 stdlib: `rust-std-1.99.1-aarch64-linux-android.tar.xz` (`7463b06bb5f734c02d3bac967538b4de4da910fb90668398bc21b10b5620e35d`, MIT OR Apache-2.0)
+- Built probe APK (`mobile-hermes-314`): `tools/local_runtime/probe-android/app/build/outputs/apk/debug/app-debug.apk` (`72,255,303 B`, SHA-256 `318c17fd8d12799a3874a868a78656c1c8cc34938a31e58f01aa24e868ea1b5e`).
+
+### 11.3 Real Device Portability Findings Closed in Local Fork
+
+1. **Android `aapt2` mutates `.tar.gz` assets:** Packaging Hermes source as `assets/hermes-mobile-runtime.tar.gz` caused `aapt2` to automatically gunzip it into a `58 MB` `.tar` asset, breaking asset lookup and SHA-256 verification. Fix: package as `.tgz` with `androidResources { noCompress += listOf("tgz") }`.
+2. **Fresh-profile `/api/sessions` returned `503` on embedded single-process Android:** Upstream `standalone_lifespan` assumes a separate desktop `gateway` daemon initializes `state.db` (`503: Session store is not initialized. Start this profile's gateway to initialize it.`). Fix: `hermes_platform.mobile_runtime.ensure_mobile_profile_store()` bootstraps missing `state.db` cleanly during `standalone_lifespan` when `is_embedded_mobile_runtime()` is True (`hermes-ares-runtime` commit `d6d90ea2`).
+3. **`sys.executable` is `/system/bin/app_process64`:** Guarded `_SlashWorker`, `HostSupervisor`, and `cli.exec` via `hermes_platform.mobile_runtime.require_python_subprocess()` / `has_python_subprocess_executable()` (`hermes-ares-runtime` commit `59f37706`), verified live via authenticated WS RPC (`cli.exec` -> `blocked: true`).
+
+---
+
+## 12. Planned Cross-Platform Portability Seams (iOS / macOS / Windows — UNTESTED)
+
+The following platform tracks were **NOT built or tested** in this Android-first run; they are documented as explicit architectural seams for future validation:
+
+1. **iOS (`sys.platform == "ios"`, UNTESTED):**
+   - Requires PEP 730 `ios_*_arm64_iphoneos` / `iphonesimulator` `cp314` frameworks/wheels (no Chaquopy; BeeWare `Python-Apple-support` CPython 3.14 XCFramework + static/framework-embedded `.so` loading per App Store dynamic-library code-signing rules).
+   - Shares the same `hermes_platform.mobile_runtime` seam (`is_embedded_mobile_runtime()` already includes `sys.platform == "ios"`): no `sys.executable` Python subprocesses, single-process `state.db` bootstrap, real-filesystem extraction under app container `Application Support`, no desktop cron/llama-server subprocesses.
+   - Native inference (`A5`/`A6`) must use in-process `llama.cpp` XCFramework (Metal + Apple Silicon) via Dart FFI / Swift bridge rather than spawning a child server process (iOS forbids `fork`/`exec` of external binaries).
+2. **macOS (UNTESTED in Ares packaging):**
+   - Official PyPI `cp314` `macosx_*_arm64` / `x86_64` wheels already exist for `pydantic-core`, `jiter`, `psutil`, `cryptography`, and `cffi`.
+   - Primary packaging seams: signed/notarized standalone CPython 3.14 bundle inside Ares `.app` (`python-build-standalone` or framework), App Sandbox vs hardened-runtime child-process entitlements if spawning `hermes`/`llama-server`, and Keychain-backed auth token storage.
+3. **Windows (UNTESTED in Ares packaging):**
+   - Official PyPI `cp314` `win_amd64` wheels exist; Windows `ARM64` (`win_arm64`) may require targeted native wheel builds (notably `cryptography` as already noted in upstream `pm/native_build.py`).
+   - Primary packaging seams: embedded CPython 3.14 distribution, Windows Defender / DLL self-lock avoidance (Hermes's existing lazy `cryptography` discipline), loopback firewall rules for `127.0.0.1`, and `CREATE_NO_WINDOW` (`windows_hide_flags()`) for managed subprocesses.
+

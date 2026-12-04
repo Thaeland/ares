@@ -15,17 +15,22 @@ import com.chaquo.python.android.AndroidPlatform
 
 /**
  * Private non-exported worker service running in separate process `:local_hermes_probe`.
- * Verifies embedded CPython 3.14 lifecycle, authenticated loopback uvicorn bind, and
- * cooperative shutdown without terminating the caller process.
+ * Runs either the minimal Starlette/uvicorn substrate server or the REAL Hermes
+ * `hermes_cli.web_server.app` with real `app_lifespan`, bearer/session-token auth,
+ * and a deterministic local OpenAI-compatible test inference server.
  */
 class LocalProbeService : Service() {
 
     companion object {
         const val MSG_START_SERVER = 1
         const val MSG_STOP_SERVER = 2
+        const val MSG_START_HERMES_DASHBOARD = 3
+        const val MSG_STOP_HERMES_DASHBOARD = 4
         const val KEY_RESULT_JSON = "result_json"
         const val KEY_WORKER_PID = "worker_pid"
         const val KEY_CALLER_UID = "caller_uid"
+        const val KEY_HOME_DIR = "home_dir"
+        const val KEY_SOURCE_DIR = "source_dir"
     }
 
     private lateinit var workerThread: HandlerThread
@@ -46,6 +51,12 @@ class LocalProbeService : Service() {
                 val resultJson = when (msg.what) {
                     MSG_START_SERVER -> mod.callAttr("start_loopback_uvicorn_service").toString()
                     MSG_STOP_SERVER -> mod.callAttr("stop_loopback_uvicorn_service").toString()
+                    MSG_START_HERMES_DASHBOARD -> {
+                        val homeDir = msg.data.getString(KEY_HOME_DIR) ?: ""
+                        val sourceDir = msg.data.getString(KEY_SOURCE_DIR) ?: ""
+                        mod.callAttr("start_hermes_dashboard_service", homeDir, sourceDir).toString()
+                    }
+                    MSG_STOP_HERMES_DASHBOARD -> mod.callAttr("stop_hermes_dashboard_service").toString()
                     else -> """{"ok":false,"error":"unknown_message"}"""
                 }
                 val reply = Message.obtain(null, msg.what).apply {
