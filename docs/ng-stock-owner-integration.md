@@ -1,10 +1,14 @@
 # NextGen retained stock-owner integration
 
-## Status: phase 2 product-wiring checkpoint — BLOCKED, not release-ready
+## Status: Phase 2 repair closes regression delta; baseline acceptance remains RED
 
-The current phase-2 implementation and failing acceptance gates are recorded
-below under **Phase 2 actual checkpoint**. The phase-1 audit/results that follow
-are historical evidence, not a claim that the integrated product is green.
+Latest source: `8e4f9af6775889ebaef2c1b29f5f41fc898543f7` on
+`fix/ng-stock-controller-contract-repair`, following core seam commit `fd8342b7`.
+See **Phase 2 repair — actual verified outcome** below. The original checkpoint
+and Phase 1 evidence remain historical, not current acceptance claims. The
+repair has not been merged into the parent combined tree and is not APK-ready.
+
+## Historical Phase 1 adapter checkpoint
 
 Base: `e61f7773076aef4d32c2cd42e3cf1177f46ca35e`.
 Branch: `feat/ng-stock-owner-transport-adapter`.
@@ -153,7 +157,7 @@ A future small cleanup could extract the shared pure scope function from the
 existing application controller into a dedicated core value module, rather than
 exposing it through a static method. That is not required to wire phase 2.
 
-## Phase 2 actual checkpoint
+## Phase 2 original checkpoint (historical `f27e7295`)
 
 Branch: `feat/ng-stock-owner-controller-wiring`; base: `89dcde05`.
 Verified Dart source: `4ad709d4` (subsequent documentation-only commit does not
@@ -245,7 +249,7 @@ Logs are outside the repository under `~/.hermes/cache/scratch/`:
 - `ng-controller-scoped-final.txt` / `.stderr` — scoped fatal-infos result.
 - `ng-controller-whole-4ad709d4.txt` / `.stderr` — whole-project result.
 
-### Exact blockers and remaining gates
+### Original checkpoint blockers (historical; repair disposition below)
 
 1. **Idle resume has no core adoption/observation port.** The adapter can perform
    a real resume and recover a previously admitted/WAL-restored turn, but the
@@ -299,3 +303,111 @@ still points inward and no alternate engine was added, but the idle remote-owner
 boundary and demonstrated parity regressions prevent a higher acceptance score.
 The next work must close those boundaries and make the enabled gates green, not
 rename the adapter or fall back to the retired controller policy.
+
+## Phase 2 repair — actual verified outcome
+
+Only `/Volumes/Storage/Hermes/workspace/ares-ng-stock-controller-repair` was
+changed for this pass. Original and parent worktrees were not edited. The parent
+combined tree remains outside this repair; no integration/publication/native
+build/emulator/device/provider gate is claimed.
+
+### Closed contracts
+
+- **Core-owned remote observation:** `beginBindingObservation` captures authority
+  before physical resume. Observation checks retained owner/account lifetime,
+  admission generation, stored identity, monotonic read generation and the
+  adapter's captured socket/profile lifetime predicate. Received work is bound to
+  the exact resumed runtime and execution generation. Busy observation vetoes
+  aliases without setting a local turn ID, `wireEmitted`, successful terminal or
+  WAL. Older idle observations cannot clear a newer local reservation. Observed
+  steer/interrupt uses the server generation; ACK cannot settle it. An idle
+  observation releases received work with an explicitly **unknown** outcome.
+  Existing Desktop defaults remain unchanged.
+- **Rich actual-wire fixtures:** model and composer tests now dispatch through a
+  real loopback `NextGenGateway`/`WsClient` plus HTTP. The test-only peer retains
+  the existing scenarios, error replies and user-facing assertions; no production
+  emission hook was added. Selected-model mismatch is rejected before prompt
+  emission. A real closed socket is a transport uncertainty, not an owner refusal:
+  model retry retains its request ID and confirmation token.
+- **Short-turn producer contract:** read-only inspection of
+  `hermes-ares-runtime/tui_gateway/prompt_turn.py:1185–1190` proves that an unmuted
+  ordinary prompt emits `message.start` before running the body. Three
+  alias-handoff fixtures omitted it. They now emit that real lifecycle event
+  before their existing completion, retaining all original assertions. No event
+  is synthesized by product code; ACK/idle has not been promoted to success.
+- **Receipt-context circuit:** the existing single-owner in-flight history read
+  and read fence remain authoritative. Paging availability is now derived from
+  the physical latest page, not the total accumulated canonical/context rows.
+  A short latest page cannot trigger a redundant offset-60 read merely because
+  retained older context exceeds one page. The original exact-count/manual retry
+  regression passes without weakening its assertion.
+- **Diagnostics presentation:** bounded read-only input/output/summary metadata
+  is captured by the existing core tool ingress under its exact activity
+  identity, then projected by the small presenter. At most 512 activity entries,
+  each diagnostic field bounded to 16,000 characters plus a truncation marker,
+  are retained in memory. There
+  is no second turn reducer or diagnostic persistence journal. A new product-wire
+  regression verifies the displayed identity, input, output, summary and duration
+  and the snapshot's read-only boundary.
+- The normal send still reserves before preparation/WAL, restores before admission
+  and uses the actual socket-write `onSent`. Local-device ticket/zero-tool policy,
+  raw-identity request/approval queues and per-controller REST/SSE are unchanged.
+
+### Frozen-source verification
+
+All final executions below ran against source commit `8e4f9af6` using the shared
+slot wrapper, `--no-pub -j1 --reporter json`, separate stderr and real propagated
+exit codes. No source changed during any verification process. Final subsequent
+changes are documentation/evidence only.
+
+| Gate | Actual result |
+| --- | --- |
+| Same 27-file checkpoint selection | **325 passed, 16 errors, 2 failures**; 27 hidden loading records; `done.success=false`, exit **1** |
+| Exact base `89dcde05` (same existing 26 files; no new integration file) | **315 passed, 19 errors, 2 failures**; 26 hidden loading records; `done.success=false`, exit **1** |
+| Exact failed-name comparison against base | **0 new failed names; 3 recovered base names** |
+| Original `f27e7295` regression names | **All 19 recovered**, including the enabled remote-running blocker |
+| New product integration file (included in 27-file selection) | **7 passed** |
+| New core observation file (separate from original selection) | **7 passed** |
+| Separate final new-core + product run | **14 passed**, 2 hidden loading records; `done.success=true`, exit **0** |
+| Model / composer / alias-handoff files | **10 / 27 / 7 passed** |
+| Adapter / deployment-token / WS-request / local-runtime / REST isolation | **18 / 5 / 9 / 13 / 4 passed** |
+| Notification-action root / remote-answered request | **1 / 6 passed** |
+| Scoped fatal-infos analysis (10 changed/new files) | No issues; exit **0** |
+| Whole-project fatal-infos analysis | No issues; exit **0** |
+
+The final 27-file result is **not green**. Its remaining exact 18 failed names
+are all present on the verified base. The four original representative files are
+still enabled: duplicate-review has 7 passes / 3 errors; persisted-turn has 8
+errors; idle-settlement has 1 error; CORE78 has 4 errors. The 2 prepared-image
+failures also remain base failures. These are not skipped, reclassified as PASS,
+or erased by the repaired regression delta. Canonical history can coexist with
+uncorrelated received output; baseline lifecycle/identity/scheduling assertions
+remain unresolved acceptance work for the parent, not permission for text-match
+adoption or weakening core terminal policy.
+
+`ng-stock-owner-phase2-verification.json` preserves the earlier checkpoint and
+adds source-bound repair evidence: exact failed-name sets, per-file counts,
+terminal done events, real exits and SHA-256 hashes of the logs. Final local logs:
+
+- `~/.hermes/cache/scratch/ng-repair-comparison-final.jsonl` / `.stderr`
+- `~/.hermes/cache/scratch/ng-repair-core-product-final.jsonl` / `.stderr`
+- `~/.hermes/cache/scratch/ng-repair-scoped-final.txt` / `.stderr`
+- `~/.hermes/cache/scratch/ng-repair-whole-final.txt` / `.stderr`
+
+Earlier repair runs exposed genuine assertions, compile/lint issues and fixture
+teardown timers; only the terminal final runs above are acceptance evidence.
+The composer fixtures now explicitly close their real transport before widget
+invariant verification; no pending timer was relabelled as a pass.
+
+### Remaining gates and architecture assessment
+
+The narrowly authorized repair closes its **no-new-failed-names** gate and its
+new core/product tests. It does **not** complete overall migration acceptance.
+The parent still owns combined/full-suite testing, resolving enabled baseline
+RED, final review, native/debug-APK builds, phone runtime and offline gates.
+No final debug APK was built or declared ready.
+
+Architecture assessment: **8/10 for the repaired boundary**. Admission, receipt
+and terminal policy remain in the retained core; transport and presentation point
+inward. Remaining baseline acceptance RED and broad device/rich-feature coverage
+prevent a migration-complete or 10/10 claim.

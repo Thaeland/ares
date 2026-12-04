@@ -345,5 +345,330 @@
     "review: new turn fences held context error=true settledBeforeRelease=false"
   ],
   "base_commit": "89dcde058aea6326b7fc108c2198bc08040e8299",
-  "verification_commit": "4ad709d4"
+  "verification_commit": "4ad709d4",
+  "repair": {
+    "source_commit": "8e4f9af6775889ebaef2c1b29f5f41fc898543f7",
+    "logs": {
+      "ng-controller-base-comparison.jsonl": {
+        "path": "/Users/sam.russell/.hermes/cache/scratch/ng-controller-base-comparison.jsonl",
+        "sha256": "f126df58cf1849e8da9d4a19685dfc48d58b6c1bbd8d9d74d98a1dc5ab44d5f5",
+        "counts_by_file": {
+          "ng_stock_owner_adapter_test.dart": {
+            "success": 18
+          },
+          "deployment_token_transport_test.dart": {
+            "success": 5
+          },
+          "ws_server_requests_test.dart": {
+            "success": 9
+          },
+          "local_runtime_integration_test.dart": {
+            "success": 13
+          },
+          "ng_rest_pane_isolation_test.dart": {
+            "success": 4
+          },
+          "nextgen_notification_approval_root_test.dart": {
+            "success": 1
+          },
+          "nextgen_remote_answered_request_test.dart": {
+            "success": 6
+          },
+          "prepared_image_recovery_test.dart": {
+            "success": 10,
+            "failure": 2
+          },
+          "composer_recheck_regression_ng_test.dart": {
+            "success": 27
+          },
+          "nextgen_model_switch_test.dart": {
+            "success": 10
+          },
+          "normal_gateway_application_session_test.dart": {
+            "success": 47
+          },
+          "normal_gateway_response_presentation_test.dart": {
+            "success": 50
+          },
+          "normal_gateway_history_presentation_owner_test.dart": {
+            "success": 11
+          },
+          "normal_gateway_terminal_ownership_test.dart": {
+            "success": 11
+          },
+          "normal_gateway_alias_authority_wire_test.dart": {
+            "success": 9
+          },
+          "normal_gateway_alias_handoff_wire_test.dart": {
+            "success": 7
+          },
+          "normal_gateway_alias_received_history_test.dart": {
+            "success": 22
+          },
+          "normal_gateway_alias_retirement_test.dart": {
+            "success": 22
+          },
+          "normal_gateway_operational_activity_test.dart": {
+            "success": 17
+          },
+          "normal_gateway_submission_epoch_test.dart": {
+            "success": 2
+          },
+          "normal_gateway_epoch_boundary_test.dart": {
+            "success": 6
+          },
+          "normal_gateway_remote_answered_request_test.dart": {
+            "success": 4
+          },
+          "duplicate_review_persisted_turn_wire_test.dart": {
+            "success": 4,
+            "error": 6
+          },
+          "normal_gateway_persisted_turn_wire_test.dart": {
+            "error": 8
+          },
+          "normal_gateway_stock_idle_settlement_test.dart": {
+            "error": 1
+          },
+          "independent_core78_stock_received_status_test.dart": {
+            "error": 4
+          }
+        },
+        "failed_names": [
+          "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 1000.0",
+          "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 400.0",
+          "CORE78-STOCK known-status failed partial then successful identical-body receipt at 1000.0",
+          "CORE78-STOCK known-status failed partial then successful identical-body receipt at 400.0",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=true",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=true",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=true",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=true",
+          "NextGen sends retained identity and correct image transport (canonical=false)",
+          "NextGen sends retained identity and correct image transport (canonical=true)",
+          "held route Refresh cannot revive a newer alias presentation veto",
+          "newer alias presentation veto survives the older admission snapshot",
+          "review: new turn fences held context error=false settledBeforeRelease=false",
+          "review: new turn fences held context error=false settledBeforeRelease=true",
+          "review: new turn fences held context error=true settledBeforeRelease=false",
+          "review: new turn fences held context error=true settledBeforeRelease=true",
+          "successful stock completion followed by resumed idle shows no unknown-outcome warning"
+        ],
+        "visible_totals": {
+          "success": 315,
+          "failure": 2,
+          "error": 19
+        },
+        "hidden_records": 26,
+        "done": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 124598
+          }
+        ],
+        "exit_code": 1
+      },
+      "ng-repair-comparison-final.jsonl": {
+        "path": "/Users/sam.russell/.hermes/cache/scratch/ng-repair-comparison-final.jsonl",
+        "sha256": "52dfbe0b4382b3ee50b1400d21be8be0c0f3e1c1c06c4049e3c58176ee4e7727",
+        "counts_by_file": {
+          "ng_stock_controller_integration_test.dart": {
+            "success": 7
+          },
+          "ng_stock_owner_adapter_test.dart": {
+            "success": 18
+          },
+          "deployment_token_transport_test.dart": {
+            "success": 5
+          },
+          "ws_server_requests_test.dart": {
+            "success": 9
+          },
+          "local_runtime_integration_test.dart": {
+            "success": 13
+          },
+          "ng_rest_pane_isolation_test.dart": {
+            "success": 4
+          },
+          "nextgen_notification_approval_root_test.dart": {
+            "success": 1
+          },
+          "nextgen_remote_answered_request_test.dart": {
+            "success": 6
+          },
+          "prepared_image_recovery_test.dart": {
+            "success": 10,
+            "failure": 2
+          },
+          "composer_recheck_regression_ng_test.dart": {
+            "success": 27
+          },
+          "nextgen_model_switch_test.dart": {
+            "success": 10
+          },
+          "normal_gateway_application_session_test.dart": {
+            "success": 47
+          },
+          "normal_gateway_response_presentation_test.dart": {
+            "success": 50
+          },
+          "normal_gateway_history_presentation_owner_test.dart": {
+            "success": 11
+          },
+          "normal_gateway_terminal_ownership_test.dart": {
+            "success": 11
+          },
+          "normal_gateway_alias_authority_wire_test.dart": {
+            "success": 9
+          },
+          "normal_gateway_alias_handoff_wire_test.dart": {
+            "success": 7
+          },
+          "normal_gateway_alias_received_history_test.dart": {
+            "success": 22
+          },
+          "normal_gateway_alias_retirement_test.dart": {
+            "success": 22
+          },
+          "normal_gateway_operational_activity_test.dart": {
+            "success": 17
+          },
+          "normal_gateway_submission_epoch_test.dart": {
+            "success": 2
+          },
+          "normal_gateway_epoch_boundary_test.dart": {
+            "success": 6
+          },
+          "normal_gateway_remote_answered_request_test.dart": {
+            "success": 4
+          },
+          "duplicate_review_persisted_turn_wire_test.dart": {
+            "success": 7,
+            "error": 3
+          },
+          "normal_gateway_persisted_turn_wire_test.dart": {
+            "error": 8
+          },
+          "normal_gateway_stock_idle_settlement_test.dart": {
+            "error": 1
+          },
+          "independent_core78_stock_received_status_test.dart": {
+            "error": 4
+          }
+        },
+        "failed_names": [
+          "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 1000.0",
+          "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 400.0",
+          "CORE78-STOCK known-status failed partial then successful identical-body receipt at 1000.0",
+          "CORE78-STOCK known-status failed partial then successful identical-body receipt at 400.0",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=true",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=true",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=true",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=false",
+          "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=true",
+          "NextGen sends retained identity and correct image transport (canonical=false)",
+          "NextGen sends retained identity and correct image transport (canonical=true)",
+          "held route Refresh cannot revive a newer alias presentation veto",
+          "review: new turn fences held context error=false settledBeforeRelease=true",
+          "review: new turn fences held context error=true settledBeforeRelease=true",
+          "successful stock completion followed by resumed idle shows no unknown-outcome warning"
+        ],
+        "visible_totals": {
+          "success": 325,
+          "failure": 2,
+          "error": 16
+        },
+        "hidden_records": 27,
+        "done": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 161399
+          }
+        ],
+        "exit_code": 1
+      },
+      "ng-repair-core-product-final.jsonl": {
+        "path": "/Users/sam.russell/.hermes/cache/scratch/ng-repair-core-product-final.jsonl",
+        "sha256": "734c12e937755f8c7ebeebc0f11e0f87a2f67eb373ceee23259dc8a4aadef018",
+        "counts_by_file": {
+          "normal_gateway_binding_observation_test.dart": {
+            "success": 7
+          },
+          "ng_stock_controller_integration_test.dart": {
+            "success": 7
+          }
+        },
+        "failed_names": [],
+        "visible_totals": {
+          "success": 14
+        },
+        "hidden_records": 2,
+        "done": [
+          {
+            "success": true,
+            "type": "done",
+            "time": 3781
+          }
+        ],
+        "exit_code": 0
+      },
+      "ng-repair-scoped-final.txt": {
+        "path": "/Users/sam.russell/.hermes/cache/scratch/ng-repair-scoped-final.txt",
+        "sha256": "b0e2cc923d3f97b1f0bd95b528e590e7d836369ebea8bd68f8662d16c2b44a56",
+        "exit_code": 0
+      },
+      "ng-repair-whole-final.txt": {
+        "path": "/Users/sam.russell/.hermes/cache/scratch/ng-repair-whole-final.txt",
+        "sha256": "026923206f3de568957d07f8f8b3a2e90bcb17c051c903455f671d5b6c113fb2",
+        "exit_code": 0
+      }
+    },
+    "base_commit": "89dcde058aea6326b7fc108c2198bc08040e8299",
+    "checkpoint": "f27e7295",
+    "new_failed_names": [],
+    "recovered_from_base": [
+      "newer alias presentation veto survives the older admission snapshot",
+      "review: new turn fences held context error=false settledBeforeRelease=false",
+      "review: new turn fences held context error=true settledBeforeRelease=false"
+    ],
+    "recovered_from_checkpoint": [
+      "BLOCKER: preexisting remote running binding must veto local admission",
+      "NextGen delayed create converges in the retained controller; canonical view before reply=false",
+      "NextGen delayed create converges in the retained controller; canonical view before reply=true",
+      "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (a later turn)",
+      "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (first turn)",
+      "canonical-first restart recovers an active owner receipt without replay",
+      "confirmation_required rolls label back until confirmed with token",
+      "existing chat on session-authority gateway sends session.mutate",
+      "intake limits RNG6b two overlapping drops with one slot left give maxRemoteAttachmentDrafts, and the send carries no more",
+      "legacy gateway falls back to session.mutate on use_session_mutation_model and rolls back on failure",
+      "model sheet handles confirmation dialog, cancel, and deferred toast",
+      "new chat reports error if gateway ignores picked model on create",
+      "new chat sends picked model and reasoning in session.create",
+      "pick while stored chat is still attaching waits for attach and mutates",
+      "review: failed automatic context is bounded and manual Refresh retries",
+      "revision_conflict adopts fresh revision and retries once with new request_id",
+      "session.updated rolls back deferred pick on boundary confirmation or refusal",
+      "transport failure retains request_id and sent confirmation token for exact retry",
+      "two real NextGen routes over one controller retain one turn and the newer draft"
+    ],
+    "selection_file_count": 27,
+    "new_test_files_separate": {
+      "ng_stock_controller_integration_test.dart": {
+        "success": 7
+      },
+      "normal_gateway_binding_observation_test.dart": {
+        "success": 7
+      }
+    },
+    "status": "NO_NEW_FAILURE_NAMES; baseline acceptance remains RED; not APK-ready"
+  }
 }
