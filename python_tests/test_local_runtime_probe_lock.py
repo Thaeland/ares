@@ -207,6 +207,27 @@ class ProbeLockValidatorTests(unittest.TestCase):
             self.assertFalse((dest / "tests").exists())
             self.assertFalse((dest / "docs").exists())
 
+    def test_bundle_hermes_worktree_excludes_tests_and_binaries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "hermes"
+            (src / "hermes_platform").mkdir(parents=True)
+            (src / "tests").mkdir(parents=True)
+            (src / "run_agent.py").write_text("# agent\n", encoding="utf-8")
+            (src / "hermes_platform" / "mobile_runtime.py").write_text("# mobile\n", encoding="utf-8")
+            (src / "hermes_platform" / "bad.so").write_bytes(b"\x7fELF")
+            (src / "tests" / "test_x.py").write_text("# test\n", encoding="utf-8")
+
+            archive = root / "out" / "hermes-mobile-runtime.tar.gz"
+            manifest = probe_lock.bundle_hermes_worktree(
+                src, archive, commit="c" * 40, branch="mobile-runtime/android-portability"
+            )
+            self.assertEqual(manifest["file_count"], 2)
+            self.assertEqual(len(str(manifest["archive_sha256"])), 64)
+            with tarfile.open(archive, "r:gz") as tf:
+                names = sorted(tf.getnames())
+            self.assertEqual(names, ["hermes_platform/mobile_runtime.py", "run_agent.py"])
+
 
 if __name__ == "__main__":
     unittest.main()

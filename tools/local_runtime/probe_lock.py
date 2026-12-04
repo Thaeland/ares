@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import posixpath
@@ -324,6 +325,55 @@ def stage_hermes_source(
     return len(selected)
 
 
+def bundle_hermes_worktree(
+    source_dir: Path,
+    output_archive: Path,
+    *,
+    commit: str,
+    branch: str = "",
+) -> dict[str, object]:
+    """Deterministically archive verified runtime Python/data files from a local Hermes worktree."""
+    src_root = source_dir.resolve()
+    if not (src_root / "run_agent.py").is_file():
+        raise ValueError(f"Not a Hermes worktree (missing run_agent.py): {src_root}")
+
+    selected: list[tuple[str, Path]] = []
+    for root, dirs, files in os.walk(src_root):
+        rel_dir = Path(root).relative_to(src_root)
+        # Prune non-runtime top-level dirs and __pycache__ / .git immediately.
+        if rel_dir == Path("."):
+            dirs[:] = sorted(d for d in dirs if d in HERMES_RUNTIME_PACKAGES)
+        else:
+            dirs[:] = sorted(d for d in dirs if d != "__pycache__" and not d.startswith("."))
+
+        for fname in sorted(files):
+            full = Path(root) / fname
+            if full.is_symlink():
+                continue
+            rel = (rel_dir / fname).as_posix() if rel_dir != Path(".") else fname
+            if _is_staged_runtime_member(rel):
+                selected.append((rel, full))
+
+    output_archive.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(output_archive, "w:gz") as tf:
+        for rel, full in sorted(selected, key=lambda x: x[0]):
+            data = full.read_bytes()
+            ti = tarfile.TarInfo(name=rel)
+            ti.size = len(data)
+            ti.mode = 0o644
+            ti.mtime = 0
+            tf.addfile(ti, io.BytesIO(data))
+
+    return {
+        "commit": commit,
+        "branch": branch,
+        "file_count": len(selected),
+        "archive_name": output_archive.name,
+        "archive_bytes": output_archive.stat().st_size,
+        "archive_sha256": sha256_file(output_archive),
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate local-runtime lockfiles and stage Hermes source.")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -336,6 +386,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_stage.add_argument("--archive", type=Path, required=True)
     p_stage.add_argument("--hermes-lock", type=Path, required=True)
     p_stage.add_argument("--output", type=Path, required=True)
+
+    p_bundle = sub.add_parser("bundle-hermes-worktree")
+    p_bundle.add_argument("--source-dir", type=Path, required=True)
+    p_bundle.add_argument("--output-archive", type=Path, required=True)
+    p_bundle.add_argument("--manifest-out", type=Path, required=True)
+    p_bundle.add_argument("--commit", required=True)
+    p_bundle.add_argument("--branch", default="")
 
     args = parser.parse_args(argv)
     if args.cmd == "validate-lock":
@@ -353,6 +410,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.cmd == "stage-hermes":
         count = stage_hermes_source(args.archive, args.hermes_lock, args.output)
         print(f"OK: staged {count} verified Hermes runtime files to {args.output}")
+        return 0
+
+    if args.cmd == "bundle-hermes-worktree":
+        manifest = bundle_hermes_worktree(
+            args.source_dir,
+            args.output_archive,
+            commit=args.commit,
+            branch=args.branch,
+        )
+        args.manifest_out.parent.mkdir(parents=True, exist_ok=True)
+        args.manifest_out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        print(
+            f"OK: bundled {manifest['file_count']} Hermes runtime files -> {args.output_archive} "
+            f"({manifest['archive_bytes']} B, sha256={manifest['archive_sha256']})"
+        )
         return 0
     return 2
 
