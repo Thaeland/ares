@@ -1,0 +1,173 @@
+{
+  "base_commit": "1d229d8fb48de88931ad2f988ebd0c91e68caaa9",
+  "base": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-nextgen-local-candidate/build/combined-verification/markdown-ink-exact-base.jsonl",
+    "sha256": "7f2f1c6c7aec2921662d89a057b2240ff259d0aae440be682388fbd0435642e2",
+    "counts": {
+      "error": 24,
+      "success": 89
+    },
+    "hidden": 6,
+    "skipped": 0,
+    "error_events": 24,
+    "terminal": {
+      "success": false,
+      "type": "done",
+      "time": 17083
+    }
+  },
+  "repair": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-ng-markdown-ink/build/markdown-ink-repair/combined.jsonl",
+    "sha256": "e20442bc906b51e8fb0fa499bac45f38d1e4784d4e7d129574fef28c47d9c992",
+    "counts": {
+      "success": 109,
+      "error": 4
+    },
+    "hidden": 6,
+    "skipped": 0,
+    "error_events": 4,
+    "terminal": {
+      "success": false,
+      "type": "done",
+      "time": 12995
+    }
+  },
+  "theme_red": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-ng-markdown-ink/build/markdown-ink-repair/red.jsonl",
+    "sha256": "9fed630001c150bf9d5d6fdc281ce3605c0c8391063ae5f44fe831d96cd92019",
+    "counts": {
+      "error": 20,
+      "success": 42
+    },
+    "hidden": 1,
+    "skipped": 0,
+    "error_events": 20,
+    "terminal": {
+      "success": false,
+      "type": "done",
+      "time": 20159
+    }
+  },
+  "theme_green": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-ng-markdown-ink/build/markdown-ink-repair/green.jsonl",
+    "sha256": "a66e3b80dad12d82bb40f4b407cf12705b4b58780a1fc63a8aef0e3d6f4303f1",
+    "counts": {
+      "success": 62
+    },
+    "hidden": 1,
+    "skipped": 0,
+    "error_events": 0,
+    "terminal": {
+      "success": true,
+      "type": "done",
+      "time": 4394
+    }
+  },
+  "recovered": [
+    [
+      "theme_ui_colors_test.dart",
+      "gold dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "gold light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "purple dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "purple light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "orange dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "orange light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "green dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "green light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "blue dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "blue light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "red dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "red light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "teal dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "teal light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "pink dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "pink light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "indigo dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "indigo light NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "cyan dark NextGen prose and inline code keep readable paired tokens"
+    ],
+    [
+      "theme_ui_colors_test.dart",
+      "cyan light NextGen prose and inline code keep readable paired tokens"
+    ]
+  ],
+  "new_failed_previously_passing": [],
+  "new_nonpassing_names": [],
+  "remaining_nonpassing": [
+    [
+      "nextgen_brand_test.dart",
+      "brand + project picker + sparkle 393.0 Brightness.dark, keyboard and cwd send"
+    ],
+    [
+      "nextgen_brand_test.dart",
+      "brand + project picker + sparkle 393.0 Brightness.light, keyboard and cwd send"
+    ],
+    [
+      "nextgen_brand_test.dart",
+      "brand + project picker + sparkle 1440.0 Brightness.dark, keyboard and cwd send"
+    ],
+    [
+      "nextgen_brand_test.dart",
+      "brand + project picker + sparkle 1440.0 Brightness.light, keyboard and cwd send"
+    ]
+  ],
+  "source_sha256": {
+    "lib/nextgen/ui/chat_view.dart": "dda9b097d03a43a46644a61dbe93a434560180cfd30b3a801a8440e931e01b6d",
+    "test/theme_ui_colors_test.dart": "21dc2eacfc955d0da467cd47a73904f023eadbb68dcfbe74be2e762681528e89"
+  },
+  "status": "Paired checkbox ink repaired; broad parity remains RED; not APK-ready"
+}

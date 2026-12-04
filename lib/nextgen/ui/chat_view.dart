@@ -5083,6 +5083,7 @@ MarkdownStyleSheet _userMarkdownStyle(
   final heading = chatTypeface(context, NgType.heading.copyWith(color: ink));
   return MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
     p: body,
+    checkbox: body,
     listBullet: body,
     blockquote: body,
     tableBody: body,
@@ -5598,6 +5599,7 @@ class _AssistantBlockState extends State<_AssistantBlock> {
       },
       styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
         p: chatTypeface(context, NgType.body.copyWith(color: c.text)),
+        checkbox: NgType.body.copyWith(color: c.text),
         listBullet: NgType.body.copyWith(color: c.text),
         h1: NgType.title.copyWith(color: c.text),
         h2: NgType.heading.copyWith(color: c.text, fontSize: 18),
