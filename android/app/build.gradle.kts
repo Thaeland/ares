@@ -152,6 +152,12 @@ android {
 
    packaging {
       jniLibs.useLegacyPackaging = false
+      if (localRuntime) {
+          // Flutter's plugin can widen the NDK ABI filter for transitive AARs.
+          // This opt-in runtime ships only ARM64; never advertise partial
+          // secondary-ABI closures lacking CPython and the inference engine.
+          jniLibs.excludes += setOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+      }
    }
 
    if (parked) {
