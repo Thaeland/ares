@@ -10,35 +10,45 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
 void main() {
   setUp(mockChatImageRecovery);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      NextGenPreferences.reopenKey: false,
+    });
+    FlutterSecureStorage.setMockInitialValues({});
+    nextGenOngoingActivities.value = const [];
+  });
 
   testWidgets(
     'REST send registers app-wide turn activity until the stream settles',
     (tester) async {
-      final controller = GatewayTurnApplicationController();
-      addTearDown(() async {
-        await controller.close();
-      });
       final client = _SseClient();
-      await _pumpApiChat(tester, controller, client, 'settle');
-      await tester.enterText(find.byType(TextField), 'Long REST turn');
+      await _pumpApiChat(tester, client, 'settle');
+      await tester.enterText(
+        find.byKey(const ValueKey('ng-composer-field')),
+        'Long REST turn',
+      );
+      await tester.pump();
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
-      await client.started.future;
+      for (var i = 0; i < 40 && !client.started.isCompleted; i++) {
+        await pumpChatUpdates(tester);
+      }
+      expect(client.started.isCompleted, isTrue);
       expect(
-        controller.hasActiveTurn,
+        nextGenOngoingActivities.value.isNotEmpty,
         isTrue,
         reason:
             'a stock-gateway API-server send must register as turn '
@@ -46,23 +56,28 @@ void main() {
       );
       client.emit('${_token('A')}data: [DONE]\n\n');
       await pumpChatUpdates(tester);
-      expect(controller.hasActiveTurn, isFalse);
-      await _teardown(tester, client);
+      expect(nextGenOngoingActivities.value.isNotEmpty, isFalse);
+      expect(client.requests, 1, reason: 'settle must not replay the prompt');
     },
   );
 
   testWidgets('mid-turn SSE disconnect releases the REST turn registration', (
     tester,
   ) async {
-    final controller = GatewayTurnApplicationController();
-    addTearDown(controller.close);
     final client = _SseClient();
-    await _pumpApiChat(tester, controller, client, 'drop');
-    await tester.enterText(find.byType(TextField), 'Interrupted REST turn');
+    await _pumpApiChat(tester, client, 'drop');
+    await tester.enterText(
+      find.byKey(const ValueKey('ng-composer-field')),
+      'Interrupted REST turn',
+    );
+    await tester.pump();
     await tester.tap(find.byTooltip('Send'));
     await tester.pump();
-    await client.started.future;
-    expect(controller.hasActiveTurn, isTrue);
+    for (var i = 0; i < 40 && !client.started.isCompleted; i++) {
+      await pumpChatUpdates(tester);
+    }
+    expect(client.started.isCompleted, isTrue);
+    expect(nextGenOngoingActivities.value.isNotEmpty, isTrue);
     // The issue's exact failure: the server reads the dropped socket as an
     // interrupt and the client reports "Connection closed while receiving
     // data". The registration must be released by the same settle.
@@ -71,13 +86,13 @@ void main() {
     );
     client.stream.close();
     await pumpChatUpdates(tester);
-    expect(controller.hasActiveTurn, isFalse);
+    expect(nextGenOngoingActivities.value.isNotEmpty, isFalse);
+    expect(client.requests, 1, reason: 'disconnect must not replay the prompt');
     // The rejected send restores the draft rather than losing the prompt.
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'Interrupted REST turn',
     );
-    await _teardown(tester, client);
   });
 }
 
@@ -92,10 +107,10 @@ String _token(String text) =>
 
 Future<void> _pumpApiChat(
   WidgetTester tester,
-  GatewayTurnApplicationController controller,
   _SseClient client,
   String id,
 ) async {
+  addTearDown(() => _teardown(tester, client));
   final connection = SavedConnection(
     id: 'rest-keepalive-$id',
     label: 'Fixture',
@@ -103,33 +118,29 @@ Future<void> _pumpApiChat(
     port: 8642,
     apiKey: 'fixture-key',
   );
+  final manager = ConnectionManager(await SharedPreferences.getInstance());
+  await manager.saveConnection(
+    connection.label,
+    connection.host,
+    connection.port,
+    connection.apiKey,
+  );
+  final saved = manager.getConnections().single;
+  final gateway = NextGenGateway(saved, restHttpClient: client);
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: connection,
-        session: Session(
-          id: id,
-          title: 'Fixture',
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        turnApplicationController: controller,
-        testApiClient: ApiClient(
-          baseUrl: connection.baseUrl,
-          apiKey: 'fixture-key',
-          httpClient: client,
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
+      home: NextGenHome(
+        connManager: manager,
+        testGatewayFactory: (_) => gateway,
       ),
     ),
   );
   await tester.pumpAndSettle();
+  await tester.tap(find.text('New chat').first);
+  await tester.pumpAndSettle();
+  expect(find.byKey(const ValueKey('ng-composer-field')), findsOneWidget);
 }
 
 Future<void> _teardown(WidgetTester tester, _SseClient client) async {
@@ -157,6 +168,8 @@ class _SseClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (request.method == 'POST') {
+      expect(request.url.path, '/v1/chat/completions');
+      expect(request.headers['Authorization'], 'Bearer fixture-key');
       requests++;
       started.complete();
       return http.StreamedResponse(

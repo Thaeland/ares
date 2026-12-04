@@ -3,10 +3,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/screens/files_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/widgets/markdown_file_preview.dart';
 import 'package:hermes_android/core/widgets/session_files_view.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -18,13 +16,12 @@ import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/markdown_file_fixture.dart';
 import 'support/pump_chat_updates.dart';
 import 'support/session_files_gateway.dart';
 import 'support/audio_preview_fixture.dart';
 
-enum _Chat { classic, nextGen }
+enum _Chat { nextGen }
 
 // Keep Flutter's network isolation for everything except this test's server,
 // including the remote image embedded in the Markdown preview fixture.
@@ -50,12 +47,8 @@ Finder get _pane => find.byType(SessionFilesView);
 Finder _inside(Finder match) => find.descendant(of: _pane, matching: match);
 Finder get _file => _inside(find.text(SessionFilesGateway.name));
 Finder get _source => _inside(find.byType(TextField));
-Finder _composer(_Chat chat, {bool skipOffstage = true}) => find.byKey(
-  ValueKey(
-    chat == _Chat.classic ? 'chat-message-composer' : 'ng-composer-field',
-  ),
-  skipOffstage: skipOffstage,
-);
+Finder _composer(_Chat chat, {bool skipOffstage = true}) =>
+    find.byKey(ValueKey('ng-composer-field'), skipOffstage: skipOffstage);
 
 // Socket and HTTP replies advance in real time; pump only until the requested
 // UI is present (dialogs can animate while the pane still has a busy bar).
@@ -108,83 +101,49 @@ Future<void> _withChat(
   addTearDown(() => HttpOverrides.global = previous);
   final Widget home;
   final Future<void> Function() close;
-  if (shell == _Chat.classic) {
-    final owner = GatewayTurnApplicationController();
-    close = owner.close;
-    home = ChatScreen(
-      connection: connection,
-      session: Session(
-        id: draft ? 'local-draft' : SessionFilesGateway.session,
-        title: 'Field chat',
-        model: 'fixture',
-        source: 'desktop',
-        messageCount: draft ? 0 : 1,
-        isActive: false,
-        preview: '',
-        startedAt: 1,
-        isLocalDraft: draft,
-      ),
-      turnApplicationController: owner,
-      testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      testDesktopGateway: (gateway) {
-        wire.rebindClient = () async {
-          wire.runtime = 'live-field-rebound';
-          await gateway.call('session.resume', {
-            'session_id': SessionFilesGateway.session,
-            'source': 'desktop',
-            'omit_messages': true,
-            'defer_history': true,
-          });
-        };
-      },
-    );
-  } else {
-    final gateway = NextGenGateway(connection);
-    wire.rebindClient = () async {
-      wire.runtime = 'live-field-rebound';
-      await gateway.call('session.resume', {
-        'session_id': SessionFilesGateway.session,
-        'source': 'desktop',
-        'omit_messages': true,
-        'defer_history': true,
-      });
-    };
-    final chat = NgChatController(
-      gateway,
-      sessionId: SessionFilesGateway.session,
-      title: 'Field chat',
-    );
-    close = () async {
-      chat.dispose();
-      gateway.dispose();
-    };
-    await tester.runAsync(chat.open);
-    home = NgScope(
-      gateway: gateway,
-      connManager: ConnectionManager(await SharedPreferences.getInstance()),
-      connections: [connection],
-      switchTo: (_) async {},
-      addGateway: () async {},
-      signOut: (_) async {},
-      reload: () async {},
-      signInAgain: () async {},
-      child: NgChatView(chat: chat, onOpenSidebar: () {}, onNewChat: () {}),
-    );
-  }
+  final gateway = NextGenGateway(connection);
+  wire.rebindClient = () async {
+    wire.runtime = 'live-field-rebound';
+    await gateway.call('session.resume', {
+      'session_id': SessionFilesGateway.session,
+      'source': 'desktop',
+      'omit_messages': true,
+      'defer_history': true,
+    });
+  };
+  final chat = NgChatController(
+    gateway,
+    sessionId: draft ? null : SessionFilesGateway.session,
+    title: 'Field chat',
+  );
+  close = () async {
+    chat.dispose();
+    gateway.dispose();
+  };
+  await tester.runAsync(chat.open);
+  home = NgScope(
+    gateway: gateway,
+    connManager: ConnectionManager(await SharedPreferences.getInstance()),
+    connections: [connection],
+    switchTo: (_) async {},
+    addGateway: () async {},
+    signOut: (_) async {},
+    reload: () async {},
+    signInAgain: () async {},
+    child: NgChatView(chat: chat, onOpenSidebar: () {}, onNewChat: () {}),
+  );
   try {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: shell == _Chat.nextGen
-            ? nextGenTheme(Brightness.light, NextGenLook.instance)
-            : null,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
         builder: (context, child) => audio?.wrap(child!) ?? child!,
         home: home,
       ),
     );
     if (draft) {
-      await _wait(tester, find.bySemanticsLabel('Add attachment'));
+      await _wait(tester, find.byTooltip('Attach'));
     } else {
       await _wait(
         tester,
@@ -648,38 +607,33 @@ void main() {
     );
   }
 
-  testWidgets(
-    'classic: review: non-local backend keeps the server file browser',
-    (tester) async {
-      await _withChat(tester, _Chat.classic, (wire) async {
-        for (
-          var i = 0;
-          i < 50 && !wire.methods.contains('session.resume');
-          i++
-        ) {
-          await tester.pump(const Duration(milliseconds: 16));
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-        }
-        expect(wire.methods, contains('session.resume'));
-        await _tap(tester, find.bySemanticsLabel('Add attachment'));
-        await _tap(tester, find.text('Browse server files'));
-        await _wait(tester, find.byType(FilesScreen));
-        expect(find.byType(SessionFilesView), findsNothing);
-        expect(
-          find.text('Start the session before attaching gateway files.'),
-          findsNothing,
-        );
-      }, terminalBackend: 'ssh');
-    },
-  );
-
-  testWidgets('classic: review: a draft chat keeps the server file browser', (
+  testWidgets('NextGen: non-local backend keeps the server file browser', (
     tester,
   ) async {
-    await _withChat(tester, _Chat.classic, (wire) async {
-      await _tap(tester, find.bySemanticsLabel('Add attachment'));
+    await _withChat(tester, _Chat.nextGen, (wire) async {
+      for (var i = 0; i < 50 && !wire.methods.contains('session.resume'); i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+      }
+      expect(wire.methods, contains('session.resume'));
+      await _tap(tester, find.byTooltip('Attach'));
+      await _tap(tester, find.text('Browse server files'));
+      await _wait(tester, find.byType(FilesScreen));
+      expect(find.byType(SessionFilesView), findsNothing);
+      expect(
+        find.text('Start the session before attaching gateway files.'),
+        findsNothing,
+      );
+    }, terminalBackend: 'ssh');
+  });
+
+  testWidgets('NextGen: a draft chat keeps the server file browser', (
+    tester,
+  ) async {
+    await _withChat(tester, _Chat.nextGen, (wire) async {
+      await _tap(tester, find.byTooltip('Attach'));
       await _tap(tester, find.text('Browse server files'));
       await _wait(tester, find.byType(FilesScreen));
       expect(find.byType(SessionFilesView), findsNothing);
