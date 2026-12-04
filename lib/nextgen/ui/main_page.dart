@@ -30,6 +30,7 @@ import 'chat_view.dart';
 import 'insights_page.dart';
 import 'more_page.dart';
 import 'nextgen_scope.dart';
+import 'projects_page.dart';
 import 'scheduled_page.dart';
 import 'sessions_sidebar.dart';
 import 'widgets.dart';
@@ -203,6 +204,7 @@ class _NgMainPageState extends State<_NgMainContent>
     final share = widget.shareIntents?.takePendingShare();
     final quick = widget.launchIntents?.takePendingQuickChat() ?? false;
     if (share == null && !quick) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
     _scaffold.currentState?.closeDrawer();
     _openId(null, '', initialText: share?.text);
     _sharedPayload = share;
@@ -1131,13 +1133,29 @@ class _NgMainPageState extends State<_NgMainContent>
           _go(NgDestination.capabilities);
         } else if (path == '/archived') {
           _go(NgDestination.archived);
-        } else if (path == '/more' || path == '/projects') {
+        } else if (path == '/projects') {
+          Navigator.of(context).popUntil((r) => r.isFirst);
+          _scaffold.currentState?.closeDrawer();
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => NgProjectsPage(
+                onOpenSession: _open,
+                onNewProjectChat: _newProjectChat,
+              ),
+            ),
+          );
+        } else if (path == '/more') {
           _go(NgDestination.more);
         } else if (path == '/chat' || path == '/chats') {
+          Navigator.of(context).popUntil((r) => r.isFirst);
+          _scaffold.currentState?.closeDrawer();
           if (link.prefill != null) {
-            _scaffold.currentState?.closeDrawer();
             _openId(null, '', initialText: link.prefill);
           }
+        } else if (link.prefill != null) {
+          Navigator.of(context).popUntil((r) => r.isFirst);
+          _scaffold.currentState?.closeDrawer();
+          _openId(null, '', initialText: link.prefill);
         }
         return;
       case HermesDeepLinkKind.session:
@@ -1153,6 +1171,7 @@ class _NgMainPageState extends State<_NgMainContent>
           unawaited(sessions?.refresh());
           return;
         }
+        Navigator.of(context).popUntil((r) => r.isFirst);
         _scaffold.currentState?.closeDrawer();
         final open = _chat;
         final prefill = link.prefill;

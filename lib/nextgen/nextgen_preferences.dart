@@ -4,6 +4,8 @@
 // sign-in. Only how the app looks and which connection NextGen opens on launch
 // are kept here.
 import 'package:flutter/material.dart';
+import '../core/services/normal_gateway_application_session.dart'
+    show NormalGatewayChatActivity;
 import '../core/services/notification_approval_authority.dart';
 import '../core/services/server_profile_switcher.dart';
 import '../core/services/theme_preference.dart';
@@ -117,6 +119,30 @@ bool routeNotificationAnswerToNextGen({
 /// (its foreground service) while the app is in the background, as Kyllene's
 /// ChatService does.
 final ValueNotifier<bool> nextGenTurnActive = ValueNotifier(false);
+
+/// Active running NextGen chats across foreground and retained gateways, used
+/// by the root notification owner to keep Android ongoing-chat notifications
+/// in sync with backgrounded NextGen turns.
+final ValueNotifier<List<NormalGatewayChatActivity>> nextGenOngoingActivities =
+    ValueNotifier<List<NormalGatewayChatActivity>>(const []);
+
+/// Push-hint wakeup published by mobile push reception so NextGen gateways can
+/// resync open requests and reconnect promptly when woken in the background.
+final ValueNotifier<({String connectionId, List<String> sessionIds, int seq})?>
+nextGenPushHint =
+    ValueNotifier<({String connectionId, List<String> sessionIds, int seq})?>(
+      null,
+    );
+
+int _nextGenPushHintSeq = 0;
+
+void publishNextGenPushHint(String connectionId, List<String> sessionIds) {
+  nextGenPushHint.value = (
+    connectionId: connectionId,
+    sessionIds: List<String>.unmodifiable(sessionIds),
+    seq: ++_nextGenPushHintSeq,
+  );
+}
 
 /// The accents NextGen offers (Kyllene's palette: one blue, five others).
 enum NgAccent { blue, violet, green, orange, pink, teal }

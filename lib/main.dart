@@ -24,6 +24,8 @@ import 'core/services/desktop_gateway_client.dart';
 import 'core/services/gateway_headers.dart';
 import 'core/services/background_work_prefs.dart';
 import 'core/services/gateway_turn_application_controller.dart';
+import 'core/services/normal_gateway_application_session.dart'
+    show NormalGatewayChatActivity;
 import 'core/services/local_chat_pin_store.dart';
 import 'core/services/mobile_push_service.dart';
 import 'core/services/notification_approval_authority.dart';
@@ -512,6 +514,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
       _onBackgroundWorkPolicyConfirmed,
     );
     notificationPrefs.addListener(_syncOngoingChats);
+    nextGenOngoingActivities.addListener(_syncOngoingChats);
     _mobilePush.addListener(_onMobilePushChanged);
     // Validated deep links: the primary window owns the channel; shells
     // consume pendingLink and route/prefill without sending.
@@ -742,14 +745,26 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     _syncOngoingChats();
   }
 
-  void _syncOngoingChats() {
-    if (_closingTurnOwner) return;
-    final activities = _turnApplicationController.activeChatActivities.toList()
+  List<NormalGatewayChatActivity> _allOngoingActivities() {
+    final byKey = <String, NormalGatewayChatActivity>{};
+    for (final a in _turnApplicationController.activeChatActivities) {
+      byKey['${a.connectionId}:${a.localSessionId}'] = a;
+    }
+    for (final a in nextGenOngoingActivities.value) {
+      byKey.putIfAbsent('${a.connectionId}:${a.localSessionId}', () => a);
+    }
+    final list = byKey.values.toList()
       ..sort(
         (a, b) => '${a.connectionId}:${a.localSessionId}'.compareTo(
           '${b.connectionId}:${b.localSessionId}',
         ),
       );
+    return list;
+  }
+
+  void _syncOngoingChats() {
+    if (_closingTurnOwner) return;
+    final activities = _allOngoingActivities();
     final signature = jsonEncode([
       _background,
       _protectBackgroundWork,
@@ -770,8 +785,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
         .then((_) async {
           if (_closingTurnOwner) return;
           final service = _notifications;
-          final current = _turnApplicationController.activeChatActivities
-              .toList();
+          final current = _allOngoingActivities();
           final desired = <String>{};
           var failed = false;
           for (final activity in current.where(
@@ -845,6 +859,11 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
       _pushHintsSignature = signature;
       final connection = _connectionById(_mobilePush.connectionId);
       if (connection != null && _mobilePush.active) {
+        final hintedIds = [
+          for (final event in _mobilePush.events)
+            if (event['session_id'] is String) event['session_id'] as String,
+        ];
+        publishNextGenPushHint(connection.id, hintedIds);
         final normal = _turnApplicationController.normalSessionFor(connection);
         unawaited(
           normal.ready
@@ -1281,6 +1300,16 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
         !_connectionIsCurrent(connection)) {
       return;
     }
+    if (pushRoute != null) {
+      final valid = await _mobilePush.isRouteCurrent(pushRoute);
+      if (!valid ||
+          !mounted ||
+          _closingTurnOwner ||
+          ConnectionMutationBarrier.isPending(connection.id) ||
+          !_connectionIsCurrent(connection)) {
+        return;
+      }
+    }
     if (routeNotificationToNextGen(
       connection.id,
       sessionId,
@@ -1631,6 +1660,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     _mobilePush.removeListener(_onMobilePushChanged);
     // Do not dispose MobilePushService.shared: a root remount must still work.
     notificationPrefs.removeListener(_syncOngoingChats);
+    nextGenOngoingActivities.removeListener(_syncOngoingChats);
     if (identical(notificationResponseHandler, _notificationHandler)) {
       notificationResponseHandler = null;
     }

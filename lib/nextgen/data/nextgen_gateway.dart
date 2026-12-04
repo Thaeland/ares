@@ -67,6 +67,8 @@ class NgConnectionState {
 abstract interface class NgTrackedChat {
   String? get storedId;
   String get draftKey;
+  String get title;
+  String? get status;
   bool get running;
   bool get hasOpenRequest;
   void dispose();

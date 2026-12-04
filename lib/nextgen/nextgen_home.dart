@@ -15,6 +15,8 @@ import '../core/services/connection_manager.dart';
 import '../core/services/connection_mutation_barrier.dart';
 import '../core/services/gateway_fleet.dart';
 import '../core/services/hermes_sign_in.dart';
+import '../core/services/normal_gateway_application_session.dart'
+    show NormalGatewayChatActivity;
 import '../core/services/notification_approval_authority.dart';
 import '../core/services/notification_prefs.dart';
 import '../core/services/server_profile_switcher.dart';
@@ -125,6 +127,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     nextGenOpenRequest.addListener(_onOpenRequest);
     nextGenNotificationAnswer.addListener(_onNotificationAnswer);
     nextGenConnectionRequest.addListener(_onConnectionRequest);
+    nextGenPushHint.addListener(_onPushHint);
     unawaited(_reload());
   }
 
@@ -153,6 +156,55 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         (_gateway?.hasRunningChat ?? false) ||
         _retained.values.any((e) => e.gateway.hasRunningChat);
     nextGenTurnActive.value = active;
+    final activities = <NormalGatewayChatActivity>[];
+    final seen = <String>{};
+    void collect(NextGenGateway? gw) {
+      if (gw == null || gw.isDisposed) return;
+      for (final chat in gw.trackedChats) {
+        if (!chat.running) continue;
+        final localId = chat.storedId ?? chat.draftKey;
+        final key = '${gw.connection.id}:$localId';
+        if (!seen.add(key)) continue;
+        final rawTitle = chat.title.trim();
+        activities.add(
+          NormalGatewayChatActivity(
+            connectionId: gw.connection.id,
+            localSessionId: localId,
+            storedSessionId: chat.storedId,
+            title: rawTitle.isEmpty ? gw.connection.label : rawTitle,
+            turnId: 'ng-$localId',
+            status: (chat.status?.trim().isNotEmpty == true)
+                ? chat.status!.trim()
+                : ngL.ng_working,
+          ),
+        );
+      }
+    }
+
+    collect(_gateway);
+    for (final entry in _retained.values) {
+      collect(entry.gateway);
+    }
+    nextGenOngoingActivities.value = activities;
+  }
+
+  void _onPushHint() {
+    final hint = nextGenPushHint.value;
+    if (hint == null) return;
+    final sessions = hint.sessionIds.isEmpty ? null : hint.sessionIds.toSet();
+    void nudge(NextGenGateway? gw) {
+      if (gw == null || gw.isDisposed) return;
+      if (gw.connection.id != hint.connectionId) return;
+      if (!gw.state.isConnected) gw.retry();
+      if (!gw.isRestOnly) {
+        unawaited(gw.revalidateOpenRequests(sessions: sessions));
+      }
+    }
+
+    nudge(_gateway);
+    for (final entry in _retained.values) {
+      nudge(entry.gateway);
+    }
   }
 
   /// Switches to the connection something owned by it is waiting for.
@@ -405,6 +457,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     nextGenOpenRequest.removeListener(_onOpenRequest);
     nextGenNotificationAnswer.removeListener(_onNotificationAnswer);
     nextGenConnectionRequest.removeListener(_onConnectionRequest);
+    nextGenPushHint.removeListener(_onPushHint);
     _gateway?.removeActivityListener(_syncNextGenTurnActive);
     _gateway?.dispose();
     _gateway = null;
@@ -413,6 +466,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     }
     _retained.clear();
     nextGenTurnActive.value = false;
+    nextGenOngoingActivities.value = const [];
     super.dispose();
   }
 
