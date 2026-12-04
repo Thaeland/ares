@@ -1,48 +1,74 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
-import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/services/turn_notification_service.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_l10n.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_d6_wire_chat.dart';
+import 'support/recording_turn_notification_sink.dart';
+import 'support/strict_authority_server.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides? previous;
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     notificationPrefs.value = NotificationPrefs.defaults;
+    nextGenOpenRequest.value = null;
+    previous = HttpOverrides.current;
+    HttpOverrides.global = null;
   });
-  tearDown(() => notificationPrefs.value = NotificationPrefs.defaults);
+  tearDown(() {
+    notificationPrefs.value = NotificationPrefs.defaults;
+    nextGenOpenRequest.value = null;
+    TurnNotificationService.debugShared = null;
+    HttpOverrides.global = previous;
+  });
 
-  test('pre-wire rejection never posts a server turn error', () async {
-    final f = _Fixture(emit: false);
-    addTearDown(f.close);
-    await f.start();
-    f.rpc.completeError(
-      StateError('session setup rejected before prompt wire'),
-    );
-    await _flush();
-    expect(f.chat.snapshot.wireEmitted, isFalse);
-    expect(f.chat.snapshot.hasActiveTurn, isFalse);
-    expect(f.chat.phase, NormalGatewayTurnPhase.failed);
-    expect(await f.session.pendingStore.load('review'), isEmpty);
-    expect(f.sink.rows, isEmpty);
+  testWidgets('NextGen pre-wire rejection never posts a turn error', (
+    tester,
+  ) async {
+    final f = (await tester.runAsync(
+      () => _MainFixture.start(
+        handler: (method, _) => method == 'prompt.submit'
+            ? {
+                'error': {
+                  'code': -32602,
+                  'message': 'session setup rejected before prompt wire',
+                  'data': {'reason': 'invalid_params'},
+                },
+              }
+            : null,
+      ),
+    ))!;
+    try {
+      await f.mount(tester);
+      await _send(tester, f, 'Not submitted');
+      await pumpD6Wire(
+        tester,
+        until: () => f.chat.items.whereType<NgUserItem>().last.failure != null,
+      );
+      expect(f.server.calls('prompt.submit'), hasLength(1));
+      expect(f.chat.items.whereType<NgUserItem>().last.failure, isNotNull);
+      expect(f.chat.running, isFalse);
+      expect(f.sink.shown, isEmpty);
+    } finally {
+      await f.dispose(tester);
+    }
   });
 
   for (final status in [
@@ -52,519 +78,545 @@ void main() {
     'cancelled',
     'canceled',
   ]) {
-    test('live $status alerts once while absent, never success', () async {
-      final f = _Fixture();
-      addTearDown(f.close);
-      await f.start();
-      f.emit('message.complete', {'text': 'Partial output', 'status': status});
-      await _flush();
-      f.emit('turn.end', {'status': status});
-      await _flush();
-      expect(f.chat.phase, NormalGatewayTurnPhase.failed);
-      expect(f.sink.rows, hasLength(1));
-      expect(f.sink.rows.single.title, 'Hermes turn failed');
-      final payload = jsonDecode(f.sink.rows.single.payload) as Map;
-      expect(payload['sessionId'], 'canonical');
-      expect(payload['connectionId'], _connection.id);
-      expect(payload['turnId'], f.chat.turnId);
+    testWidgets('NextGen live $status alerts once as failure while absent', (
+      tester,
+    ) async {
+      final f = (await tester.runAsync(_MainFixture.start))!;
+      try {
+        await f.mount(tester);
+        await _send(tester, f, 'Prompt');
+        f.emit('message.start', const {}, seq: 1);
+        await _background(tester);
+        f.emit('message.delta', {'text': 'Partial output'}, seq: 2);
+        f.emit('message.complete', {
+          'text': 'Partial output',
+          'status': status,
+        }, seq: 3);
+        await pumpD6Wire(tester, until: () => !f.chat.running);
+        // Duplicate terminal frames must be throttled by controller/service.
+        f.emit('turn.end', {'status': status}, seq: 4);
+        await pumpD6Wire(tester);
+        expect(f.chat.lastTurnFailed, isTrue);
+        expect(f.sink.shown, hasLength(1));
+        expect(f.sink.shown.single.kind, HermesNotificationKind.turnError);
+        // Preserve NextGen copy while asserting severity and action authority.
+        expect(f.sink.shown.single.title, 'Hermes replied');
+        final payload = jsonDecode(f.sink.shown.single.payload) as Map;
+        expect(payload['sessionId'], 'canonical');
+        expect(payload['connectionId'], f.connection.id);
+        expect(payload['turnId'], 'nextgen-reply');
+        expect(payload['profile'], f.connection.gatewayProfile);
+        expect(f.server.calls('prompt.submit'), hasLength(1));
+      } finally {
+        await f.dispose(tester);
+      }
     });
   }
 
-  test('session preparation failure before submit is silent', () async {
-    final f = _Fixture();
-    addTearDown(f.close);
-    await f.session.ready;
-    final chat = f.session.chatFor('unbound', title: 'Unbound');
-    await expectLater(
-      chat.submitPrepared(
-        reservation: chat.reserve()!,
-        text: 'Not submitted',
-        localContent: 'Not submitted',
-      ),
-      throwsA(isA<TypeError>()),
-    );
-    expect(chat.phase, NormalGatewayTurnPhase.failed);
-    expect(chat.wireEmitted, isFalse);
-    expect(f.submissions, 0);
-    expect(f.sink.rows, isEmpty);
+  testWidgets('NextGen absent-route success alerts once with canonical link', (
+    tester,
+  ) async {
+    final f = (await tester.runAsync(_MainFixture.start))!;
+    try {
+      await f.mount(tester);
+      await _send(tester, f, 'Prompt');
+      f.emit('message.start', const {}, seq: 1);
+      await _background(tester);
+      f.emit('message.complete', {
+        'text': 'Done',
+        'status': 'complete',
+      }, seq: 2);
+      await pumpD6Wire(tester, until: () => f.sink.shown.isNotEmpty);
+      f.emit('message.complete', {
+        'text': 'Done',
+        'status': 'complete',
+      }, seq: 3);
+      f.emit('turn.end', {'status': 'completed'}, seq: 4);
+      await pumpD6Wire(tester);
+      expect(f.sink.shown, hasLength(1));
+      expect(f.sink.shown.single.kind, HermesNotificationKind.turnDone);
+      // Preserve NextGen copy while asserting severity and action authority.
+      expect(f.sink.shown.single.title, 'Hermes replied');
+      expect(f.sink.shown.single.body, 'Done');
+      final payload = jsonDecode(f.sink.shown.single.payload) as Map;
+      expect(payload['sessionId'], 'canonical');
+      expect(payload['connectionId'], f.connection.id);
+      expect(payload['turnId'], 'nextgen-reply');
+      expect(f.server.calls('prompt.submit'), hasLength(1));
+    } finally {
+      await f.dispose(tester);
+    }
   });
 
-  test('absent-route success alerts once with canonical deep link', () async {
-    final f = _Fixture();
-    addTearDown(f.close);
-    await f.start();
-    f.emit('message.complete', {'text': 'Done', 'status': 'complete'});
-    await _flush();
-    f.emit('message.complete', {'text': 'Done', 'status': 'complete'});
-    f.emit('turn.end', {'status': 'completed'});
-    await _flush();
-    expect(f.sink.rows, hasLength(1));
-    expect(f.sink.rows.single.title, 'Hermes response ready');
-    final payload = jsonDecode(f.sink.rows.single.payload) as Map;
-    expect(payload['sessionId'], 'canonical');
-    expect(payload['connectionId'], _connection.id);
-    expect(payload['turnId'], f.chat.turnId);
-    expect(f.submissions, 1);
-  });
-
-  test(
+  testWidgets(
     'foreground and per-kind notification preferences suppress alerts',
-    () async {
-      final fg = _Fixture(background: false);
-      await fg.start();
-      fg.emit('message.complete', {'text': 'Done', 'status': 'complete'});
-      await _flush();
-      expect(fg.sink.rows, isEmpty);
-      await fg.close();
-      notificationPrefs.value = NotificationPrefs.defaults.copyWith(
-        kind: HermesNotificationKind.turnDone,
-        kindValue: false,
-      );
-      final off = _Fixture();
-      await off.start();
-      off.emit('message.complete', {'text': 'Done', 'status': 'complete'});
-      await _flush();
-      expect(off.sink.rows, isEmpty);
-      await off.close();
-      notificationPrefs.value = NotificationPrefs.defaults.copyWith(
-        kind: HermesNotificationKind.turnError,
-        kindValue: false,
-      );
-      final err = _Fixture();
-      await err.start();
-      err.emit('message.complete', {'status': 'error', 'text': 'Failed'});
-      await _flush();
-      expect(err.sink.rows, isEmpty);
-      await err.close();
+    (tester) async {
+      var f = (await tester.runAsync(_MainFixture.start))!;
+      try {
+        await f.mount(tester);
+        await _send(tester, f, 'Foreground');
+        f.emit('message.start', const {}, seq: 1);
+        f.emit('message.complete', {
+          'text': 'Seen',
+          'status': 'complete',
+        }, seq: 2);
+        await pumpD6Wire(tester, until: () => !f.chat.running);
+        expect(f.sink.shown, isEmpty);
+        await f.dispose(tester);
+
+        notificationPrefs.value = NotificationPrefs.defaults.copyWith(
+          kind: HermesNotificationKind.turnDone,
+          kindValue: false,
+        );
+        f = (await tester.runAsync(_MainFixture.start))!;
+        await f.mount(tester);
+        await _send(tester, f, 'Off');
+        f.emit('message.start', const {}, seq: 1);
+        await _background(tester);
+        f.emit('message.complete', {
+          'text': 'Done',
+          'status': 'complete',
+        }, seq: 2);
+        await pumpD6Wire(tester, until: () => !f.chat.running);
+        expect(f.sink.shown, isEmpty);
+        await f.dispose(tester);
+
+        notificationPrefs.value = NotificationPrefs.defaults.copyWith(
+          kind: HermesNotificationKind.turnError,
+          kindValue: false,
+        );
+        f = (await tester.runAsync(_MainFixture.start))!;
+        await f.mount(tester);
+        await _send(tester, f, 'Off failure');
+        f.emit('message.start', const {}, seq: 1);
+        await _background(tester);
+        f.emit('turn.error', {'message': 'Failed'}, seq: 2);
+        await pumpD6Wire(tester, until: () => !f.chat.running);
+        expect(f.sink.shown, isEmpty);
+      } finally {
+        await f.dispose(tester);
+      }
     },
   );
 
-  test(
-    'RPC ACK and socket loss remain unresolved, silent and never resubmit',
-    () async {
-      final f = _Fixture();
-      addTearDown(f.close);
-      await f.start();
-      f.rpc.complete();
-      await _flush();
-      f.session.connectionChanged(DesktopConnectionState.disconnected);
-      await _flush();
-      expect(f.chat.snapshot.hasActiveTurn, isTrue);
-      expect(f.sink.rows, isEmpty);
-      expect(f.submissions, 1);
+  testWidgets(
+    'accepted RPC followed by socket loss stays unresolved and never resubmits',
+    (tester) async {
+      final f = (await tester.runAsync(_MainFixture.start))!;
+      try {
+        await f.mount(tester);
+        await _send(tester, f, 'Unresolved');
+        expect(f.chat.running, isTrue);
+        f.gateway.debugDropSocket();
+        await pumpD6Wire(tester);
+        expect(
+          f.chat.running,
+          isTrue,
+          reason:
+              'an ACK plus transport loss is not an authoritative terminal outcome',
+        );
+        expect(nextGenTurnActive.value, isTrue);
+        expect(f.chat.lastTurnFailed, isFalse);
+        expect(f.chat.lastTurnInterrupted, isFalse);
+        expect(f.sink.shown, isEmpty);
+        expect(f.server.calls('prompt.submit'), hasLength(1));
+      } finally {
+        await f.dispose(tester);
+      }
     },
   );
 
-  test(
-    'lost interrupted terminal plus stock durable partial is unknown, not success',
-    () async {
-      // Captured by executing stock _complete_turn_payload, _session_live_status,
-      // _inflight_snapshot, close_interrupted_tool_sequence, and _message_response
-      // definitions in an isolated AST harness. Only clock/ancillary rendering and
-      // usage callbacks were stubbed; this is not a live provider/server result.
-      final stock =
-          jsonDecode(
-                File(
-                  'test/fixtures/normal_gateway_interrupted_stock.json',
-                ).readAsStringSync(),
-              )
-              as Map;
-      final resume = stock['resume'] as Map;
-      final rows = (stock['history'] as List)
-          .map((row) => Map<String, dynamic>.from(row as Map))
-          .toList();
-      expect(
-        (stock['terminal_lost_to_socket'] as Map)['status'],
-        'interrupted',
-      );
-      expect(resume['status'], 'idle');
-      expect(resume['inflight'], isNull);
-      final f = _Fixture(
-        running: resume['running'] as bool,
-        status: resume['status'] as String,
-        history: rows,
-      );
-      addTearDown(f.close);
-      await f.start();
-      f.rpc.completeError(
-        StateError('socket lost before interrupted terminal'),
-      );
-      await _flush();
-      expect(f.chat.phase, NormalGatewayTurnPhase.reconciledUnknown);
-      expect(f.chat.snapshot.hasActiveTurn, isFalse);
-      expect(f.chat.snapshot.error, isNull);
-      expect(f.chat.snapshot.status!.kind, 'reconciled_unknown');
-      expect(f.chat.snapshot.historyRows.last['content'], rows.last['content']);
-      expect(f.sink.rows, isEmpty);
-      expect(f.submissions, 1);
-      expect(await f.session.pendingStore.load('review'), isEmpty);
-      final next = f.chat.reserve();
-      expect(
-        next,
-        isNotNull,
-        reason: 'idle unknown must not deadlock admission',
-      );
-      f.chat.cancelPreparation(next!);
-    },
-  );
+  for (final status in ['completed', 'failed', 'interrupted']) {
+    testWidgets('NextGen recovered $status remains authoritative', (
+      tester,
+    ) async {
+      final f = (await tester.runAsync(
+        () => _MainFixture.start(
+          handler: (method, _) => method == 'session.resume'
+              ? {
+                  'session_id': 'canonical',
+                  'stored_session_id': 'canonical',
+                  'running': false,
+                  'status': status,
+                  'replay_epoch': 'strict-epoch',
+                  'last_sequence': 0,
+                  'revision': 1,
+                  'execution_generation': 1,
+                  'open_requests': <Object>[],
+                  'info': {
+                    'model': 'gpt-test',
+                    'provider': 'openai',
+                    'cwd': '/work',
+                  },
+                }
+              : null,
+        ),
+      ))!;
+      try {
+        await f.mount(tester);
+        await _send(tester, f, 'Recover this turn');
+        f.emit('message.start', const {}, seq: 1);
+        await _background(tester);
+        await _restartWire(tester, f.gateway);
+        await _boundedRealIo(tester, until: () => !f.chat.running);
+        expect(
+          f.chat.running,
+          isFalse,
+          reason:
+              'the recovered authoritative $status terminal must release '
+              'the active admission',
+        );
+        await pumpD6Wire(tester);
+        expect(f.sink.shown, hasLength(1));
+        expect(
+          f.sink.shown.single.kind,
+          status == 'completed'
+              ? HermesNotificationKind.turnDone
+              : HermesNotificationKind.turnError,
+        );
+        expect(f.server.calls('prompt.submit'), hasLength(1));
+      } finally {
+        await f.dispose(tester);
+      }
+    });
+  }
 
   for (final baseline in [false, true]) {
-    test(
-      'authoritative idle releases unknown even without fresh rows: baseline=$baseline',
-      () async {
-        final f = _Fixture(running: false, status: 'idle');
-        addTearDown(f.close);
-        await f.start(seedHistory: baseline);
-        f.rpc.completeError(StateError('lost terminal'));
-        await _flush();
-        expect(f.chat.phase, NormalGatewayTurnPhase.reconciledUnknown);
-        expect(f.sink.rows, isEmpty);
-        expect(f.submissions, 1);
-        expect(await f.session.pendingStore.load('review'), isEmpty);
+    testWidgets(
+      'authoritative idle releases an unknown turn and keeps send usable; '
+      'baseline=$baseline',
+      (tester) async {
+        var resumes = 0;
+        final rows = <Map<String, dynamic>>[
+          if (baseline)
+            {
+              'id': 1,
+              'role': 'assistant',
+              'content': 'Earlier durable baseline',
+            },
+        ];
+        final f = (await tester.runAsync(
+          () => _MainFixture.start(
+            history: rows,
+            handler: (method, _) {
+              if (method != 'session.resume') return null;
+              resumes++;
+              return {
+                'session_id': 'canonical',
+                'stored_session_id': 'canonical',
+                'running': false,
+                'status': 'idle',
+                'replay_epoch': 'strict-epoch',
+                'last_sequence': 0,
+                'revision': 1,
+                'execution_generation': 1,
+                'open_requests': <Object>[],
+                'info': {
+                  'model': 'gpt-test',
+                  'provider': 'openai',
+                  'cwd': '/work',
+                },
+              };
+            },
+          ),
+        ))!;
+        try {
+          await f.mount(tester);
+          await _send(tester, f, 'Outcome becomes unknown');
+          f.emit('message.start', const {}, seq: 1);
+          f.emit('message.delta', {'text': 'Durable partial'}, seq: 2);
+          rows.add({
+            'id': 99,
+            'role': 'assistant',
+            'content': 'Durable partial',
+          });
+          await _background(tester);
+          await _restartWire(tester, f.gateway);
+          await _boundedRealIo(
+            tester,
+            attempts: 500,
+            until: () => resumes >= 2 && !f.chat.running,
+          );
+          expect(
+            resumes,
+            greaterThanOrEqualTo(2),
+            reason: 'the dropped socket must reconnect and resume once',
+          );
+          expect(
+            f.chat.running,
+            isFalse,
+            reason:
+                'authoritative idle must release the unknown admission '
+                'without manufacturing success',
+          );
+          expect(f.chat.lastTurnFailed, isFalse);
+          expect(f.sink.shown, isEmpty);
+          expect(find.text('Durable partial'), findsOneWidget);
+          expect(f.server.calls('prompt.submit'), hasLength(1));
+
+          _resume(tester);
+          await tester.pump();
+          await _send(tester, f, 'Explicit successor');
+          expect(f.server.calls('prompt.submit'), hasLength(2));
+          expect(
+            f.server.calls('prompt.submit').last['text'],
+            'Explicit successor',
+          );
+        } finally {
+          await f.dispose(tester);
+        }
       },
     );
   }
 
-  for (final status in ['completed', 'failed', 'interrupted']) {
-    test('explicit recovered $status remains authoritative', () async {
-      final f = _Fixture(
-        running: false,
-        status: status,
-        history: [
-          {'id': 12, 'role': 'assistant', 'content': 'Recovered output'},
-        ],
-      );
-      addTearDown(f.close);
-      await f.start();
-      f.rpc.completeError(StateError('terminal frame lost'));
-      await _flush();
-      expect(
-        f.chat.phase,
-        status == 'completed'
-            ? NormalGatewayTurnPhase.completed
-            : NormalGatewayTurnPhase.failed,
-      );
-      expect(f.sink.rows, hasLength(1));
-      expect(
-        f.sink.rows.single.title,
-        status == 'completed' ? 'Hermes response ready' : 'Hermes turn failed',
-      );
-      expect(f.submissions, 1);
-    });
-  }
-
   for (final restart in [false, true]) {
-    testWidgets('local next draft survives canonical reopen; restart=$restart', (
-      tester,
-    ) async {
-      var controller = GatewayTurnApplicationController();
-      final remote = _Remote();
-      await _open(tester, controller, remote, 'local');
-      await tester.enterText(find.byType(TextField), 'Run');
-      await tester.tap(find.byTooltip('Send'));
-      await tester.pump();
-      await tester.pump();
-      expect(remote.submissions, 1);
-      await tester.enterText(find.byType(TextField), 'Keep my next draft');
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(
-        await ComposerDraftStore.read(
-          connectionId: _connection.id,
-          sessionId: 'local',
-        ),
-        'Keep my next draft',
-      );
-      if (restart) {
-        await controller.close();
-        controller = GatewayTurnApplicationController();
-        // Recreate the preference singleton too: no in-memory owner alias is
-        // available to rescue the canonical composer after process replacement.
-        final prefs = await SharedPreferences.getInstance();
-        final disk = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
-        SharedPreferences.setMockInitialValues(disk);
-      }
-      await _open(tester, controller, remote, 'canonical');
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        'Keep my next draft',
-      );
-      expect(remote.submissions, 1);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      await controller.close();
-      remote.rpc.complete();
-      await tester.pump();
-    });
-  }
-  testWidgets('idle unknown is visible and leaves the composer/send usable', (
-    tester,
-  ) async {
-    final controller = GatewayTurnApplicationController();
-    final remote = _Remote();
-    await _open(tester, controller, remote, 'local', recoveredIdle: true);
-    await tester.enterText(find.byType(TextField), 'Run');
-    await tester.tap(find.byTooltip('Send'));
-    await tester.pump();
-    await tester.pump();
-    remote.rpc.completeError(StateError('lost terminal frame'));
-    await tester.pump();
-    await tester.pump();
-    expect(
-      find.text(
-        'The gateway is idle. The previous turn’s outcome could not be confirmed.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byTooltip('Stop response'), findsNothing);
-    await tester.enterText(
-      find.byType(TextField),
-      'Another intentional prompt',
-    );
-    expect(
-      tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
-          .onPressed,
-      isNotNull,
-    );
-    expect(remote.submissions, 1);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-    await controller.close();
-  });
+    testWidgets(
+      'NextGen next draft survives canonical reopen; restart=$restart',
+      (tester) async {
+        final f = (await tester.runAsync(_MainFixture.start))!;
+        _MainFixture? reopened;
+        try {
+          await f.mount(tester);
+          await _send(tester, f, 'Run');
+          await tester.enterText(ngD6Composer(), 'Keep my next draft');
+          await pumpD6Wire(tester);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await pumpD6Wire(tester);
+          expect(
+            await ComposerDraftStore.read(
+              connectionId: f.connection.id,
+              profile: f.connection.gatewayProfile,
+              sessionId: 'canonical',
+            ),
+            'Keep my next draft',
+          );
+          final prefs = await SharedPreferences.getInstance();
+          final disk = {
+            for (final key in prefs.getKeys()) key: prefs.get(key)!,
+          };
+          await f.dispose(tester);
+          if (restart) SharedPreferences.setMockInitialValues(disk);
 
-  testWidgets(
-    'pending receipt hydrates an old local bucket before canonical composer read',
-    (tester) async {
-      var controller = GatewayTurnApplicationController();
-      final remote = _Remote();
-      final session = controller.normalSessionFor(
-        _connection,
-        submit: remote.submit,
-      );
-      await session.ready;
-      final scope = session.scope;
-      await controller.close();
-      await ComposerDraftStore.save(
-        connectionId: _connection.id,
-        sessionId: 'local',
-        text: 'Draft from before alias support',
-      );
-      await NormalGatewayPendingStore().put(
-        NormalGatewayPendingMarker(
-          scope: scope,
-          localSessionId: 'local',
-          storedSessionId: 'canonical',
-          turnId: 'old-turn',
-          rowFloor: 10,
-          phase: 'emitted',
-          createdAt: 1,
-          updatedAt: 1,
-        ),
-      );
-      controller = GatewayTurnApplicationController();
-      await _open(tester, controller, remote, 'canonical');
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        'Draft from before alias support',
-      );
-      expect(remote.submissions, 0);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      await controller.close();
-    },
+          reopened = (await tester.runAsync(_MainFixture.start))!;
+          await reopened.mount(tester);
+          expect(
+            tester.widget<TextField>(ngD6Composer()).controller!.text,
+            'Keep my next draft',
+          );
+          expect(reopened.server.calls('prompt.submit'), isEmpty);
+        } finally {
+          await reopened?.dispose(tester);
+          await f.dispose(tester);
+        }
+      },
+    );
+  }
+}
+
+class _MainFixture {
+  _MainFixture._(
+    this.server,
+    this.connection,
+    this.gateway,
+    this.preferences,
+    this.manager,
+    this.sink,
   );
-}
+  final StrictAuthorityGateway server;
+  final SavedConnection connection;
+  final NextGenGateway gateway;
+  final SharedPreferences preferences;
+  final ConnectionManager manager;
+  final RecordingTurnNotificationSink sink;
+  bool _disposed = false;
+  NgChatController get chat =>
+      (find.byType(NgChatView).evaluate().single.widget as NgChatView).chat;
 
-final _connection = SavedConnection(
-  id: 'review',
-  label: 'Review',
-  host: 'review.invalid',
-  port: 8642,
-  apiKey: 'fixture-key',
-);
-
-class _Sink implements TurnNotificationSink {
-  final rows = <TurnNotification>[];
-  @override
-  Future<void> initialize() async {}
-  @override
-  Future<bool?> requestPermission() async => true;
-  @override
-  Future<bool?> checkPermission() async => true;
-  @override
-  Future<NotificationResponse?> takeInitialLaunchResponse() async => null;
-  @override
-  Future<void> show(TurnNotification notification) async =>
-      rows.add(notification);
-  @override
-  Future<void> cancel(int id) async {}
-  @override
-  Future<void> cancelAll() async {}
-}
-
-Future<void> _flush() async {
-  for (var i = 0; i < 15; i++) {
-    await Future<void>.delayed(Duration.zero);
-  }
-}
-
-class _Fixture {
-  final sink = _Sink();
-  late final service = TurnNotificationService(sink: sink);
-  late final NormalGatewayApplicationSession session;
-  late NormalGatewayChatOwner chat;
-  final rpc = Completer<void>();
-  final entered = Completer<void>();
-  int submissions = 0;
-  _Fixture({
-    bool emit = true,
-    bool background = true,
-    bool? running = true,
-    String? status,
+  static Future<_MainFixture> start({
+    StrictHandler? handler,
     List<Map<String, dynamic>> history = const [],
-  }) {
-    session = NormalGatewayApplicationSession(
-      connection: _connection,
-      scope: 'review',
-      notifications: service,
-      submit:
-          ({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) {
-            submissions++;
-            if (emit) {
-              onSent();
-              session.receiveEvent(
-                'local',
-                StreamEvent(
-                  type: 'turn.start',
-                  data: const {},
-                  turnId: 'fixture-turn-$submissions',
-                ),
-              );
-            }
-            entered.complete();
-            return rpc.future;
-          },
-      resume: ({required localSessionId, required storedSessionId}) async =>
-          ResumedGatewaySession(
-            runtimeSessionId: 'runtime',
-            running: running,
-            status: status,
-          ),
-      history: (_) async => history,
+  }) async {
+    final server = await StrictAuthorityGateway.start(
+      handler: (method, params) async {
+        final answer = await handler?.call(method, params);
+        if (answer != null) return answer;
+        if (method == 'prompt.submit') {
+          return {
+            'status': 'started',
+            'execution_generation': 1,
+            'admission_id': 'adm-review',
+            'ref': {'profile_id': '/home/hermes', 'session_id': 'canonical'},
+            'sequence': 1,
+          };
+        }
+        return null;
+      },
+      http: (request) async {
+        if (request.uri.path.endsWith('/messages')) {
+          return (200, {'data': history});
+        }
+        if (request.uri.path == '/api/sessions') {
+          return (
+            200,
+            {
+              'sessions': [
+                {
+                  'id': 'canonical',
+                  'title': 'Review chat',
+                  'model': 'gpt-test',
+                  'source': 'desktop',
+                  'message_count': 0,
+                  'started_at': 1,
+                },
+              ],
+              'total': 1,
+            },
+          );
+        }
+        if (request.uri.path == '/api/model/info') {
+          return (200, {'model': 'gpt-test', 'provider': 'openai'});
+        }
+        return null;
+      },
     );
-    session.setLifecycle(background: background);
-  }
-  Future<void> start({bool seedHistory = true}) async {
-    await session.ready;
+    final connection = server.connection(
+      id: 'review',
+      profile: 'review-profile',
+    );
+    final gateway = NextGenGateway(connection)..start();
+    await gateway.connected();
+    final preferences = await SharedPreferences.getInstance();
+    final manager = ConnectionManager(preferences);
+    final sink = RecordingTurnNotificationSink()..permissionResult = true;
+    final service = TurnNotificationService(sink: sink);
     await service.ensureInitialized();
-    chat = session.chatFor(
-      'local',
-      storedSessionId: 'canonical',
-      title: 'Example',
+    TurnNotificationService.debugShared = service;
+    nextGenOpenRequest.value = (
+      connectionId: connection.id,
+      sessionId: 'canonical',
+      profile: connection.gatewayProfile,
+      hasProfile: true,
+      accountBinding: null,
+      originMutation: null,
     );
-    if (seedHistory) {
-      chat.observeHistory([
-        {'id': 10, 'role': 'assistant', 'content': 'Before'},
-      ]);
-    }
-    chat
-        .submitPrepared(
-          reservation: chat.reserve()!,
-          text: 'Prompt',
-          localContent: 'Prompt',
-        )
-        .ignore();
-    await entered.future;
-  }
-
-  void emit(String type, Map<String, dynamic> data) {
-    final id = 'fixture-turn-$submissions';
-    session.receiveEvent(
-      'local',
-      StreamEvent(type: type, data: data, turnId: id),
+    return _MainFixture._(
+      server,
+      connection,
+      gateway,
+      preferences,
+      manager,
+      sink,
     );
-    if (type == 'message.complete') {
-      session.receiveEvent(
-        'local',
-        StreamEvent(type: 'turn.end', data: data, turnId: id),
-      );
-    }
   }
 
-  Future<void> close() async {
-    await session.close();
-    if (!rpc.isCompleted) rpc.complete();
-    await _flush();
-  }
-}
-
-class _Remote {
-  final rpc = Completer<void>();
-  int submissions = 0;
-  Future<void> submit({
-    required String sessionId,
-    required String text,
-    required StreamCallback onEvent,
-    required void Function() onSent,
-  }) {
-    submissions++;
-    onSent();
-    return rpc.future;
-  }
-}
-
-Future<void> _open(
-  WidgetTester tester,
-  GatewayTurnApplicationController controller,
-  _Remote remote,
-  String id, {
-  bool recoveredIdle = false,
-}) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        key: ValueKey(id),
-        connection: _connection,
-        session: Session(
-          id: id,
-          title: 'Example',
-          model: 'fixture',
-          source: 'mobile',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-          isLocalDraft: id == 'local',
+  Future<void> mount(WidgetTester tester) async {
+    _resume(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+        builder: (_, child) => NgLocalizationScope(child: child!),
+        home: NgScope(
+          connManager: manager,
+          gateway: gateway,
+          connections: [connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: const NgMainPage(coldStart: false),
         ),
-        turnApplicationController: controller,
-        testApiClient: ApiClient(
-          baseUrl: _connection.baseUrl,
-          apiKey: 'fixture-key',
-          httpClient: MockClient(
-            (_) async => http.Response('{"data":[]}', 200),
-          ),
-        ),
-        testRemotePromptSubmit: remote.submit,
-        testNormalResume:
-            ({required localSessionId, required storedSessionId}) async =>
-                ResumedGatewaySession(
-                  runtimeSessionId: 'runtime',
-                  running: !recoveredIdle,
-                  status: recoveredIdle ? 'idle' : null,
-                ),
-        testStoredSessionKey: (_) => 'canonical',
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
       ),
-    ),
+    );
+    await pumpD6Wire(
+      tester,
+      attempts: 240,
+      until: () => find.byType(NgChatView).evaluate().isNotEmpty,
+    );
+    await pumpD6Wire(tester);
+  }
+
+  void emit(String type, Map<String, dynamic> payload, {required int seq}) {
+    server.emit(
+      type,
+      sessionId: chat.runtimeId ?? 'canonical',
+      payload: payload,
+      envelope: {
+        'replay_epoch': 'strict-epoch',
+        'seq': seq,
+        'execution_generation': 1,
+      },
+    );
+  }
+
+  Future<void> dispose(WidgetTester tester) async {
+    if (_disposed) return;
+    _disposed = true;
+    _resume(tester);
+    await tester.runAsync(() async {
+      gateway.dispose();
+      await server.close();
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+    TurnNotificationService.debugShared = null;
+    await tester.pump();
+  }
+}
+
+Future<void> _send(WidgetTester tester, _MainFixture f, String text) async {
+  await tester.enterText(ngD6Composer(), text);
+  await tester.pump();
+  await tester.tap(find.byTooltip('Send'));
+  await pumpD6Wire(
+    tester,
+    until: () => f.server.calls('prompt.submit').isNotEmpty,
   );
+}
+
+Future<void> _background(WidgetTester tester) async {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
   await tester.pump();
-  await tester.pump();
+}
+
+void _resume(WidgetTester tester) {
+  final state = tester.binding.lifecycleState;
+  if (state == AppLifecycleState.paused) {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+  }
+  if (tester.binding.lifecycleState == AppLifecycleState.hidden) {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  }
+  if (tester.binding.lifecycleState != AppLifecycleState.resumed) {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  }
+}
+
+Future<void> _boundedRealIo(
+  WidgetTester tester, {
+  required bool Function() until,
+  int attempts = 300,
+}) async {
+  for (var i = 0; i < attempts && !until(); i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+}
+
+Future<void> _restartWire(WidgetTester tester, NextGenGateway gateway) async {
+  await tester.runAsync(() async {
+    gateway.stop();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    gateway.start();
+    await gateway.connected();
+  });
 }

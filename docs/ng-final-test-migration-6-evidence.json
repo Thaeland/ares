@@ -1,0 +1,2767 @@
+{
+  "schema": 1,
+  "worktree": "/Volumes/Storage/Hermes/workspace/ares-ng-final-tests-6",
+  "product_base": "b8dc473cca1079b6f10e6d12b3aac8027cba4a57",
+  "pre_finalize_HEAD": "54d8f2fbfa79eb72fd9a8e666569d6d2dcd58007",
+  "product_lib_tree": "a5a63111d46ea645b68f6f444f5207a4e6143c10",
+  "historical_run": {
+    "counts": {
+      "hidden:success": 25,
+      "visible:success": 210,
+      "visible:error": 109,
+      "visible:failure": 1
+    },
+    "by_file": {
+      "test/application_root_alias_handoff_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 1,
+        "visible:error": 10
+      },
+      "test/browser_refresh_authority_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 2,
+        "visible:error": 3
+      },
+      "test/chat_composer_keyboard_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 5,
+        "visible:error": 2
+      },
+      "test/chat_draft_lifecycle_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 4
+      },
+      "test/chat_history_scroll_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 36,
+        "visible:error": 16
+      },
+      "test/chat_principal_routing_test.dart": {
+        "hidden:success": 1,
+        "visible:error": 2,
+        "visible:success": 8
+      },
+      "test/chat_remote_submit_failure_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 3,
+        "visible:error": 1
+      },
+      "test/chat_turn_notification_wiring_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 14,
+        "visible:error": 8
+      },
+      "test/classic_failure_switch_retry_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 10,
+        "visible:error": 1
+      },
+      "test/client_direct_voice_player_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 4
+      },
+      "test/composer_resume_hosts_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 4
+      },
+      "test/delegated_task_timeline_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 12,
+        "visible:error": 6
+      },
+      "test/gateway_wake_owner_classic_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 9
+      },
+      "test/independent_core78_physical_received_test.dart": {
+        "hidden:success": 1,
+        "visible:error": 12
+      },
+      "test/late_identity_stock_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 3,
+        "visible:error": 4
+      },
+      "test/normal_gateway_alias_handoff_wire_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 7
+      },
+      "test/normal_gateway_review_regression_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 6,
+        "visible:error": 10
+      },
+      "test/normal_gateway_unreconciled_widget_test.dart": {
+        "hidden:success": 1,
+        "visible:error": 5,
+        "visible:success": 13
+      },
+      "test/quick_chat_lifecycle_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 7,
+        "visible:error": 1
+      },
+      "test/rest_run_approval_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 26,
+        "visible:error": 5
+      },
+      "test/session_list_archive_menu_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 8,
+        "visible:error": 15
+      },
+      "test/spaces_screen_test.dart": {
+        "hidden:success": 1,
+        "visible:error": 4,
+        "visible:success": 3
+      },
+      "test/widget_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 10,
+        "visible:error": 1
+      },
+      "test/workspace_project_move_rows_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 10,
+        "visible:error": 2
+      },
+      "test/workspace_terminal_review_test.dart": {
+        "hidden:success": 1,
+        "visible:success": 5,
+        "visible:error": 1,
+        "visible:failure": 1
+      }
+    },
+    "started": 345,
+    "done": 345,
+    "suite_count": 25,
+    "terminal": [
+      {
+        "success": false,
+        "type": "done",
+        "time": 186418
+      }
+    ],
+    "skipped": 0,
+    "loader_errors": 0,
+    "unfinished": 0,
+    "cases": [
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "HermesApp root is NextGen-only and quick chat owns the real view",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "root notification aliases refocus the retained canonical NextGen State; local alias first=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "root notification aliases refocus the retained canonical NextGen State; local alias first=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=false active=false failure=false preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=false active=false failure=true preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=false active=true failure=false preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=false active=true failure=true preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=true active=false failure=false preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=true active=false failure=true preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=true active=true failure=false preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/application_root_alias_handoff_test.dart",
+        "test": "real NextGen root late alias focus=true active=true failure=true preserves one turn",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/browser_refresh_authority_test.dart",
+        "test": "post-rename Chats refresh cannot reuse an older Crons scan",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/browser_refresh_authority_test.dart",
+        "test": "late old Crons scan cannot rewrite the NextGen chat title cache",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/browser_refresh_authority_test.dart",
+        "test": "archive retry is independent of a held active chat scan",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/browser_refresh_authority_test.dart",
+        "test": "recovered archive survives completion of an older active scan",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/browser_refresh_authority_test.dart",
+        "test": "explicit Archived refresh must not finish on pre-refresh snapshot",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_composer_keyboard_test.dart",
+        "test": "NextGen two photos and multiline text remain usable above IME at 412.0 x 740.0, scale 1.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_composer_keyboard_test.dart",
+        "test": "NextGen two photos and multiline text remain usable above IME at 412.0 x 860.0, scale 1.8",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_composer_keyboard_test.dart",
+        "test": "NextGen two photos and multiline text remain usable above IME at 320.0 x 860.0, scale 2.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_composer_keyboard_test.dart",
+        "test": "NextGen two photos and multiline text remain usable above IME at 860.0 x 412.0, scale 1.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_composer_keyboard_test.dart",
+        "test": "NextGen attachment chips retain keyboard-accessible reordering",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_composer_keyboard_test.dart",
+        "test": "NextGen runtime notices leave the composer above the IME",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_composer_keyboard_test.dart",
+        "test": "NextGen tiny IME viewport yields transcript space to controls",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_draft_lifecycle_test.dart",
+        "test": "a newer NextGen clear fences an older route, then explicit editing reclaims authority",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_draft_lifecycle_test.dart",
+        "test": "local draft alias survives a fresh NextGen application owner",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_draft_lifecycle_test.dart",
+        "test": "local-to-canonical NextGen reattachment preserves next draft",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_draft_lifecycle_test.dart",
+        "test": "older mounted route cannot erase a newer NextGen route draft",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "repeated live snapshots preserve a reader pause",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "a new stream chooses follow from its own initial viewport",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "REST history stays chronological and appends the prompt once",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "retained scroll policy helpers normal opening exposes only one end alignment",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "retained scroll policy helpers REST completion follows only when stream began at end",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "retained scroll policy helpers Remote completion follows only when stream began at end",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "retained scroll policy helpers direct user scrolling disables and resumes sticky follow",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "retained scroll policy helpers unread clears only at the actual end",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "retained scroll policy helpers followed messages never create transient unread state",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen response_previewed keeps receipt content and card identity without duplicates",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen response_reused keeps receipt content and card identity without duplicates",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen fragmented REST SSE 1-byte newline preserves UTF-8 order",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen fragmented REST SSE 2-byte newline preserves UTF-8 order",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen durable hydration replaces an optimistic run without duplicate prose or tools",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen interleaves all prose reasoning and tool receipts",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen transformed completion preserves preview commentary chronology verbose=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen transformed completion preserves preview commentary chronology verbose=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen one-tap code copy chooses the latest public received reply",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen global copy-last-code ignores later user hidden and report rows verbose=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen global copy-last-code ignores later user hidden and report rows verbose=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen global copy-last-code follows explicit durable handoff receipt=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen global copy-last-code follows explicit durable handoff receipt=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "actual app command palette filters locally and preserves draft",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen formatting retains bold and reversed-selection actions",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen compact composer remains bounded at 200%",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen opens long history at its reversed-list end",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen find and prompt timeline seek exact materialized rows",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen top scroll pages older rows without losing parsed replies",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen delayed opening keeps retained history aligned fail=false readerParked=false",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen delayed opening keeps retained history aligned fail=false readerParked=true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen delayed opening keeps retained history aligned fail=true readerParked=false",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen delayed opening keeps retained history aligned fail=true readerParked=true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen empty first read preserves later opening alignment",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen REST sends exact chronological history once",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen reverse transcript follows end and preserves a parked reader",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen non-local Attach keeps the server file browser",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "opening the keyboard returns the transcript to the end",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "a held-open keyboard does not re-jump after scrolling away",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "a command-palette keyboard leaves the parked reader and draft",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen copy-last-code follows the newest received turn, response_previewed, verbose=false",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen copy-last-code follows the newest received turn, response_previewed, verbose=true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen copy-last-code follows the newest received turn, response_reused, verbose=false",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen copy-last-code follows the newest received turn, response_reused, verbose=true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen preview completion displays the gateway rendered replacement",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen completed preview retains late reasoning.delta without a duplicate reply",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen completed preview retains late reasoning.available without a duplicate reply",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen mixed-height history opens at latest at width 360.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen mixed-height history opens at latest at width 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen unread counts messages once across deltas completion and repeated saved projections",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen parked transcript exposes its operational latest-message action",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen command palette remains usable above IME at 200% on 320px",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_history_scroll_test.dart",
+        "test": "NextGen keyboard cycles re-arm follow without focus-roundtrip jumps",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.apiOnly profile=null",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.dashboard profile=null",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.resumeDenied profile=null",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.submitDenied profile=null",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.deliveryUnknown profile=null",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.apiOnly profile=secondary",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.dashboard profile=secondary",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.resumeDenied profile=secondary",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.submitDenied profile=secondary",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_principal_routing_test.dart",
+        "test": "NextGen stored send scenario=_Scenario.deliveryUnknown profile=secondary",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_remote_submit_failure_test.dart",
+        "test": "NextGen refused submit retains the exact prompt and attachments for one explicit retry",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_remote_submit_failure_test.dart",
+        "test": "a refused composer send retains an editable prompt and all prepared drafts",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_remote_submit_failure_test.dart",
+        "test": "post-accept socket loss leaves the NextGen prompt cleared",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_remote_submit_failure_test.dart",
+        "test": "physical WebSocket loss after admission does not restore or replay the composer",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "a NextGen turn settling in the background posts a notification",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "a NextGen turn settling in the foreground posts nothing",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "returning preserves the posted completion without cancelAll",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "a failed NextGen turn posts the failure notification",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "an interrupted NextGen turn never claims response ready",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "background approval redacts command and retains actions",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "clarify request redacts private input in background",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "sudo request redacts private input in background",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "secret request redacts private input in background",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "a request withdrawn before notification is never posted",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "an answered request never leaves a stale NextGen approval card",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "a notification answer queued before mount is delivered once",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "mounted NextGen answers an exact notification approval once",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "several queued notification approvals are all answered once",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "a refused notification response remains pending for retry",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "held stale answer true cannot acknowledge reused authority",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "held stale answer false cannot acknowledge reused authority",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "a throw while answering keeps the approval pending",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "notification approval for another session is left untouched",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "same endpoint sibling profile cannot consume approval",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "disposed NextGen page removes request and settlement listeners",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/chat_turn_notification_wiring_test.dart",
+        "test": "cached NextGen settlement listeners remain session scoped",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "NextGen detached socket failure raises the model-switch card",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "live NextGen turn failure switches once then regenerates once",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "NextGen switch-and-retry preserves a newer draft (first turn)",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "NextGen switch-and-retry preserves a newer draft (later turn)",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "cancelling model-switch confirmation sends nothing",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "disposing during config.set cannot send a retry",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "assistant Retry regenerates by durable row and preserves draft",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "assistant Retry with no durable row sends no plain resend",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "NextGen /background -32601 falls back once",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "NextGen /background 4004 unknown method falls back once",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/classic_failure_switch_retry_test.dart",
+        "test": "NextGen /background 4004 bad input does not rerun",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/client_direct_voice_player_test.dart",
+        "test": "a NextGen chat opens no audio player when it mounts",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/client_direct_voice_player_test.dart",
+        "test": "a sink opens no player until it plays",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/client_direct_voice_player_test.dart",
+        "test": "every sink plays on a player id of its own, released on dispose",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/client_direct_voice_player_test.dart",
+        "test": "the speaker disposes the sink it created, not an injected one",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/composer_resume_hosts_test.dart",
+        "test": "every production NextGen chat construction has a /resume authority",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/composer_resume_hosts_test.dart",
+        "test": "NextGen parallel pane opens a /resume pick as another workspace pane",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/composer_resume_hosts_test.dart",
+        "test": "pushed NextGen chat replaces only its route after /resume",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/composer_resume_hosts_test.dart",
+        "test": "NextGen pop-out /resume keeps the window chat under the picked chat",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "every shipped locale resolves task labels and typed failures",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "failed has an accessible honest terminal icon and heading",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "error has an accessible honest terminal icon and heading",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "interrupted has an accessible honest terminal icon and heading",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "cancelled has an accessible honest terminal icon and heading",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "completed has an accessible honest terminal icon and heading",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "backend commentary-only row renders prose with one reasoning carrier",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen hydrate steer ACK preserves the live child until terminal event",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen hydrate stop ACK preserves the live child until terminal event",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "widget lifecycle pauses polling and disposal fences a pending response",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen completed stored delegation reopens with retained reference=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen completed stored delegation reopens with retained reference=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "overlay loading/error/retry rich transcript and stable collapsed details",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "empty differs from unavailable and older paging is explicit",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen parent stream stays frozen under task detail at width 430.0; complete while open=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen parent stream stays frozen under task detail at width 1000.0; complete while open=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen parent stream stays frozen under task detail at width 430.0; complete while open=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/delegated_task_timeline_test.dart",
+        "test": "NextGen parent stream stays frozen under task detail at width 1000.0; complete while open=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "WakeVoiceRequest is taken once, only by its owner",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "WakeVoiceRequest a fresh-session request waits for a chat with no session yet",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "WakeVoiceRequest expires: a switch that never lands opens no microphone later",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "WakeVoiceRequest the owner of a profile is a saved connection on the same gateway only",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "NextGen owner handoff real NextGenHome switches profile and creates the fresh wake owner",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "NextGen owner handoff profile B's wake never starts voice or a turn in profile A's chat: the shell switches and B's fresh view answers it",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "NextGen owner handoff with no saved connection for that profile nothing starts and the person is told which profile it was",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "NextGen owner handoff same profile, fresh session wanted: a new chat opens (as /new) and only it starts voice",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/gateway_wake_owner_classic_test.dart",
+        "test": "NextGen owner handoff start_new_session false answers in the open chat",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history empty staleError=false width=400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history empty staleError=true width=400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history lower staleError=false width=400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history lower staleError=true width=400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history unidentified staleError=false width=400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history unidentified staleError=true width=400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history empty staleError=false width=1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history empty staleError=true width=1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history lower staleError=false width=1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history lower staleError=true width=1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history unidentified staleError=false width=1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/independent_core78_physical_received_test.dart",
+        "test": "NextGen CORE78 failed live output survives physically superseded history unidentified staleError=true width=1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/late_identity_stock_test.dart",
+        "test": "canonical anonymous tool frames cannot steal a later tool ID",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/late_identity_stock_test.dart",
+        "test": "durable tool hydration keeps correlation and resets only expansion remount=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/late_identity_stock_test.dart",
+        "test": "durable tool hydration keeps correlation and resets only expansion remount=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/late_identity_stock_test.dart",
+        "test": "separate canonical IDs never inherit another tool expansion",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/late_identity_stock_test.dart",
+        "test": "stock multi-turn saturation stays within the inherited 1024 run budget",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/late_identity_stock_test.dart",
+        "test": "tool input and output retain bounded canonical data",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/late_identity_stock_test.dart",
+        "test": "stock newest-text budget remains bounded across interim scopes",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test": "NextGen rejected create rolls back admission and never emits a prompt",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test": "successful create followed by local binding failure never emits and explicit known-id retry is the only successor",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test": "NextGen delayed create converges in the retained controller; canonical view before reply=false",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test": "NextGen delayed create converges in the retained controller; canonical view before reply=true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test": "two real NextGen routes over one controller retain one turn and the newer draft",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test": "canonical reopen reads the migrated new-chat draft and never replays the receipt",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test": "canonical-first restart recovers an active owner receipt without replay",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen pre-wire rejection never posts a turn error",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen live error alerts once as failure while absent",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen live failed alerts once as failure while absent",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen live interrupted alerts once as failure while absent",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen live cancelled alerts once as failure while absent",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen live canceled alerts once as failure while absent",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen absent-route success alerts once with canonical link",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "foreground and per-kind notification preferences suppress alerts",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "accepted RPC followed by socket loss stays unresolved and never resubmits",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen recovered completed remains authoritative",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen recovered failed remains authoritative",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen recovered interrupted remains authoritative",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "authoritative idle releases an unknown turn and keeps send usable; baseline=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "authoritative idle releases an unknown turn and keeps send usable; baseline=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen next draft survives canonical reopen; restart=false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_review_regression_test.dart",
+        "test": "NextGen next draft survives canonical reopen; restart=true",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during loading at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during 500 at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during loading at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during 500 at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history loading at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 404 at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 500 at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history loading at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 404 at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 500 at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "repeated saved rows retain one live unread and do not duplicate it",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "current NextGen completion is auto-read once, never the latest saved text",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "an expired quick chat leaves Home it is dropped from Continue working",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "an expired quick chat leaves Home it is dropped from Recently completed too",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "an expired quick chat leaves Home but blocked work is never hidden by the archive",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "an expired quick chat leaves Home and running work is never hidden either",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "an expired quick chat leaves Home an archived id matching no session invents nothing",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "an expired quick chat leaves Home archiving every chat produces the calm empty digest",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "the New button records the lifecycle a quick chat is recorded with its 72 h deadline",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/quick_chat_lifecycle_test.dart",
+        "test": "the New button records the lifecycle a project chat is never put on an archive timer",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "canonical event preserves exact prompt and typed generation",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "malformed canonical prompt ID null fails closed",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "malformed canonical prompt ID 7 fails closed",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "malformed canonical prompt ID true fails closed",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "malformed canonical prompt ID [] fails closed",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "malformed canonical prompt ID {} fails closed",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "captured canonical generation sends exactly one once response",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "captured canonical generation sends exactly one session response",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "captured canonical generation sends exactly one always response",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "captured canonical generation sends exactly one deny response",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "lookup selects only exact approval, not first prompt or clarify",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "missing lookup fails closed without POST",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "identityless lookup fails closed without POST",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "duplicate lookup fails closed without POST",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "malformed lookup fails closed without POST",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "mismatch lookup fails closed without POST",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "revoked lookup fails closed without POST",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "read-failure lookup fails closed without POST",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "stale_generation never refreshes generation or resends",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "approval_not_pending never refreshes generation or resends",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "invalid_params never refreshes generation or resends",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "lost-ack never refreshes generation or resends",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "bad-ack never refreshes generation or resends",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "legacy projection retains original body for legacy-prompt",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "legacy projection retains original body for null",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "malformed event generation cannot downgrade to legacy",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "real REST chat approval: captured generation",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "real REST chat approval: held preflight blocks Back",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "real REST chat approval: failed preflight restores Back denial",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "real REST chat approval: Back leaves inline approval unanswered",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/rest_run_approval_test.dart",
+        "test": "real REST chat approval: explicit denial",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "legacy REST archive keeps the Bearer owner, exact path and read-back",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "legacy REST archive PATCH failure retains the row and exposes an exact retry",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "legacy REST archive GET failure retains the row and exposes an exact retry",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "dispose during legacy REST archive PATCH is silent",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "dispose during legacy REST archive GET is silent",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "archive restarts physical paging after none pre-change read",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "archive restarts physical paging after older pre-change read",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "archive restarts physical paging after full pre-change read",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "held older page and archived server-pin backfill cannot undo archive",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "archive waits for transport confirmation before removing row",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "held pre-archive refresh cannot resurrect the archived row",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "a later physical refresh can observe another-device unarchive",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "archive failure retains the rich row and a later action retries",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "duplicate and conflicting stale callbacks produce one archive write",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "dispose during a held archive response is silent",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "server archive/unarchive fences stale search success and retains rich metadata",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "server archive/unarchive fences stale search failure and retains rich metadata",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "ai archive/unarchive fences stale search success and retains rich metadata",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "ai archive/unarchive fences stale search failure and retains rich metadata",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "archived rich hit remains searchable when ordinary list is empty",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "ordinary read omitting confirmed unarchive retains the rich row",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "server search retains an archived rich hit so it can be restored",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/session_list_archive_menu_test.dart",
+        "test": "Archived page restores through the same scoped session API",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/spaces_screen_test.dart",
+        "test": "NextGen compatibility mode retains named local-space counts; Unassigned remains required",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/spaces_screen_test.dart",
+        "test": "NextGen compatibility Unassigned browses and opens its exact owned session",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/spaces_screen_test.dart",
+        "test": "NextGen compatibility named local group browses its exact owned session",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/spaces_screen_test.dart",
+        "test": "NextGen compatibility preserves local group create and rename mutations",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/spaces_screen_test.dart",
+        "test": "selecting a server Project drills into that exact owner",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/spaces_screen_test.dart",
+        "test": "the add action creates a server-owned Project",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/spaces_screen_test.dart",
+        "test": "the Project actions rename the exact server record",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen user bubble foreground passes WCAG AA in every accent and brightness",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen assistant Copy preserves original Markdown",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen reply is one inline selectable region",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen user Markdown stays readable in dark mode",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen selection drag spans the whole multi-block assistant reply (variant: TargetPlatform.android)",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen assistant exposes functional read aloud",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen user message copies exactly and has no read aloud",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen message actions wrap and retain 48px semantics at font scale 200%",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen role hierarchy is operational, not sender labels",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen messages stay within a tablet transcript column",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/widget_test.dart",
+        "test": "NextGen fenced code has language copy and wrap controls",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "NextGen row exposes Move alongside Pin and Rename from its real action sheet",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "move sends the stored row identity and destination folder once",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "a held project read cannot retarget the selected chat or duplicate the move",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "move completion preserves session data refreshed while RPC is pending",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "held pre-move metadata cannot regress a move or concurrent rename",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "another row can move while the first move RPC is pending",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "disposal during project picker load never invokes move",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "project picker cancel is silent and a later move can retry",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "the action sheet itself single-flights a double move tap",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "disposal during remote move success is safe",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "disposal during remote move failure is safe",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_project_move_rows_test.dart",
+        "test": "archived NextGen row retains move-to-project parity before restore",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_terminal_review_test.dart",
+        "test": "keyboard paste is reviewed before it reaches the gateway shell (variant: TargetPlatform.macOS)",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_terminal_review_test.dart",
+        "test": "keyboard paste is reviewed before it reaches the gateway shell (variant: TargetPlatform.linux)",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_terminal_review_test.dart",
+        "test": "context-menu paste uses the same review dialog",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_terminal_review_test.dart",
+        "test": "a stale chat cannot receive gateway input and Close shell ends it",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_terminal_review_test.dart",
+        "test": "Close shell ends a local PTY after the originating chat closes",
+        "result": "error",
+        "classification": "prerequisite",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_terminal_review_test.dart",
+        "test": "background jobs die when the local shell helper closes",
+        "result": "failure",
+        "classification": "prerequisite",
+        "skipped": false
+      },
+      {
+        "file": "test/workspace_terminal_review_test.dart",
+        "test": "Windows cmd.exe receives a minimal system PATH",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      }
+    ]
+  },
+  "affected_file_rerun": {
+    "counts": {
+      "hidden:success": 1,
+      "visible:error": 5,
+      "visible:success": 13
+    },
+    "by_file": {
+      "test/normal_gateway_unreconciled_widget_test.dart": {
+        "hidden:success": 1,
+        "visible:error": 5,
+        "visible:success": 13
+      }
+    },
+    "started": 19,
+    "done": 19,
+    "suite_count": 1,
+    "terminal": [
+      {
+        "success": false,
+        "type": "done",
+        "time": 11303
+      }
+    ],
+    "skipped": 0,
+    "loader_errors": 0,
+    "unfinished": 0,
+    "cases": [
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose false",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose true",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during loading at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during 500 at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during loading at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen accepted stored rows remain usable during 500 at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 400.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 1000.0",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history loading at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 404 at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 500 at 400.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history loading at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 404 at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "NextGen completed live output survives empty/unavailable history 500 at 1000.0",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "repeated saved rows retain one live unread and do not duplicate it",
+        "result": "error",
+        "classification": "product_assertion",
+        "skipped": false
+      },
+      {
+        "file": "test/normal_gateway_unreconciled_widget_test.dart",
+        "test": "current NextGen completion is auto-read once, never the latest saved text",
+        "result": "success",
+        "classification": "pass",
+        "skipped": false
+      }
+    ]
+  },
+  "effective_counts": {
+    "hidden:success": 25,
+    "visible:success": 210,
+    "visible:error": 109,
+    "visible:failure": 1
+  },
+  "classification_counts": {
+    "pass": 210,
+    "product_assertion": 108,
+    "prerequisite": 2
+  },
+  "source_ledger_note": "Retrospective SHA-256 snapshot at review, not an invented contemporaneous pre-run ledger. All unchanged sources predate final fatal-infos analysis by filesystem mtime; 19 committed owned tests additionally match pre-finalize HEAD. The only review edit is the affected voice-boundary test, rerun in full. No previous cryptographic ledger was found. Raw reports independently parsed and matched against the prior summary.",
+  "source_ledger": [
+    {
+      "path": "test/application_root_alias_handoff_test.dart",
+      "sha256": "94c9bd1cacb7a4ced53e98fcdc83dd40abfa25364246e3531aba52a806868e35",
+      "mtime_ns": 1796395665833944263,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": false
+    },
+    {
+      "path": "test/browser_refresh_authority_test.dart",
+      "sha256": "8e6bb21c19386b28fc4c671ab403166912b3c0e25279affd8adad91e4040fcf3",
+      "mtime_ns": 1796392675608230948,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/chat_composer_keyboard_test.dart",
+      "sha256": "b55393ed5cdd6a4bac9aa371fb43c67f68de6fea621b513ae55374dc97d147b2",
+      "mtime_ns": 1796390738358222624,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/chat_draft_lifecycle_test.dart",
+      "sha256": "872c25cda1bc2eaeced52bc2de79c6be2478d03c064a04449cfd81a2c71fcf17",
+      "mtime_ns": 1796392538121724516,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/chat_history_scroll_test.dart",
+      "sha256": "3b38319fbda0c93dd198113b4c8f1e0dbb66a2add44c3e45404e274221bae704",
+      "mtime_ns": 1796394594277313791,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/chat_principal_routing_test.dart",
+      "sha256": "cac73828288f50eca30eaab86c0ddf92e2f475168bfc154e950bb415917eb988",
+      "mtime_ns": 1796394979434226524,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": false
+    },
+    {
+      "path": "test/chat_remote_submit_failure_test.dart",
+      "sha256": "0016c37438ae752f8ce17ba28d7a7cd4341e4bc60ad8ebb9b6effe45551a774a",
+      "mtime_ns": 1796393860304703067,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/chat_turn_notification_wiring_test.dart",
+      "sha256": "5ca721e336b4683dba23eb270e7eaa2fc8aa42f0e756449e53cc493ef9edd92d",
+      "mtime_ns": 1796392851517119904,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/classic_failure_switch_retry_test.dart",
+      "sha256": "30ccc2c96e28fbd83298a560e6ee29877fc3e9990ac28af5a5b45d5083f99349",
+      "mtime_ns": 1796392550672971033,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/client_direct_voice_player_test.dart",
+      "sha256": "b498ebc118649dac9a9b020c70eb63cd50b827f1656483392f3160a13c5aa622",
+      "mtime_ns": 1796388257170036738,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/composer_resume_hosts_test.dart",
+      "sha256": "3b8c95d177572e6439203d29806ef3e62d974b55efa969bb113d6ed82d7b0103",
+      "mtime_ns": 1796394291625412452,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/delegated_task_timeline_test.dart",
+      "sha256": "57c577d731cbe8cf982f5262e7f83cc27931079dd1043e249846b032d55df6f4",
+      "mtime_ns": 1796391179725469275,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/gateway_wake_owner_classic_test.dart",
+      "sha256": "cd5d97c212f3302cf4d5ea64154a0d11bb2a997dc91cb4736e9d1c3f67f211a5",
+      "mtime_ns": 1796394271178633835,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/independent_core78_physical_received_test.dart",
+      "sha256": "e571f05a8fe4652879df3a5755be8b4157bccfdd7437c0943422ce2d6a2b3feb",
+      "mtime_ns": 1796395677867510810,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": false
+    },
+    {
+      "path": "test/late_identity_stock_test.dart",
+      "sha256": "09e9deab245060af1df95eba4bc34a5b89f489f1987f0d081cb3120b340c1ea6",
+      "mtime_ns": 1796391912134374062,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/normal_gateway_alias_handoff_wire_test.dart",
+      "sha256": "1877baed263251032b23f016bd609de1fee29923cef5945415ba57dadc5dfe44",
+      "mtime_ns": 1796395381316575512,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": false
+    },
+    {
+      "path": "test/normal_gateway_review_regression_test.dart",
+      "sha256": "74081343dedeb1eb16d307e708c4d8108a21a5e83eec7225b7fb5b0faf83e5a7",
+      "mtime_ns": 1796395388488698452,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": false
+    },
+    {
+      "path": "test/normal_gateway_unreconciled_widget_test.dart",
+      "sha256": "bb0af5077cc9830c6a9980143d973a52f9013e2992c9f5cfc5ffa444e1c96a4b",
+      "mtime_ns": 1796397010751563791,
+      "evidence": "finalization-unreconciled.jsonl",
+      "matches_pre_finalize_HEAD": false
+    },
+    {
+      "path": "test/quick_chat_lifecycle_test.dart",
+      "sha256": "e87a8353b10f2408742fc2465a694ad18c56ac5eaa71c8de400a5366745aec6b",
+      "mtime_ns": 1796389625892863994,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/rest_run_approval_test.dart",
+      "sha256": "20042069120407dd4f3067b2c45d466dc71800f826b80a9f30b4ce8e275799a4",
+      "mtime_ns": 1796390193933934883,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/session_list_archive_menu_test.dart",
+      "sha256": "0bfc0d4cdc24f06b32aec7a84834fcafd25b77ede6ef0a98f5f52c233fc28f29",
+      "mtime_ns": 1796393349104774199,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/spaces_screen_test.dart",
+      "sha256": "7ceb3a20859c23bed4b914f75ad2af1e78df195fc7717f6c4c44014c7b2f8816",
+      "mtime_ns": 1796391754806335283,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/widget_test.dart",
+      "sha256": "58abae295e9565df48d9f248f6b2dc01e928960b28f04a9949ba698428545640",
+      "mtime_ns": 1796394271183656433,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/workspace_project_move_rows_test.dart",
+      "sha256": "14525930d91f3bed94d66b860093fe1586bd2f17988c70409f9978eae63c0db0",
+      "mtime_ns": 1796393402995359856,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/workspace_terminal_review_test.dart",
+      "sha256": "918f9d0008d1d48c04a00d27a99fb0732a6b59c080227e408c6eb3a7065b8e70",
+      "mtime_ns": 1796394257085831173,
+      "evidence": "final-tests.jsonl",
+      "matches_pre_finalize_HEAD": true
+    },
+    {
+      "path": "test/support/ng_migration_d6_chat.dart",
+      "sha256": "36639312b4b5472353ae157a97634ba17e1c6c894a5dd84f373f543cd6acc085",
+      "mtime_ns": 1796393477065825726,
+      "evidence": "final-tests.jsonl"
+    },
+    {
+      "path": "test/support/ng_migration_d6_render_chat.dart",
+      "sha256": "d9b1c6c10c16bf4f191f0cae74037a9f35e62ba5dc6c4cff41c5bd75992ac3e8",
+      "mtime_ns": 1796394271187942494,
+      "evidence": "final-tests.jsonl"
+    },
+    {
+      "path": "test/support/ng_migration_d6_wire_chat.dart",
+      "sha256": "57a965e0c1923d6cd1e4f902cda167051008d7409aea24cbf7c4bb17f5aafc8b",
+      "mtime_ns": 1796394973455616258,
+      "evidence": "final-tests.jsonl"
+    }
+  ],
+  "report_sha256": {
+    "final-tests.jsonl": "b3a361d7c351f6a06878cf44b7b9f8d01ee0288933bdf8b6468c72513cf386e7",
+    "final-summary.json": "70ea84ad7fed133b74a6f0a5b840f625a1978a3c5214c20745faebfd357cf0de",
+    "final-exit-codes.json": "afd646269c56af2db1c215f39978da38604a41eea501ef699bf6bdd02fbac204",
+    "final-analysis.log": "2957d6d78bdf217d627ffdda824a55e6fe4b42780ec1e13d4a0e4c95723323ab",
+    "final-tests.stderr": "879fe3fb8fc77b883ba1b2570c6b51fcd1f782de0199fdc653fd4676b331c35d",
+    "final-run-console.log": "b7565f67e145167e33cac5662af14e7689108b7e67ba269a0bfff8c2d4cb2c1f",
+    "finalization-unreconciled.jsonl": "0844ca173ec23fc535ce9d090f4dbe2907afe6260682d17a6b4328ce4f890c71",
+    "finalization-unreconciled.log": "f425a9a14934d628e50ddc68c10ad0824a28b3d1194d8593c15703f6424f192e",
+    "finalization-exits.json": "899bee5a7ca2b0dce1fea9a4b7a4808ad9eebe0dc9b059a0a0199432f479b480",
+    "finalization-tests.stderr": "879fe3fb8fc77b883ba1b2570c6b51fcd1f782de0199fdc653fd4676b331c35d",
+    "finalization-analysis.stderr": "879fe3fb8fc77b883ba1b2570c6b51fcd1f782de0199fdc653fd4676b331c35d"
+  }
+}

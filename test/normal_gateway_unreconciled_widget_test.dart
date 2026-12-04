@@ -1,195 +1,81 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/utils/chat_display_items.dart';
-import 'package:hermes_android/core/widgets/gateway_insight_card.dart';
-import 'package:hermes_android/core/widgets/gateway_activity_card.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/controllers/hands_free_conversation_controller.dart'
+    show HandsFreeSpeechOutcome;
+import 'package:hermes_android/core/services/auto_speak_replies.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/data/read_aloud.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'normal_gateway_alias_handoff_wire_test.dart'
-    show BindingServer, widgetUntil;
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/unreconciled_policy.dart';
+import 'support/ng_migration_d6_wire_chat.dart';
+import 'support/strict_authority_server.dart';
+import 'support/voice_live_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides? previous;
-  final spoken = <String>[];
-  final speechCompletions = <Completer<int>>[];
-  final shared = <String>[];
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   setUp(() {
     SharedPreferences.setMockInitialValues({'verbose_mode': true});
     previous = HttpOverrides.current;
     HttpOverrides.global = null;
-    spoken.clear();
-    speechCompletions.clear();
-    shared.clear();
-    messenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/image_picker'),
-      (_) async => null,
-    );
-    messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
-      call,
-    ) async {
-      if (call.method == 'getMaxSpeechInputLength') return 4000;
-      if (call.method == 'speak') {
-        final args = call.arguments;
-        spoken.add(args is String ? args : (args as Map)['text'] as String);
-        // With awaitSpeakCompletion enabled Android replies only when this
-        // utterance finishes, not merely when it has been enqueued.
-        final completion = Completer<int>();
-        speechCompletions.add(completion);
-        return completion.future;
-      }
-      return 1;
-    });
-    messenger.setMockMethodCallHandler(
-      const MethodChannel('dev.fluttercommunity.plus/share'),
-      (call) async {
-        if (call.method == 'share') {
-          shared.add((call.arguments as Map)['text'] as String);
-        }
-        return 'success';
-      },
-    );
   });
   tearDown(() {
-    for (final completion in speechCompletions) {
-      if (!completion.isCompleted) completion.complete(0);
-    }
     HttpOverrides.global = previous;
-    for (final name in [
-      'plugins.flutter.io/image_picker',
-      'flutter_tts',
-      'dev.fluttercommunity.plus/share',
-    ]) {
-      messenger.setMockMethodCallHandler(MethodChannel(name), null);
-    }
+    autoSpeakRepliesEnabled.value = false;
+    AutoReadLedger.reset();
   });
 
   for (final width in [400.0, 1000.0]) {
     for (final verbose in [false, true]) {
       testWidgets(
-        'NOTICE details are on demand at $width with verbose $verbose',
+        'NextGen live output has no retired Classic NOTICE chrome at $width '
+        'with verbose $verbose',
         (tester) async {
           SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
           await tester.binding.setSurfaceSize(Size(width, 1400));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final wire = (await tester.runAsync(BindingServer.start))!;
-          wire.creates = 1;
-          wire.rows.add({
-            'id': 37,
-            'role': 'assistant',
-            'content': 'Saved context',
-          });
-          final controller = GatewayTurnApplicationController();
+          final f = (await tester.runAsync(
+            () => _DynamicFixture.start(
+              rows: [
+                {'id': 37, 'role': 'assistant', 'content': 'Saved context'},
+              ],
+            ),
+          ))!;
           try {
-            await _mount(tester, wire, controller, textScale: 1.7);
-            final owner = controller
-                .normalSessionFor(wire.connection)
-                .findChat('stored')!;
-            await widgetUntil(
-              tester,
-              () => owner.snapshot.historyRows.isNotEmpty,
-            );
-            await tester.enterText(find.byType(TextField), 'Prompt');
-            await tester.tap(find.byTooltip('Send'));
-            await widgetUntil(tester, () => wire.prompts.length == 1);
-            wire.event('message.delta', {
-              'text': 'Received reply',
-            }, turnId: 'wire-1');
-            await widgetUntil(
-              tester,
-              () => owner.snapshot.displayRows.any(
-                (row) =>
-                    row['role'] == 'assistant' &&
-                    row['content'] == 'Received reply',
-              ),
-            );
-            await tester.pump();
+            await f.mount(tester, textScale: 1.7);
+            await _send(tester, f, 'Prompt');
+            f.emit('message.start', const {}, seq: 1);
+            f.emit('message.delta', {'text': 'Received reply'}, seq: 2);
+            await pumpD6Wire(tester);
+            expect(find.text('Saved context'), findsOneWidget);
             expect(
               find.text('Received reply'),
               verbose ? findsOneWidget : findsNothing,
-              reason:
-                  'quiet mode requires this response\'s positive completion receipt',
+              reason: 'quiet mode must withhold an uncompleted received reply',
             );
-            final l10n = AppLocalizations.of(
-              tester.element(find.byType(ChatScreen)),
-            )!;
-            void expectNoNotice() {
-              expect(find.text(l10n.received_output_heading), findsNothing);
-              expect(find.text(l10n.received_output_explanation), findsNothing);
-              expect(find.text(l10n.received_output_lifetime), findsNothing);
-              expect(
-                find.byKey(
-                  const ValueKey((ChatDisplaySource.received, 'heading')),
-                ),
-                findsNothing,
-              );
-            }
+            expect(find.textContaining('match to saved history'), findsNothing);
+            expect(find.textContaining('Received ·'), findsNothing);
 
-            expectNoNotice();
-            wire.running = false;
-            wire.event('message.complete', {
+            f.emit('reasoning.delta', {'text': 'Private reasoning'}, seq: 3);
+            f.emit('message.complete', {
               'text': 'Received reply',
-            }, turnId: 'wire-1');
-            wire.event('turn.end', {}, turnId: 'wire-1');
-            await widgetUntil(tester, () => !owner.snapshot.hasActiveTurn);
-            await tester.pumpAndSettle();
-            expectNoNotice();
+              'status': 'complete',
+            }, seq: 4);
+            await pumpD6Wire(tester, until: () => !f.chat.running);
             expect(find.text('Received reply'), findsOneWidget);
             expect(
-              find.textContaining(l10n.received_output_badge),
-              verbose ? findsOneWidget : findsNothing,
+              find.textContaining('Private reasoning'),
+              verbose ? findsWidgets : findsNothing,
             );
-
-            await tester.enterText(find.byType(TextField), 'Keep draft');
-            final composer = tester
-                .widget<TextField>(find.byType(TextField))
-                .controller!;
-            composer.selection = const TextSelection(
-              baseOffset: 2,
-              extentOffset: 6,
-            );
-            final draft = composer.value;
-            final receivedRows = owner.snapshot.displayRows;
-            final historyRows = owner.snapshot.historyRows;
-            final screen = tester.state(find.byType(ChatScreen));
-            await tester.tap(find.byTooltip('Chat actions').hitTestable());
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('About received output').hitTestable());
-            await tester.pump(kThemeAnimationDuration);
-            await tester.pumpAndSettle();
-            expect(find.byType(AlertDialog), findsOneWidget);
-            expect(find.text(l10n.received_output_heading), findsOneWidget);
-            expect(find.text(l10n.received_output_explanation), findsOneWidget);
-            expect(find.text(l10n.received_output_lifetime), findsOneWidget);
-            await tester.tap(find.widgetWithText(TextButton, 'Close'));
-            await tester.pumpAndSettle();
-
-            expectNoNotice();
-            expect(find.text('Received reply'), findsOneWidget);
-            expect(tester.state(find.byType(ChatScreen)), same(screen));
-            expect(composer.value, draft);
-            expect(owner.snapshot.displayRows, receivedRows);
-            expect(owner.snapshot.historyRows, historyRows);
-            expect(wire.prompts, hasLength(1));
+            expect(f.server.calls('prompt.submit'), hasLength(1));
             expect(tester.takeException(), isNull);
           } finally {
-            await tester.pumpWidget(const SizedBox.shrink());
-            await controller.close();
-            await tester.runAsync(wire.close);
-            await tester.pump(const Duration(seconds: 16));
+            await f.dispose(tester);
+            await tester.binding.setSurfaceSize(null);
           }
         },
       );
@@ -199,63 +85,46 @@ void main() {
   for (final width in [400.0, 1000.0]) {
     for (final mode in ['loading', '500']) {
       testWidgets(
-        'POLICY idle accepted saved rows remain usable during $mode at $width',
+        'NextGen accepted stored rows remain usable during $mode at $width',
         (tester) async {
           await tester.binding.setSurfaceSize(Size(width, 1400));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final wire = (await tester.runAsync(_AvailabilityServer.start))!;
-          wire.rows.add({
-            'id': 37,
-            'role': 'assistant',
-            'content': 'Already accepted saved context',
-          });
-          final controller = GatewayTurnApplicationController();
-          final normal = controller.normalSessionFor(wire.connection);
-          final api = ApiClient(
-            baseUrl: wire.connection.baseUrl,
-            apiKey: wire.connection.apiKey,
-          );
+          final f = (await tester.runAsync(
+            () => _DynamicFixture.start(
+              rows: [
+                {
+                  'id': 37,
+                  'role': 'assistant',
+                  'content': 'Already accepted saved context',
+                },
+              ],
+            ),
+          ))!;
           try {
-            await normal.ready;
-            final owner = normal.chatFor(
-              'stored',
-              storedSessionId: 'stored',
-              title: 'Policy',
+            await f.mount(tester);
+            final original = f.chat.items.whereType<NgAssistantItem>().single;
+            f.mode = mode;
+            unawaited(f.chat.reloadTranscript().catchError((_) {}));
+            await drainD6Wire(
+              tester,
+              until: () => f.entered?.isCompleted ?? false,
             );
-            final read = owner.beginHistoryRead('stored');
-            final rows = (await tester.runAsync(
-              () => api.getMessages('stored', latest: true),
-            ))!;
-            expect(owner.observeHistory(rows, read: read), isTrue);
-            expect(owner.snapshot.turnId, isNull);
-            wire.mode = mode;
-            await _mount(tester, wire, controller);
-            await widgetUntil(tester, () => wire.entered.isCompleted);
-            if (mode == '500') {
-              await widgetUntil(
-                tester,
-                () => find.byType(MaterialBanner).evaluate().isNotEmpty,
-              );
-            }
             await tester.pump();
+            expect(find.text('Already accepted saved context'), findsOneWidget);
             expect(
-              inChatSource(
-                find.text('Already accepted saved context'),
-                ChatDisplaySource.canonical,
-              ),
-              findsOneWidget,
+              f.chat.items.whereType<NgAssistantItem>().single,
+              same(original),
             );
-            expect(find.text('Saved history'), findsOneWidget);
-            expect(find.byType(ListView), findsOneWidget);
-            expect(wire.prompts, isEmpty);
+            expect(find.byType(Scrollable), findsWidgets);
+            expect(f.server.calls('prompt.submit'), isEmpty);
+            if (mode == '500') {
+              f.release();
+              await pumpD6Wire(tester, until: () => f.delivered.isCompleted);
+            }
+            expect(find.text('Already accepted saved context'), findsOneWidget);
             expect(tester.takeException(), isNull);
           } finally {
-            wire.release();
-            await tester.pumpWidget(const SizedBox.shrink());
-            api.close();
-            await controller.close();
-            await tester.runAsync(wire.close);
-            await tester.pump(const Duration(seconds: 16));
+            await f.dispose(tester);
+            await tester.binding.setSurfaceSize(null);
           }
         },
       );
@@ -263,306 +132,157 @@ void main() {
   }
 
   for (final width in [400.0, 1000.0]) {
-    testWidgets('POLICY labels, lazy identity, drafts and export at $width', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(Size(width, 2200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final semantics = tester.ensureSemantics();
-      final wire = (await tester.runAsync(BindingServer.start))!;
-      wire.creates = 1;
-      wire.rows.add({
-        'id': 37,
-        'role': 'assistant',
-        'content': 'Old saved context',
-      });
-      final controller = GatewayTurnApplicationController();
-      try {
-        await _mount(tester, wire, controller, textScale: 1.7);
-        await widgetUntil(
-          tester,
-          () => find.text('Saved history').evaluate().isNotEmpty,
-        );
-        final screen = tester.state(find.byType(ChatScreen));
-        final route = ModalRoute.of(tester.element(find.byType(ChatScreen)));
-        final scroll = tester
-            .widget<ListView>(find.byType(ListView).first)
-            .controller!;
-        expect(
-          tester
-              .getSemantics(find.text('Saved history'))
-              .flagsCollection
-              .isHeader,
-          isTrue,
-        );
-        await tester.enterText(find.byType(TextField), 'Prompt');
-        await tester.tap(find.byTooltip('Send'));
-        await widgetUntil(tester, () => wire.prompts.length == 1);
-        wire.event('reasoning.delta', {
-          'text': 'Inspect reasoning',
-        }, turnId: 'wire-1');
-        wire.event('tool.start', {
-          'tool': 'read_file',
-          'tool_id': 'tool-id',
-        }, turnId: 'wire-1');
-        wire.event('message.delta', {
-          'text': 'Current received answer',
-        }, turnId: 'wire-1');
-        await widgetUntil(
-          tester,
-          () => find.byType(GatewayReasoningCard).evaluate().isNotEmpty,
-        );
-        scroll.jumpTo(0);
-        await tester.pump();
-        expect(find.text('Local prompt context'), findsOneWidget);
-        final heading = find.text(
-          'Received output — match to saved history unconfirmed',
-        );
-        expect(heading, findsNothing);
-        expect(
-          find.text(
-            'This may also appear in saved history. The app cannot confirm a match.',
+    testWidgets(
+      'NextGen transcript keeps controller, draft, live reasoning/tools and '
+      'ordered export at $width',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 2200));
+        final shared = <String>[];
+        final f = (await tester.runAsync(
+          () => _DynamicFixture.start(
+            rows: [
+              {'id': 37, 'role': 'assistant', 'content': 'Old saved context'},
+            ],
           ),
-          findsNothing,
-        );
-        expect(find.text('Received · match unconfirmed'), findsWidgets);
-        expect(find.byType(ListView), findsOneWidget);
-        final reason = inChatSource(
-          find.byType(GatewayReasoningCard),
-          ChatDisplaySource.received,
-        );
-        final tool = inChatSource(
-          find.byType(GatewayActivityCard),
-          ChatDisplaySource.received,
-        );
-        await tester.ensureVisible(reason);
-        if (tester
-            .widget<ExpansionTile>(
-              find.descendant(of: reason, matching: find.byType(ExpansionTile)),
-            )
-            .controller!
-            .isExpanded) {
-          await tester.tap(
-            find.descendant(of: reason, matching: find.text('Reasoning')),
+        ))!;
+        try {
+          await f.mount(
+            tester,
+            textScale: 1.7,
+            shareTranscript: (_, text) async => shared.add(text),
           );
-          await tester.pump(const Duration(milliseconds: 300));
-        }
-        await tester.tap(
-          find.descendant(of: reason, matching: find.text('Reasoning')),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.ensureVisible(tool);
-        if (tester
-            .widget<ExpansionTile>(
-              find.descendant(of: tool, matching: find.byType(ExpansionTile)),
-            )
-            .controller!
-            .isExpanded) {
-          await tester.tap(
-            find.descendant(of: tool, matching: find.text('Tool activity')),
+          final viewState = tester.state(find.byType(NgChatView));
+          final scroll = tester
+              .widget<Scrollable>(find.byType(Scrollable).first)
+              .controller;
+          await _send(tester, f, 'Local prompt context');
+          f.emit('message.start', const {}, seq: 1);
+          f.emit('reasoning.delta', {'text': 'Inspect reasoning'}, seq: 2);
+          f.emit('tool.start', {
+            'name': 'read_file',
+            'tool_id': 'tool-id',
+          }, seq: 3);
+          f.emit('message.delta', {'text': 'Current received answer'}, seq: 4);
+          await pumpD6Wire(tester);
+          final assistant = f.chat.items.whereType<NgAssistantItem>().last;
+          final tool = assistant.tools.single;
+          expect(assistant.reasoning, 'Inspect reasoning');
+          expect(tool.name, 'read_file');
+          expect(tool.running, isTrue);
+          await tester.enterText(ngD6Composer(), 'Keep draft');
+          final composer = tester.widget<TextField>(ngD6Composer()).controller!;
+          composer.selection = const TextSelection(
+            baseOffset: 2,
+            extentOffset: 6,
           );
-          await tester.pump(const Duration(milliseconds: 300));
+          final draft = composer.value;
+
+          f.rows.add({
+            'id': 41,
+            'role': 'assistant',
+            'content': 'Concurrent saved context',
+          });
+          await tester.runAsync(f.chat.reloadTranscript);
+          await pumpD6Wire(tester);
+          expect(find.text('Concurrent saved context'), findsOneWidget);
+          expect(find.text('Current received answer'), findsOneWidget);
+
+          f.emit('tool.complete', {
+            'name': 'read_file',
+            'tool_id': 'tool-id',
+            'status': 'completed',
+          }, seq: 5);
+          f.emit('message.complete', {
+            'text': 'Current received answer',
+            'status': 'complete',
+          }, seq: 6);
+          await pumpD6Wire(tester, until: () => !f.chat.running);
+          expect(tester.state(find.byType(NgChatView)), same(viewState));
+          expect(
+            tester.widget<Scrollable>(find.byType(Scrollable).first).controller,
+            same(scroll),
+          );
+          expect(composer.value, draft);
+          expect(
+            f.chat.items.whereType<NgAssistantItem>().last,
+            same(assistant),
+          );
+          expect(assistant.tools.single, same(tool));
+          expect(tool.running, isFalse);
+
+          final toolsMenu = width < 480
+              ? find.byKey(const ValueKey('chat-tools-menu'))
+              : find.byKey(const ValueKey('ng-chat-actions-menu'));
+          await tester.tap(toolsMenu);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Export / share').hitTestable());
+          await tester.pumpAndSettle();
+          expect(shared, hasLength(1));
+          expect(shared.single, contains('Old saved context'));
+          expect(shared.single, contains('Concurrent saved context'));
+          expect(shared.single, contains('Local prompt context'));
+          expect(shared.single, contains('Current received answer'));
+          expect(shared.single, contains('Inspect reasoning'));
+          expect(
+            shared.single.indexOf('Old saved context'),
+            lessThan(shared.single.indexOf('Concurrent saved context')),
+          );
+          expect(
+            shared.single.indexOf('Concurrent saved context'),
+            lessThan(shared.single.indexOf('Current received answer')),
+          );
+          expect(f.server.calls('prompt.submit'), hasLength(1));
+          expect(tester.takeException(), isNull);
+        } finally {
+          await f.dispose(tester);
+          await tester.binding.setSurfaceSize(null);
         }
-        await tester.tap(
-          find.descendant(of: tool, matching: find.text('Tool activity')),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-        final reasonState = tester.state(reason);
-        final toolState = tester.state(tool);
-        final reasonKey = tester.widget(reason).key;
-        final toolKey = tester.widget(tool).key;
-        final reasonController = tester
-            .widget<ExpansionTile>(
-              find.descendant(of: reason, matching: find.byType(ExpansionTile)),
-            )
-            .controller!;
-        final toolController = tester
-            .widget<ExpansionTile>(
-              find.descendant(of: tool, matching: find.byType(ExpansionTile)),
-            )
-            .controller!;
-        expect(reasonController.isExpanded, isTrue);
-        expect(toolController.isExpanded, isTrue);
-        await tester.enterText(find.byType(TextField), 'Keep draft');
-        final composer = tester
-            .widget<TextField>(find.byType(TextField))
-            .controller!;
-        composer.selection = const TextSelection(
-          baseOffset: 2,
-          extentOffset: 6,
-        );
-        final draft = composer.value;
-        wire.rows.addAll([
-          {'id': 100, 'role': 'user', 'content': 'Prompt'},
-          {'id': 101, 'role': 'assistant', 'content': 'Unrelated saved answer'},
-        ]);
-        wire.running = false;
-        wire.event('tool.complete', {
-          'tool': 'read_file',
-          'tool_id': 'tool-id',
-          'status': 'completed',
-        }, turnId: 'wire-1');
-        wire.event('message.complete', {
-          'text': 'Current received answer',
-        }, turnId: 'wire-1');
-        wire.event('turn.end', {}, turnId: 'wire-1');
-        final owner = controller
-            .normalSessionFor(wire.connection)
-            .findChat('stored')!;
-        await widgetUntil(
-          tester,
-          () =>
-              !owner.snapshot.hasActiveTurn &&
-              owner.snapshot.historyRows.length == 3,
-        );
-        await tester.pump();
-        expect(tester.state(find.byType(ChatScreen)), same(screen));
-        expect(
-          ModalRoute.of(tester.element(find.byType(ChatScreen))),
-          same(route),
-        );
-        expect(
-          tester.widget<ListView>(find.byType(ListView).first).controller,
-          same(scroll),
-        );
-        expect(composer.value, draft);
-        expect(tester.widget(reason).key, reasonKey);
-        expect(tester.widget(tool).key, toolKey);
-        expect(tester.state(reason), same(reasonState));
-        expect(tester.state(tool), same(toolState));
-        expect(
-          tester
-              .widget<ExpansionTile>(
-                find.descendant(
-                  of: reason,
-                  matching: find.byType(ExpansionTile),
-                ),
-              )
-              .controller,
-          same(reasonController),
-        );
-        expect(
-          tester
-              .widget<ExpansionTile>(
-                find.descendant(of: tool, matching: find.byType(ExpansionTile)),
-              )
-              .controller,
-          same(toolController),
-        );
-        expect(reasonController.isExpanded, isTrue);
-        expect(toolController.isExpanded, isTrue);
-        await tester.scrollUntilVisible(
-          inChatSource(
-            find.text('Unrelated saved answer'),
-            ChatDisplaySource.canonical,
-          ),
-          -200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(
-          inChatSource(
-            find.text('Unrelated saved answer'),
-            ChatDisplaySource.canonical,
-          ),
-          findsOneWidget,
-        );
-        await tester.scrollUntilVisible(
-          inChatSource(
-            find.text('Current received answer'),
-            ChatDisplaySource.received,
-          ),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(
-          inChatSource(
-            find.text('Current received answer'),
-            ChatDisplaySource.received,
-          ),
-          findsOneWidget,
-        );
-        await tester.tap(find.byTooltip('Chat actions').hitTestable());
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Export / share').hitTestable());
-        await tester.pumpAndSettle();
-        expect(shared, hasLength(1));
-        expect(shared.single, contains('## Saved history'));
-        expect(
-          shared.single,
-          contains('## Received output — match to saved history unconfirmed'),
-        );
-        expect(shared.single, contains('Local prompt context'));
-        expect(
-          shared.single.indexOf('Unrelated saved answer'),
-          lessThan(shared.single.indexOf('Current received answer')),
-        );
-        expect(shared.single, contains('Inspect reasoning'));
-        expect(spoken, isEmpty);
-        expect(wire.prompts, hasLength(1));
-        expect(tester.takeException(), isNull);
-      } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await controller.close();
-        await tester.runAsync(wire.close);
-        await tester.pump(const Duration(seconds: 16));
-        semantics.dispose();
-      }
-    });
+      },
+    );
   }
 
   for (final width in [400.0, 1000.0]) {
     for (final mode in ['loading', '404', '500']) {
       testWidgets(
-        'POLICY usable received survives empty saved $mode at $width',
+        'NextGen completed live output survives empty/unavailable history '
+        '$mode at $width',
         (tester) async {
           await tester.binding.setSurfaceSize(Size(width, 1400));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final wire = (await tester.runAsync(_AvailabilityServer.start))!;
-          wire.creates = 1;
-          final controller = GatewayTurnApplicationController();
+          final f = (await tester.runAsync(_DynamicFixture.start))!;
           try {
-            await _mount(tester, wire, controller);
-            await tester.enterText(find.byType(TextField), 'Prompt');
-            await tester.tap(find.byTooltip('Send'));
-            await widgetUntil(tester, () => wire.prompts.length == 1);
-            wire.event('message.delta', {
+            await f.mount(tester);
+            await _send(tester, f, 'Prompt');
+            f.emit('message.start', const {}, seq: 1);
+            f.emit('message.delta', {'text': 'Usable received'}, seq: 2);
+            f.emit('message.complete', {
               'text': 'Usable received',
-            }, turnId: 'wire-1');
-            wire.running = false;
-            wire.event('message.complete', {
-              'text': 'Usable received',
-            }, turnId: 'wire-1');
-            wire.event('turn.end', {}, turnId: 'wire-1');
-            final owner = controller
-                .normalSessionFor(wire.connection)
-                .findChat('stored')!;
-            await widgetUntil(tester, () => !owner.snapshot.hasActiveTurn);
-            await tester.pump();
-            expect(owner.snapshot.historyRows, isEmpty);
-            wire.mode = mode;
-            await tester.tap(find.byTooltip('Chat actions').hitTestable());
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('Refresh').hitTestable());
-            await widgetUntil(tester, () => wire.entered.isCompleted);
-            await tester.pump();
-            expect(
-              inChatSource(
-                find.text('Usable received'),
-                ChatDisplaySource.received,
-              ),
-              findsOneWidget,
+              'status': 'complete',
+            }, seq: 3);
+            await pumpD6Wire(tester, until: () => !f.chat.running);
+            final received = f.chat.items.whereType<NgAssistantItem>().single;
+            f.mode = mode;
+            unawaited(f.chat.reloadTranscript().catchError((_) {}));
+            await drainD6Wire(
+              tester,
+              until: () => f.entered?.isCompleted ?? false,
             );
-            expect(find.text('Received · match unconfirmed'), findsOneWidget);
-            expect(find.text('Saved history'), findsNothing);
-            expect(find.byType(ListView), findsOneWidget);
-            expect(wire.prompts, hasLength(1));
+            await tester.pump();
+            expect(find.text('Usable received'), findsOneWidget);
+            expect(
+              f.chat.items.whereType<NgAssistantItem>().single,
+              same(received),
+            );
+            expect(find.byType(Scrollable), findsWidgets);
+            expect(f.server.calls('prompt.submit'), hasLength(1));
+            if (mode != 'loading') {
+              f.release();
+              await pumpD6Wire(tester, until: () => f.delivered.isCompleted);
+              expect(find.text('Usable received'), findsOneWidget);
+            }
             expect(tester.takeException(), isNull);
           } finally {
-            wire.release();
-            await tester.pumpWidget(const SizedBox.shrink());
-            await controller.close();
-            await tester.runAsync(wire.close);
-            await tester.pump(const Duration(seconds: 16));
+            await f.dispose(tester);
+            await tester.binding.setSurfaceSize(null);
           }
         },
       );
@@ -570,195 +290,263 @@ void main() {
   }
 
   testWidgets(
-    'POLICY repeated saved rows and source labels do not add unread received work',
+    'repeated saved rows retain one live unread and do not duplicate it',
     (tester) async {
-      final wire = (await tester.runAsync(BindingServer.start))!;
-      wire.creates = 1;
-      wire.rows.addAll([
+      final rows = [
         for (var id = 1; id <= 30; id++)
           {
             'id': id,
             'role': id.isOdd ? 'user' : 'assistant',
             'content': 'History $id',
           },
-      ]);
-      final controller = GatewayTurnApplicationController();
+      ];
+      final f = (await tester.runAsync(
+        () => _DynamicFixture.start(rows: rows),
+      ))!;
       try {
-        await _mount(tester, wire, controller);
-        final owner = controller
-            .normalSessionFor(wire.connection)
-            .findChat('stored')!;
-        await widgetUntil(
-          tester,
-          () => owner.snapshot.historyRows.length == 30,
-        );
-        await tester.pumpAndSettle();
-        final list = find.byType(ListView).first;
-        final scroll = tester.widget<ListView>(list).controller!;
+        await f.mount(tester);
+        final list = find.byType(Scrollable).first;
         await tester.drag(list, const Offset(0, 600));
-        await tester.pumpAndSettle();
-        scroll.jumpTo(80);
         await tester.pump();
-        await tester.enterText(find.byType(TextField), 'Unread prompt');
-        await tester.tap(find.byTooltip('Send'));
-        await widgetUntil(tester, () => wire.prompts.length == 1);
-        wire.event('message.delta', {
-          'text': 'Received unread',
-        }, turnId: 'wire-1');
-        await widgetUntil(
-          tester,
-          () => find.text('1 new').evaluate().isNotEmpty,
+        await _send(tester, f, 'Unread prompt');
+        f.emit('message.start', const {}, seq: 1);
+        f.emit('message.delta', {'text': 'Received unread'}, seq: 2);
+        for (var i = 0; i < 120 && find.text('1 new').evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+        }
+        expect(
+          find.text('1 new'),
+          findsOneWidget,
+          reason: 'the single offscreen live answer adds exactly one unread',
         );
-        wire.rows.addAll([
+        f.rows.addAll([
           {'id': 100, 'role': 'user', 'content': 'Unread prompt'},
           {'id': 101, 'role': 'assistant', 'content': 'Received unread'},
           {'id': 103, 'role': 'assistant', 'content': 'Foreign saved'},
         ]);
-        wire.running = false;
-        wire.event('message.complete', {
+        f.emit('message.complete', {
           'text': 'Received unread',
-        }, turnId: 'wire-1');
-        wire.event('turn.end', {}, turnId: 'wire-1');
-        await widgetUntil(tester, () => !owner.snapshot.hasActiveTurn);
-        owner.observeHistory(wire.rows);
-        owner.observeHistory(wire.rows);
-        await tester.pump();
+          'status': 'complete',
+        }, seq: 3);
+        await pumpD6Wire(tester, until: () => !f.chat.running);
+        await tester.runAsync(f.chat.reloadTranscript);
+        await tester.runAsync(f.chat.reloadTranscript);
+        await pumpD6Wire(tester);
+        expect(f.chat.items.whereType<NgUserItem>(), hasLength(16));
+        expect(f.chat.items.whereType<NgAssistantItem>(), hasLength(17));
+        expect(find.text('History 30'), findsOneWidget);
+        expect(find.text('Received unread'), findsOneWidget);
         expect(find.text('1 new'), findsOneWidget);
-        expect(wire.prompts, hasLength(1));
+        expect(f.server.calls('prompt.submit'), hasLength(1));
         expect(tester.takeException(), isNull);
       } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await controller.close();
-        await tester.runAsync(wire.close);
-        await tester.pump(const Duration(seconds: 16));
+        await f.dispose(tester);
       }
     },
   );
 
   testWidgets(
-    'POLICY current-owned voice completion is once, not latest saved text',
+    'current NextGen completion is auto-read once, never the latest saved text',
     (tester) async {
-      final wire = (await tester.runAsync(BindingServer.start))!;
-      wire.creates = 1;
-      final controller = GatewayTurnApplicationController();
+      SharedPreferences.setMockInitialValues({'verbose_mode': true});
+      autoSpeakRepliesEnabled.value = true;
+      AutoReadLedger.reset();
+      final speaker = _RecordingSpeaker();
+      final reader = NgReadAloud(speaker: speaker);
+      final f = (await tester.runAsync(_DynamicFixture.start))!;
       try {
-        await _mount(tester, wire, controller);
-        await widgetUntil(
-          tester,
-          () => !tester.widget<TextField>(find.byType(TextField)).readOnly,
-        );
-        await tester.enterText(find.byType(TextField), 'Voice prompt');
-        // Widened existing send tearoff: normal Send currently uses its default
-        // speakResponse=false. No production voice gesture is claimed here.
-        final dynamic send = tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
-            .onPressed;
-        send(speakResponse: true);
-        await widgetUntil(tester, () => wire.prompts.length == 1);
-        wire.event('message.delta', {
+        await tester.pumpWidget(f.app(readAloudFactory: () => reader));
+        await pumpD6Wire(tester);
+        expect(speaker.spoken, isEmpty, reason: 'history is never auto-spoken');
+        await _send(tester, f, 'Voice prompt');
+        f.emit('message.start', const {}, seq: 1);
+        f.emit('message.delta', {'text': 'Current spoken answer'}, seq: 2);
+        f.rows.add({
+          'id': 1,
+          'role': 'assistant',
+          'content': 'Foreign saved answer',
+        });
+        await tester.runAsync(f.chat.reloadTranscript);
+        await pumpD6Wire(tester);
+        expect(speaker.spoken, isEmpty);
+        f.emit('message.complete', {
           'text': 'Current spoken answer',
-        }, turnId: 'wire-1');
-        wire.rows.addAll([
-          {'id': 100, 'role': 'user', 'content': 'Other prompt'},
-          {'id': 101, 'role': 'assistant', 'content': 'Foreign saved answer'},
-        ]);
-        wire.running = false;
-        wire.event('message.complete', {
-          'text': 'Current spoken answer',
-        }, turnId: 'wire-1');
-        wire.event('turn.end', {}, turnId: 'wire-1');
-        final owner = controller
-            .normalSessionFor(wire.connection)
-            .findChat('stored')!;
-        await widgetUntil(tester, () => !owner.snapshot.hasActiveTurn);
-        await tester.pump();
-        owner.observeHistory(wire.rows);
-        owner.observeHistory(wire.rows);
-        await tester.pump();
-        expect(spoken, ['Current spoken answer']);
-        expect(speechCompletions, hasLength(1));
-        speechCompletions.single.complete(1);
-        await tester.pump();
-        owner.observeHistory(wire.rows);
-        await tester.pump();
-        expect(spoken, ['Current spoken answer']);
-        expect(wire.prompts, hasLength(1));
-        expect(tester.takeException(), isNull);
+          'status': 'complete',
+        }, seq: 3);
+        await pumpD6Wire(tester, until: () => !f.chat.running);
+        expect(speaker.spoken, ['Current spoken answer']);
+        await tester.pumpWidget(f.app(readAloudFactory: () => reader));
+        await pumpD6Wire(tester);
+        await tester.runAsync(f.chat.reloadTranscript);
+        await pumpD6Wire(tester);
+        expect(speaker.spoken, ['Current spoken answer']);
+        expect(f.server.calls('prompt.submit'), hasLength(1));
       } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await controller.close();
-        await tester.runAsync(wire.close);
-        await tester.pump(const Duration(seconds: 16));
+        await f.dispose(tester);
       }
     },
   );
 }
 
-class _AvailabilityServer extends BindingServer {
-  _AvailabilityServer(super.server);
-  String? mode;
-  final entered = Completer<void>();
-  final held = Completer<void>();
-  static Future<_AvailabilityServer> start() async {
-    final wire = _AvailabilityServer(
-      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
-    );
-    wire.server.listen(wire.handle);
-    return wire;
-  }
-
-  void release() {
-    if (!held.isCompleted) held.complete();
-  }
-
+// Observe the native speech boundary, not NgReadAloud.read: production must
+// claim the current reply and actually dispatch it through its speaker.
+class _RecordingSpeaker extends HarnessReplySpeaker {
+  final spoken = <String>[];
   @override
-  Future<void> handle(HttpRequest request) async {
-    if (mode != null && request.uri.path.endsWith('/messages')) {
-      if (!entered.isCompleted) entered.complete();
-      if (mode == 'loading') await held.future;
-      request.response.statusCode = mode == '404'
-          ? 404
-          : mode == '500'
-          ? 500
-          : 200;
-      request.response.headers.contentType = ContentType.json;
-      request.response.write(jsonEncode({'data': []}));
-      await request.response.close();
-      return;
-    }
-    await super.handle(request);
+  Future<HandsFreeSpeechOutcome> speak(
+    String text, {
+    required bool Function() isCurrent,
+  }) async {
+    if (isCurrent()) spoken.add(text);
+    return super.speak(text, isCurrent: isCurrent);
   }
 }
 
-Future<void> _mount(
-  WidgetTester tester,
-  BindingServer wire,
-  GatewayTurnApplicationController controller, {
-  double textScale = 1,
-}) => tester.pumpWidget(
-  MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(textScale)),
-      child: child!,
-    ),
-    home: ChatScreen(
-      connection: wire.connection,
-      session: const Session(
-        id: 'stored',
-        title: 'Policy',
-        model: 'fixture',
-        source: 'test',
-        messageCount: 0,
-        isActive: false,
-        preview: '',
-        startedAt: 1,
+class _DynamicFixture {
+  _DynamicFixture._(
+    this.server,
+    this.gateway,
+    this.chat,
+    this.rows,
+    this.preferences,
+  );
+  final StrictAuthorityGateway server;
+  final NextGenGateway gateway;
+  final NgChatController chat;
+  final List<Map<String, dynamic>> rows;
+  final SharedPreferences preferences;
+  String? mode;
+  Completer<void>? entered;
+  Completer<void>? held;
+  final delivered = Completer<void>();
+  bool _disposed = false;
+
+  static Future<_DynamicFixture> start({
+    List<Map<String, dynamic>> rows = const [],
+  }) async {
+    final mutableRows = [
+      for (final row in rows) Map<String, dynamic>.from(row),
+    ];
+    late _DynamicFixture fixture;
+    final server = await StrictAuthorityGateway.start(
+      handler: (method, _) => method == 'prompt.submit'
+          ? {
+              'status': 'started',
+              'execution_generation': 1,
+              'admission_id': 'adm-policy',
+              'ref': {'profile_id': '/home/hermes', 'session_id': 'stored'},
+              'sequence': 1,
+            }
+          : null,
+      http: (request) async {
+        if (request.uri.path.endsWith('/messages')) {
+          final mode = fixture.mode;
+          if (mode != null) {
+            fixture.entered ??= Completer<void>();
+            fixture.held ??= Completer<void>();
+            if (!fixture.entered!.isCompleted) fixture.entered!.complete();
+            await fixture.held!.future;
+            if (!fixture.delivered.isCompleted) fixture.delivered.complete();
+            if (mode == '404') return (404, {'detail': 'Not found'});
+            if (mode == '500') return (500, {'detail': 'Unavailable'});
+            return (200, {'data': <Object>[]});
+          }
+          return (200, {'data': mutableRows});
+        }
+        if (request.uri.path == '/api/model/info') {
+          return (200, {'model': 'gpt-test', 'provider': 'openai'});
+        }
+        return null;
+      },
+    );
+    final gateway = NextGenGateway(server.connection())..start();
+    await gateway.connected();
+    final chat = NgChatController(
+      gateway,
+      sessionId: 'stored',
+      title: 'Policy',
+    );
+    final preferences = await SharedPreferences.getInstance();
+    fixture = _DynamicFixture._(
+      server,
+      gateway,
+      chat,
+      mutableRows,
+      preferences,
+    );
+    await chat.open();
+    return fixture;
+  }
+
+  Widget app({NgReadAloud Function()? readAloudFactory}) =>
+      _wireAppWithReader(this, readAloudFactory);
+
+  Future<void> mount(
+    WidgetTester tester, {
+    double textScale = 1,
+    Future<void> Function(String, String)? shareTranscript,
+  }) async {
+    await tester.pumpWidget(
+      ngD6WireApp(
+        preferences: preferences,
+        gateway: gateway,
+        chat: chat,
+        textScale: textScale,
+        shareTranscript: shareTranscript,
       ),
-      turnApplicationController: controller,
-      testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-    ),
-  ),
-);
+    );
+    await pumpD6Wire(tester);
+  }
+
+  void emit(String type, Map<String, dynamic> payload, {required int seq}) {
+    server.emit(
+      type,
+      sessionId: chat.runtimeId ?? 'stored',
+      payload: payload,
+      envelope: {
+        'replay_epoch': 'strict-epoch',
+        'seq': seq,
+        'execution_generation': 1,
+      },
+    );
+  }
+
+  void release() {
+    final gate = held;
+    if (gate != null && !gate.isCompleted) gate.complete();
+  }
+
+  Future<void> dispose(WidgetTester tester) async {
+    if (_disposed) return;
+    _disposed = true;
+    release();
+    await tester.runAsync(() async {
+      chat.dispose();
+      gateway.dispose();
+      await server.close();
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  }
+}
+
+Widget _wireAppWithReader(_DynamicFixture f, NgReadAloud Function()? reader) =>
+    ngD6WireApp(
+      preferences: f.preferences,
+      gateway: f.gateway,
+      chat: f.chat,
+      readAloudFactory: reader,
+    );
+
+Future<void> _send(WidgetTester tester, _DynamicFixture f, String text) async {
+  await tester.enterText(ngD6Composer(), text);
+  await tester.pump();
+  await tester.tap(find.byTooltip('Send'));
+  await pumpD6Wire(
+    tester,
+    until: () => f.server.calls('prompt.submit').isNotEmpty,
+  );
+}
