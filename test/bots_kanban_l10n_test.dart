@@ -19,7 +19,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/bots_review_fixture.dart';
 import 'support/kanban_review_fixture.dart';
-import 'support/l10n_test_utils.dart';
 
 const _german = Locale('de');
 

@@ -46,7 +46,7 @@ String _savedConnJson({
   'port': port,
   'use_https': false,
   if (singleLogin) 'single_login': true,
-  if (desktopGatewayUrl != null) 'desktop_gateway_url': desktopGatewayUrl,
+  'desktop_gateway_url': ?desktopGatewayUrl,
 });
 
 String _credKey(String id) =>

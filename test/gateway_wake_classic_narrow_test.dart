@@ -22,7 +22,7 @@ const _menuItem = ValueKey('chat-tools-wake-word');
   final controller = GatewayWakeWordController(
     resumeRetryDelay: Duration.zero,
     transport: GatewayWakeTransport(
-      connectionId: harnessClassicConnection.id,
+      connectionId: harnessNextGenConnection().id,
       profile: null,
       events: const Stream<StreamEvent>.empty(),
       ready: const Stream<void>.empty(),
@@ -71,8 +71,8 @@ void main() {
     final wake = _offeredWake();
     addTearDown(wake.controller.dispose);
     await wake.controller.refreshStatus();
-    final fixture = ClassicLiveFixture();
-    await _pump(tester, 390, fixture.app(wake: wake.controller));
+    final fixture = NextGenLiveFixture(wake: wake.controller);
+    await _pump(tester, 390, await fixture.app());
 
     expect(find.byKey(_toggle), findsNothing);
     expect(find.byKey(_menu), findsOneWidget);
@@ -92,8 +92,8 @@ void main() {
     final wake = _offeredWake();
     addTearDown(wake.controller.dispose);
     await wake.controller.refreshStatus();
-    final fixture = ClassicLiveFixture();
-    await _pump(tester, 1050, fixture.app(wake: wake.controller));
+    final fixture = NextGenLiveFixture(wake: wake.controller);
+    await _pump(tester, 1050, await fixture.app());
 
     expect(find.byKey(_toggle), findsOneWidget);
     expect(find.byKey(_menuItem), findsNothing);
@@ -105,7 +105,7 @@ void main() {
     final controller = GatewayWakeWordController(
       resumeRetryDelay: Duration.zero,
       transport: GatewayWakeTransport(
-        connectionId: harnessClassicConnection.id,
+        connectionId: harnessNextGenConnection().id,
         profile: null,
         events: const Stream<StreamEvent>.empty(),
         ready: const Stream<void>.empty(),
@@ -116,8 +116,8 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.refreshStatus();
-    final fixture = ClassicLiveFixture();
-    await _pump(tester, 390, fixture.app(wake: controller));
+    final fixture = NextGenLiveFixture(wake: controller);
+    await _pump(tester, 390, await fixture.app());
     expect(find.byKey(_toggle), findsNothing);
     final menu = find.byKey(_menu);
     if (menu.evaluate().isNotEmpty) {

@@ -4518,7 +4518,7 @@ class _NgChatViewState extends State<NgChatView>
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    if (MediaQuery.sizeOf(context).width >= 480) const Spacer(),
                     if (_liveEngine case final live? when live.active) ...[
                       VoiceLiveInlineControls(
                         engine: live,

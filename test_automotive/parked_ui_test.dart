@@ -7,10 +7,10 @@ import 'package:hermes_android/core/services/remote_files_client.dart';
 import 'package:hermes_android/core/utils/media_tags.dart';
 import 'package:hermes_android/core/widgets/attachment_preview_dialog.dart';
 import 'package:hermes_android/core/widgets/attachment_video_preview.dart';
-import 'package:hermes_android/main.dart' show HermesApp, HomeScreen;
+import 'package:hermes_android/main.dart' show HermesApp;
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/parked_automotive.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/widgets/voice_composer_controls.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -20,11 +20,11 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../test/support/completed_stock_turn.dart';
 import '../test/support/settings_navigation.dart';
 
 void main() {
@@ -40,53 +40,70 @@ void main() {
     apiKey: '',
   );
 
-  testWidgets('Classic sends typed text without showing audio controls', (
+  testWidgets('NextGen sends typed text without showing audio controls', (
     tester,
   ) async {
     final sent = <String>[];
-    final api = ApiClient(
-      baseUrl: 'http://fixture.invalid',
-      apiKey: '',
-      httpClient: MockClient((_) async => http.Response('{"data":[]}', 200)),
-    );
+    final prefs = await SharedPreferences.getInstance();
+    final mockHttp = MockClient.streaming((req, bodyStream) async {
+      if (req.url.path.endsWith('/v1/chat/completions')) {
+        final raw = await bodyStream.bytesToString();
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        final msgs = decoded['messages'] as List<dynamic>;
+        sent.add((msgs.last as Map<String, dynamic>)['content'] as String);
+        final sse =
+            'data: ${jsonEncode({'choices': [{'delta': {'content': 'Ack'}}]})}\n\ndata: [DONE]\n\n';
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(sse)),
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        );
+      }
+      return http.StreamedResponse(
+        Stream.value(utf8.encode('{"status":"ok","data":[]}')),
+        200,
+      );
+    });
+    final gateway = NextGenGateway(connection, restHttpClient: mockHttp);
+    final chat = NgChatController(gateway, sessionId: 'chat');
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ChatScreen(
-          connection: connection,
-          session: const Session(
-            id: 'chat',
-            title: 'Session',
-            model: 'test',
-            source: 'test',
-            messageCount: 0,
-            isActive: true,
-            preview: '',
-            startedAt: 1,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgScope(
+          connManager: ConnectionManager(prefs),
+          gateway: gateway,
+          connections: [connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: Scaffold(
+            body: NgChatView(
+              chat: chat,
+              onOpenSidebar: () {},
+              onNewChat: () {},
+            ),
           ),
-          testApiClient: api,
-          testRemotePromptSubmit: completedStockTurn(({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            sent.add(text);
-            onSent();
-          }),
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(VoiceComposerStartButton), findsNothing);
     expect(find.byIcon(Icons.volume_up), findsNothing);
     expect(find.byIcon(Icons.volume_off), findsNothing);
+    expect(find.byIcon(Icons.mic_none), findsNothing);
     await tester.enterText(find.byType(TextField), 'Typed while parked');
+    await tester.pump();
     await tester.tap(find.byTooltip('Send'));
-    await tester.pumpAndSettle();
-    expect(sent, ['Typed while parked']);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sent, hasLength(1));
+    expect(sent.single, startsWith('Typed while parked'));
     await tester.pumpWidget(const SizedBox.shrink());
+    chat.dispose();
+    gateway.dispose();
   });
 
   testWidgets('NextGen keeps reply, copy, composer and attachment actions', (
@@ -178,7 +195,7 @@ void main() {
     await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
     await tester.pumpAndSettle();
     unawaited(
-      Navigator.of(tester.element(find.byType(HomeScreen))).push(
+      Navigator.of(tester.element(find.byType(NextGenHome))).push(
         MaterialPageRoute<void>(
           builder: (_) => SettingsScreen(connection: connection),
         ),

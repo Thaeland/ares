@@ -80,14 +80,13 @@ def build(work):
     return binary
 
 
-def exercise(work, binary, ng):
+def exercise(work, binary):
     server = Server(('127.0.0.1', 0), Fixture)
     server.reads = []
     server.visible = threading.Event()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     scratch = Path(tempfile.mkdtemp(dir=work))
-    env = dict(os.environ, TMPDIR=str(scratch) + '/', ARES_FIXTURE_PORT=str(server.server_port),
-               ARES_FIXTURE_NEXTGEN=str(int(ng)))
+    env = dict(os.environ, TMPDIR=str(scratch) + '/', ARES_FIXTURE_PORT=str(server.server_port))
     log = scratch / 'owner.log'
     with log.open('wb') as output:
         parent = sp.Popen([binary], env=env, stdin=sp.PIPE, stdout=output, stderr=output)
@@ -112,7 +111,7 @@ def exercise(work, binary, ng):
             while time.monotonic() < deadline and sp.call(['kill', '-0', child], stderr=sp.DEVNULL) == 0:
                 time.sleep(.05)
             assert sp.call(['kill', '-0', child], stderr=sp.DEVNULL) != 0 and parent.poll() is None
-            print(('NextGen' if ng else 'Classic') + ': two OS windows, exact chat/transcript, '
+            print('NextGen: two OS windows, exact chat/transcript, '
                   'same-ID revocation closed only the child: PASS', flush=True)
         finally:
             parent.stdin.close()
@@ -126,5 +125,4 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='ares-popout-test-') as scratch:
         work = Path(scratch)
         binary = build(work)
-        for next_gen in [False, True]:
-            exercise(work, binary, next_gen)
+        exercise(work, binary)
