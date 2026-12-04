@@ -1,0 +1,1724 @@
+{
+  "scope": "25 owned tests + 5 direct migration fixtures; no production edits",
+  "analyzer": {
+    "exit": 0,
+    "stdout": "Analyzing 30 items...                                           \nNo issues found! (ran in 3.3s)\n",
+    "stderr": "[Ares verification slot 1; wait=0.0s]\n"
+  },
+  "runs": {
+    "closure-verified-tests": {
+      "exit": 1,
+      "done": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 179627
+        }
+      ],
+      "counts": {
+        "hidden_success": 29,
+        "visible_success": 193,
+        "visible_failure": 4,
+        "visible_error": 233
+      }
+    },
+    "closure-root-final-tests": {
+      "exit": 1,
+      "done": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 124633
+        }
+      ],
+      "counts": {
+        "hidden_success": 10,
+        "visible_success": 54,
+        "visible_failure": 1,
+        "visible_error": 52
+      }
+    },
+    "closure-navigation-final-tests": {
+      "exit": 1,
+      "done": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 91117
+        }
+      ],
+      "counts": {
+        "hidden_success": 4,
+        "visible_success": 50,
+        "visible_error": 25
+      }
+    }
+  },
+  "final_counts": {
+    "hidden_success": 29,
+    "visible_success": 204,
+    "visible_failure": 4,
+    "visible_error": 222
+  },
+  "owned_source_bytes": 325308,
+  "helper_source_bytes": 42685,
+  "files": {
+    "test/activity_pane_test.dart": {
+      "run": "closure-root-final-tests",
+      "bytes": 16029,
+      "sha256": "9541c6fa601e8edfa14229a662bd02da5d017e511d1d1ffdb1cbbbca5d6e83de",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 5,
+        "visible_failure": 1,
+        "visible_error": 9
+      }
+    },
+    "test/attachment_preview_routes_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 11006,
+      "sha256": "d7c32f77737b45ca3b39ca1e90eb90f91abf6f856de98a76e0d58b1bd3f6484f",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 14
+      }
+    },
+    "test/chat_background_report_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 19090,
+      "sha256": "3150f63380890813f405c905ccec7588aaf91beb2e34f62d44b37f27b186e418",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 118
+      }
+    },
+    "test/chat_dispose_stream_lifecycle_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 11383,
+      "sha256": "77a558b2e1a5df37b2cf6e39740ca62f8b57162d1a152bcfeb2e48fa336013cd",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 6
+      }
+    },
+    "test/chat_hands_free_enabled_preference_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 5338,
+      "sha256": "0107ce3ba720e97d60ddd206a8379fa1ea1cbcbbfc909d7af77fb5b394eb332a",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 3
+      }
+    },
+    "test/chat_large_paste_wire_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 10386,
+      "sha256": "5ae133c93cbd6631606b22ffa86d2a56e48bdf19a9520258a6877383f836480a",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 2
+      }
+    },
+    "test/chat_reattach_resync_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 22659,
+      "sha256": "5313e24ca2ad4ff33878cec585c199dd74b76e11652bcc5357e1bf99eb27a31f",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 14
+      }
+    },
+    "test/chat_retained_recovery_history_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 23368,
+      "sha256": "f1e87dc102af939ab37d81106616c6652ab83c34b7cad9cb2163cdfeb646ff94",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 10
+      }
+    },
+    "test/chat_voice_composer_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 14144,
+      "sha256": "fa77c421dfcb55f923324add464ed8df456ae5c0b5bff27e1b97d9bf49a7ac77",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 8
+      }
+    },
+    "test/classic_parallel_chat_panes_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 4820,
+      "sha256": "2c37dead7fe66792ad5c52f5cc3a51c94070917cd782ab4c105b917cfee9e5a4",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 1
+      }
+    },
+    "test/compact_accessible_workspace_test.dart": {
+      "run": "closure-root-final-tests",
+      "bytes": 5121,
+      "sha256": "be319e5852fceaf5832f0f127aa2f1286a2894a0056a9aee48c65cbe80673b59",
+      "counts": {
+        "hidden_success": 3,
+        "visible_error": 2
+      }
+    },
+    "test/crons_archive_scopes_test.dart": {
+      "run": "closure-root-final-tests",
+      "bytes": 5965,
+      "sha256": "d9de806630374b5e3f956deef986670405aa32978aeea6dc081e173be5d0bef0",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 4
+      }
+    },
+    "test/fallback_models_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 26953,
+      "sha256": "c5ed5ed3ddda03b64a81d7d3e9b663ecf6b9fd503cc5bfc2e6819e59b423f06f",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 40
+      }
+    },
+    "test/hermes_shell_test.dart": {
+      "run": "closure-navigation-final-tests",
+      "bytes": 9788,
+      "sha256": "9a2785f3f53d4be91f5d53a824338ff4a70221aedc7496357270676fa0e1096b",
+      "counts": {
+        "hidden_success": 3,
+        "visible_success": 11,
+        "visible_error": 5
+      }
+    },
+    "test/independent_receipt_review_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 7832,
+      "sha256": "db86357ed813d5896f753304797d35e3f8a60db2c152e40c064af6159b78d599",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 1
+      }
+    },
+    "test/model_management_screen_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 20393,
+      "sha256": "0244fc3c25f205c250d00edf6fba0e194f0eeb50ae2d1e3a5710ceaa31a4c96a",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 25,
+        "visible_failure": 3
+      }
+    },
+    "test/normal_gateway_fresh_chat_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 9283,
+      "sha256": "bdf017106711e4d56e6adefbfbebc45ce295c25a382462af5251f9d1562cc837",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 1
+      }
+    },
+    "test/normal_gateway_unknown_floor_lifecycle_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 7512,
+      "sha256": "d532a1a0f8d48e1a6ee82d8c509b451d06fb157f4ea7e828ca2fd8cb54fd08b7",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 7
+      }
+    },
+    "test/periodic_refresh_scope_test.dart": {
+      "run": "closure-root-final-tests",
+      "bytes": 8657,
+      "sha256": "d025e8f00e67838d551c00264cdc72e3400ba089bfd24689b7ccd4f6381c49d1",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 9,
+        "visible_success": 2
+      }
+    },
+    "test/received_scope_outcome_export_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 10381,
+      "sha256": "179d2a6ffe818b2ffd1bd66164399eda70d3b9d471674ccb2b1be3fe13ec34b0",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 2
+      }
+    },
+    "test/server_profile_draft_isolation_regression_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 14059,
+      "sha256": "76a8acaf1f41f91dd97c4ffb6d0f3caf346732945c0e7dfe8317812eeaa5ab5c",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 4
+      }
+    },
+    "test/session_name_dialog_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 2311,
+      "sha256": "7c545d47bbf3df1c05d5e9a5a2ead1093d169e87eb3c24985283ffd7fe44dfc6",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 1
+      }
+    },
+    "test/theme_ui_colors_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 12192,
+      "sha256": "21dc2eacfc955d0da467cd47a73904f023eadbb68dcfbe74be2e762681528e89",
+      "counts": {
+        "hidden_success": 1,
+        "visible_error": 20,
+        "visible_success": 42
+      }
+    },
+    "test/workspace_entry_point_test.dart": {
+      "run": "closure-verified-tests",
+      "bytes": 2484,
+      "sha256": "090d98e47d3336f36216b1a60e3b65cdc1ca7807b8d8708f0a347f6919b3830d",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 1
+      }
+    },
+    "test/workspace_screen_test.dart": {
+      "run": "closure-navigation-final-tests",
+      "bytes": 44154,
+      "sha256": "736e236245a45dc53fea534e0b189744dcc4156a2926d80ae307fbdcd15ef9e7",
+      "counts": {
+        "hidden_success": 1,
+        "visible_success": 39,
+        "visible_error": 20
+      }
+    }
+  },
+  "fixtures": {
+    "test/support/ng_migration_d3_app.dart": {
+      "bytes": 1494,
+      "sha256": "8736f7fe0b5a43870ab5667afafbf70b3ec9f05695cb290f331c95020ca4a150",
+      "executed_in": "closure-verified-tests"
+    },
+    "test/support/ng_migration_d3_binding_wire.dart": {
+      "bytes": 4712,
+      "sha256": "ad96b0b2a6922cb7549d63dea6b8b215a899e0c760b3f2b762980b3ee17b6019",
+      "executed_in": "closure-verified-tests"
+    },
+    "test/support/ng_migration_d3_floor_wire.dart": {
+      "bytes": 5887,
+      "sha256": "00384e59ff8c96480abeef3c2814c5c401ec3ac1041a2cf4fb31e191cb12a65e",
+      "executed_in": "closure-verified-tests"
+    },
+    "test/support/ng_migration_d3_recovery_wire.dart": {
+      "bytes": 15178,
+      "sha256": "dece0a3f48e60ccc0d4a4663a71fc85699ac9bfff5da2d6f299a86f636e0b905",
+      "executed_in": "closure-verified-tests"
+    },
+    "test/support/ng_migration_d3_root_fixture.dart": {
+      "bytes": 15414,
+      "sha256": "3265942c502fbbedcce8165dae5330d0f42d6a7e99f145e01f67add86c2bfd51",
+      "executed_in": "closure-navigation-final-tests"
+    }
+  },
+  "enabled_failures": {
+    "test/activity_pane_test.dart": [
+      {
+        "name": "empty, partial and stale feed are distinct contracts",
+        "result": "failure",
+        "first_failure": "Expected: true\n  Actual: <false>\n",
+        "additional_exception_count": 1
+      },
+      {
+        "name": "root Activity operation opens the operational turn and preserves private request isolation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#08f08]], state: _NgInsightsPageState#aa1c2),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Activity has a real refresh operation and never calls empty analytics an exhaustive verdict",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#ff06e]], state: _NgInsightsPageState#0c8ca),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Inbox has a real refresh operation and never calls empty analytics an exhaustive verdict",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _WidgetPredicateWidgetFinder:<Found 0 widgets with widget matching predicate: []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "REST metadata remains Recently updated, never fabricated Running or Completed",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#71754]], state: _NgInsightsPageState#09ad9),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "operational Activity polling pauses during More destination and refreshes on return",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#bfe24]], state: _NgInsightsPageState#76553),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "operational Activity polling pauses during covering route and refreshes on return",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#f8959]], state: _NgInsightsPageState#d2427),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "operational Activity polling pauses during background and refreshes on return",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#e7aa6]], state: _NgInsightsPageState#14d4e),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "operational Activity retains rows behind an offline notice and retries real I/O",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#6af80]], state: _NgInsightsPageState#fd6de),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "operational Activity never shows an empty verdict while its first session read is held",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#1849a]], state: _NgInsightsPageState#114b2),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/attachment_preview_routes_test.dart": [],
+    "test/chat_background_report_test.dart": [
+      {
+        "name": "cron setup preserves real follow-up edit/retry verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "cron setup preserves real follow-up edit/retry verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged auto_continue retains human edit/retry verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged auto_continue retains human edit/retry verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged delegation_single retains human edit/retry verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged delegation_single retains human edit/retry verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged cron_mirror retains human edit/retry verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged cron_mirror retains human edit/retry verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged webhook_mirror retains human edit/retry verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged webhook_mirror retains human edit/retry verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged late_lsp_diagnostics retains human edit/retry verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "merged late_lsp_diagnostics retains human edit/retry verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_legacy_skills quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_legacy_skills quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_legacy_skills quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_legacy_skills quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_skills quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_skills quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_skills quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_skills quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_plain quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_plain quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_plain quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task cron_current_plain quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task reported quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task reported quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task reported quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task reported quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task nested_multiline quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task nested_multiline quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task nested_multiline quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task nested_multiline quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task pruned_skills quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task pruned_skills quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task pruned_skills quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task pruned_skills quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist_after_status quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist_after_status quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist_after_status quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_checklist_after_status quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_reload_header quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_reload_header quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_reload_header quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task description_reload_header quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_recent quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_recent quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_recent quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_recent quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_session_arc quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_session_arc quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_session_arc quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_session_arc quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_durable quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_durable quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_durable quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_durable quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_deep quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_deep quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_deep quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_deep quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_grouped quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_grouped quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_grouped quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_grouped quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_user_role quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_user_role quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_user_role quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_user_role quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_objective_and_summaries quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_objective_and_summaries quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_objective_and_summaries quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_objective_and_summaries quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_large_session_arc quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_large_session_arc quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_large_session_arc quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task lcm_large_session_arc quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task model_switch quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task model_switch quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task model_switch quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task model_switch quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_model_switch quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_model_switch quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_model_switch quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_model_switch quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task personality_set quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task personality_set quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task personality_set quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task personality_set quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task auto_continue quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task auto_continue quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task auto_continue quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task auto_continue quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task internal_notification quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task internal_notification quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task internal_notification quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task internal_notification quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task length_continuation_output_limit quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task length_continuation_output_limit quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task length_continuation_output_limit quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task length_continuation_output_limit quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_delegation_batch quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_delegation_batch quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_delegation_batch quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task legacy_delegation_batch quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task heartbeat quiet/verbose body and scope stability verbose=false arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-4'>]: [\n            KeyedSubtree-[<'s-4'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task heartbeat quiet/verbose body and scope stability verbose=false arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-8'>]: [\n            KeyedSubtree-[<'s-8'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task heartbeat quiet/verbose body and scope stability verbose=true arrivesOnRefresh=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "internal task heartbeat quiet/verbose body and scope stability verbose=true arrivesOnRefresh=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "fetched user reports lazy eviction keeps expansion and exact raw body width=400.0 verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-0'>]: [\n            KeyedSubtree-[<'s-0'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "fetched user reports lazy eviction keeps expansion and exact raw body width=400.0 verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "fetched user reports lazy eviction keeps expansion and exact raw body width=1000.0 verbose=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _KeyWidgetFinder:<Found 1 widget with key [<'s-0'>]: [\n            KeyedSubtree-[<'s-0'>],\n          ]>\n   Which: means one was found but none were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "fetched user reports lazy eviction keeps expansion and exact raw body width=1000.0 verbose=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "same-State alias, route cover, scope replacement and new visit preserve correct report owner",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: true\n  Actual: <false>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "same-State account and controller replacement reset report expansion",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"\n          <untrusted_tool_result>raw output</untrusted_tool_result>\n           literal \\n\n            FINAL_MARKER\n           \": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/chat_dispose_stream_lifecycle_test.dart": [],
+    "test/chat_hands_free_enabled_preference_test.dart": [],
+    "test/chat_large_paste_wire_test.dart": [],
+    "test/chat_reattach_resync_test.dart": [
+      {
+        "name": "production close ordering: submit fails at close, reconnect resyncs by stored session id and lands the detached reply",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: null\n  Actual: <Closure: () => Future<void> from Function '_send@45517165':.>\nuncertain accepted prompt must fence a second admission\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "reattach history recovery does not wait for Project metadata",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Metadata arrived later\": []>\n   Which: means none were found but one was expected\nlate metadata still updates the actual chat project presentation\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "resync retries while the detached turn settles and never clears the transcript on 404",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: a value greater than <2>\n  Actual: <2>\n   Which: is not a value greater than <2>\nrecovery must retry an unreadable stored row without user action\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "duplicate connected callbacks stay single-flight and disconnect pauses the pending retry",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <2>\n  Actual: <3>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "resync survives the old 27.5s deadline, pauses in background, and resumes immediately for the terminal assistant row",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <7>\n  Actual: <2>\nbounded exponential retries must outlive the old attempt budget\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "durable row IDs detect completion when the capped 500-row window rolls over without growing",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <3>\n  Actual: <2>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "watermark accepts an agent-role reply as terminal (not just assistant-role)",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: contains 'Server-side final response'\n  Actual: ['Earlier answer']\n   Which: does not contain 'Server-side final response'\nagent row must normalize into an actual assistant item\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "watermark rejects a tool-call intermediate reply; resync keeps waiting for the final row",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: a value greater than <3>\n  Actual: <2>\n   Which: is not a value greater than <3>\ntool calls do not prove a terminal reply even when runtime is idle\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "submit failure with no resync landed still restores the composer",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: 'Plain failure'\n  Actual: ''\n   Which: is different. Both strings start the same, but the actual value is missing the following\ntrailing characters: Plain fail ...\ndefinitive pre-admission refusal must retain editable intent\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "retained terminal failure stops polling and re-enables sending",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: null\n  Actual: <Closure: () => Future<void> from Function '_send@45517165':.>\nunknown lifecycle must still fence sends\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "a stale recovery flight hands the single-flight slot to a newer turn",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <4>\n  Actual: <3>\nB must acquire recovery after A unwinds, including the failed-A pre-submit baseline refresh\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "disconnect before the prompt wire-send boundary never arms recovery",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: 'Binding phase'\n  Actual: ''\n   Which: is different. Both strings start the same, but the actual value is missing the following\ntrailing characters: Binding ph ...\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "reconnect with no turn in flight does not trigger a resync",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <2>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "fresh NextGen stored identity recovers its first lost acknowledgement without replay",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: non-empty\n  Actual: []\nthe first reconnect after create must fetch detached history too\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/chat_retained_recovery_history_test.dart": [
+      {
+        "name": "fresh saved history is latest; old unknown output stays inspectable (verbose=true)",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'chat-retained-received-output'>]: []>\n   Which: means none were found but one was expected\nsaved history must leave unknown received evidence inspectable\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "fresh saved history is latest; old unknown output stays inspectable (verbose=false)",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'chat-retained-received-output'>]: []>\n   Which: means none were found but one was expected\nsaved history must leave unknown received evidence inspectable\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "later live prompt, work and reply remain inline after retained recovery",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'chat-retained-received-output'>]: []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "recovery inspector tool and reasoning expansion never share scroll storage",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'chat-retained-received-output'>]: []>\n   Which: means none were found but one was expected\nsaved history must leave unknown received evidence inspectable\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "failed initial latest read cannot hide received recovery",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _HitTestableWidgetFinder:<Found 0 widgets with widget matching predicate (considering only\nhit-testable widgets with a RenderBox): []>\n   Which: means none were found but one was expected\nhistory recovery needs a reachable owner-bound refresh action\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "empty initial latest read cannot hide received recovery",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Earlier received reply, lifecycle\nunconfirmed\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "held opening read preserves a reader gesture; Latest explicitly selects saved history",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'chat-retained-received-output'>]: []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "actual Navigator pop and reopen keep latest saved and retained unknown output",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'chat-retained-received-output'>]: []>\n   Which: means none were found but one was expected\nsaved history must leave unknown received evidence inspectable\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "retained recovery: durable receipt precedes wire and survives same-owner remount without replay",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: not null\n  Actual: <null>\nwrite-ahead receipt must exist before the actual socket accepts prompt.submit\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "retained recovery: stale REST refresh preserves a newer successful receipt",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: contains 'Current live reply'\n  Actual: [\n            'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n              '\\n'\n              'Saved context.\\n'\n        ",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/chat_voice_composer_test.dart": [],
+    "test/classic_parallel_chat_panes_test.dart": [
+      {
+        "name": "two native NextGen panes send concurrent turns with distinct session headers",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _DescendantWidgetFinder:<Found 0 widgets with text \"Stream alpha\" descending from widgets\nwith widget matching predicate: []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/compact_accessible_workspace_test.dart": [
+      {
+        "name": "320dp 2x root retains owner, usable search, filters, new chat and navigation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: a value greater than <40>\n  Actual: <0.0>\n   Which: is not a value greater than <40>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "320dp 2x preserves access to cron upcoming and archived run-history search",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ChoiceChip\" that are ancestors of\nwidgets with text \"Archived\": []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/crons_archive_scopes_test.dart": [
+      {
+        "name": "complete cron archive is independent of held active history and its failure",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ChoiceChip\" that are ancestors of\nwidgets with text \"Archived\": []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "later cron archive failure retains rows and Retry performs fresh I/O",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ChoiceChip\" that are ancestors of\nwidgets with text \"Archived\": []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "cron archive rows never leak into human Archived route",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TextWidgetFinder:<Found 1 widget with text \"Archived run 0\": [\n            Text(\"Archived run 0\", inherit: true, color: Color(alpha: 1.0000, red: 0.0392, green:\n0.0392, blue: 0.0471, colorSpace: ColorSpace.sRGB), family: Geist, size: 13.0, weight: 500, height:\n1.3x, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),\n          ]>\n   Which: means one was found but none were expected\nNgArchivedPage currently renders every source without human/cron separation.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "archive page retains partial rows while a later physical page fails",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Retained archive\": []>\n   Which: means none were found but one was expected\nNgArchivedPage waits for the aggregate list and does not publish onProgress.\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/fallback_models_test.dart": [],
+    "test/hermes_shell_test.dart": [
+      {
+        "name": "360.0 root navigation and new chat remain operable",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TypeWidgetFinder:<Found 0 widgets with type \"NgChatView\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "light and dark root keep large-text navigation usable",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: null\n  Actual: FlutterError:<A RenderFlex overflowed by 23 pixels on the right.>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "all shipped locales expose bounded one-line destination labels at narrow widths",
+        "result": "error",
+        "first_failure": "The following assertion was thrown during layout:\nA RenderFlex overflowed by 0.657 pixels on the right.\n\nThe overflowing RenderFlex has an orientation of Axis.horizontal.\nThe edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and\nblack striped pattern. This is usually caused by the contents being too big for the RenderFlex.\nConsider applying a flex factor (e.g. using an Expanded widget) to force the children of the\nRenderFlex to fit within the available space instead of being sized to their natural size.\nThis is considered an error condition because it indicates that there is content that cannot be\nseen. If the content is legitimately bigger than the available space, consider clipping it with a\nClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,\nlike a ListView.\nThe specific RenderFlex in question is: RenderFlex#427c1 DISPOSED OVERFLOWING:\n  creator: MultiChildRenderObjectElement#e7d9f(DEFUNCT) \u2190 MultiChildRenderObjectElement#078ae(DEFUNCT)\n    \u2190 SingleChildRenderObjectElement#884b8(DEFUNCT) \u2190 SingleChildRenderObjectElement#2c141(DEFUNCT) \u2190\n    StatelessElement#90dc6(DEFUNCT) \u2190 MultiChildRenderObjectElement#07d5b(DEFUNCT) \u2190\n    StatefulElement#84dc5(DEFUNCT) \u2190 InheritedModelElement<_MediaQueryAspect>#f255b(DEFUNCT) \u2190\n    SingleChildRenderObjectElement#9e8d4(DEFUNCT) \u2190 StatelessElement#22090(DEFUNCT) \u2190\n    InheritedElement#55c53(DEFUNCT) \u2190 StatefulElement#32c2e(DEFUNCT) \u2190 \u22ef\n  parentData: offset=Offset(0.0, 0.0); flex=null; fit=null (can use size)\n  constraints: BoxConstraints(w=300.0, 0.0<=",
+        "additional_exception_count": 3
+      },
+      {
+        "name": "destination labels scale with preference and remain exposed to screen readers",
+        "result": "error",
+        "first_failure": "The following assertion was thrown during layout:\nA RenderFlex overflowed by 13 pixels on the right.\n\nThe overflowing RenderFlex has an orientation of Axis.horizontal.\nThe edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and\nblack striped pattern. This is usually caused by the contents being too big for the RenderFlex.\nConsider applying a flex factor (e.g. using an Expanded widget) to force the children of the\nRenderFlex to fit within the available space instead of being sized to their natural size.\nThis is considered an error condition because it indicates that there is content that cannot be\nseen. If the content is legitimately bigger than the available space, consider clipping it with a\nClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,\nlike a ListView.\nThe specific RenderFlex in question is: RenderFlex#e8495 DISPOSED OVERFLOWING:\n  creator: MultiChildRenderObjectElement#6a890(DEFUNCT) \u2190\n    SingleChildRenderObjectElement#9d552(DEFUNCT) \u2190 SingleChildRenderObjectElement#f9055(DEFUNCT) \u2190\n    StatefulElement#e0428(DEFUNCT) \u2190 StatelessElement#ad5f3(DEFUNCT) \u2190\n    SingleChildRenderObjectElement#0de96(DEFUNCT) \u2190 InheritedElement#f412d(DEFUNCT) \u2190\n    StatelessElement#8ee27(DEFUNCT) \u2190 SingleChildRenderObjectElement#580b0(DEFUNCT) \u2190\n    SingleChildRenderObjectElement#54cb1(DEFUNCT) \u2190\n    _InheritedNotifierElement<FocusNode>#eaf29(DEFUNCT) \u2190 StatefulElement#cb0f5(DEFUNCT) \u2190 \u22ef\n  parentData: offset=Offset(8.0, 8.0) (can use size)\n  constraints: BoxConstraints(w=22.6, 0.0<=h<=Infinity)\n  size: Si",
+        "additional_exception_count": 2
+      },
+      {
+        "name": "actual pending requests drive attention count 250 without phantom zero badge",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ChoiceChip\" that are ancestors of\nwidgets with text \"Needs you \u00b7 250\": []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/independent_receipt_review_test.dart": [],
+    "test/model_management_screen_test.dart": [
+      {
+        "name": "actual info without base_url protects named endpoint",
+        "result": "failure",
+        "first_failure": "Expected: false\n  Actual: <true>\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "api_url and user-defined catalogue rows cannot be assigned in either scope",
+        "result": "failure",
+        "first_failure": "Expected: not contains 'private-server'\n  Actual: MappedIterable<NgCatalogProvider, String>:[\n            'private-server',\n            'legacy-server',\n            'named-server',\n            'openai',\n            'other'\n          ]\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "missing mTLS identity is safely retryable and disposable",
+        "result": "failure",
+        "first_failure": "Expected: return normally\n  Actual: <Closure: () => Null>\n   Which: threw TlsClientConfigurationException:<The saved client certificate could not be loaded.>\nMissing identity must reach retryable model UI, not throw at construction.\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/normal_gateway_fresh_chat_test.dart": [
+      {
+        "name": "fresh local NextGen chat waits for canonical baseline after initial 404 and settles one stock turn",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: [\n            '/api/sessions/mob-new-chat/messages',\n            '/api/sessions/stored-new-chat/messages'\n          ]\n  Actual: ['/api/sessions/mob-new-chat/messages']\n   Which: at location [1] is ['/api/sessions/mob-new-chat/messages'] which shorter than expected\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/normal_gateway_unknown_floor_lifecycle_test.dart": [
+      {
+        "name": "real create retains write-ahead receipt and both received/canonical provenance through route recreation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: an object with length of <1>\n  Actual: []\n   Which: has length of <0>\nNextGen must preserve durable write-ahead admission before the real socket submit.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "real create-missing-fields retains write-ahead receipt and both received/canonical provenance through route recreation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: an object with length of <1>\n  Actual: []\n   Which: has length of <0>\nNextGen must preserve durable write-ahead admission before the real socket submit.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "real create-nonempty-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: an object with length of <1>\n  Actual: []\n   Which: has length of <0>\nNextGen must preserve durable write-ahead admission before the real socket submit.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "real create-malformed-count retains write-ahead receipt and both received/canonical provenance through route recreation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: an object with length of <1>\n  Actual: []\n   Which: has length of <0>\nNextGen must preserve durable write-ahead admission before the real socket submit.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "real create-malformed-messages retains write-ahead receipt and both received/canonical provenance through route recreation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: an object with length of <1>\n  Actual: []\n   Which: has length of <0>\nNextGen must preserve durable write-ahead admission before the real socket submit.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "real resume-held-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: an object with length of <1>\n  Actual: []\n   Which: has length of <0>\nNextGen must preserve durable write-ahead admission before the real socket submit.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "real resume-unavailable-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: an object with length of <1>\n  Actual: []\n   Which: has length of <0>\nNextGen must preserve durable write-ahead admission before the real socket submit.\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/periodic_refresh_scope_test.dart": [
+      {
+        "name": "All periodic refresh reads active history without archive paging",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <4>\n  Actual: <1>\nVisible history must catch up even without a socket event; NgSessionsModel has no periodic timer.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Crons periodic refresh reads active history without archive paging",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <5>\n  Actual: <2>\nVisible history must catch up even without a socket event; NgSessionsModel has no periodic timer.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Recent retains active-only periodic freshness",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ChoiceChip\" that are ancestors of\nwidgets with text \"Recent\": []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Unassigned retains active-only periodic freshness",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: a value greater than <2>\n  Actual: <2>\n   Which: is not a value greater than <2>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Archived ticks re-read and publish renamed archive rows",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <6>\n  Actual: <2>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "active-only refresh preserves server pins and expired Quick archives",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Expired quick chat\": []>\n   Which: means none were found but one was expected\nNgArchivedPage omits device-local Quick expiry.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "archive snapshot survives held and failed catch-up with retry",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Archived chat\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "opening Archived catches up immediately and unchanged revisit avoids duplicate reads",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <2>\n  Actual: <4>\nUnchanged archive authority was already current.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "real WS changes refresh visible owner and pause in background",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <3>\n  Actual: <4>\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/received_scope_outcome_export_test.dart": [
+      {
+        "name": "RECEIVED-OUTCOME real NextGen export preserves exact failed/completed scope association at 400.0",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: contains 'Deterministic first-turn failure'\n  Actual: <null>\n   Which: is not a string, map or iterable\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "RECEIVED-OUTCOME real NextGen export preserves exact failed/completed scope association at 1000.0",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: contains 'Deterministic first-turn failure'\n  Actual: <null>\n   Which: is not a string, map or iterable\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/server_profile_draft_isolation_regression_test.dart": [],
+    "test/session_name_dialog_test.dart": [],
+    "test/theme_ui_colors_test.dart": [
+      {
+        "name": "gold dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "gold light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.6902, green: 0.2784, blue: 0.0000, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "purple dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "purple light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.4863, green: 0.2275, blue: 0.9294, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "orange dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "orange light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.6902, green: 0.2784, blue: 0.0000, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "green dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "green light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0745, green: 0.4588, blue: 0.2196, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "blue dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "blue light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.1843, green: 0.4196, blue: 0.9608, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "red dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "red light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.6902, green: 0.1961, blue: 0.4941, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "teal dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "teal light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0471, green: 0.4157, blue: 0.5176, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "pink dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "pink light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.6902, green: 0.1961, blue: 0.4941, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "indigo dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "indigo light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.4863, green: 0.2275, blue: 0.9294, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "cyan dark NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 0.9569, green: 0.9569, blue: 0.9647, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0392, green: 0.0392, blue: 0.0471, colorSpace:\nColorSpace.sRGB)>\nassistant checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "cyan light NextGen prose and inline code keep readable paired tokens",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: Color:<Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace:\nColorSpace.sRGB)>\n  Actual: Color:<Color(alpha: 1.0000, red: 0.0471, green: 0.4157, blue: 0.5176, colorSpace:\nColorSpace.sRGB)>\nuser checkbox must keep the role-specific paired ink\n\n",
+        "additional_exception_count": 0
+      }
+    ],
+    "test/workspace_entry_point_test.dart": [],
+    "test/workspace_screen_test.dart": [
+      {
+        "name": "More provider discovery remains lazy single-flight and retryable",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: <1>\n  Actual: <0>\nNgMorePage hard-codes providers and performs no capability discovery.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "chat row preserves server project label and owner instead of inventing membership",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _DescendantWidgetFinder:<Found 0 widgets with text \"Hermes Android\" descending from\nwidgets with type \"Material\" that are ancestors of widgets with text \"In project\" (ignoring all but\nfirst) (ignoring all but first): []>\n   Which: means none were found but one was expected\nNgSessionsSidebar does not render project membership labels.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "folderless project cannot create an unfiled chat and explains refusal",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextContainingWidgetFinder:<Found 0 widgets with text containing no folder: []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "REST-only Projects explains unsupported gateway without hanging forever",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _TextContainingWidgetFinder:<Found 0 widgets with text containing Desktop Gateway: []>\n   Which: means none were found but some were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "returning to chats refreshes the current history authority",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: a value greater than <2>\n  Actual: <2>\n   Which: is not a value greater than <2>\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Assets opens exact source chat and remains reachable after returning",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"chart.png\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "global New retains Quick and Project choices with 0 projects",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ListTile\" that are ancestors of widgets\nwith text \"Project chat\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "global New retains Quick and Project choices with 1 projects",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ListTile\" that are ancestors of widgets\nwith text \"Project chat\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "global New retains Quick and Project choices with 2 projects",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _AncestorWidgetFinder:<Found 0 widgets with type \"ListTile\" that are ancestors of widgets\nwith text \"Project chat\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "dismissing New choice sheet creates and submits nothing",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Quick chat\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "global New refuses a folderless project instead of silently opening unassigned",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Project chat\": []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "shared text requires review then applies Summarize without sending",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Share to Hermes\": []>\n   Which: means none were found but one was expected\nNgMainPage._onExternalAction currently opens a raw prefill without the review sheet.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "shared text can be reviewed directly into a selected Project",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"Project chat\": []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "shared file requires safe-area confirmation before becoming composer attachment",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: exactly one matching candidate\n  Actual: _TextWidgetFinder:<Found 0 widgets with text \"1 attachment\": []>\n   Which: means none were found but one was expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Activity opens only an existing owner; deleted chat=false",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#18ad3]], state: _NgInsightsPageState#87537),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "Activity opens only an existing owner; deleted chat=true",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"NgInsightsPage\": [\n            NgInsightsPage(dependencies: [InheritedCupertinoTheme, NgScope, _InheritedTheme,\n_LocalizationsScope-[GlobalKey#ad050]], state: _NgInsightsPageState#e2cf8),\n          ]>\n   Which: means one was found but none were expected\nUsage analytics is not the operational Activity route; row, polling and completeness contracts\nremain required.\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "actionable Inbox excludes running/completed work and opens blocked owner",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _WidgetPredicateWidgetFinder:<Found 0 widgets with widget matching predicate: []>\n   Which: means none were found but some were expected\nRequired operation is absent on the actual NextGen surface\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "More refuses dashboard-only operations without a reachable host",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: at least one matching candidate\n  Actual: _TextContainingWidgetFinder:<Found 0 widgets with text containing Needs a reachable Hermes\ndashboard: []>\n   Which: means none were found but some were expected\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "More Cron editor performs its real job read and Settings is reachable after return",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: non-empty\n  Actual: WhereIterable<Request>:[]\n\n",
+        "additional_exception_count": 0
+      },
+      {
+        "name": "launcher Quick Chat retains its lifecycle record after real session binding",
+        "result": "error",
+        "first_failure": "The following TestFailure was thrown running a test:\nExpected: true\n  Actual: <false>\nNgMainPage external Quick action loses the old QuickChatStore lifecycle.\n\n",
+        "additional_exception_count": 0
+      }
+    ]
+  }
+}

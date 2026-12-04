@@ -1,439 +1,222 @@
-// Request-level regressions for issue #149: the ordinary launcher configures
-// a 10-second visible-pane refresh whose aggregate load used to include the
-// dashboard's `archived=only` paging even while a non-archived filter was
-// selected. Every assertion here counts HTTP requests, because the defect is
-// repeated traffic, not a wrong pixel.
-//
-// No device or server transfer volume is measured or claimed anywhere in this
-// file: these are request counts observed through MockClient.
+// Request-level parity: a missing timer is RED, never a zero-traffic success.
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/quick_chat_store.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d3_root_fixture.dart';
 
-import 'browser_refresh_authority_test.dart' as fixture;
-
-/// The cadence `main.dart` hands the ordinary launcher's WorkspaceScreen.
 const _interval = Duration(seconds: 10);
-
-/// Counts the physical reads each authority performs.
-class _Traffic {
-  /// `limit=5` previews: one per physical active-history scan.
-  int activeScans = 0;
-
-  /// Every `archived=only` page the dashboard router is asked for.
-  int archivePages = 0;
-}
-
-bool _isArchiveRequest(http.BaseRequest request) =>
-    request.url.queryParameters['archived'] == 'only';
-
-Future<void> _pumpWorkspace(
-  WidgetTester tester, {
-  required String connectionId,
-  required http.Client active,
-  required http.Client dashboard,
-  Duration? interval = _interval,
-}) async {
-  tester.view.physicalSize = const Size(600, 1400);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: WorkspaceScreen(
-        connection: SavedConnection(
-          id: connectionId,
-          label: 'Test',
-          host: 'fixture',
-          port: 8642,
-          apiKey: 'fixture-key',
-          dashboardProxied: true,
-        ),
-        sessionsRefreshInterval: interval,
-        testSessionsHttpClient: active,
-        testDashboardHttpClient: dashboard,
-        turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-      ),
-    ),
-  );
-  await fixture.frames(tester);
-}
-
-/// Fires [count] visible-pane ticks and lets each one settle.
 Future<void> _ticks(WidgetTester tester, int count) async {
-  for (var tick = 0; tick < count; tick++) {
+  for (var i = 0; i < count; i++) {
     await tester.pump(_interval);
-    await fixture.frames(tester);
+    await rootFrames(tester);
   }
-}
-
-Future<void> _tapChip(WidgetTester tester, String label) async {
-  await tester.tap(find.widgetWithText(ChoiceChip, label));
-  await fixture.frames(tester);
-}
-
-Future<void> _select(WidgetTester tester, String destination) async {
-  await tester.tap(find.text(destination).last);
-  await fixture.frames(tester);
 }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  for (final destination in ['Chats', 'Crons']) {
-    testWidgets(
-      '$destination periodic ticks stop re-paging archives on a non-archived filter',
+  for (final filter in ['All', 'Crons']) {
+    rootTestWidgets(
+      '$filter periodic refresh reads active history without archive paging',
       (tester) async {
-        final traffic = _Traffic();
-        final rows = [
-          fixture.row('human', 'Human chat'),
-          fixture.row('cron', 'Cron run', source: 'cron'),
+        final f = await RootFixture.create(tester);
+        f.rows = [
+          rootRow('human', 'Human chat'),
+          rootRow('cron', 'Cron run', source: 'cron'),
         ];
-        await _pumpWorkspace(
-          tester,
-          connectionId: 'tick-scope-$destination',
-          active: MockClient((request) async {
-            if (request.url.queryParameters['limit'] == '5') {
-              traffic.activeScans++;
-              return fixture.page(rows);
-            }
-            return fixture.page(
-              request.url.queryParameters['offset'] == '0' ? rows : [],
-            );
-          }),
-          dashboard: MockClient((request) async {
-            if (!_isArchiveRequest(request)) return http.Response('{}', 200);
-            traffic.archivePages++;
-            return fixture.archives([
-              fixture.row(
-                'archived',
-                'Archived chat',
-                source: destination == 'Crons' ? 'cron' : 'gateway',
-                archived: true,
-              ),
-            ], 1);
-          }),
-        );
-        if (destination == 'Crons') await _select(tester, 'Crons');
-        final scansAfterFirstLoad = traffic.activeScans;
-        final archivesAfterFirstLoad = traffic.archivePages;
-        expect(
-          archivesAfterFirstLoad,
-          greaterThan(0),
-          reason: 'the first load still pages the archive authority in full',
-        );
+        await f.mount(tester);
+        if (filter == 'Crons') {
+          await rootTap(tester, find.widgetWithText(ChoiceChip, 'Crons'));
+        }
+        final active = f.activeReads.length, archived = f.archiveReads.length;
         await _ticks(tester, 3);
         expect(
-          traffic.activeScans,
-          scansAfterFirstLoad + 3,
-          reason: 'each tick still refreshes the authority the filter renders',
-        );
-        expect(
-          traffic.archivePages,
-          archivesAfterFirstLoad,
+          f.activeReads.length,
+          active + 3,
           reason:
-              'a visible non-archived pane must not re-page archived=only '
-              'on every tick (#149)',
+              'Visible history must catch up even without a socket event; NgSessionsModel has no periodic timer.',
         );
-        await tester.pumpWidget(const SizedBox());
+        expect(f.archiveReads.length, archived);
       },
     );
   }
-
-  for (final filter in ['All', 'Recent', 'Unassigned']) {
-    testWidgets('$filter chip ticks never page the archive router', (
+  for (final filter in ['Recent', 'Unassigned']) {
+    rootTestWidgets('$filter retains active-only periodic freshness', (
       tester,
     ) async {
-      final traffic = _Traffic();
-      final rows = [fixture.row('human', 'Human chat')];
-      await _pumpWorkspace(
-        tester,
-        connectionId: 'tick-filter-$filter',
-        active: MockClient((request) async {
-          if (request.url.queryParameters['limit'] == '5') {
-            traffic.activeScans++;
-            return fixture.page(rows);
-          }
-          return fixture.page(
-            request.url.queryParameters['offset'] == '0' ? rows : [],
-          );
-        }),
-        dashboard: MockClient((request) async {
-          if (!_isArchiveRequest(request)) return http.Response('{}', 200);
-          traffic.archivePages++;
-          return fixture.archives([], 0);
-        }),
-      );
-      if (filter != 'All') await _tapChip(tester, filter);
-      final archived = traffic.archivePages;
+      final f = await RootFixture.create(tester, wire: true);
+      await f.mount(tester);
+      if (filter == 'Unassigned') {
+        await rootDestination(tester, 'More');
+        await rootTap(tester, find.byKey(const Key('ng-more-unassigned')));
+      } else {
+        // Retain the original Recent operation; there is no Recent filter in
+        // NgSessionsSidebar (a section heading is not the same operation).
+        await rootTap(tester, find.widgetWithText(ChoiceChip, 'Recent'));
+      }
+      final active = f.activeReads.length, archived = f.archiveReads.length;
       await _ticks(tester, 3);
-      expect(traffic.activeScans, greaterThan(1));
-      expect(traffic.archivePages, archived);
-      await tester.pumpWidget(const SizedBox());
+      expect(f.activeReads.length, greaterThan(active));
+      expect(f.archiveReads.length, archived);
     });
   }
-
-  testWidgets('Archived chip ticks keep refreshing the archive authority', (
+  rootTestWidgets('Archived ticks re-read and publish renamed archive rows', (
     tester,
   ) async {
-    final traffic = _Traffic();
-    var archiveTitle = 'Archived chat';
-    final rows = [fixture.row('human', 'Human chat')];
-    await _pumpWorkspace(
-      tester,
-      connectionId: 'tick-archived',
-      active: MockClient((request) async {
-        if (request.url.queryParameters['limit'] == '5') {
-          traffic.activeScans++;
-          return fixture.page(rows);
-        }
-        return fixture.page(
-          request.url.queryParameters['offset'] == '0' ? rows : [],
-        );
-      }),
-      dashboard: MockClient((request) async {
-        if (!_isArchiveRequest(request)) return http.Response('{}', 200);
-        traffic.archivePages++;
-        return fixture.archives([
-          fixture.row('archived', archiveTitle, archived: true),
-        ], 1);
-      }),
-    );
-    await _tapChip(tester, 'Archived');
+    final f = await RootFixture.create(tester);
+    f.archived = [rootRow('old', 'Archived chat', archived: true)];
+    await f.mount(tester);
+    await rootDestination(tester, 'Archived');
     expect(find.text('Archived chat'), findsOneWidget);
-    final pagesPerScan = traffic.archivePages;
-    expect(pagesPerScan, greaterThan(0));
-    archiveTitle = 'Renamed elsewhere';
+    final reads = f.archiveReads.length;
+    f.archived = [rootRow('old', 'Renamed elsewhere', archived: true)];
     await _ticks(tester, 2);
-    expect(
-      traffic.archivePages,
-      pagesPerScan * 3,
-      reason: 'the Archived surface keeps its full-scope tick',
-    );
-    expect(
-      find.text('Renamed elsewhere'),
-      findsOneWidget,
-      reason: 'a tick on Archived publishes freshly read archive rows',
-    );
-    await tester.pumpWidget(const SizedBox());
+    expect(f.archiveReads.length, reads * 3);
+    expect(find.text('Renamed elsewhere'), findsOneWidget);
   });
-
-  testWidgets(
-    'active-only ticks preserve archived rows, pins and Quick expiry',
+  rootTestWidgets(
+    'active-only refresh preserves server pins and expired Quick archives',
     (tester) async {
-      const connectionId = 'tick-preserve';
-      final preferences = await SharedPreferences.getInstance();
-      final quick = QuickChatStore(preferences, connectionId: connectionId);
+      final f = await RootFixture.create(tester);
+      final quick = QuickChatStore(f.prefs, connectionId: f.connection.id);
       await quick.record(
         'quick',
         expiresAt: DateTime.now().subtract(const Duration(days: 1)),
       );
-      final traffic = _Traffic();
-      final held = Completer<http.Response>();
-      addTearDown(() {
-        if (!held.isCompleted) held.complete(fixture.archives([], 0));
-      });
-      var hold = false;
-      final rows = [
-        {...fixture.row('human', 'Human chat'), 'pinned': true},
-        fixture.row('quick', 'Expired quick chat'),
+      f.rows = [
+        rootRow('human', 'Human chat', pinned: true),
+        rootRow('quick', 'Expired quick chat'),
       ];
-      await _pumpWorkspace(
-        tester,
-        connectionId: connectionId,
-        active: MockClient((request) async {
-          if (request.url.queryParameters['limit'] == '5') {
-            traffic.activeScans++;
-            return fixture.page(rows);
-          }
-          return fixture.page(
-            request.url.queryParameters['offset'] == '0' ? rows : [],
-          );
-        }),
-        dashboard: MockClient((request) async {
-          if (!_isArchiveRequest(request)) return http.Response('{}', 200);
-          traffic.archivePages++;
-          if (hold) return held.future;
-          return fixture.archives([
-            fixture.row('archived', 'Archived chat', archived: true),
-          ], 1);
-        }),
-      );
-      expect(find.text('Pinned'), findsOneWidget);
-      expect(find.text('Human chat'), findsOneWidget);
-      final archivesAfterFirstLoad = traffic.archivePages;
-      await _ticks(tester, 3);
-      expect(traffic.archivePages, archivesAfterFirstLoad);
+      f.archived = [rootRow('old', 'Archived chat', archived: true)];
+      await f.mount(tester);
+      final model = f.model(tester);
+      final archiveReads = f.archiveReads.length;
+      await model.refresh();
+      await rootFrames(tester);
       expect(
-        find.text('Pinned'),
-        findsOneWidget,
-        reason: 'a narrower tick is not evidence that a server pin was removed',
+        model.isSessionPinned(
+          model.sessions.firstWhere((s) => s.id == 'human'),
+        ),
+        isTrue,
       );
+      expect(f.archiveReads.length, archiveReads);
       expect((await quick.load()).archivedAt(DateTime.now()), {'quick'});
-      // The catch-up read is held, so anything still on screen can only come
-      // from the archive snapshot the scoped ticks carried forward.
-      hold = true;
-      await _tapChip(tester, 'Archived');
-      expect(
-        traffic.archivePages,
-        greaterThan(archivesAfterFirstLoad),
-        reason: 'selecting Archived catches the archive authority up',
-      );
-      expect(
-        find.text('Archived chat'),
-        findsOneWidget,
-        reason: 'active-only ticks must not blank previously loaded archives',
-      );
+      await rootDestination(tester, 'Archived');
+      expect(find.text('Archived chat'), findsOneWidget);
       expect(
         find.text('Expired quick chat'),
         findsOneWidget,
-        reason: 'device-local Quick expiry survives a narrower tick',
+        reason: 'NgArchivedPage omits device-local Quick expiry.',
       );
-      expect(find.byType(EmptyState), findsNothing);
-      held.complete(http.Response('offline', 503));
-      await fixture.frames(tester);
-      expect(
-        find.text('Archived chat'),
-        findsOneWidget,
-        reason: 'a failed catch-up retains the rows it already had',
-      );
-      expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
     },
   );
-
-  testWidgets('switching to Archived loads archives without waiting a tick', (
+  rootTestWidgets(
+    'archive snapshot survives held and failed catch-up with retry',
+    (tester) async {
+      final f = await RootFixture.create(tester);
+      f.archived = [rootRow('old', 'Archived chat', archived: true)];
+      await f.mount(tester);
+      await rootDestination(tester, 'Archived');
+      expect(find.text('Archived chat'), findsOneWidget);
+      final before = f.archiveReads.length;
+      await rootBack(tester);
+      await rootFrames(tester);
+      final held = Completer<void>();
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      f.respond = (r) async {
+        if (r.url.queryParameters['archived'] == 'only') {
+          await held.future;
+          return rootJson({}, 503);
+        }
+        return null;
+      };
+      await rootDestination(tester, 'Archived');
+      expect(f.archiveReads.length, greaterThan(before));
+      expect(find.text('Archived chat'), findsOneWidget);
+      held.complete();
+      await rootFrames(tester);
+      expect(find.text('Archived chat'), findsOneWidget);
+      f.respond = null;
+      await rootTap(tester, find.text('Retry'));
+      expect(find.text('Archived chat'), findsOneWidget);
+    },
+  );
+  rootTestWidgets(
+    'opening Archived catches up immediately and unchanged revisit avoids duplicate reads',
+    (tester) async {
+      final f = await RootFixture.create(tester);
+      await f.mount(tester);
+      await _ticks(tester, 2);
+      f.archived = [rootRow('late', 'Archived while away', archived: true)];
+      final before = f.archiveReads.length;
+      await rootDestination(tester, 'Archived');
+      expect(f.archiveReads.length, greaterThan(before));
+      expect(find.text('Archived while away'), findsOneWidget);
+      final settled = f.archiveReads.length;
+      await rootBack(tester);
+      await rootFrames(tester);
+      await rootDestination(tester, 'Archived');
+      expect(
+        f.archiveReads.length,
+        settled,
+        reason: 'Unchanged archive authority was already current.',
+      );
+    },
+  );
+  rootTestWidgets('explicit refresh is active-only and publishes new rows', (
     tester,
   ) async {
-    final traffic = _Traffic();
-    var archiveRows = <Map<String, Object?>>[];
-    final rows = [fixture.row('human', 'Human chat')];
-    await _pumpWorkspace(
-      tester,
-      connectionId: 'tick-switch',
-      active: MockClient((request) async {
-        if (request.url.queryParameters['limit'] == '5') {
-          traffic.activeScans++;
-          return fixture.page(rows);
-        }
-        return fixture.page(
-          request.url.queryParameters['offset'] == '0' ? rows : [],
-        );
-      }),
-      dashboard: MockClient((request) async {
-        if (!_isArchiveRequest(request)) return http.Response('{}', 200);
-        traffic.archivePages++;
-        return fixture.archives(archiveRows, archiveRows.length);
-      }),
-    );
-    await _ticks(tester, 2);
-    final skipped = traffic.archivePages;
-    archiveRows = [
-      fixture.row('archived', 'Archived while away', archived: true),
-    ];
-    await _tapChip(tester, 'Archived');
-    expect(
-      traffic.archivePages,
-      greaterThan(skipped),
-      reason: 'the chip gesture owns the archive read the tick stopped doing',
-    );
-    expect(find.text('Archived while away'), findsOneWidget);
-    // Returning to All and back must not re-read an archive nothing skipped.
-    final settled = traffic.archivePages;
-    await _tapChip(tester, 'All');
-    await _tapChip(tester, 'Archived');
-    expect(traffic.archivePages, settled);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('pull-to-refresh after scoped ticks keeps its own scope', (
-    tester,
-  ) async {
-    final traffic = _Traffic();
-    var rows = [fixture.row('human', 'Human chat')];
-    await _pumpWorkspace(
-      tester,
-      connectionId: 'tick-refresh',
-      active: MockClient((request) async {
-        if (request.url.queryParameters['limit'] == '5') {
-          traffic.activeScans++;
-          return fixture.page(rows);
-        }
-        return fixture.page(
-          request.url.queryParameters['offset'] == '0' ? rows : [],
-        );
-      }),
-      dashboard: MockClient((request) async {
-        if (!_isArchiveRequest(request)) return http.Response('{}', 200);
-        traffic.archivePages++;
-        return fixture.archives([], 0);
-      }),
-    );
-    await _ticks(tester, 2);
-    final scans = traffic.activeScans;
-    final archives = traffic.archivePages;
-    rows = [...rows, fixture.row('later', 'Persisted before refresh')];
-    final refreshed = tester
-        .widget<RefreshIndicator>(find.byType(RefreshIndicator).last)
+    final f = await RootFixture.create(tester);
+    await f.mount(tester);
+    final before = f.activeReads.length, archives = f.archiveReads.length;
+    f.rows.add(rootRow('later', 'Persisted before refresh'));
+    final refresh = tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator).first)
         .onRefresh();
-    await fixture.frames(tester);
-    await refreshed;
-    expect(
-      traffic.activeScans,
-      scans + 1,
-      reason: 'an explicit gesture still owns fresh active I/O',
-    );
-    expect(
-      traffic.archivePages,
-      archives,
-      reason:
-          'Chats pull-to-refresh was already archive-free; #149 must not '
-          'widen or narrow it',
-    );
-    expect(find.text('Persisted before refresh'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
+    await rootFrames(tester);
+    await refresh;
+    expect(f.activeReads.length, before + 1);
+    expect(f.archiveReads.length, archives);
+    expect(find.text('Persisted before refresh'), findsWidgets);
   });
-
-  testWidgets('a hidden pane issues no requests at all', (tester) async {
-    final traffic = _Traffic();
-    final rows = [fixture.row('human', 'Human chat')];
-    await _pumpWorkspace(
-      tester,
-      connectionId: 'tick-hidden',
-      active: MockClient((request) async {
-        if (request.url.queryParameters['limit'] == '5') {
-          traffic.activeScans++;
-          return fixture.page(rows);
-        }
-        return fixture.page(
-          request.url.queryParameters['offset'] == '0' ? rows : [],
-        );
-      }),
-      dashboard: MockClient((request) async {
-        if (!_isArchiveRequest(request)) return http.Response('{}', 200);
-        traffic.archivePages++;
-        return fixture.archives([], 0);
-      }),
-    );
-    await _select(tester, 'More');
-    final scans = traffic.activeScans;
-    final archives = traffic.archivePages;
+  rootTestWidgets('hidden route issues no periodic requests', (tester) async {
+    final f = await RootFixture.create(tester);
+    await f.mount(tester);
+    await rootDestination(tester, 'More');
+    expect(find.byType(NgMorePage), findsOneWidget);
+    final active = f.activeReads.length, archives = f.archiveReads.length;
     await _ticks(tester, 3);
-    expect(traffic.activeScans, scans);
-    expect(traffic.archivePages, archives);
-    await tester.pumpWidget(const SizedBox());
+    expect(f.activeReads.length, active);
+    expect(f.archiveReads.length, archives);
   });
+  rootTestWidgets(
+    'real WS changes refresh visible owner and pause in background',
+    (tester) async {
+      final f = await RootFixture.create(tester, wire: true);
+      await f.mount(tester);
+      var reads = f.activeReads.length;
+      f.rows.add(rootRow('fresh', 'Socket announced chat'));
+      f.event('sessions.changed', {});
+      await rootFrames(tester);
+      await tester.pump(const Duration(seconds: 3));
+      await rootFrames(tester);
+      expect(f.activeReads.length, reads + 1);
+      expect(find.text('Socket announced chat'), findsWidgets);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      reads = f.activeReads.length;
+      f.event('sessions.changed', {});
+      await rootFrames(tester);
+      await _ticks(tester, 3);
+      expect(f.activeReads.length, reads);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await rootFrames(tester);
+      expect(f.activeReads.length, reads + 1);
+    },
+  );
 }

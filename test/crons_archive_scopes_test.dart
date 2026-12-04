@@ -1,162 +1,164 @@
 import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/crons_pane.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d3_root_fixture.dart';
 
-Map<String, Object?> _archive(int index) => {
-  'id': 'archived-$index',
-  'title': 'Archived run $index',
-  'source': 'cron',
-  'started_at': index,
-  'archived': true,
-};
+Map<String, dynamic> _archive(int i) =>
+    rootRow('archived-$i', 'Archived run $i', source: 'cron', archived: true);
 
-Future<void> _pump(
-  WidgetTester tester, {
-  required Future<List<Session>> Function() active,
-  required http.Client dashboard,
-}) async {
-  tester.view.physicalSize = const Size(500, 1400);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: WorkspaceScreen(
-        connection: SavedConnection(
-          id: 'archive-scopes',
-          label: 'Test',
-          host: 'example.invalid',
-          port: 8642,
-          apiKey: 'test-key',
-          dashboardProxied: true,
-        ),
-        sessionsLoader: active,
-        testDashboardHttpClient: dashboard,
-        turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-      ),
-    ),
-  );
-  await tester.pump();
-  await tester.tap(find.text('Crons').last);
-  await tester.pump();
-  // Crons opens on Upcoming schedules (#259); run history is the other view.
-  await tester.tap(find.byKey(kCronsHistoryChipKey));
-  for (var frame = 0; frame < 5; frame++) {
-    await tester.pump(const Duration(milliseconds: 20));
+Future<void> _cronArchive(WidgetTester tester) async {
+  await rootDestination(tester, 'Scheduled');
+  await rootTap(tester, find.text('Daily task'));
+  // The actual job detail is the NextGen history path. Its missing archive
+  // selector is a product gap, not permission to discard the paging checks.
+  await rootTap(tester, find.widgetWithText(ChoiceChip, 'Archived'));
+}
+
+http.Response? _jobs(http.Request r) {
+  if (r.url.path.endsWith('/cron/jobs')) {
+    return rootJson([
+      {
+        'id': 'daily',
+        'name': 'Daily task',
+        'schedule': '0 9 * * *',
+        'enabled': true,
+      },
+    ]);
   }
-  await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-  await tester.pump();
+  if (r.url.path.endsWith('/cron/jobs/daily')) {
+    return rootJson({'id': 'daily', 'name': 'Daily task', 'enabled': true});
+  }
+  if (r.url.path.endsWith('/runs')) return rootJson({'runs': []});
+  return null;
 }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  testWidgets(
-    'a complete cron archive expands while active history is still pending',
+  rootTestWidgets(
+    'complete cron archive is independent of held active history and its failure',
     (tester) async {
-      final active = Completer<List<Session>>();
-      await _pump(
+      final held = Completer<http.Response>();
+      addTearDown(() {
+        if (!held.isCompleted) held.complete(rootPage([]));
+      });
+      final f = await RootFixture.create(
         tester,
-        active: () => active.future,
-        dashboard: MockClient(
-          (_) async => http.Response(
-            jsonEncode({'sessions': List.generate(7, _archive), 'total': 7}),
-            200,
-          ),
-        ),
+        respond: (r) async {
+          if (r.url.queryParameters['archived'] == 'only') {
+            return rootPage(List.generate(7, _archive));
+          }
+          if (r.url.path.endsWith('/sessions')) return held.future;
+          return _jobs(r);
+        },
       );
+      await f.mount(tester, size: const Size(1100, 1400));
+      await _cronArchive(tester);
+      expect(f.archiveReads, isNotEmpty);
       expect(find.text('Archived run 0'), findsOneWidget);
       expect(find.text('Archived run 6'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      active.completeError(Exception('active history unavailable'));
-      await tester.pumpAndSettle();
+      held.complete(rootJson({}, 503));
+      await rootFrames(tester);
       expect(find.text('Archived run 0'), findsOneWidget);
       expect(find.text('Archived run 6'), findsOneWidget);
       expect(find.text('Could not load conversations'), findsNothing);
-      expect(find.byType(EmptyState), findsNothing);
     },
   );
-
-  testWidgets(
-    'a later archive failure keeps loaded cron rows and offers a working retry',
+  rootTestWidgets(
+    'later cron archive failure retains rows and Retry performs fresh I/O',
     (tester) async {
-      final later = Completer<http.Response>();
+      final held = Completer<http.Response>();
       var retry = false;
-      final dashboard = MockClient((request) async {
-        if (retry) {
-          return http.Response(
-            jsonEncode({'sessions': List.generate(3, _archive), 'total': 3}),
-            200,
-          );
-        }
-        if (request.url.queryParameters['offset'] == '0') {
-          return http.Response(
-            jsonEncode({
-              'sessions': [_archive(0), _archive(1)],
-              'total': 101,
-            }),
-            200,
-          );
-        }
-        return later.future;
+      addTearDown(() {
+        if (!held.isCompleted) held.complete(rootPage([]));
       });
-      await _pump(tester, active: () async => [], dashboard: dashboard);
+      final f = await RootFixture.create(
+        tester,
+        respond: (r) async {
+          if (r.url.queryParameters['archived'] != 'only') return _jobs(r);
+          if (retry) return rootPage(List.generate(3, _archive));
+          if (r.url.queryParameters['offset'] == '0') {
+            return rootPage([_archive(0), _archive(1)], total: 101);
+          }
+          return held.future;
+        },
+      );
+      await f.mount(tester);
+      await _cronArchive(tester);
       expect(find.text('Archived run 0'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      later.complete(http.Response('unavailable', 503));
-      await tester.pumpAndSettle();
+      expect(
+        f.archiveReads.map((r) => r.url.queryParameters['offset']),
+        containsAll(['0', '100']),
+      );
+      held.complete(rootJson({}, 503));
+      await rootFrames(tester);
       expect(find.text('Archived run 0'), findsOneWidget);
       expect(find.text('Archived run 1'), findsOneWidget);
-      expect(find.byType(EmptyState), findsNothing);
-      expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
+      final before = f.archiveReads.length;
       retry = true;
-      await tester.tap(find.widgetWithText(TextButton, 'Retry'));
-      await tester.pumpAndSettle();
+      await rootTap(tester, find.widgetWithText(TextButton, 'Retry'));
+      expect(f.archiveReads.length, greaterThan(before));
       expect(find.text('Archived run 2'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
+      expect(find.text('Retry'), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
     },
   );
-
-  testWidgets('cron archive rows never leak into the human Archived filter', (
+  rootTestWidgets('cron archive rows never leak into human Archived route', (
     tester,
   ) async {
-    await _pump(
-      tester,
-      active: () async => [],
-      dashboard: MockClient(
-        (_) async => http.Response(
-          jsonEncode({
-            'sessions': [_archive(0)],
-            'total': 1,
-          }),
-          200,
-        ),
-      ),
+    final f = await RootFixture.create(tester);
+    f.archived = [
+      _archive(0),
+      rootRow('human', 'Archived human', archived: true),
+    ];
+    await f.mount(tester);
+    await rootDestination(tester, 'Archived');
+    expect(f.archiveReads, hasLength(2));
+    expect(f.archiveReads.first.url.queryParameters['archived'], 'only');
+    expect(find.text('Archived human'), findsOneWidget);
+    expect(
+      find.text('Archived run 0'),
+      findsNothing,
+      reason:
+          'NgArchivedPage currently renders every source without human/cron separation.',
     );
-    await tester.pumpAndSettle();
-    expect(find.text('Archived run 0'), findsOneWidget);
-    await tester.tap(find.text('Chats').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-    await tester.pumpAndSettle();
-    expect(find.text('Archived run 0'), findsNothing);
-    expect(find.byType(EmptyState), findsOneWidget);
   });
+  rootTestWidgets(
+    'archive page retains partial rows while a later physical page fails',
+    (tester) async {
+      final held = Completer<http.Response>();
+      addTearDown(() {
+        if (!held.isCompleted) held.complete(rootPage([]));
+      });
+      final f = await RootFixture.create(
+        tester,
+        respond: (r) async {
+          if (r.url.queryParameters['archived'] != 'only') return null;
+          if (r.url.queryParameters['offset'] == '0') {
+            return rootPage([
+              rootRow('a', 'Retained archive', archived: true),
+            ], total: 101);
+          }
+          return held.future;
+        },
+      );
+      await f.mount(tester);
+      await rootDestination(tester, 'Archived');
+      expect(f.archiveReads, hasLength(2));
+      expect(
+        find.text('Retained archive'),
+        findsOneWidget,
+        reason:
+            'NgArchivedPage waits for the aggregate list and does not publish onProgress.',
+      );
+      held.complete(rootJson({}, 503));
+      await rootFrames(tester);
+      expect(find.text('Retained archive'), findsOneWidget);
+      await rootTap(tester, find.text('Retry'));
+      expect(f.archiveReads.length, greaterThan(2));
+    },
+  );
 }

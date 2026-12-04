@@ -1,578 +1,436 @@
+// ActivityPane was removed. Keep its authoritative decision utility and real
+// NextGen request ownership; do not substitute analytics for operational work.
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
+import 'package:hermes_android/core/models/gateway_turn_contract.dart';
+import 'package:hermes_android/core/services/gateway_turn_journal.dart';
+import 'package:hermes_android/core/services/gateway_turn_recovery.dart';
+import 'package:hermes_android/core/services/hermes_deeplink.dart';
 import 'package:hermes_android/core/utils/activity_feed.dart';
-import 'package:hermes_android/core/widgets/activity_pane.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
-import 'support/l10n_test_utils.dart';
+import 'package:hermes_android/core/utils/operational_activity_feed.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d3_root_fixture.dart';
 
-final _now = DateTime.utc(2026, 8, 28, 12, 0, 0);
-
-ActivityItem _item({
-  String sessionId = 'session-a',
-  String? title,
-  String clientTurnId = 'turn-1',
-  String label = 'Running',
-  HermesStatus status = HermesStatus.running,
-  Duration updatedAgo = const Duration(minutes: 3),
-}) {
-  return ActivityItem(
-    sessionId: sessionId,
-    title: title,
-    clientTurnId: clientTurnId,
-    label: label,
-    status: status,
-    updatedAt: _now.subtract(updatedAgo),
-  );
-}
-
-ActivityGroup _group(
-  ActivityGroupKind kind,
-  List<ActivityItem> items, {
-  int? totalCount,
-}) {
-  return ActivityGroup(
-    kind: kind,
-    items: items,
-    totalCount: totalCount ?? items.length,
-  );
-}
-
-ActivityFeed _feed(List<ActivityGroup> groups) {
-  return ActivityFeed(
-    groups: groups,
-    blockedCount: groups
-        .where((g) => g.kind == ActivityGroupKind.needsYou)
-        .fold(0, (sum, g) => sum + g.totalCount),
-    runningCount: groups
-        .where((g) => g.kind == ActivityGroupKind.running)
-        .fold(0, (sum, g) => sum + g.totalCount),
-  );
-}
-
-Future<void> _pump(
-  WidgetTester tester, {
-  required ActivityFeedLoader loadFeed,
-  ValueChanged<ActivityItem>? onOpenItem,
-  bool actionableOnly = false,
-  Duration? refreshInterval,
-  Size size = const Size(400, 900),
-}) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: Scaffold(
-        body: ActivityPane(
-          loadFeed: loadFeed,
-          onOpenItem: onOpenItem,
-          actionableOnly: actionableOnly,
-          clock: () => _now,
-          refreshInterval: refreshInterval,
-        ),
-      ),
-    ),
-  );
-}
+final _now = DateTime.utc(2026, 8, 28, 12);
+GatewayTurnJournalBinding _binding(String id) => GatewayTurnJournalBinding(
+  connectionId: 'owner',
+  endpointDigest: 'a' * 64,
+  localSessionId: id,
+  mobileSessionId: '11111111-1111-4111-8111-111111111111',
+  storedSessionId: 'stored-$id',
+  bindingVersion: 1,
+  updatedAtEpochMs: _now.millisecondsSinceEpoch,
+);
+GatewayTurnJournalEntry _entry(
+  GatewayTurnJournalBinding b,
+  int i,
+  GatewayRecoveryTurnStatus status,
+) => GatewayTurnJournalEntry(
+  bindingIdentity: b.bindingIdentity,
+  clientTurnId: '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+  turnId: 'server-$i',
+  status: status,
+  lastSeq: 3,
+  eventPayloadBytes: 0,
+  terminalEventRecorded: status.isTerminal,
+  terminalResult: status == GatewayRecoveryTurnStatus.completed
+      ? GatewayTurnTerminalResult(
+          messageId: 'message-$i',
+          assistantText: 'Done.',
+        )
+      : null,
+  ackUncertain: false,
+  updatedAtEpochMs: _now
+      .subtract(const Duration(minutes: 7))
+      .millisecondsSinceEpoch,
+);
+ActivityFeed _feed(
+  List<GatewayTurnJournalBinding> bindings,
+  List<GatewayTurnJournalEntry> entries, {
+  int limit = 20,
+  Map<String, String> titles = const {},
+}) => buildActivityFeed(
+  snapshot: GatewayTurnJournalSnapshot(bindings: bindings, entries: entries),
+  now: _now,
+  connectionId: 'owner',
+  endpointDigest: 'a' * 64,
+  sessionTitles: titles,
+  groupLimit: limit,
+);
 
 void main() {
-  late AppLocalizations l10n;
-
-  setUpAll(() async {
-    l10n = await loadTestL10n();
-  });
-
-  testWidgets('hidden shell Activity stops polling and refreshes on return', (
-    tester,
-  ) async {
-    var reads = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: HermesShell(
-          initialDestination: HermesDestination.activity,
-          builder: (_, destination) => destination == HermesDestination.activity
-              ? ActivityPane(
-                  refreshInterval: const Duration(seconds: 10),
-                  loadFeed: () async {
-                    reads++;
-                    return _feed([]);
-                  },
-                )
-              : const SizedBox(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(reads, 1);
-    await tester.tap(find.text('More').last);
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 30));
-    expect(reads, 1);
-    await tester.tap(find.text('Activity').last);
-    await tester.pumpAndSettle();
-    expect(reads, 2);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets(
-    'a covering Navigator route stops polling until Activity is visible again',
-    (tester) async {
-      var reads = 0;
-      await _pump(
-        tester,
-        refreshInterval: const Duration(seconds: 10),
-        loadFeed: () async {
-          reads++;
-          return _feed([]);
-        },
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'authoritative feed preserves attention order, labels, timestamps and untitled turns',
+    () {
+      final b = _binding('ghost');
+      final feed = _feed(
+        [b],
+        [
+          _entry(b, 4, GatewayRecoveryTurnStatus.completed),
+          _entry(b, 1, GatewayRecoveryTurnStatus.failed),
+          _entry(b, 2, GatewayRecoveryTurnStatus.running),
+          _entry(b, 3, GatewayRecoveryTurnStatus.waitingInput),
+        ],
       );
-      await tester.pumpAndSettle();
-      final navigator = Navigator.of(tester.element(find.byType(ActivityPane)));
-      unawaited(
-        navigator.push<void>(
-          MaterialPageRoute(
-            builder: (_) => const Scaffold(body: Text('Covering chat')),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final before = reads;
-      await tester.pump(const Duration(seconds: 30));
-      expect(reads, before);
-      navigator.pop();
-      await tester.pumpAndSettle();
-      expect(reads, before + 1);
-      await tester.pumpWidget(const SizedBox());
+      expect(feed.groups.map((g) => g.kind), [
+        ActivityGroupKind.needsYou,
+        ActivityGroupKind.running,
+        ActivityGroupKind.failed,
+        ActivityGroupKind.completed,
+      ]);
+      final item = feed.groups.first.items.single;
+      expect(item.sessionId, 'ghost');
+      expect(item.title, isNull);
+      expect(item.label, 'Waiting for your input');
+      expect(_now.difference(item.updatedAt), const Duration(minutes: 7));
+      expect(feed.blockedCount, 1);
+      expect(feed.runningCount, 1);
     },
   );
-
-  testWidgets('failed empty refresh never claims Inbox is clear', (
-    tester,
-  ) async {
-    var reads = 0;
-    await _pump(
-      tester,
-      actionableOnly: true,
-      loadFeed: () async {
-        if (++reads > 1) throw StateError('offline');
-        return _feed([]);
-      },
+  test('capped group keeps uncapped badge count and hidden-row count', () {
+    final b = _binding('known');
+    final feed = _feed(
+      [b],
+      List.generate(
+        4,
+        (i) => _entry(b, i, GatewayRecoveryTurnStatus.waitingInput),
+      ),
+      limit: 1,
+      titles: {'known': 'Approve deployment'},
     );
-    await tester.pumpAndSettle();
-    await tester.state<ActivityPaneState>(find.byType(ActivityPane)).refresh();
-    await tester.pumpAndSettle();
-    expect(find.text('Inbox is clear'), findsNothing);
-    expect(find.text('Could not read activity'), findsOneWidget);
+    expect(feed.groups.single.items.single.title, 'Approve deployment');
+    expect(feed.groups.single.overflow, 3);
+    expect(feed.blockedCount, 4);
   });
-
-  for (final inbox in [false, true]) {
-    testWidgets(
-      'partial ${inbox ? "Inbox" : "Activity"} is not an exhaustive empty verdict',
-      (tester) async {
-        await _pump(
-          tester,
-          actionableOnly: inbox,
-          loadFeed: () async => const ActivityFeed(
-            groups: [],
-            blockedCount: 0,
-            runningCount: 0,
-            isPartial: true,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Activity partially loaded'), findsOneWidget);
-        expect(find.text('No recent activity'), findsNothing);
-        expect(find.text('Inbox is clear'), findsNothing);
-      },
+  test('empty, partial and stale feed are distinct contracts', () async {
+    final empty = _feed([], []);
+    expect(empty.isEmpty, isTrue);
+    expect(empty.isPartial, isFalse);
+    expect(empty.isStale, isFalse);
+    const partial = ActivityFeed(
+      groups: [],
+      blockedCount: 0,
+      runningCount: 0,
+      isPartial: true,
     );
-  }
-
-  testWidgets(
-    'refresh requested during a held read performs a trailing fresh read',
+    const stale = ActivityFeed(
+      groups: [],
+      blockedCount: 0,
+      runningCount: 0,
+      isStale: true,
+    );
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final projectedPartial = buildOperationalActivityFeed(
+      journalFeed: partial,
+      records: [],
+      sessions: [],
+      now: _now,
+      l10n: l10n,
+    );
+    final projectedStale = buildOperationalActivityFeed(
+      journalFeed: stale,
+      records: [],
+      sessions: [],
+      now: _now,
+      l10n: l10n,
+    );
+    expect(projectedPartial.isPartial, isTrue);
+    expect(projectedStale.isStale, isTrue);
+    // Presentation of these states has no surviving operational root surface;
+    // the enabled root test below requires that missing operation.
+  });
+  rootTestWidgets(
+    'real WS approval updates owner attention without session-list I/O and answers once',
     (tester) async {
-      final first = Completer<ActivityFeed>();
-      var calls = 0;
-      await _pump(
-        tester,
-        loadFeed: () async {
-          calls++;
-          if (calls == 1) return first.future;
-          return _feed([
-            _group(ActivityGroupKind.completed, [_item(title: 'Finished')]),
-          ]);
-        },
-      );
-      await tester.pump();
-      final state = tester.state<ActivityPaneState>(find.byType(ActivityPane));
-      unawaited(state.refresh());
-      first.complete(
-        _feed([
-          _group(ActivityGroupKind.running, [_item(title: 'Old state')]),
-        ]),
-      );
-      await tester.pumpAndSettle();
-      expect(calls, 2);
-      expect(find.text('Finished'), findsOneWidget);
+      final f = await RootFixture.create(tester, wire: true);
+      await f.mount(tester);
+      await rootTap(tester, find.text('Roadmap slice'));
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      expect(chat.storedId, 's1');
+      expect(f.calls('session.resume').single['params']['session_id'], 's1');
+      final reads = f.activeReads.length;
+      f.request('approval-1', 'approval', {
+        'session_id': chat.runtimeId,
+        'command': 'private command',
+      });
+      await rootFrames(tester);
+      expect(f.gateway.needsYou, contains('s1'));
+      expect(chat.request?.request.id, 'approval-1');
+      expect(f.activeReads.length, reads);
+      expect(chat.answerApproval('deny'), isTrue);
+      await rootFrames(tester);
+      expect(f.answers.where((r) => r['id'] == 'approval-1').single['result'], {
+        'choice': 'deny',
+      });
+      expect(f.gateway.needsYou, isNot(contains('s1')));
+      expect(chat.answerApproval('deny'), isFalse);
+      expect(f.calls('prompt.submit'), isEmpty);
+    },
+  );
+  rootTestWidgets(
+    'held refresh queues one trailing physical read and publishes the fresh row',
+    (tester) async {
+      final f = await RootFixture.create(tester);
+      await f.mount(tester);
+      final model = f.model(tester);
+      final held = Completer<void>();
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      var reads = 0;
+      f.respond = (r) async {
+        if (!r.url.path.endsWith('/sessions')) return null;
+        if (++reads == 1) {
+          await held.future;
+          return rootPage([rootRow('s1', 'Old state')]);
+        }
+        return rootPage([rootRow('s1', 'Finished')]);
+      };
+      final first = model.refresh();
+      await rootFrames(tester);
+      final second = model.refresh();
+      held.complete();
+      await rootFrames(tester);
+      await Future.wait([first, second]);
+      expect(reads, 2);
+      expect(model.sessions.single.title, 'Finished');
       expect(find.text('Old state'), findsNothing);
     },
   );
-
-  testWidgets(
-    'a local observation cannot replace a queued manual gateway refresh',
+  rootTestWidgets(
+    'root Activity operation opens the operational turn and preserves private request isolation',
     (tester) async {
-      final held = Completer<ActivityFeed>();
-      var serverReads = 0;
-      var localReads = 0;
-      await _pump(
-        tester,
-        loadFeed: () async {
-          if (++serverReads == 1) return held.future;
-          return _feed([]);
-        },
+      final f = await RootFixture.create(tester, wire: true);
+      await f.mount(tester);
+      await rootTap(tester, find.text('Roadmap slice'));
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      f.request('blocked', 'approval', {
+        'session_id': chat.runtimeId,
+        'command': 'private command',
+      });
+      await rootFrames(tester);
+      final reads = f.activeReads.length;
+      await rootOperationalActivity(tester);
+      // NgMainPage currently routes /activity to usage analytics. No invented
+      // Activity widget: retain the actual intended open-row operation downstream.
+      await rootTap(tester, find.text('Roadmap slice'));
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat,
+        same(chat),
       );
-      await tester.pump();
-      final state = tester.state<ActivityPaneState>(find.byType(ActivityPane));
-      unawaited(state.refresh());
-      unawaited(
-        state.refresh(
-          loader: () async {
-            localReads++;
-            return _feed([]);
-          },
-        ),
-      );
-      held.complete(_feed([]));
-      await tester.pumpAndSettle();
-      expect(serverReads, 2);
-      expect(localReads, 0);
+      expect(f.activeReads.length, reads);
+      expect(chat.request?.request.id, 'blocked');
+      expect(f.answers, isEmpty);
     },
   );
-
-  testWidgets('polling pauses in background and refreshes on resume', (
-    tester,
-  ) async {
-    var calls = 0;
-    await _pump(
-      tester,
-      refreshInterval: const Duration(seconds: 10),
-      loadFeed: () async {
-        calls++;
-        return _feed([]);
+  for (final inbox in [false, true]) {
+    rootTestWidgets(
+      '${inbox ? 'Inbox' : 'Activity'} has a real refresh operation and never calls empty analytics an exhaustive verdict',
+      (tester) async {
+        final f = await RootFixture.create(tester);
+        await f.mount(tester);
+        if (inbox) {
+          await rootTap(tester, find.byTooltip('Open inbox (0)'));
+        } else {
+          await rootOperationalActivity(tester);
+        }
+        final before = f.activeReads.length;
+        f.respond = (r) async =>
+            r.url.path.endsWith('/sessions') ? rootJson({}, 503) : null;
+        final refresh = tester
+            .widget<RefreshIndicator>(find.byType(RefreshIndicator).last)
+            .onRefresh();
+        await rootFrames(tester);
+        await refresh;
+        expect(f.activeReads.length, greaterThan(before));
+        expect(find.text('Inbox is clear'), findsNothing);
+        expect(find.text('No recent activity'), findsNothing);
+        expect(find.text('Could not read activity'), findsOneWidget);
+        f.respond = null;
+        await rootTap(tester, find.text('Retry'));
+        expect(find.text('Roadmap slice'), findsOneWidget);
       },
     );
-    await tester.pumpAndSettle();
-    final initial = calls;
-    await tester.pump(const Duration(seconds: 10));
-    expect(calls, initial + 1);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await tester.pump(const Duration(seconds: 30));
-    expect(calls, initial + 1);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(calls, initial + 2);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 30));
-    expect(calls, initial + 2);
-  });
-
-  testWidgets('holds a skeleton until the first read lands', (tester) async {
-    final gate = Completer<ActivityFeed>();
-    await _pump(tester, loadFeed: () => gate.future);
-    await tester.pump();
-
-    expect(find.byType(LoadingSkeleton), findsOneWidget);
-    expect(find.byType(EmptyState), findsNothing);
-
-    gate.complete(
-      _feed([
-        _group(ActivityGroupKind.running, [_item(title: 'Deploy ScriptHive')]),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LoadingSkeleton), findsNothing);
-    expect(find.text('Deploy ScriptHive'), findsOneWidget);
-  });
-
-  testWidgets('draws groups in the order the feed produced them', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.needsYou, [
-          _item(
-            sessionId: 'blocked',
-            title: 'Waiting chat',
-            clientTurnId: 'turn-blocked',
-            label: 'Waiting for your input',
-            status: HermesStatus.blocked,
-          ),
-        ]),
-        _group(ActivityGroupKind.running, [
-          _item(sessionId: 'live', title: 'Live chat', clientTurnId: 't-live'),
-        ]),
-        _group(ActivityGroupKind.failed, [
-          _item(
-            sessionId: 'bad',
-            title: 'Broken chat',
-            clientTurnId: 't-bad',
-            label: 'The turn failed',
-            status: HermesStatus.failed,
-          ),
-        ]),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    double topOf(String text) => tester.getTopLeft(find.text(text).first).dy;
-
-    expect(
-      topOf(ActivityGroupKind.needsYou.title(l10n)),
-      lessThan(topOf(ActivityGroupKind.running.title(l10n))),
-    );
-    expect(
-      topOf(ActivityGroupKind.running.title(l10n)),
-      lessThan(topOf(ActivityGroupKind.failed.title(l10n))),
-    );
-  });
-
-  testWidgets('a row states its label and how long ago it moved', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.needsYou, [
-          _item(
-            title: 'Waiting chat',
-            label: 'Waiting for your input',
-            status: HermesStatus.blocked,
-            updatedAgo: const Duration(minutes: 7),
-          ),
-        ]),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Waiting for your input'), findsOneWidget);
-    // Elapsed time is the whole point of a blocked row: "stuck" without
-    // "for how long" is not actionable.
-    expect(find.text('7m ago'), findsOneWidget);
-  });
-
-  testWidgets('an untitled turn still draws a row rather than vanishing', (
-    tester,
-  ) async {
-    // The journal is the truth about work. A turn whose chat is not in the
-    // session list is still real, so it must not be silently dropped.
-    await _pump(
-      tester,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.running, [_item(sessionId: 'ghost')]),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Untitled chat'), findsOneWidget);
-  });
-
-  testWidgets('a capped group says how many rows it hid', (tester) async {
-    await _pump(
-      tester,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.completed, [
-          _item(title: 'One', status: HermesStatus.completed),
-        ], totalCount: 4),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('and 3 more'), findsOneWidget);
-  });
-
-  testWidgets('an empty feed becomes a calm designed state, not a blank list', (
-    tester,
-  ) async {
-    await _pump(tester, loadFeed: () async => _feed(const []));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(EmptyState), findsOneWidget);
-    expect(find.text('No recent activity'), findsOneWidget);
-  });
-
-  testWidgets('Inbox mode only shows work that needs action', (tester) async {
-    await _pump(
-      tester,
-      actionableOnly: true,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.needsYou, [
-          _item(
-            sessionId: 'blocked',
-            title: 'Approve deployment',
-            status: HermesStatus.blocked,
-          ),
-        ]),
-        _group(ActivityGroupKind.running, [
-          _item(sessionId: 'live', title: 'Still running'),
-        ]),
-        _group(ActivityGroupKind.failed, [
-          _item(
-            sessionId: 'failed',
-            title: 'Repair failed turn',
-            status: HermesStatus.failed,
-          ),
-        ]),
-        _group(ActivityGroupKind.completed, [
-          _item(
-            sessionId: 'done',
-            title: 'Already completed',
-            status: HermesStatus.completed,
-          ),
-        ]),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Approve deployment'), findsOneWidget);
-    expect(find.text('Repair failed turn'), findsOneWidget);
-    expect(find.text('Still running'), findsNothing);
-    expect(find.text('Already completed'), findsNothing);
-  });
-
-  testWidgets('an empty Inbox states that no action is required', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      actionableOnly: true,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.running, [_item(title: 'Still running')]),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(EmptyState), findsOneWidget);
-    expect(find.text('Inbox is clear'), findsOneWidget);
-  });
-
-  testWidgets('a first read that fails becomes a retryable error state', (
-    tester,
-  ) async {
-    var attempts = 0;
-    await _pump(
-      tester,
-      loadFeed: () async {
-        attempts++;
-        if (attempts == 1) throw StateError('journal unavailable');
-        return _feed([
-          _group(ActivityGroupKind.running, [_item(title: 'Recovered')]),
-        ]);
+  }
+  rootTestWidgets(
+    'REST metadata remains Recently updated, never fabricated Running or Completed',
+    (tester) async {
+      final f = await RootFixture.create(tester, rest: true);
+      await f.mount(tester);
+      final model = f.model(tester);
+      final feed = buildOperationalActivityFeed(
+        journalFeed: _feed([], []),
+        records: [],
+        sessions: model.sessions,
+        now: _now,
+        l10n: await AppLocalizations.delegate.load(const Locale('en')),
+      );
+      expect(feed.groups.single.kind, ActivityGroupKind.recentlyUpdated);
+      expect(feed.groups.single.items.single.title, 'Roadmap slice');
+      expect(feed.runningCount, 0);
+      expect(feed.blockedCount, 0);
+      expect(f.activeReads.first.headers['authorization'], 'Bearer root-key');
+      await rootOperationalActivity(tester);
+      await rootTap(tester, find.text('Roadmap slice'));
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.storedId,
+        's1',
+      );
+    },
+  );
+  rootTestWidgets(
+    'local WS observation cannot replace a queued manual physical refresh',
+    (tester) async {
+      final f = await RootFixture.create(tester, wire: true);
+      await f.mount(tester);
+      final held = Completer<void>();
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      var reads = 0;
+      f.respond = (r) async {
+        if (!r.url.path.endsWith('/sessions')) return null;
+        if (++reads == 1) {
+          await held.future;
+          return rootPage([rootRow('s1', 'Old state')]);
+        }
+        return rootPage([rootRow('s1', 'Fresh state')]);
+      };
+      final model = f.model(tester);
+      final first = model.refresh();
+      await rootFrames(tester);
+      final manual = model.refresh();
+      f.request('local-observation', 'approval', {
+        'session_id': 's1',
+        'command': 'private command',
+      });
+      await rootFrames(tester);
+      held.complete();
+      await rootFrames(tester);
+      await Future.wait([first, manual]);
+      expect(reads, 2);
+      expect(model.sessions.single.title, 'Fresh state');
+      expect(f.gateway.needsYou, {'s1'});
+      expect(f.answers, isEmpty);
+    },
+  );
+  for (final hide in ['More destination', 'covering route', 'background']) {
+    rootTestWidgets(
+      'operational Activity polling pauses during $hide and refreshes on return',
+      (tester) async {
+        final f = await RootFixture.create(tester);
+        await f.mount(tester);
+        await rootOperationalActivity(tester);
+        // This must be the operational route's refresh, never the offstage
+        // sidebar's refresh or Insights analytics loader.
+        final refresh = find.byType(RefreshIndicator);
+        expect(
+          refresh,
+          findsOneWidget,
+          reason:
+              'No operational Activity refresh path exists in NgMainPage._onPendingDeepLink.',
+        );
+        final before = f.activeReads.length;
+        await tester.pump(const Duration(seconds: 10));
+        await rootFrames(tester);
+        expect(f.activeReads.length, before + 1);
+        final navigator = Navigator.of(tester.element(refresh));
+        if (hide == 'background') {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.paused,
+          );
+        } else if (hide == 'More destination') {
+          HermesDeepLinkService.shared.pendingLink.value =
+              const HermesDeepLink.open('/more');
+          await rootFrames(tester);
+        } else {
+          unawaited(
+            navigator.push(
+              MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('Cover')),
+              ),
+            ),
+          );
+          await rootFrames(tester);
+        }
+        final paused = f.activeReads.length;
+        await tester.pump(const Duration(seconds: 30));
+        await rootFrames(tester);
+        expect(f.activeReads.length, paused);
+        if (hide == 'background') {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+        } else {
+          navigator.pop();
+        }
+        await rootFrames(tester);
+        expect(f.activeReads.length, paused + 1);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 30));
+        expect(f.activeReads.length, paused + 1);
       },
     );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ErrorState), findsOneWidget);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ErrorState), findsNothing);
-    expect(find.text('Recovered'), findsOneWidget);
-  });
-
-  testWidgets('a later failure keeps the timeline behind an offline notice', (
-    tester,
-  ) async {
-    // Losing the network must never blank the screen the user relies on to
-    // know what Hermes is doing.
-    var attempts = 0;
-    await _pump(
-      tester,
-      loadFeed: () async {
-        attempts++;
-        if (attempts > 1) throw StateError('offline');
-        return _feed([
-          _group(ActivityGroupKind.running, [_item(title: 'Still shown')]),
-        ]);
-      },
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Still shown'), findsOneWidget);
-
-    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ErrorState), findsNothing);
-    expect(find.text('Still shown'), findsOneWidget);
-    expect(find.textContaining('Offline', findRichText: true), findsOneWidget);
-  });
-
-  testWidgets('tapping a row reports the item it belongs to', (tester) async {
-    final opened = <ActivityItem>[];
-    await _pump(
-      tester,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.running, [
-          _item(sessionId: 'session-x', title: 'Open me'),
-        ]),
-      ]),
-      onOpenItem: opened.add,
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Open me'));
-    await tester.pumpAndSettle();
-
-    expect(opened.map((item) => item.sessionId), ['session-x']);
-  });
-
-  testWidgets('rows are inert rather than fake-tappable with no handler', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      loadFeed: () async => _feed([
-        _group(ActivityGroupKind.running, [_item(title: 'No handler')]),
-      ]),
-    );
-    await tester.pumpAndSettle();
-
-    final card = tester.widget<HermesCard>(find.byType(HermesCard).first);
-    expect(card.onTap, isNull);
-  });
-
-  testWidgets('refresh re-reads the feed', (tester) async {
-    var reads = 0;
-    await _pump(
-      tester,
-      loadFeed: () async {
-        reads++;
-        return _feed([
-          _group(ActivityGroupKind.running, [_item(title: 'Read $reads')]),
-        ]);
-      },
-    );
-    await tester.pumpAndSettle();
-    expect(reads, 1);
-
-    final state = tester.state<ActivityPaneState>(find.byType(ActivityPane));
-    await state.refresh();
-    await tester.pumpAndSettle();
-
-    expect(reads, 2);
-    expect(find.text('Read 2'), findsOneWidget);
-  });
+  }
+  rootTestWidgets(
+    'operational Activity retains rows behind an offline notice and retries real I/O',
+    (tester) async {
+      final f = await RootFixture.create(tester);
+      await f.mount(tester);
+      await rootOperationalActivity(tester);
+      expect(find.text('Roadmap slice'), findsOneWidget);
+      f.respond = (r) async =>
+          r.url.path.endsWith('/sessions') ? rootJson({}, 503) : null;
+      final before = f.activeReads.length;
+      final refresh = tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await rootFrames(tester);
+      await refresh;
+      expect(f.activeReads.length, greaterThan(before));
+      expect(find.text('Roadmap slice'), findsOneWidget);
+      expect(
+        find.textContaining('Offline', findRichText: true),
+        findsOneWidget,
+      );
+      f.respond = null;
+      await rootTap(tester, find.text('Retry'));
+      expect(f.activeReads.length, greaterThan(before + 1));
+      expect(find.text('Roadmap slice'), findsOneWidget);
+    },
+  );
+  rootTestWidgets(
+    'operational Activity never shows an empty verdict while its first session read is held',
+    (tester) async {
+      final held = Completer<void>();
+      addTearDown(() {
+        if (!held.isCompleted) held.complete();
+      });
+      final f = await RootFixture.create(
+        tester,
+        respond: (r) async {
+          if (!r.url.path.endsWith('/sessions')) return null;
+          await held.future;
+          return rootPage([rootRow('s1', 'Read completed')]);
+        },
+      );
+      await f.mount(tester);
+      await rootOperationalActivity(tester);
+      expect(find.text('No recent activity'), findsNothing);
+      expect(find.text('Inbox is clear'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      held.complete();
+      await rootFrames(tester);
+      expect(find.text('Read completed'), findsOneWidget);
+      await rootTap(tester, find.text('Read completed'));
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.storedId,
+        's1',
+      );
+    },
+  );
 }
