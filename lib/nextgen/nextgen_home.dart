@@ -27,6 +27,7 @@ import '../core/widgets/server_profile_sheet.dart';
 import '../core/workspace/profile_presentation_store.dart';
 import 'data/chat_controller.dart';
 import 'data/nextgen_gateway.dart';
+import 'data/notification_approval_queue.dart';
 import 'nextgen_preferences.dart';
 import 'theme/nextgen_theme.dart';
 import 'ui/connect_screen.dart';
@@ -137,7 +138,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
           (!isWindowsPlatform && lifecycle == AppLifecycleState.inactive);
     }
     nextGenOpenRequest.addListener(_onOpenRequest);
-    nextGenNotificationAnswer.addListener(_onNotificationAnswer);
+    pendingNotificationApprovals.addListener(_onNotificationAnswer);
     nextGenConnectionRequest.addListener(_onConnectionRequest);
     nextGenPushHint.addListener(_onPushHint);
     unawaited(_reload());
@@ -313,23 +314,22 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   SavedConnection? _resolveAnswerTarget(
     List<SavedConnection> list,
-    NgNotificationAnswer answer,
+    PendingNotificationApproval answer,
   ) {
-    if (!answer.authority.isCurrent) {
-      nextGenNotificationAnswer.value = null;
+    if (answer.authority?.isCurrent != true) {
+      removePendingNotificationApproval(answer);
       return null;
     }
     final saved = list.where((c) => c.id == answer.connectionId).firstOrNull;
     if (saved == null) {
-      nextGenNotificationAnswer.value = null;
+      removePendingNotificationApproval(answer);
       return null;
     }
-    final targetProfile = normalizeServerProfile(answer.profile);
+    final targetProfile = answer.authority!.profile;
     final SavedConnection candidate;
-    if (answer.hasProfile &&
-        targetProfile != normalizeServerProfile(saved.gatewayProfile)) {
+    if (targetProfile != normalizeServerProfile(saved.gatewayProfile)) {
       if (!supportsServerProfileSwitching(saved)) {
-        nextGenNotificationAnswer.value = null;
+        removePendingNotificationApproval(answer);
         return null;
       }
       candidate = saved.copyWith(
@@ -339,8 +339,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     } else {
       candidate = saved;
     }
-    if (!answer.authority.isCurrentFor(candidate)) {
-      nextGenNotificationAnswer.value = null;
+    if (!answer.authority!.isCurrentFor(candidate)) {
+      removePendingNotificationApproval(answer);
       return null;
     }
     return candidate;
@@ -351,7 +351,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     if (request != null) {
       return _resolveOpenTarget(list, request);
     }
-    final answer = nextGenNotificationAnswer.value;
+    final answer = pendingNotificationApprovals.value.firstOrNull;
     if (answer != null) {
       return _resolveAnswerTarget(list, answer);
     }
@@ -381,53 +381,40 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   /// gateway if it owns the request, otherwise switch to the exact owning
   /// connection and profile so its main page handles it after validation.
   void _onNotificationAnswer() {
-    final answer = nextGenNotificationAnswer.value;
     final connections = _connections;
-    if (answer == null || connections == null) return;
-    if (!answer.authority.isCurrent) {
-      nextGenNotificationAnswer.value = null;
-      return;
-    }
-    for (final entry in _retained.values.toList()) {
-      final gw = entry.gateway;
-      if (gw.isDisposed ||
-          !answer.authority.isCurrentFor(gw.connection) ||
-          !gw.openRequests.containsKey(answer.requestId)) {
+    if (connections == null || !mounted) return;
+    for (final answer in pendingNotificationApprovals.value.toList()) {
+      if (answer.authority?.isCurrent != true) {
+        removePendingNotificationApproval(answer);
         continue;
       }
-      nextGenNotificationAnswer.value = null;
-      unawaited(_answerRetainedRequest(gw, answer));
-      return;
+      for (final entry in _retained.values.toList()) {
+        final gw = entry.gateway;
+        if (!gw.isDisposed && answer.authority!.isCurrentFor(gw.connection)) {
+          unawaited(_answerRetainedRequest(gw, answer));
+        }
+      }
     }
+    // Only the oldest action drives navigation. Later actions remain queued,
+    // while retained owners can answer them without interrupting this target.
+    final answer = pendingNotificationApprovals.value.firstOrNull;
+    if (answer == null) return;
     final current = _gateway?.connection;
-    if (current != null && answer.authority.isCurrentFor(current)) {
-      return;
-    }
+    if (current != null && answer.authority!.isCurrentFor(current)) return;
     final target = _resolveAnswerTarget(connections, answer);
-    if (target == null) return;
-    unawaited(_activateNotificationTarget(target));
+    if (target != null) unawaited(_activateNotificationTarget(target));
   }
 
   Future<void> _answerRetainedRequest(
     NextGenGateway gateway,
-    NgNotificationAnswer answer,
+    PendingNotificationApproval answer,
   ) async {
-    if (!await answer.authority.validate()) return;
-    if (!mounted ||
-        gateway.isDisposed ||
-        !answer.authority.isCurrentFor(gateway.connection)) {
-      return;
-    }
-    final request = gateway.openRequests[answer.requestId];
-    if (request == null) return;
-    request.raw.respond({'choice': answer.choice});
-    gateway.forgetRequest(answer.requestId);
-    for (final chat in gateway.trackedChats) {
-      if (chat is NgChatController) {
-        chat.forgetRequest(answer.requestId);
-      }
-    }
-    _cancelParkedRequest(gateway, answer.requestId);
+    await answerQueuedNotificationApproval(
+      gateway,
+      answer,
+      ownerIsCurrent: () => mounted && !gateway.isDisposed,
+      onAnswered: () => _cancelParkedRequest(gateway, answer.requestId),
+    );
   }
 
   Future<void> _activateNotificationTarget(SavedConnection target) async {
@@ -468,7 +455,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     _localResumeGeneration++;
     WidgetsBinding.instance.removeObserver(this);
     nextGenOpenRequest.removeListener(_onOpenRequest);
-    nextGenNotificationAnswer.removeListener(_onNotificationAnswer);
+    pendingNotificationApprovals.removeListener(_onNotificationAnswer);
     nextGenConnectionRequest.removeListener(_onConnectionRequest);
     nextGenPushHint.removeListener(_onPushHint);
     _gateway?.removeActivityListener(_syncNextGenTurnActive);
@@ -548,9 +535,14 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         _onParkedTurnFinished(entry, chat);
       }
     };
-    final requestSub = gateway.serverRequests.listen(
-      (raw) => unawaited(_notifyParkedRequest(entry, raw)),
-    );
+    final requestSub = gateway.serverRequests.listen((raw) {
+      for (final answer in pendingNotificationApprovals.value.toList()) {
+        if (answer.requestId == raw.id) {
+          unawaited(_answerRetainedRequest(gateway, answer));
+        }
+      }
+      unawaited(_notifyParkedRequest(entry, raw));
+    });
     final withdrawnSub = gateway.withdrawnRequests.listen(
       (id) => _cancelParkedRequest(gateway, id),
     );

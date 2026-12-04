@@ -21,6 +21,7 @@ import '../../core/services/hermes_deeplink.dart';
 import '../../core/services/server_profile_switcher.dart';
 import '../../core/widgets/server_profile_sheet.dart';
 import '../data/nextgen_gateway.dart';
+import '../data/notification_approval_queue.dart';
 import '../data/chat_controller.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
@@ -121,7 +122,6 @@ class _NgMainPageState extends State<_NgMainContent>
   NextGenGateway? _notificationGateway;
   Object? _notificationMutation;
   VoidCallback? _onTurnActivityChanged;
-  bool _answeringPending = false;
 
   /// LRU cache of recently-viewed chat controllers. Keeps parsed transcripts
   /// in memory so switching back doesn't re-fetch multi-MB history pages.
@@ -148,7 +148,7 @@ class _NgMainPageState extends State<_NgMainContent>
       });
     }
     nextGenOpenRequest.addListener(_onOpenRequest);
-    nextGenNotificationAnswer.addListener(_onNotificationAnswer);
+    pendingNotificationApprovals.addListener(_onNotificationAnswer);
   }
 
   @override
@@ -162,11 +162,10 @@ class _NgMainPageState extends State<_NgMainContent>
       HermesDeepLinkService.shared.pendingLink.removeListener(deepLinkListener);
     }
     nextGenOpenRequest.removeListener(_onOpenRequest);
-    nextGenNotificationAnswer.removeListener(_onNotificationAnswer);
+    pendingNotificationApprovals.removeListener(_onNotificationAnswer);
     _requestSub?.cancel();
     _withdrawnSub?.cancel();
     _watchedGateway?.removeListener(_onGatewayChanged);
-    _pendingAnswerTimeout?.cancel();
     _chat?.removeListener(_onChatChanged);
     WidgetsBinding.instance.removeObserver(this);
     final gateway = _watchedGateway ?? _notificationGateway;
@@ -703,73 +702,47 @@ class _NgMainPageState extends State<_NgMainContent>
     }
   }
 
-  // An approval button pressed, answered on this socket once the request is
-  // there (it is redelivered when the socket comes back) and authority is
-  // re-validated.
-  NgNotificationAnswer? _pendingAnswer;
-  Timer? _pendingAnswerTimeout;
-
+  // Queue entries are never removed merely because a page saw them. Each
+  // matching request is claimed independently and acknowledged after dispatch.
   void _onNotificationAnswer() {
-    final answer = nextGenNotificationAnswer.value;
-    if (answer == null || !mounted) return;
-    final scope = NgScope.of(context);
-    if (!answer.authority.isCurrent) {
-      nextGenNotificationAnswer.value = null;
+    if (!mounted) return;
+    _answerPending();
+    final head = pendingNotificationApprovals.value.firstOrNull;
+    final gateway = _watchedGateway;
+    if (head == null ||
+        gateway == null ||
+        head.authority?.isCurrentFor(gateway.connection) != true) {
       return;
     }
-    if (!answer.authority.isCurrentFor(scope.connection)) return;
-    nextGenNotificationAnswer.value = null;
-    _pendingAnswer = answer;
-    _pendingAnswerTimeout?.cancel();
-    _pendingAnswerTimeout = Timer(
-      const Duration(seconds: 30),
-      () => _pendingAnswer = null,
-    );
-    _answerPending();
+    // Resume the oldest captured session to obtain its request on this socket.
+    // Defer navigation until outside queue notification/build dispatch.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !identical(_watchedGateway, gateway) ||
+          !identical(pendingNotificationApprovals.value.firstOrNull, head) ||
+          head.authority?.isCurrentFor(gateway.connection) != true ||
+          _chat?.storedId == head.sessionId ||
+          _chat?.runtimeId == head.sessionId) {
+        return;
+      }
+      _openId(head.sessionId, '');
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _answerPending() {
-    if (_answeringPending) return;
-    final answer = _pendingAnswer;
     final gateway = _watchedGateway;
-    if (answer == null || gateway == null) return;
-    if (!answer.authority.isCurrentFor(gateway.connection)) {
-      _pendingAnswer = null;
-      _pendingAnswerTimeout?.cancel();
-      return;
+    if (!mounted || gateway == null) return;
+    for (final answer in pendingNotificationApprovals.value.toList()) {
+      unawaited(
+        answerQueuedNotificationApproval(
+          gateway,
+          answer,
+          ownerIsCurrent: () => mounted && identical(_watchedGateway, gateway),
+          onAnswered: () => _cancelRequest(answer.requestId),
+        ),
+      );
     }
-    if (!gateway.openRequests.containsKey(answer.requestId)) return;
-    _answeringPending = true;
-    unawaited(
-      (() async {
-        try {
-          if (!await answer.authority.validate()) {
-            if (identical(_pendingAnswer, answer)) {
-              _pendingAnswer = null;
-              _pendingAnswerTimeout?.cancel();
-            }
-            return;
-          }
-          if (!mounted ||
-              !identical(_watchedGateway, gateway) ||
-              !answer.authority.isCurrentFor(gateway.connection)) {
-            return;
-          }
-          final request = gateway.openRequests[answer.requestId];
-          if (request == null) return;
-          if (identical(_pendingAnswer, answer)) {
-            _pendingAnswer = null;
-            _pendingAnswerTimeout?.cancel();
-          }
-          request.raw.respond({'choice': answer.choice});
-          gateway.forgetRequest(answer.requestId);
-          _chat?.forgetRequest(answer.requestId);
-          _cancelRequest(answer.requestId);
-        } finally {
-          _answeringPending = false;
-        }
-      })(),
-    );
   }
 
   bool _chatWasRunning = false;

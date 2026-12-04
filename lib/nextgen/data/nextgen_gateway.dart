@@ -17,6 +17,7 @@ import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/desktop_gateway_client.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/notification_prefs.dart';
+import '../../core/services/turn_notification_service.dart';
 import '../../core/services/remote_files_client.dart';
 import '../../core/services/remote_workspace.dart';
 import '../../core/services/chat_presentation_state.dart';
@@ -468,9 +469,21 @@ class NextGenGateway extends ChangeNotifier {
 
   /// Marks [id] answered (or cancelled) and tells listeners.
   void resolveRequest(String id) {
-    final open = openRequests.remove(id) != null;
-    final dropped = _dropped.remove(id) != null;
+    final request = openRequests.remove(id);
+    final droppedSession = _dropped[id];
+    final dropped = _dropped.containsKey(id);
+    _dropped.remove(id);
+    final open = request != null;
     if (!open && !dropped) return;
+    final session = request?.sessionId ?? droppedSession;
+    for (final action in pendingNotificationApprovals.value.toList()) {
+      if (action.requestId == id &&
+          action.authority?.isCurrentFor(connection) == true &&
+          (action.sessionId == session ||
+              _storedByRuntime[session] == action.sessionId)) {
+        withdrawNotificationApproval(action);
+      }
+    }
     if (!_withdrawn.isClosed) _withdrawn.add(id);
     if (open && !_disposed) {
       notifyListeners();

@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../models/connection.dart';
 import 'connection_mutation_barrier.dart';
 import 'mobile_push_service.dart';
+import 'server_profile_switcher.dart';
 
 /// Client-local provenance, not server authorization. Provenance stores only
 /// the application's complete, secret-hashed binding; dispatch owners retain
@@ -10,6 +11,7 @@ import 'mobile_push_service.dart';
 class NotificationApprovalAuthority {
   NotificationApprovalAuthority._(
     this.connectionId,
+    this.profile,
     this.accountBinding,
     this.mutation,
     this.owner,
@@ -76,6 +78,7 @@ class NotificationApprovalAuthority {
     }
     return NotificationApprovalAuthority._(
       connection.id,
+      normalizeServerProfile(connection.gatewayProfile),
       accountBinding!,
       mutation,
       owner,
@@ -85,6 +88,7 @@ class NotificationApprovalAuthority {
   }
 
   final String connectionId;
+  final String? profile;
   final String accountBinding;
   final Object? mutation;
   final Object owner;

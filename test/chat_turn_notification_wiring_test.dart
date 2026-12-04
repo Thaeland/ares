@@ -345,13 +345,20 @@ void main() {
         );
         release.complete(staleResult);
         await h.pump();
-        // Re-delivery is the socket's normal wake-up for a pending answer.
+        // The fresh action may finish before the stale refresh completes.
+        // Do not manufacture another request before checking its acknowledgement.
+        _expectResponses(h.responses, [
+          ('reused', <String, dynamic>{'choice': 'deny'}),
+        ]);
+        expect(h.gateway.openRequests, isEmpty);
+        expect(pendingNotificationApprovals.value, isEmpty);
+        // A subsequent transport redelivery cannot replay the settled action.
         h.request(id: 'reused', method: 'approval');
         await h.pump();
         _expectResponses(h.responses, [
           ('reused', <String, dynamic>{'choice': 'deny'}),
         ]);
-        expect(h.gateway.openRequests, isEmpty);
+        expect(pendingNotificationApprovals.value, isEmpty);
         await h.close();
       },
     );

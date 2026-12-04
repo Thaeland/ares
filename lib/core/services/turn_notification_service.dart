@@ -1829,9 +1829,8 @@ class NotificationRoute {
   };
 }
 
-/// An approval a notification action could not answer directly — the request
-/// belongs to an open chat's route-local gateway. That chat screen consumes
-/// this and responds through its own gateway.
+/// An immutable notification approval handoff, consumed by the owning NextGen
+/// foreground or retained gateway only after its exact request is delivered.
 @immutable
 class PendingNotificationApproval {
   /// The connection the notification named, so ids can never cross gateways.
@@ -1853,19 +1852,120 @@ class PendingNotificationApproval {
   });
 }
 
-/// Approvals notification actions left behind for open chats to answer.
+/// Authoritative pending notification approval handoffs for NextGen.
 ///
 /// A list, not a single slot: several taps in a row (or two sessions on one
 /// connection) must not overwrite each other. Entries stay until the owning
-/// chat confirms the answer, so a cold start or a throw never loses a tap.
+/// gateway confirms dispatch, or authority/expiry/server settlement withdraws it.
+/// Seeing an entry (or throwing during dispatch) is not an acknowledgement.
 final ValueNotifier<List<PendingNotificationApproval>>
-pendingNotificationApprovals = ValueNotifier(const []);
+pendingNotificationApprovals = _PendingApprovalQueue();
+
+class _PendingApprovalQueue
+    extends ValueNotifier<List<PendingNotificationApproval>> {
+  _PendingApprovalQueue() : super(const []);
+  final _expiry = <PendingNotificationApproval, Timer>{};
+  final _deadlines = <PendingNotificationApproval, DateTime>{};
+
+  void _schedule() {
+    if (!hasListeners) return;
+    for (final item in value) {
+      _expiry.putIfAbsent(item, () {
+        final remaining = _deadlines[item]!.difference(DateTime.now());
+        return Timer(remaining.isNegative ? Duration.zero : remaining, () {
+          withdrawNotificationApproval(item);
+        });
+      });
+    }
+  }
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    _schedule();
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) {
+      for (final timer in _expiry.values) {
+        timer.cancel();
+      }
+      _expiry.clear();
+    }
+  }
+
+  @override
+  set value(List<PendingNotificationApproval> items) {
+    for (final item in _deadlines.keys.toList()) {
+      if (!items.contains(item)) {
+        _deadlines.remove(item);
+        _expiry.remove(item)?.cancel();
+      }
+    }
+    for (final item in items) {
+      _deadlines.putIfAbsent(
+        item,
+        () => DateTime.now().add(const Duration(seconds: 30)),
+      );
+    }
+    super.value = List.unmodifiable(items);
+    _schedule();
+  }
+}
+
+final _settledNotificationApprovals = <PendingNotificationApproval>[];
+
+bool isPendingNotificationApproval(PendingNotificationApproval approval) {
+  final queue = pendingNotificationApprovals as _PendingApprovalQueue;
+  final deadline = queue._deadlines[approval];
+  return queue.value.contains(approval) &&
+      approval.authority?.isCurrent == true &&
+      deadline != null &&
+      deadline.isAfter(DateTime.now());
+}
+
+bool _sameNotificationApproval(
+  PendingNotificationApproval a,
+  PendingNotificationApproval b,
+) =>
+    a.connectionId == b.connectionId &&
+    a.sessionId == b.sessionId &&
+    a.requestId == b.requestId &&
+    b.authority != null &&
+    a.authority?.sameCapture(b.authority!) == true;
+
+/// A successful socket handoff is terminal for this exact owner/epoch/request.
+void completeNotificationApproval(PendingNotificationApproval approval) =>
+    withdrawNotificationApproval(approval);
+
+/// Terminal cancellation (server settlement or expiry), not an answer receipt.
+void withdrawNotificationApproval(PendingNotificationApproval approval) {
+  if (!_settledNotificationApprovals.any(
+    (item) => _sameNotificationApproval(item, approval),
+  )) {
+    _settledNotificationApprovals.add(approval);
+  }
+  removePendingNotificationApproval(approval);
+}
 
 /// Queues only live captured authority; deduplication stays inside that exact
 /// account/mutation/owner plus session/request, never across replacements.
 void addPendingNotificationApproval(PendingNotificationApproval approval) {
-  if (approval.authority?.isCurrent != true) return;
+  if (approval.authority?.isCurrent != true ||
+      approval.authority!.connectionId != approval.connectionId ||
+      approval.sessionId.isEmpty ||
+      approval.requestId.isEmpty ||
+      (approval.choice != 'once' && approval.choice != 'deny')) {
+    return;
+  }
   prunePendingNotificationApprovals();
+  if (_settledNotificationApprovals.any(
+    (item) => _sameNotificationApproval(item, approval),
+  )) {
+    return;
+  }
   final existing = pendingNotificationApprovals.value;
   final duplicate = existing.any(
     (item) =>
@@ -1892,6 +1992,9 @@ void removePendingNotificationApproval(PendingNotificationApproval approval) {
 }
 
 void prunePendingNotificationApprovals() {
+  _settledNotificationApprovals.removeWhere(
+    (item) => item.authority?.isCurrent != true,
+  );
   final existing = pendingNotificationApprovals.value;
   final current = existing
       .where((item) => item.authority?.isCurrent == true)

@@ -10,7 +10,11 @@ import '../core/services/notification_approval_authority.dart';
 import '../core/services/server_profile_switcher.dart';
 import '../core/services/theme_preference.dart';
 import '../core/services/turn_notification_service.dart'
-    show WindowsToastTarget;
+    show
+        WindowsToastTarget,
+        PendingNotificationApproval,
+        pendingNotificationApprovals,
+        addPendingNotificationApproval;
 import '../core/theme/hermes_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -76,10 +80,55 @@ typedef NgNotificationAnswer = ({
   NotificationApprovalAuthority authority,
 });
 
-/// Set by the app root when an approval notification's button is pressed;
-/// NextGen answers the request on the owning profile's socket and clears it.
+/// Compatibility head view; this is not an independent latest-wins mailbox.
+/// Storage, listening and acknowledgement all use the shared pending queue.
+/// Setting null explicitly resets the queue (legacy fixtures/owner teardown);
+/// production consumers acknowledge individual entries, never clear this view.
 final ValueNotifier<NgNotificationAnswer?> nextGenNotificationAnswer =
-    ValueNotifier(null);
+    _NotificationAnswerView();
+
+class _NotificationAnswerView extends ValueNotifier<NgNotificationAnswer?> {
+  _NotificationAnswerView() : super(null);
+
+  @override
+  NgNotificationAnswer? get value {
+    final item = pendingNotificationApprovals.value.firstOrNull;
+    if (item == null || item.authority == null) return null;
+    return (
+      connectionId: item.connectionId,
+      profile: item.authority!.profile,
+      hasProfile: true,
+      sessionId: item.sessionId,
+      requestId: item.requestId,
+      choice: item.choice,
+      authority: item.authority!,
+    );
+  }
+
+  @override
+  set value(NgNotificationAnswer? answer) {
+    if (answer == null) {
+      pendingNotificationApprovals.value = const [];
+    } else {
+      routeNotificationAnswerToNextGen(
+        connectionId: answer.connectionId,
+        profile: answer.profile,
+        hasProfile: answer.hasProfile,
+        sessionId: answer.sessionId,
+        requestId: answer.requestId,
+        choice: answer.choice,
+        authority: answer.authority,
+      );
+    }
+  }
+
+  @override
+  void addListener(VoidCallback listener) =>
+      pendingNotificationApprovals.addListener(listener);
+  @override
+  void removeListener(VoidCallback listener) =>
+      pendingNotificationApprovals.removeListener(listener);
+}
 
 /// Routes an approval button to NextGen; rejects when validated [authority]
 /// proof is missing or no longer current.
@@ -96,14 +145,19 @@ bool routeNotificationAnswerToNextGen({
   if (requestId == null || requestId.isEmpty || choice == null) return false;
   if (authority == null || !authority.isCurrent) return false;
   if (authority.connectionId != connectionId) return false;
-  nextGenNotificationAnswer.value = (
-    connectionId: connectionId,
-    profile: normalizeServerProfile(profile),
-    hasProfile: hasProfile,
-    sessionId: sessionId,
-    requestId: requestId,
-    choice: choice,
-    authority: authority,
+  if (sessionId == null || sessionId.isEmpty) return false;
+  if (hasProfile && normalizeServerProfile(profile) != authority.profile) {
+    return false;
+  }
+  if (choice != 'once' && choice != 'deny') return false;
+  addPendingNotificationApproval(
+    PendingNotificationApproval(
+      connectionId: connectionId,
+      sessionId: sessionId,
+      requestId: requestId,
+      choice: choice,
+      authority: authority,
+    ),
   );
   return true;
 }

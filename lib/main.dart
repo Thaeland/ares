@@ -917,7 +917,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     NotificationApprovalAuthority authority,
   ) {
     if (!mounted || _closingTurnOwner || !authority.isCurrent) return;
-    if (routeNotificationAnswerToNextGen(
+    routeNotificationAnswerToNextGen(
       connectionId: connection.id,
       profile: connection.gatewayProfile,
       hasProfile: true,
@@ -925,16 +925,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
       requestId: route.requestId,
       choice: route.approvalChoice,
       authority: authority,
-    )) {
-      routeNotificationToNextGen(
-        connection.id,
-        route.sessionId,
-        profile: connection.gatewayProfile,
-        hasProfile: true,
-        accountBinding: route.approvalAccount,
-        originMutation: route.approvalMutation,
-      );
-    }
+    );
   }
 
   void _handleNotificationResponse(NotificationResponse response) {
@@ -988,7 +979,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
         connection: connection,
         accountBinding: route.approvalAccount,
         originMutation: route.approvalMutation,
-        owner: Object(),
+        owner: this,
         ownerIsCurrent: () =>
             mounted &&
             !_closingTurnOwner &&
