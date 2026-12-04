@@ -74,11 +74,13 @@ import '../../core/models/turn_changed_files.dart';
 import '../../core/controllers/voice_composer_controller.dart';
 import '../../core/services/android_voice_composer_adapter.dart';
 import '../../core/services/auto_speak_replies.dart';
+import '../../core/services/chat_density_preference.dart';
 import '../../core/services/client_direct_voice.dart';
 import '../../core/services/client_direct_voice_speaker.dart';
 import '../../core/services/connection_mutation_barrier.dart';
 import '../../core/services/gateway_wake_word.dart';
 import '../../core/services/gpt_live_conversation.dart';
+import '../../core/services/verbose_mode_preference.dart';
 import '../../core/services/voice_live_engine.dart';
 import '../../core/services/voice_live_mode.dart';
 import '../../core/services/wake_voice_request.dart';
@@ -184,6 +186,11 @@ class _NgChatViewState extends State<NgChatView>
     with WidgetsBindingObserver, TerminalComposerAttachment<NgChatView> {
   bool _companionLeftDuringTurn = false;
   bool _companionUnread = false;
+  bool _chatPrefsLoaded = false;
+
+  void _onChatDisplayPrefChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   SavedConnection get terminalConnection => chat.gateway.connection;
@@ -630,6 +637,8 @@ class _NgChatViewState extends State<NgChatView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    chatDensitySelection.addListener(_onChatDisplayPrefChanged);
+    verboseModeEnabled.addListener(_onChatDisplayPrefChanged);
     CompanionDraft.pending.addListener(_applyCompanionDraft);
     _openDraft();
     _voiceComposer = VoiceComposerController(
@@ -713,6 +722,19 @@ class _NgChatViewState extends State<NgChatView>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_chatPrefsLoaded) {
+      _chatPrefsLoaded = true;
+      final scope = context.getInheritedWidgetOfExactType<NgScope>();
+      if (scope != null) {
+        final prefs = scope.prefs;
+        if (prefs.containsKey(ChatDensity.preferenceKey)) {
+          ChatDensityStore(prefs).read();
+        }
+        if (prefs.containsKey(VerboseModePreferenceStore.storageKey)) {
+          VerboseModePreferenceStore.read(prefs);
+        }
+      }
+    }
     // ModalRoute makes this depend on visibility. As Classic's _revokeVoice:
     // once another route covers the chat (a pushed page, a sheet, a dialog,
     // a menu), it may not keep a live microphone behind it.
@@ -1327,6 +1349,8 @@ class _NgChatViewState extends State<NgChatView>
     }
     _wake.setPausedForVoice(false);
     WidgetsBinding.instance.removeObserver(this);
+    chatDensitySelection.removeListener(_onChatDisplayPrefChanged);
+    verboseModeEnabled.removeListener(_onChatDisplayPrefChanged);
     CompanionDraft.pending.removeListener(_applyCompanionDraft);
     chat.removeListener(_onChat);
     _checkpoint?.cancel();
@@ -3495,7 +3519,9 @@ class _NgChatViewState extends State<NgChatView>
         key: const ValueKey('ng-transcript'),
         controller: _scroll,
         reverse: true,
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        padding: chatDensitySelection.value.isCompact
+            ? const EdgeInsets.fromLTRB(10, 6, 10, 6)
+            : const EdgeInsets.fromLTRB(14, 12, 14, 12),
         itemCount: items.length + lead + older,
         findChildIndexCallback: (key) => indexOf[key],
         itemBuilder: (context, index) {
@@ -3534,9 +3560,12 @@ class _NgChatViewState extends State<NgChatView>
 
   Widget _row(NgColors c, NgItem item, int i, int lastUserIndex) {
     final items = chat.items;
+    final density = chatDensitySelection.value;
+    final verbose = verboseModeEnabled.value;
     return switch (item) {
       NgUserItem() => _UserBubble(
         item: item,
+        density: density,
         files: _filesClient,
         filesIdentity: (NgScope.of(context).gateway, chat.storedId),
         onRetry: i == lastUserIndex && !chat.running && !item.recoverInComposer
@@ -3554,6 +3583,8 @@ class _NgChatViewState extends State<NgChatView>
         children: [
           _AssistantBlock(
             item: item,
+            density: density,
+            verbose: verbose,
             files: _filesClient,
             filesIdentity: (NgScope.of(context).gateway, chat.storedId),
             last: i == items.length - 1,
@@ -3587,7 +3618,7 @@ class _NgChatViewState extends State<NgChatView>
             ),
         ],
       ),
-      NgSystemItem() => _SystemCard(item: item),
+      NgSystemItem() => _SystemCard(item: item, verbose: verbose),
       NgCommandItem() => _CommandCard(item: item),
       NgNoticeItem() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -4072,19 +4103,23 @@ class _NgChatViewState extends State<NgChatView>
 /// A background result or runtime notice, collapsed to one line. Tap to
 /// read the whole message; long-press copies it.
 class _SystemCard extends StatefulWidget {
-  const _SystemCard({required this.item});
+  const _SystemCard({required this.item, this.verbose = false});
 
   final NgSystemItem item;
+  final bool verbose;
 
   @override
   State<_SystemCard> createState() => _SystemCardState();
 }
 
 class _SystemCardState extends State<_SystemCard> {
+  bool? _expandedOverride;
+
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
     final item = widget.item;
+    final expanded = _expandedOverride ?? (item.expanded || widget.verbose);
     final (icon, title) = switch (item.kind) {
       NgSystemKind.task => (Icons.task_alt, ngL.ng_background_task_finished),
       NgSystemKind.process => (
@@ -4103,7 +4138,11 @@ class _SystemCardState extends State<_SystemCard> {
         borderRadius: BorderRadius.circular(NgRadii.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => setState(() => item.expanded = !item.expanded),
+          onTap: () => setState(() {
+            final next = !expanded;
+            item.expanded = next;
+            _expandedOverride = next;
+          }),
           onLongPress: () {
             Clipboard.setData(ClipboardData(text: item.body));
             ngToast(context, ngL.ng_copied);
@@ -4134,13 +4173,13 @@ class _SystemCardState extends State<_SystemCard> {
                         ),
                       ),
                     Icon(
-                      item.expanded ? Icons.expand_less : Icons.expand_more,
+                      expanded ? Icons.expand_less : Icons.expand_more,
                       size: 18,
                       color: c.text3,
                     ),
                   ],
                 ),
-                if (!item.expanded && preview.isNotEmpty) ...[
+                if (!expanded && preview.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Padding(
                     padding: const EdgeInsets.only(left: 24, right: 8),
@@ -4152,7 +4191,7 @@ class _SystemCardState extends State<_SystemCard> {
                     ),
                   ),
                 ],
-                if (item.expanded) ...[
+                if (expanded) ...[
                   const SizedBox(height: 8),
                   SelectableText(
                     ngCapShown(item.body),
@@ -4299,11 +4338,13 @@ class _UserBubble extends StatelessWidget {
     required this.item,
     required this.files,
     required this.filesIdentity,
+    this.density = ChatDensity.comfortable,
     this.onRetry,
     this.onEdit,
     this.onRestore,
   });
   final NgUserItem item;
+  final ChatDensity density;
   final RemoteFilesDataSource Function() files;
   final Object filesIdentity;
   final VoidCallback? onRetry;
@@ -4313,10 +4354,13 @@ class _UserBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
+    final compact = density.isCompact;
     return transcriptDirection(
       context,
       Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 4, left: 48),
+        padding: compact
+            ? const EdgeInsets.only(top: 6, bottom: 2, left: 32)
+            : const EdgeInsets.only(top: 14, bottom: 4, left: 48),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -4335,13 +4379,18 @@ class _UserBubble extends StatelessWidget {
                   ngToast(context, ngL.ng_copied);
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
+                  key: ValueKey('ng-user-bubble-${item.key}'),
+                  padding: compact
+                      ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+                      : const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                   decoration: BoxDecoration(
                     color: userBubbleFill(context, c.userBubble),
-                    borderRadius: BorderRadius.circular(NgRadii.lg),
+                    borderRadius: BorderRadius.circular(
+                      compact ? NgRadii.md : NgRadii.lg,
+                    ),
                   ),
                   child: transcriptBody(
                     SelectableText(
@@ -4599,10 +4648,14 @@ class _AssistantBlock extends StatefulWidget {
     required this.files,
     required this.filesIdentity,
     required this.readAloud,
+    this.density = ChatDensity.comfortable,
+    this.verbose = false,
     this.readHtml,
     this.onIntent,
     this.onRetry,
   });
+  final ChatDensity density;
+  final bool verbose;
   final WidgetHtmlReader? readHtml;
   final Future<void> Function(String prompt)? onIntent;
   final NgAssistantItem item;
@@ -4622,8 +4675,8 @@ class _AssistantBlock extends StatefulWidget {
 
 class _AssistantBlockState extends State<_AssistantBlock> {
   final _previewOwner = GlobalKey<InlineMediaPreviewOwner>();
-  bool _showThinking = false;
-  bool _showTools = false;
+  bool? _showThinkingOverride;
+  bool? _showToolsOverride;
 
   /// Rendered content by source text. Returning the same widget lets Flutter
   /// skip it, so typing, the turn timer and streamed tokens re-parse only
@@ -4846,10 +4899,15 @@ class _AssistantBlockState extends State<_AssistantBlock> {
     final tools = item.tools;
     final runningTool = tools.where((t) => t.running).lastOrNull;
     final reading = widget.readAloud.isReading(item.key);
+    final showThinking = _showThinkingOverride ?? widget.verbose;
+    final showTools = _showToolsOverride ?? widget.verbose;
+    final compact = widget.density.isCompact;
     return transcriptDirection(
       context,
       Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        padding: compact
+            ? const EdgeInsets.only(top: 6, bottom: 2)
+            : const EdgeInsets.only(top: 12, bottom: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -4859,8 +4917,9 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                 label: item.open && item.text.isEmpty
                     ? ngL.ng_thinking
                     : ngL.ng_thought,
-                open: _showThinking,
-                onTap: () => setState(() => _showThinking = !_showThinking),
+                open: showThinking,
+                onTap: () =>
+                    setState(() => _showThinkingOverride = !showThinking),
                 child: Text(
                   item.reasoning.trim(),
                   style: NgType.bodySmall.copyWith(color: c.text3),
@@ -4880,8 +4939,8 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                     ? ngL.ng_used(tools.first.name)
                     : ngL.ng_used_tools(tools.length),
                 busy: runningTool != null,
-                open: _showTools,
-                onTap: () => setState(() => _showTools = !_showTools),
+                open: showTools,
+                onTap: () => setState(() => _showToolsOverride = !showTools),
                 child: Column(
                   children: [for (final t in tools) _ToolRow(tool: t)],
                 ),
@@ -4946,6 +5005,28 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                             ngCompactNumber(item.outputTokens!),
                           ),
                           style: NgType.caption.copyWith(color: c.textMuted),
+                        ),
+                      ),
+                    if (widget.verbose &&
+                        ((item.inputTokens != null && item.inputTokens! > 0) ||
+                            (item.outputTokens != null &&
+                                item.outputTokens! > 0) ||
+                            item.tools.isNotEmpty))
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          [
+                            if (item.inputTokens != null &&
+                                item.inputTokens! > 0)
+                              'in ${ngCompactNumber(item.inputTokens!)}',
+                            if (item.outputTokens != null &&
+                                item.outputTokens! > 0)
+                              'out ${ngCompactNumber(item.outputTokens!)}',
+                            if (item.tools.isNotEmpty)
+                              '${item.tools.length} tools',
+                          ].join(' · '),
+                          key: ValueKey('ng-verbose-meta-${item.key}'),
+                          style: NgType.caption.copyWith(color: c.text3),
                         ),
                       ),
                     if (item.time != null)

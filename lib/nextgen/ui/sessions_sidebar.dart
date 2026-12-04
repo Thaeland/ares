@@ -15,6 +15,7 @@ import '../../core/services/session_search_client.dart';
 import '../../core/services/composer_draft_store.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/server_profile_switcher.dart';
+import '../../core/services/session_source_filter_preference.dart';
 import '../../core/utils/session_sources.dart';
 import '../../core/widgets/copy_session_id.dart';
 import '../../core/widgets/server_profile_sheet.dart';
@@ -45,8 +46,31 @@ enum NgDestination {
 class NgSessionsModel extends ChangeNotifier {
   NgSessionsModel(NgScope scope) : _scope = scope {
     _bindSearchAccess();
+    _loadExcludedSources();
+    sessionSourceFilterChanges.addListener(_onSourceFilterChanged);
     _listen();
   }
+
+  Set<String> _excludedSources = const <String>{};
+
+  String get _sourceScopeKey => connectionProfileScopeKey(
+    _scope.connection.id,
+    _scope.gateway.profile,
+  );
+
+  void _loadExcludedSources() {
+    _excludedSources = readExcludedSessionSources(_scope.prefs, _sourceScopeKey);
+  }
+
+  void _onSourceFilterChanged() {
+    final next = readExcludedSessionSources(_scope.prefs, _sourceScopeKey);
+    if (setEquals(next, _excludedSources)) return;
+    _excludedSources = next;
+    notifyListeners();
+    unawaited(refresh());
+  }
+
+  bool isSourceExcluded(String source) => _excludedSources.contains(source);
 
   late SessionSearchAccess searchAccess;
   void _bindSearchAccess() {
@@ -76,6 +100,7 @@ class NgSessionsModel extends ChangeNotifier {
     searchAccess.dispose();
     _scope = value;
     _bindSearchAccess();
+    _loadExcludedSources();
     _seen = null;
     _showSubagents = null;
     _debounce?.cancel();
@@ -119,7 +144,11 @@ class NgSessionsModel extends ChangeNotifier {
   bool includesChat(Session session) =>
       !isCronSession(session) &&
       (query.isNotEmpty ||
-          !isInternalListingSession(session, showSubagents: _showSubagents));
+          (!_excludedSources.contains(session.source) &&
+              !isInternalListingSession(
+                session,
+                showSubagents: _showSubagents,
+              )));
 
   void browseCrons(bool value) {
     if (_browsingCrons == value) return;
@@ -487,6 +516,7 @@ class NgSessionsModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    sessionSourceFilterChanges.removeListener(_onSourceFilterChanged);
     searchAccess.dispose();
     _generation++;
     _refreshPending = false;
@@ -841,8 +871,12 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                     (s) => needsYou.contains(s.id) || widget.model.isUnread(s),
                   )
                   .toList(),
-            NgSidebarFilter.crons =>
-              all.where((s) => isCronSession(s)).toList(),
+            NgSidebarFilter.crons => all
+                .where(
+                  (s) =>
+                      isCronSession(s) && !widget.model.isSourceExcluded(s.source),
+                )
+                .toList(),
           });
           final pinned = _filter == NgSidebarFilter.all
               ? filtered.where((s) => s.pinned).toList()

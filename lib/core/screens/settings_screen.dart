@@ -29,6 +29,8 @@ import '../widgets/gateway_wake_controls.dart';
 import '../widgets/voice_live_controls.dart';
 import '../services/hands_free_preference.dart';
 import '../services/notification_prefs.dart';
+import '../services/session_source_filter_preference.dart';
+import '../services/verbose_mode_preference.dart';
 import '../widgets/background_work_settings.dart';
 import '../services/turn_notification_service.dart';
 import '../widgets/config_backup_card.dart';
@@ -255,27 +257,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SettingsItem(
           id: 'classic.chat.density',
           category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
           title: (l) => l.chat_density,
           builder: (_) => ChatDensitySettingsCard(preferences: prefs),
         ),
         SettingsItem(
           id: 'classic.chat.verbose',
           category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
           title: (l) => l.verbose_mode,
-          builder: (_) => _VerboseToggle(),
+          builder: (_) => _VerboseToggle(preferences: prefs),
         ),
         SettingsItem(
           id: 'classic.session.sources',
           category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
           title: (l) => l.session_sources,
           builder: (_) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildSectionHeader(context.l10n.session_sources),
               _SessionSourcesFilter(
+                preferences: prefs,
                 connectionId: connectionProfileScopeKey(
                   widget.connection.id,
                   widget.connection.gatewayProfile,
@@ -665,42 +665,42 @@ class _AboutCardState extends State<_AboutCard> {
 
 /// Toggle for verbose mode — shows tool calls, thinking, and message metadata in chat.
 class _VerboseToggle extends StatefulWidget {
+  const _VerboseToggle({required this.preferences});
+
+  final SharedPreferences preferences;
+
   @override
   State<_VerboseToggle> createState() => _VerboseToggleState();
 }
 
 class _VerboseToggleState extends State<_VerboseToggle> {
-  bool _verbose = false;
-
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() => _verbose = prefs.getBool('verbose_mode') ?? false);
+    VerboseModePreferenceStore.read(widget.preferences);
   }
 
   Future<void> _set(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('verbose_mode', value);
-    if (mounted) setState(() => _verbose = value);
+    await VerboseModePreferenceStore.setEnabled(
+      value,
+      prefs: widget.preferences,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: SwitchListTile(
-        title: Text(context.l10n.verbose_mode),
-        subtitle: Text(
-          context.l10n.show_tool_calls_thinking_and_message_metadata,
+    return ValueListenableBuilder<bool>(
+      valueListenable: verboseModeEnabled,
+      builder: (context, verbose, _) => Card(
+        child: SwitchListTile(
+          title: Text(context.l10n.verbose_mode),
+          subtitle: Text(
+            context.l10n.show_tool_calls_thinking_and_message_metadata,
+          ),
+          secondary: const Icon(Icons.terminal),
+          value: verbose,
+          onChanged: _set,
         ),
-        secondary: const Icon(Icons.terminal),
-        value: _verbose,
-        onChanged: _set,
       ),
     );
   }
@@ -1021,8 +1021,12 @@ class _VoicePickerState extends State<_VoicePicker> {
 /// Checkbox list of session sources. Unchecked sources are filtered
 /// client-side from the fetched session list by `Session.source`.
 class _SessionSourcesFilter extends StatefulWidget {
+  final SharedPreferences preferences;
   final String connectionId;
-  const _SessionSourcesFilter({required this.connectionId});
+  const _SessionSourcesFilter({
+    required this.preferences,
+    required this.connectionId,
+  });
 
   @override
   State<_SessionSourcesFilter> createState() => _SessionSourcesFilterState();
@@ -1048,26 +1052,35 @@ class _SessionSourcesFilterState extends State<_SessionSourcesFilter> {
     'whatsapp': context.l10n.whatsapp_messages,
   };
 
-  Set<String> _excluded = {};
-
-  String get _prefsKey => 'excluded_session_sources_${widget.connectionId}';
+  late Set<String> _excluded;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _excluded = readExcludedSessionSources(
+      widget.preferences,
+      widget.connectionId,
+    ).toSet();
+    sessionSourceFilterChanges.addListener(_sync);
   }
 
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
+  @override
+  void dispose() {
+    sessionSourceFilterChanges.removeListener(_sync);
+    super.dispose();
+  }
+
+  void _sync() {
     if (!mounted) return;
     setState(() {
-      _excluded = prefs.getStringList(_prefsKey)?.toSet() ?? {};
+      _excluded = readExcludedSessionSources(
+        widget.preferences,
+        widget.connectionId,
+      ).toSet();
     });
   }
 
   Future<void> _toggle(String source, bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
     setState(() {
       if (enabled) {
         _excluded.remove(source);
@@ -1075,7 +1088,11 @@ class _SessionSourcesFilterState extends State<_SessionSourcesFilter> {
         _excluded.add(source);
       }
     });
-    await prefs.setStringList(_prefsKey, _excluded.toList());
+    await saveExcludedSessionSources(
+      widget.preferences,
+      widget.connectionId,
+      _excluded,
+    );
   }
 
   @override

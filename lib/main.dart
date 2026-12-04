@@ -33,7 +33,9 @@ import 'core/services/notification_prefs.dart';
 import 'core/services/notification_tap_routing.dart';
 import 'core/services/auto_speak_replies.dart';
 import 'core/services/barge_in_preference.dart';
+import 'core/services/chat_density_preference.dart';
 import 'core/services/hands_free_preference.dart';
+import 'core/services/verbose_mode_preference.dart';
 import 'core/services/hermes_sign_in.dart';
 import 'core/services/hermes_deeplink.dart';
 import 'core/services/keep_awake.dart';
@@ -152,6 +154,8 @@ class _StartupAppState extends State<StartupApp> {
           prefs,
         ).catchError((Object _) {});
         NextGenPreferences.load(prefs);
+        ChatDensityStore(prefs).read();
+        VerboseModePreferenceStore.read(prefs);
         await NextGenPreferences.pinInstallDefault(
           prefs,
         ).catchError((Object _) {});
