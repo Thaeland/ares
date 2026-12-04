@@ -37,7 +37,6 @@ import '../../core/screens/memory_graph_screen.dart';
 import '../../core/screens/schedule_desk_screen.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/remote_files_client.dart';
-import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'cli_page.dart';
 import 'models_page.dart';
@@ -469,16 +468,6 @@ class NgMorePage extends StatelessWidget {
               ),
             ),
           ],
-          NgSectionLabel(ngL.ng_interface),
-          NgCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: NgRow(
-              icon: Icons.history_toggle_off,
-              title: ngL.ng_switch_to_the_classic_interface,
-              subtitle: ngL.ng_turns_nextgen_off_you_can_turn,
-              onTap: () => NextGenPreferences.setEnabled(scope.prefs, false),
-            ),
-          ),
         ],
       ),
     );

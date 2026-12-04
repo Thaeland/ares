@@ -117,14 +117,12 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
           connection: conn,
           dashboardClient: scope.gateway.dashboard,
           connectionManager: scope.connManager,
-          mode: SettingsMode.nextgen,
           initialCategory: widget.initialCategory,
           initialTarget: widget.initialTarget,
           extraItems: [
             SettingsItem(
               id: 'ng.theme',
               category: SettingsCategory.appearance,
-              scope: SettingsScope.nextgen,
               title: (l) => l.ng_theme,
               summary: (l) =>
                   '${l.ng_theme}: ${switch (look.themeMode) {
@@ -250,7 +248,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
             SettingsItem(
               id: 'ng.chat.reopen',
               category: SettingsCategory.chat,
-              scope: SettingsScope.nextgen,
               title: (l) => l.settings_reopen_chat,
               builder: (_) => Card(
                 child: SwitchListTile(
@@ -295,7 +292,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
             SettingsItem(
               id: 'ng.connection',
               category: SettingsCategory.connections,
-              scope: SettingsScope.nextgen,
               title: (l) => l.ng_saved_gateways,
               builder: (_) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,7 +505,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
             SettingsItem(
               id: 'ng.models.picker',
               category: SettingsCategory.connections,
-              scope: SettingsScope.nextgen,
               title: (l) => l.model_picker_settings_title,
               terms: (l) => l.model_picker_settings_subtitle,
               builder: (_) => NgCard(
@@ -539,7 +534,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
             SettingsItem(
               id: 'ng.connection.sign-out',
               category: SettingsCategory.security,
-              scope: SettingsScope.nextgen,
               title: (l) => l.ng_sign_out,
               builder: (_) => NgCard(
                 child: Column(

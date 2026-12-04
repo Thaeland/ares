@@ -22,7 +22,6 @@ import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/lan_discovery_service.dart';
 import '../../core/widgets/config_backup_card.dart';
 import '../../core/widgets/connection_editor_dialogs.dart';
-import '../../core/widgets/setup_interface_choice.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'brand.dart' show NgSetupBrandHeader;
@@ -41,7 +40,6 @@ class NgConnectScreen extends StatefulWidget {
     this.fleetEnrollment = false,
     this.firstRun = true,
     this.onCancel,
-    this.onUseClassic,
     this.onRestored,
     this.pickBackupFile,
     this.importBackup,
@@ -59,9 +57,6 @@ class NgConnectScreen extends StatefulWidget {
   final bool fleetEnrollment;
   final bool firstRun;
   final VoidCallback? onCancel;
-
-  /// Leaves NextGen for the classic interface (first run only).
-  final VoidCallback? onUseClassic;
 
   /// Called after an encrypted configuration backup is restored on first run.
   final VoidCallback? onRestored;
@@ -716,17 +711,7 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
           textAlign: widget.firstRun ? TextAlign.center : null,
           style: NgType.body.copyWith(color: c.text2),
         ),
-        if (widget.onUseClassic != null) ...[
-          const SizedBox(height: 20),
-          SetupInterfaceChoice(
-            nextGen: true,
-            onSelected: (nextGen) {
-              if (!nextGen) widget.onUseClassic!();
-            },
-          ),
-          const SizedBox(height: 24),
-        ] else
-          const SizedBox(height: 28),
+        const SizedBox(height: 28),
         NgField(
           controller: _address,
           label: ngL.ng_dashboard_address,
