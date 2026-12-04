@@ -31,6 +31,10 @@ android {
             if (probeMode == "mobile-hermes-314" && probeAssets.isDirectory) {
                 assets.srcDirs("src/main/assets", probeAssets.absolutePath)
             }
+            val llamaJniLibs = repoRoot.resolve("build/local-runtime/llama-jni")
+            if (llamaJniLibs.isDirectory) {
+                jniLibs.srcDirs("src/main/jniLibs", llamaJniLibs.absolutePath)
+            }
         }
     }
 
