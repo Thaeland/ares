@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/services/background_work_prefs.dart' as background_policy;
 import '../../core/services/connection_mutation_barrier.dart';
 import '../../core/services/desktop_gateway_client.dart';
 import '../../core/services/gateway_turn_application_controller.dart';
@@ -45,6 +46,8 @@ class NgStockOwnerAdapter {
       pendingStore: pendingStore,
       activityStore: activityStore,
       onActivityChanged: gateway.noteChatActivityChanged,
+      ownsAttentionNotifications: false,
+      ownsAuxiliaryNotifications: false,
       allocate: _allocate,
       submit: _submit,
       resume: _resume,
@@ -54,6 +57,7 @@ class NgStockOwnerAdapter {
     _events = gateway.events.listen(_receive);
     gateway.addListener(_connectionChanged);
     ConnectionMutationBarrier.addListener(_mutationChanged);
+    background_policy.backgroundWorkEnabled.addListener(_workPolicyChanged);
     _connectionChanged();
   }
 
@@ -390,11 +394,17 @@ class NgStockOwnerAdapter {
     if (!_current) unawaited(close());
   }
 
+  bool _background = false;
+  void _workPolicyChanged() => setLifecycle(background: _background);
+
   void setLifecycle({required bool background, bool? backgroundWorkEnabled}) {
     if (!_current) return;
+    _background = background;
     session.setLifecycle(
       background: background,
-      backgroundWorkEnabled: backgroundWorkEnabled,
+      backgroundWorkEnabled:
+          backgroundWorkEnabled ??
+          background_policy.backgroundWorkEnabled.value,
     );
   }
 
@@ -403,6 +413,7 @@ class NgStockOwnerAdapter {
     _closed = true; // fence ingress/writes synchronously, before cancellation
     gateway.removeListener(_connectionChanged);
     ConnectionMutationBarrier.removeListener(_mutationChanged);
+    background_policy.backgroundWorkEnabled.removeListener(_workPolicyChanged);
     for (final entry in _historySubscriptions.entries) {
       entry.key.unsubscribe(entry.value);
     }

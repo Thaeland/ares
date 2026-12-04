@@ -199,6 +199,11 @@ class NormalGatewayApplicationSession {
   final NormalGatewayAllocate? allocate;
   final NormalGatewayHistory _history;
   final TurnNotificationService notifications;
+
+  /// External request adapters may retain their own raw-identity action queue.
+  /// Completion notifications remain owned here independently.
+  final bool ownsAttentionNotifications;
+  final bool ownsAuxiliaryNotifications;
   ConversationNotificationTarget? Function(String)? conversationFor;
   final void Function()? onActivityChanged;
   final ChatPresentationRegistry? presentation;
@@ -233,6 +238,8 @@ class NormalGatewayApplicationSession {
     this.allocate,
     NormalGatewayHistory? history,
     TurnNotificationService? notifications,
+    this.ownsAttentionNotifications = true,
+    this.ownsAuxiliaryNotifications = true,
     this.onActivityChanged,
     this.presentation,
   }) : client = client,
@@ -3129,7 +3136,7 @@ class NormalGatewayChatOwner {
   }
 
   void _notifyAuxiliary(StreamEvent event) {
-    if (!_session._background) return;
+    if (!_session.ownsAuxiliaryNotifications || !_session._background) return;
     final notification = event.type == 'notification.show'
         ? GatewayNotification.fromEventData(event.data)
         : null;
@@ -3167,6 +3174,7 @@ class NormalGatewayChatOwner {
   }
 
   void _notifyAttention(StreamEvent event, String requestId) {
+    if (!_session.ownsAttentionNotifications) return;
     final wire = event.data['wire_request_id']?.toString() ?? requestId;
     final parked = _parkedAttention.remove(wire);
     if (parked != null) {
