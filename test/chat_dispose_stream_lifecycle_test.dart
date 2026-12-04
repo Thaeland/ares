@@ -1,15 +1,7 @@
-// A running turn must outlive the chat screen that started it.
-//
-// Disposing the screen used to close its HTTP client, and `IOClient.close()`
-// terminates every active connection — aborting the in-flight SSE request. The
-// stock Hermes API server treats a client disconnect as an agent interrupt
-// ("SSE client disconnected" → hard interrupt), so leaving the chat mid-turn
-// destroyed the turn and every tool call it had already made: the transcript
-// came back holding a bare `Operation interrupted.` with the work gone.
-//
-// The screen now hands the connection to a detached owner and closes it once
-// the stream settles.
-
+// NextGen keeps REST HTTP clients at gateway scope, not per screen. These
+// cases require a view departure not to interrupt the turn, every completion/
+// failure/inactivity path to release the stream, and owner disposal to close
+// the actual client. There is no test-owned detached-close implementation.
 import 'dart:async';
 import 'dart:convert';
 
@@ -18,7 +10,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'support/ng_migration_d3_app.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 
@@ -96,6 +91,8 @@ void main() {
       await _pumpChat(tester, client: client);
 
       await _dispose(tester);
+      expect(_owners[client]!.restChat!.isStreaming, isFalse);
+      _closeOwner(client);
       expect(
         client.closed,
         isTrue,
@@ -118,6 +115,7 @@ void main() {
 
       // The stream never settles: the backstop must still release the client.
       await tester.pump(const Duration(minutes: 31));
+      await _drainDetachedClose(tester, client);
       expect(client.closed, isTrue);
     });
 
@@ -139,8 +137,7 @@ void main() {
       // No response headers ever arrived: the send is over, but nothing ever
       // completed the SSE subscription the detached closer is waiting on.
       client.failSend();
-      await tester.pump();
-      await tester.pump();
+      await _drainDetachedClose(tester, client);
       expect(
         client.closed,
         isTrue,
@@ -178,38 +175,41 @@ void main() {
   });
 }
 
+final _owners = Expando<NextGenGateway>();
+final _ownerClosed = Expando<bool>();
+void _closeOwner(_StreamLifecycleHttpClient client) {
+  if (_ownerClosed[client] == true) return;
+  _ownerClosed[client] = true;
+  _owners[client]!.dispose();
+}
+
 Future<void> _pumpChat(
   WidgetTester tester, {
   required _StreamLifecycleHttpClient client,
 }) async {
+  final gateway = NextGenGateway(
+    SavedConnection(
+      id: 'conn-fixture',
+      label: 'Fixture',
+      host: 'fixture.example',
+      port: 8642,
+      apiKey: 'synth...ey',
+    ),
+    restHttpClient: client,
+  );
+  _owners[client] = gateway;
+  final chat = NgChatController(gateway, sessionId: 'mob-fixture');
+  addTearDown(() {
+    chat.dispose();
+    _closeOwner(client);
+  });
   await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        connection: SavedConnection(
-          id: 'conn-fixture',
-          label: 'Fixture',
-          host: 'fixture.example',
-          port: 8642,
-          apiKey: 'synth...ey',
-        ),
-        session: Session(
-          id: 'mob-fixture',
-          title: 'Fixture chat',
-          model: 'fixture-model',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.example',
-          apiKey: 'synth...ey',
-          httpClient: client,
-        ),
+    ngD3App(
+      preferences: await SharedPreferences.getInstance(),
+      gateway: gateway,
+      child: NgChatView(
+        chat: chat,
+        voiceComposerAdapter: FakeVoiceComposerAdapter(),
       ),
     ),
   );
@@ -220,7 +220,7 @@ Future<void> _sendPrompt(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField).first, text);
   await tester.pump();
   final sendButton = tester.widget<IconButton>(
-    find.widgetWithIcon(IconButton, Icons.send),
+    find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded),
   );
   sendButton.onPressed!();
   await tester.pump();
@@ -245,10 +245,18 @@ Future<void> _drainDetachedClose(
   WidgetTester tester,
   _StreamLifecycleHttpClient client,
 ) async {
-  for (var turn = 0; turn < 10 && !client.closed; turn++) {
+  final gateway = _owners[client]!;
+  for (var turn = 0; turn < 20 && gateway.restChat!.isStreaming; turn++) {
     await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
   }
+  expect(
+    gateway.restChat!.isStreaming,
+    isFalse,
+    reason:
+        'The shared NextGen gateway must settle the stream even after its view leaves.',
+  );
+  _closeOwner(client);
   await tester.pump();
 }
 
