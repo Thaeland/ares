@@ -197,26 +197,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get copy_session_id_failed => 'セッション ID をコピーできませんでした。';
 
   @override
-  String get setup_interface_title => 'インターフェースを選択';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      'すべての接続設定と Classic の設定を備えた、従来の Ares ワークスペース。';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      '1 回のダッシュボードログイン、ライブプラン、サブエージェント、通知を備えた新しいインターフェース。';
-
-  @override
-  String get setup_interface_switch_later => '設定でいつでも切り替えられます。';
-
-  @override
   String get ng_confirm_model_switch => 'モデルを切り替えますか？';
 
   @override
@@ -4920,9 +4900,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_continue_to_sign_in => 'サインインに進む';
 
   @override
-  String get ng_use_the_classic_interface_instead => '代わりに従来のインターフェースを使う';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       'このアドレスがCloudflare Accessで保護されている場合は、Cloudflare Zero Trust（Access、Service credentials）でサービストークンを作成し、AccessアプリケーションにService Authポリシーを追加してください。';
 
@@ -5282,9 +5259,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_interface => 'インターフェース';
 
   @override
-  String get ng_switch_to_the_classic_interface => 'クラシックなインターフェースに切り替え';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn =>
       'NextGenをオフにします。設定から再びオンにできます。';
 
@@ -5605,13 +5579,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_summary => '要約';
-
-  @override
-  String get classic_interface_only => 'クラシック インターフェースのみ';
-
-  @override
-  String get classic_only_settings_hint =>
-      '「クラシック インターフェースのみ」と表示されたセクションの設定は、クラシック版の外観とチャットにのみ適用され、NextGen には適用されません。NextGen には、設定内に独自の外観オプションがあります。';
 
   @override
   String get attachment_preview_too_large =>
@@ -15095,9 +15062,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_slash_suggestions_skill => 'スキル';
-
-  @override
-  String get settings_classic_title => 'Classic 設定';
 
   @override
   String get settings_nextgen_title => 'NextGen 設定';

@@ -18,7 +18,6 @@ import 'package:hermes_android/core/presentation/inline_embeds.dart';
 import 'package:hermes_android/core/presentation/presentation_scope.dart';
 import 'package:hermes_android/core/presentation/presentation_settings.dart';
 import 'package:hermes_android/core/presentation/reading_controls.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
@@ -27,11 +26,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
 
 // ------------------------------------------------------ recording network --
 
@@ -214,22 +209,6 @@ Map<String, Object> _reading(InlineEmbedMode mode, {Set<String>? allowed}) => {
   }),
 };
 
-class _History extends http.BaseClient {
-  _History(this.rows);
-  final List<Map<String, dynamic>> rows;
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET' && request.url.path.endsWith('/messages')) {
-      return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': rows}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-}
-
 /// Mounts the reply in the real chat view of [layout], tall enough that the
 /// whole reply is laid out at once.
 Future<void> _pumpChat(
@@ -240,7 +219,7 @@ Future<void> _pumpChat(
   tester.view.physicalSize = const Size(1000, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (layout == 'nextgen') {
+  {
     final gateway = NextGenGateway(
       SavedConnection(
         id: 'c1',
@@ -291,48 +270,7 @@ Future<void> _pumpChat(
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    return;
   }
-  mockChatImageRecovery();
-  final rows = [
-    {'id': '1', 'role': 'user', 'content': 'Show me'},
-    {'id': '2', 'role': 'assistant', 'content': _reply, 'completed': true},
-  ];
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: preferredSupportedLocales(),
-      localeListResolutionCallback: resolvePreferredLocale,
-      builder: (context, child) =>
-          PresentationRoot(preferences: prefs, child: child!),
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'home',
-          label: 'Fixture',
-          host: 'embeds.fixture',
-          port: 8642,
-          apiKey: 'k',
-        ),
-        session: Session(
-          id: 'embeds',
-          title: 'Fixture',
-          model: 'fixture-model',
-          source: 'api_server',
-          messageCount: rows.length,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://embeds.fixture',
-          apiKey: 'k',
-          httpClient: _History(rows),
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    ),
-  );
-  await pumpChatUpdates(tester);
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -367,11 +305,7 @@ bool _tapProseLink(WidgetTester tester, String needle) {
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 ReadingControls _controls(WidgetTester tester, String layout) =>
-    ReadingControls.maybeOf(
-      tester.element(
-        find.byType(layout == 'nextgen' ? NgChatView : ChatScreen),
-      ),
-    )!;
+    ReadingControls.maybeOf(tester.element(find.byType(NgChatView)))!;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -700,7 +634,7 @@ void main() {
     });
   });
 
-  for (final layout in ['nextgen', 'classic']) {
+  for (final layout in ['nextgen']) {
     group('$layout transcript', () {
       testWidgets('Ask fetches nothing until Load or Always allow', (
         tester,

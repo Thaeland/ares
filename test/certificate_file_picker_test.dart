@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/main.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/ui/connect_screen.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,16 +90,21 @@ Future<_FakeFilePicker> _openClientCertificateSection(
 
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: NgConnectScreen(
+        connManager: ConnectionManager(prefs),
+        onConnected: (_) {},
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 
-  await tester.tap(find.byTooltip('Add Connection'));
-  await tester.pumpAndSettle();
-
-  // Add offers single login or a classic connection.
-
-  await tester.tap(find.byKey(const ValueKey('add-classic-connection')));
-
+  // Enter the real NextGen REST connection editor; the shared certificate
+  // picker keeps the same security/rollback contract after Classic removal.
+  await tester.tap(find.byKey(const Key('ng-connect-rest-api')));
   await tester.pumpAndSettle();
 
   await tester.enterText(

@@ -64,6 +64,8 @@ void main() {
         200,
       );
     });
+    // This opt-in test directory is outside the analyzer's test/ convention.
+    // ignore: invalid_use_of_visible_for_testing_member
     final gateway = NextGenGateway(connection, restHttpClient: mockHttp);
     final chat = NgChatController(gateway, sessionId: 'chat');
     await tester.pumpWidget(

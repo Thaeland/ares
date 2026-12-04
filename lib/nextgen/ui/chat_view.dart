@@ -299,8 +299,9 @@ class _NgChatViewState extends State<NgChatView>
     }
     final text = buffer.toString().trim();
     if (text.isEmpty) return;
-    final subject =
-        chat.title.trim().isNotEmpty ? chat.title.trim() : ngL.ng_new_chat;
+    final subject = chat.title.trim().isNotEmpty
+        ? chat.title.trim()
+        : ngL.ng_new_chat;
     final customShare = widget.shareTranscript;
     if (customShare != null) {
       await customShare(subject, text);
@@ -325,7 +326,9 @@ class _NgChatViewState extends State<NgChatView>
       if (saved) widget.sessions?.remove(id);
       ngToast(
         context,
-        saved ? context.sharedL10n.chat_archived : context.sharedL10n.chat_unarchived,
+        saved
+            ? context.sharedL10n.chat_archived
+            : context.sharedL10n.chat_unarchived,
       );
     } catch (e) {
       if (mounted) {
@@ -3273,7 +3276,9 @@ class _NgChatViewState extends State<NgChatView>
                               value: 'record-voice',
                               child: ListTile(
                                 leading: const Icon(Icons.mic_outlined),
-                                title: Text(context.sharedL10n.voice_recording_start),
+                                title: Text(
+                                  context.sharedL10n.voice_recording_start,
+                                ),
                               ),
                             ),
                           if (chat.items.isNotEmpty)
@@ -3377,7 +3382,9 @@ class _NgChatViewState extends State<NgChatView>
                               value: 'record-voice',
                               child: ListTile(
                                 leading: const Icon(Icons.mic_outlined),
-                                title: Text(context.sharedL10n.voice_recording_start),
+                                title: Text(
+                                  context.sharedL10n.voice_recording_start,
+                                ),
                               ),
                             ),
                           if (_wake.state.offered)
@@ -3837,7 +3844,20 @@ class _NgChatViewState extends State<NgChatView>
       return;
     }
     if (!mounted || !identical(owner, widget.chat)) return;
-    await owner.rewindUserTurn(item: item, text: text, target: target);
+    final sent = await owner.rewindUserTurn(
+      item: item,
+      text: text,
+      target: target,
+    );
+    _explainBusyRewind(owner, sent);
+  }
+
+  void _explainBusyRewind(NgChatController owner, bool sent) {
+    if (!sent && mounted && identical(owner, widget.chat) && owner.running) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.sharedL10n.rewind_turn_busy)),
+      );
+    }
   }
 
   Future<void> _restoreTurn(NgUserItem item) async {
@@ -3846,11 +3866,12 @@ class _NgChatViewState extends State<NgChatView>
     if (target == null || !mounted) return;
     if (!await showRestoreTurnConfirm(context)) return;
     if (!mounted || !identical(owner, widget.chat)) return;
-    await owner.rewindUserTurn(
+    final sent = await owner.rewindUserTurn(
       item: item,
       text: item.text.trim(),
       target: target,
     );
+    _explainBusyRewind(owner, sent);
   }
 
   Widget _errorBar(NgColors c) {
@@ -4518,7 +4539,7 @@ class _NgChatViewState extends State<NgChatView>
                         ),
                       ),
                     ),
-                    if (MediaQuery.sizeOf(context).width >= 480) const Spacer(),
+                    const Spacer(),
                     if (_liveEngine case final live? when live.active) ...[
                       VoiceLiveInlineControls(
                         engine: live,

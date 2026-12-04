@@ -88,6 +88,7 @@ class ParallelFixtureGateway extends NextGenGateway {
   ParallelFixtureGateway(ParallelFixture f)
     : super(
         f.connection,
+        restHttpClient: f.client(),
         dashboard: DashboardClient.fromConnection(
           f.connection,
           httpClient: f.client(),

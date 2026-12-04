@@ -202,27 +202,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get copy_session_id_failed => 'تعذّر نسخ معرّف الجلسة.';
 
   @override
-  String get setup_interface_title => 'اختر واجهتك';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      'مساحة عمل Ares الأصلية، مع جميع أدوات التحكم في الاتصال وإعدادات واجهة Classic.';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      'واجهة أحدث تتيح تسجيل الدخول مرة واحدة إلى لوحة التحكم، ومتابعة الخطط مباشرة، واستخدام الوكلاء الفرعيين والإشعارات.';
-
-  @override
-  String get setup_interface_switch_later =>
-      'يمكنك تبديل الواجهة في أي وقت من الإعدادات.';
-
-  @override
   String get ng_confirm_model_switch => 'هل تريد تبديل النموذج؟';
 
   @override
@@ -5040,10 +5019,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_continue_to_sign_in => 'المتابعة لتسجيل الدخول';
 
   @override
-  String get ng_use_the_classic_interface_instead =>
-      'استخدام الواجهة التقليدية بدلًا من ذلك';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       'إذا كان Cloudflare Access يحمي هذا العنوان، فأنشئ رمز خدمة في Cloudflare Zero Trust (Access، ثم Service credentials)، وأضف إلى تطبيق Access سياسة Service Auth لهذا الرمز.';
 
@@ -5414,10 +5389,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_interface => 'الواجهة';
 
   @override
-  String get ng_switch_to_the_classic_interface =>
-      'التبديل إلى الواجهة الكلاسيكية';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn =>
       'يُوقف واجهة NextGen. يمكنك تفعيلها مجددًا من الإعدادات.';
 
@@ -5745,13 +5716,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_summary => 'الملخّص';
-
-  @override
-  String get classic_interface_only => 'للواجهة الكلاسيكية فقط';
-
-  @override
-  String get classic_only_settings_hint =>
-      'الأقسام التي تحمل علامة «للواجهة الكلاسيكية فقط» تغيّر مظهر الواجهة الكلاسيكية ومحادثاتها، ولا تؤثّر في NextGen. يمكنك تخصيص مظهر NextGen من إعداداتها.';
 
   @override
   String get attachment_preview_too_large =>
@@ -15510,9 +15474,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_slash_suggestions_skill => 'مهارة';
-
-  @override
-  String get settings_classic_title => 'إعدادات Classic';
 
   @override
   String get settings_nextgen_title => 'إعدادات NextGen';

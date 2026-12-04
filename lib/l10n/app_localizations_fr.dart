@@ -202,27 +202,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de copier l’identifiant de session.';
 
   @override
-  String get setup_interface_title => 'Choisissez votre interface';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      'L’espace de travail Ares d’origine, avec tous les contrôles de connexion et les réglages Classic.';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      'Une nouvelle présentation avec une seule connexion au tableau de bord, des plans en direct, des sous-agents et des notifications.';
-
-  @override
-  String get setup_interface_switch_later =>
-      'Vous pouvez changer à tout moment dans Réglages.';
-
-  @override
   String get ng_confirm_model_switch => 'Changer de modèle ?';
 
   @override
@@ -5092,10 +5071,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ng_continue_to_sign_in => 'Continuer la connexion';
 
   @override
-  String get ng_use_the_classic_interface_instead =>
-      'Utiliser plutôt l’interface classique';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       'Si Cloudflare Access protège cette adresse, créez un jeton de service dans Cloudflare Zero Trust (Access, Service credentials), puis ajoutez une règle Service Auth à l’application Access.';
 
@@ -5472,10 +5447,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ng_interface => 'Interface';
 
   @override
-  String get ng_switch_to_the_classic_interface =>
-      'Passer à l’interface classique';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn =>
       'Désactive NextGen. Vous pourrez le réactiver dans les paramètres.';
 
@@ -5804,13 +5775,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get ng_summary => 'Résumé';
-
-  @override
-  String get classic_interface_only => 'Interface classique uniquement';
-
-  @override
-  String get classic_only_settings_hint =>
-      'Les sections marquées « Interface classique uniquement » modifient uniquement l’apparence et les discussions de l’interface classique, pas celles de NextGen. NextGen dispose de ses propres options d’apparence dans ses paramètres.';
 
   @override
   String get attachment_preview_too_large =>
@@ -15793,9 +15757,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get ng_slash_suggestions_skill => 'Compétence';
-
-  @override
-  String get settings_classic_title => 'Paramètres Classic';
 
   @override
   String get settings_nextgen_title => 'Paramètres NextGen';

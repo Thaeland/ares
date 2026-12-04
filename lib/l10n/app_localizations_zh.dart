@@ -187,26 +187,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copy_session_id_failed => '无法复制会话 ID。';
 
   @override
-  String get setup_interface_title => '选择界面';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      '原有的 Ares 工作区，提供完整的连接控制和所有 Classic 设置。';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      '全新界面，只需登录仪表盘一次，并提供实时计划、子代理和通知。';
-
-  @override
-  String get setup_interface_switch_later => '你可以随时在“设置”中切换。';
-
-  @override
   String get ng_confirm_model_switch => '切换模型？';
 
   @override
@@ -4831,9 +4811,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_continue_to_sign_in => '继续登录';
 
   @override
-  String get ng_use_the_classic_interface_instead => '改用经典界面';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       '如果此地址受 Cloudflare Access 保护，请在 Cloudflare Zero Trust（Access，Service credentials）中创建服务令牌，并为对应的 Access 应用添加 Service Auth 策略。';
 
@@ -5191,9 +5168,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_interface => '界面';
 
   @override
-  String get ng_switch_to_the_classic_interface => '切换到经典界面';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn => '关闭 NextGen。你可以在设置中重新开启。';
 
   @override
@@ -5509,13 +5483,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_summary => '摘要';
-
-  @override
-  String get classic_interface_only => '仅限经典界面';
-
-  @override
-  String get classic_only_settings_hint =>
-      '标记为“仅限经典界面”的部分只会更改经典版的外观和聊天，不会影响 NextGen。NextGen 在其设置中有自己的外观选项。';
 
   @override
   String get attachment_preview_too_large =>
@@ -14806,9 +14773,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_slash_suggestions_skill => '技能';
 
   @override
-  String get settings_classic_title => 'Classic 设置';
-
-  @override
   String get settings_nextgen_title => 'NextGen 设置';
 
   @override
@@ -15254,26 +15218,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get copy_session_id_failed => '无法复制会话 ID。';
-
-  @override
-  String get setup_interface_title => '选择界面';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      '原有的 Ares 工作区，提供完整的连接控制和所有 Classic 设置。';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      '全新界面，只需登录仪表盘一次，并提供实时计划、子代理和通知。';
-
-  @override
-  String get setup_interface_switch_later => '你可以随时在“设置”中切换。';
 
   @override
   String get ng_confirm_model_switch => '切换模型？';
@@ -19900,9 +19844,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_continue_to_sign_in => '继续登录';
 
   @override
-  String get ng_use_the_classic_interface_instead => '改用经典界面';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       '如果此地址受 Cloudflare Access 保护，请在 Cloudflare Zero Trust（Access，Service credentials）中创建服务令牌，并为对应的 Access 应用添加 Service Auth 策略。';
 
@@ -20260,9 +20201,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_interface => '界面';
 
   @override
-  String get ng_switch_to_the_classic_interface => '切换到经典界面';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn => '关闭 NextGen。你可以在设置中重新开启。';
 
   @override
@@ -20578,13 +20516,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_summary => '摘要';
-
-  @override
-  String get classic_interface_only => '仅限经典界面';
-
-  @override
-  String get classic_only_settings_hint =>
-      '标记为“仅限经典界面”的部分只会更改经典界面的外观和聊天设置，不会影响 NextGen。NextGen 在其“设置”中有自己的外观选项。';
 
   @override
   String get attachment_preview_too_large =>
@@ -29875,9 +29806,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_slash_suggestions_skill => '技能';
 
   @override
-  String get settings_classic_title => 'Classic 设置';
-
-  @override
   String get settings_nextgen_title => 'NextGen 设置';
 
   @override
@@ -30323,26 +30251,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get copy_session_id_failed => '無法複製工作階段 ID。';
-
-  @override
-  String get setup_interface_title => '選擇介面';
-
-  @override
-  String get setup_interface_classic => '經典版';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      '原有的 Ares 工作區，提供完整的連線控制選項和所有經典版設定。';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      '全新介面，只需登入儀表板一次，即可查看即時計畫、子代理和通知。';
-
-  @override
-  String get setup_interface_switch_later => '你可以隨時在「設定」中切換。';
 
   @override
   String get ng_confirm_model_switch => '切換模型？';
@@ -34970,9 +34878,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_continue_to_sign_in => '繼續登入';
 
   @override
-  String get ng_use_the_classic_interface_instead => '改用經典介面';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       '如果此位址受 Cloudflare Access 保護，請在 Cloudflare Zero Trust 的 Access → Service credentials 中建立服務令牌，再為 Access 應用程式新增對應的 Service Auth 原則。';
 
@@ -35329,9 +35234,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_interface => '介面';
 
   @override
-  String get ng_switch_to_the_classic_interface => '切換到經典介面';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn => '關閉 NextGen。你可以在設定中重新開啟。';
 
   @override
@@ -35647,13 +35549,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_summary => '摘要';
-
-  @override
-  String get classic_interface_only => '僅限經典介面';
-
-  @override
-  String get classic_only_settings_hint =>
-      '標記為「僅限經典介面」的部分只會更改經典介面的外觀和聊天設定，不會影響 NextGen。NextGen 在其「設定」中有自己的外觀選項。';
 
   @override
   String get attachment_preview_too_large =>
@@ -44950,9 +44845,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_slash_suggestions_skill => '技能';
-
-  @override
-  String get settings_classic_title => 'Classic 設定';
 
   @override
   String get settings_nextgen_title => 'NextGen 設定';

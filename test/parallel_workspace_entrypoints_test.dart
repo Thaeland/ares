@@ -2,13 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
-
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
 import 'package:hermes_android/core/workspace/parallel_workspace.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 
@@ -23,19 +18,6 @@ import 'support/parallel_workspace_fixture.dart';
 
 typedef _Fixture = ParallelFixture;
 typedef _Gateway = ParallelFixtureGateway;
-
-Widget _classic(_Fixture f) => MaterialApp(
-  theme: hermesTheme(Brightness.dark),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: WorkspaceScreen(
-    connection: f.connection,
-    sessionsLoader: () async => [],
-    testChatApiClientFactory: f.api,
-    testDashboardHttpClient: f.client(),
-    turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-  ),
-);
 
 class _Accounts extends ConnectionManager {
   _Accounts(super.prefs, this.selected);
@@ -138,27 +120,25 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  for (final nextGen in [false, true]) {
+  for (final dashboard in [false, true]) {
     for (final wide in [false, true]) {
       testWidgets(
-        '${nextGen ? "NextGen" : "Classic"} More opens real ${wide ? "wide" : "phone"} chat',
+        'NextGen ${dashboard ? "gateway" : "REST"} More opens real ${wide ? "wide" : "phone"} chat',
         (tester) async {
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = Size(wide ? 1600 : 400, 920);
           addTearDown(tester.view.reset);
           final f = _Fixture(
-            profile: nextGen ? 'profile A' : null,
-            dashboard: nextGen,
+            profile: dashboard ? 'profile A' : null,
+            dashboard: dashboard,
           );
-          final g = nextGen ? _Gateway(f) : null;
+          final g = _Gateway(f);
           final prefs = await SharedPreferences.getInstance();
-          await tester.pumpWidget(
-            g == null ? _classic(f) : _next(_Accounts(prefs, g)),
-          );
+          await tester.pumpWidget(_next(_Accounts(prefs, g)));
           await _frames(tester);
-          await _open(tester, nextGen: nextGen, wide: wide);
+          await _open(tester, nextGen: true, wide: wide);
           await _pick(tester, 'alpha');
-          final chat = find.byType(nextGen ? NgChatView : ChatScreen);
+          final chat = find.byType(NgChatView);
           expect(chat, findsOneWidget);
           final msg = 'History ${f.profile ?? "legacy"} alpha';
           expect(
@@ -170,9 +150,7 @@ void main() {
           );
           final composer = find.descendant(
             of: chat,
-            matching: find.byKey(
-              ValueKey(nextGen ? 'ng-composer-field' : 'chat-message-composer'),
-            ),
+            matching: find.byKey(const ValueKey('ng-composer-field')),
           );
           await tester.enterText(composer, 'Draft only');
           expect(
@@ -202,18 +180,16 @@ void main() {
             await _frames(tester);
           }
           expect(find.text('Draft only'), findsOneWidget);
-          if (g != null) {
-            expect(g.resumes, contains('alpha'));
-            final reads = f.requests.where(
-              (uri) =>
-                  uri.path == '/api/sessions' || uri.path.endsWith('/messages'),
-            );
-            expect(reads, isNotEmpty);
-            expect(
-              reads.every((uri) => uri.queryParameters['profile'] == f.profile),
-              isTrue,
-            );
-          }
+          expect(g.resumes, dashboard ? contains('alpha') : isEmpty);
+          final reads = f.requests.where(
+            (uri) =>
+                uri.path == '/api/sessions' || uri.path.endsWith('/messages'),
+          );
+          expect(reads, isNotEmpty);
+          expect(
+            reads.every((uri) => uri.queryParameters['profile'] == f.profile),
+            isTrue,
+          );
           // A same-ID account edit revokes mounted panes and the old menu's
           // authority to reopen them, even if the mutation already finished.
           ConnectionMutationBarrier.begin([f.connection.id]).release();

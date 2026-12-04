@@ -33,11 +33,15 @@
 
 **[Watch the Ares 5.0 announcement](docs/video/ares-5.0-announcement.mp4)** (1 min 36 s, with sound; also on [the website](https://samrusselltech.net/apps/ares/)). Ares and Hermes fight the bugs in a black-and-white anime opening, then the film tours what is new in 5.0. The anime was made with Adobe Firefly, the song is an original written for the film, and the app screens are rendered from the real app with sample data.
 
+## NextGen-only development branch
+
+This branch removes the Classic interface and setup/settings switch. Saved connections, credentials and compatible appearance preferences are preserved. This migration is **not release-ready**: the full test migration and combined native/runtime gates remain open. See [the verified parity record](docs/nextgen-only-parity.md). Published-version notes and screenshot galleries below are historical, not evidence that this branch has shipped.
+
 ## One app, every screen
 
 Ares is a client for [Hermes Agent](https://hermes-agent.nousresearch.com/), the open-source agent from [Nous Research](https://nousresearch.com/). You run Hermes on your own machine; Ares connects to it over your home network, Tailscale or HTTPS.
 
-**Ares 5.0 is one app on every platform.** Android, iPhone, iPad, Mac and Windows run the same Flutter code, with the same Classic and NextGen layouts, the same parallel workspace, Kanban board, live voice, terminals and gateway tools. Your chats live on your Hermes server, so a session you start at your desk is there when you open Ares on your phone. Each platform adds what makes sense there: background push on Android, Keychain sign-in and Approve/Deny notifications on Apple devices, and a tray icon, global hotkey and native toasts on Windows.
+**Ares 5.0 is one app on every platform.** Android, iPhone, iPad, Mac and Windows run the same Flutter code, with the NextGen interface, the same parallel workspace, Kanban board, live voice, terminals and gateway tools. Your chats live on your Hermes server, so a session you start at your desk is there when you open Ares on your phone. Each platform adds what makes sense there: background push on Android, Keychain sign-in and Approve/Deny notifications on Apple devices, and a tray icon, global hotkey and native toasts on Windows.
 
 | Platform | Get it | Requires |
 | --- | --- | --- |
@@ -434,8 +438,8 @@ See [5.0.3 release notes](docs/releases/5.0.3.md).
 - **Streaming responses:** Remote Gateway chat uses JSON-RPC over WebSocket;
   REST chat uses `POST /v1/chat/completions` with SSE. Live text, exposed reasoning
   and tool activity keep their receipt order without changing request history.
-- **Messaging-style UI:** ten colour palettes, independent dark/light/system appearance, Markdown, local message times and responsive phone/tablet layouts.
-- **Hermes branding:** the gold/black default remains available alongside nine other full-app palettes. Chat surfaces, controls, code blocks and navigation follow the selected theme.
+- **Messaging-style UI:** NextGen accents, independent dark/light/system appearance, Markdown, local message times and responsive phone/tablet layouts.
+- **Hermes branding:** chat surfaces, controls, code blocks and navigation follow the NextGen theme; compatible older palette preferences migrate without overriding explicit NextGen choices.
 - **Gateway API integration** — sessions and chat run through the Hermes Gateway API Server, normally on port `8642`, with HTTP and HTTPS endpoints supported. Reverse-proxy deployments can set a gateway path prefix that is applied before `/api` and `/v1` routes.
 - **Dashboard integrations:** Memory, Cron Jobs, Skills, Settings and Remote Gateway chat use the authenticated Hermes dashboard (default port `9119`, configurable per connection). Use the built-in password login or a trusted reverse proxy. Current Hermes requires an authentication provider before the dashboard can bind to a non-loopback address; `--insecure` no longer bypasses this requirement.
 - **Model settings** — manage the profile default, auxiliary models and ordered fallback providers/models under **More → Agent → Model**, where the dashboard supports configuration. Chats retain their own overrides. In NextGen this is the **Models** page, which also shows each model's context window, prices and abilities, and each provider's allowance. See [docs/model-management.md](docs/model-management.md).
@@ -452,16 +456,16 @@ See [5.0.3 release notes](docs/releases/5.0.3.md).
   controlling the child runtime. The viewer preserves the parent chat and draft.
 - **Background work:** keep active stock Gateway turns above chat routes, review
   device-local battery/notification settings and opt in to separate UnifiedPush.
-- **Appearance:** Gold, Purple, Orange, Green, Blue, Red, Teal, Pink, Indigo and Cyan, with separate Dark / Light / System controls.
+- **Appearance:** blue, violet, green, orange, pink and teal accents, with separate Dark / Light / System, pure black, glow, text size and imported-theme controls.
 - **Keyboard handling** — Enter inserts a new line; use the on-screen Send button to submit. The composer stays editable during setup and replies, so you can draft a follow-up without waiting. A failed submission restores its prompt only if you have not edited the cleared composer. FAB to scroll to bottom.
 - **Voice chat** — microphone dictation sends recognised speech to Hermes, with optional text-to-speech replies.
 
 ## NextGen interface and single login
 
-Settings has a **NextGen** switch. NextGen is a second interface adapted from
-the design and connection model of [Kyllene](https://github.com/Giton22/kyllene):
-one dashboard address and one sign-in reach everything, with no separate
-Gateway API key. Turn it on to get:
+NextGen is the only interface on this branch, adapted from the design of
+[Kyllene](https://github.com/Giton22/kyllene). Dashboard connections use one
+address and sign-in; legacy API-server connections retain REST/SSE and their
+API keys. There is no interface chooser or fallback Classic route. NextGen includes:
 
 - A connect screen that tests the address, finds dashboards on your network
   (port 9119 or a port you choose, plus any computer you have already saved,
@@ -478,14 +482,14 @@ Gateway API key. Turn it on to get:
   questions, and steer, queue or stop-and-send while a turn runs.
 - Notifications that open the chat they are about, including approvals and
   questions that arrive while the app is in the background.
-- The same languages as the classic interface.
+- The existing app languages and locale preferences.
 - Theme, accent, pure black and glow options.
 
-Both interfaces share the same saved gateways and chats, so you can switch at
-any time. NextGen's **More** page opens the classic features Kyllene doesn't
-have, and the classic **Add Connection** button offers the single-login flow
-too. Start the dashboard on the server with `hermes dashboard --host 0.0.0.0`
-and connect to its port (9119 by default).
+NextGen keeps the saved gateways and chats from earlier installations. Its
+**More** page provides the shared administration and workspace features. The
+connect screen offers dashboard sign-in, **API Server (REST)**, configuration
+restore and appearance controls. Start the dashboard on the server with
+`hermes dashboard --host 0.0.0.0` and connect to its port (9119 by default).
 
 ## Quick start
 
@@ -908,17 +912,16 @@ rejects the older Flutter ancillary targets.
 
 | Window width | Behaviour |
 | --- | --- |
-| `< 600 pt` | Normal phone navigation/stack: bottom `NavigationBar` (Classic), modal sessions drawer (NextGen). |
+| `< 600 pt` | NextGen modal sessions drawer. |
 | `600..<840 pt` | Navigation rail where appropriate; NextGen keeps the drawer with a sidebar toggle. |
-| `>= 840 pt` (and `>= 480 pt` tall) | Productive wide layout: **list + detail** in Classic (sessions list beside an inline conversation) and a **docked sessions sidebar** beside the chat in NextGen. |
+| `>= 840 pt` (and `>= 480 pt` tall) | A **docked sessions sidebar** beside the NextGen chat. |
 
 The same code serves an unfolded foldable, an iPad in Split View, and an
 arbitrarily resized Mac window. Selection, session-list filters, composer
-drafts and scroll state survive resize/fold: Classic keeps every visited pane
-mounted in its `IndexedStack`, and NextGen reuses one `NgChatController`
-(`ObjectKey(chat)`) plus one keyed `NgSessionsSidebar` state as it moves
-between the drawer and the docked pane. Folding a Classic wide window back to
-compact re-homes the inline chat as a full-screen route.
+drafts and scroll state use one `NgChatController` (`ObjectKey(chat)`) plus
+one keyed `NgSessionsSidebar` state as it moves between the drawer and the
+docked pane. Combined native resize/fold verification remains a release gate.
+There is no Classic list/detail shell in this branch.
 
 ### macOS desktop polish
 

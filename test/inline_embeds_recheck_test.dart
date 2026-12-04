@@ -17,7 +17,6 @@ import 'package:hermes_android/core/presentation/inline_embeds.dart';
 import 'package:hermes_android/core/presentation/presentation_scope.dart';
 import 'package:hermes_android/core/presentation/presentation_settings.dart';
 import 'package:hermes_android/core/presentation/reading_controls.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
@@ -27,11 +26,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -242,22 +237,6 @@ Map<String, Object> _reading(
   }),
 };
 
-class _History extends http.BaseClient {
-  _History(this.rows);
-  final List<Map<String, dynamic>> rows;
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET' && request.url.path.endsWith('/messages')) {
-      return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': rows}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-}
-
 const _imgA = 'https://img-a.example.org/a.png';
 const _imgB = 'https://img-b.example.org/b.png';
 const _imgHttp = 'http://img-c.example.org/c.png';
@@ -300,7 +279,7 @@ Future<void> _pumpChat(
   tester.view.physicalSize = const Size(1000, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (layout == 'nextgen') {
+  {
     final gateway = NextGenGateway(
       SavedConnection(
         id: 'c1',
@@ -351,49 +330,7 @@ Future<void> _pumpChat(
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    return;
   }
-  mockChatImageRecovery();
-  final rows = [
-    {'id': '1', 'role': 'user', 'content': user},
-    {'id': '2', 'role': 'assistant', 'content': reply, 'completed': true},
-  ];
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: preferredSupportedLocales(),
-      localeListResolutionCallback: resolvePreferredLocale,
-      theme: hermesTheme(brightness),
-      builder: (context, child) =>
-          PresentationRoot(preferences: prefs, child: child!),
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'home',
-          label: 'Fixture',
-          host: 'embeds.fixture',
-          port: 8642,
-          apiKey: 'k',
-        ),
-        session: Session(
-          id: 'embeds',
-          title: 'Fixture',
-          model: 'fixture-model',
-          source: 'api_server',
-          messageCount: rows.length,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://embeds.fixture',
-          apiKey: 'k',
-          httpClient: _History(rows),
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    ),
-  );
-  await pumpChatUpdates(tester);
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -536,7 +473,7 @@ void main() {
     },
   );
 
-  for (final layout in ['nextgen', 'classic']) {
+  for (final layout in ['nextgen']) {
     testWidgets('E3 $layout Ask: nothing until Load/Always, per service', (
       tester,
     ) async {
@@ -773,7 +710,7 @@ void main() {
   group('E7 image redirects', () {
     const tracker = 'https://tracker.example/pixel.png';
     const moved = 'https://img-a.example.org/moved.png';
-    for (final layout in ['nextgen', 'classic']) {
+    for (final layout in ['nextgen']) {
       testWidgets('$layout: Always allow for a host does not reach another', (
         tester,
       ) async {
@@ -961,7 +898,7 @@ void main() {
     // shows the "Couldn't load" link.
     const missing = 'https://img-a.example.org/missing';
     const reply = 'See [the docs]($doc).\n\n![chart]($missing)\n';
-    for (final layout in ['nextgen', 'classic']) {
+    for (final layout in ['nextgen']) {
       for (final app in Brightness.values) {
         for (final mode in InlineEmbedMode.values) {
           testWidgets('$layout ${app.name} ${mode.name}', (tester) async {
@@ -1017,46 +954,9 @@ void main() {
         }
       }
     }
-
-    // Classic renders the reader's own messages as Markdown too: an image
-    // link in a user bubble is drawn in the bubble's link colour, not the
-    // accent the bubble is filled with.
-    for (final app in Brightness.values) {
-      for (final mode in [InlineEmbedMode.off, InlineEmbedMode.always]) {
-        testWidgets('classic user bubble ${app.name} ${mode.name}', (
-          tester,
-        ) async {
-          SharedPreferences.setMockInitialValues(_reading(mode));
-          final prefs = await SharedPreferences.getInstance();
-          _record();
-          await _pumpChat(
-            tester,
-            'classic',
-            prefs,
-            'Noted.',
-            brightness: app,
-            user: 'Mine: [my ref]($doc)\n\n![pic]($missing)\n',
-          );
-          await _settle(tester);
-          final prose = _inkOf('my ref');
-          expect(prose, hasLength(1));
-          final context = tester.element(find.byType(Scaffold).first);
-          expect(_hex(prose.single), _hex(HermesTokens.of(context).onAccent));
-          final link = _k('embed-link-$missing');
-          expect(link, findsOneWidget);
-          final label = mode == InlineEmbedMode.off
-              ? 'pic'
-              : "Couldn't load the image";
-          final ink = _inkOf(label, within: link);
-          expect(ink, hasLength(1), reason: label);
-          expect(_hex(ink.single), _hex(prose.single), reason: label);
-          await tester.pumpWidget(const SizedBox());
-        });
-      }
-    }
   });
 
-  for (final layout in ['classic', 'nextgen']) {
+  for (final layout in ['nextgen']) {
     testWidgets('E9 $layout settings: Ask/Always/Off and Reset N', (
       tester,
     ) async {
@@ -1074,9 +974,7 @@ void main() {
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: layout == 'classic'
-              ? hermesTheme(Brightness.light)
-              : nextGenTheme(Brightness.light, NextGenLook.instance),
+          theme: nextGenTheme(Brightness.light, NextGenLook.instance),
           builder: (context, child) =>
               PresentationRoot(preferences: prefs, child: child!),
           home: Scaffold(

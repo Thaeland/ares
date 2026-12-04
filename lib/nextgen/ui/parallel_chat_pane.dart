@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/models/session.dart';
+import '../../core/services/dashboard_api_client.dart';
 import '../../core/utils/session_sources.dart';
 import '../../core/workspace/parallel_workspace.dart';
 import '../data/chat_controller.dart';
@@ -67,12 +68,16 @@ class _NgPaneState extends State<NgParallelChatPane>
   /// The connection's chats, as the workspace roster lists them: no
   /// archived, cron or internal rows.
   Future<List<Session>> _loadSessions() async {
-    final api = widget.gateway.api;
-    final showSubagents = await api.showSubagentSessions();
-    final page = await api.getSessionsPage(
-      limit: 100,
-      excludeSources: kChatListingExcludedSources,
-    );
+    final api = widget.gateway.sessionApi;
+    final showSubagents = api is DashboardApiClient
+        ? await api.showSubagentSessions()
+        : null;
+    final page = api is DashboardApiClient
+        ? await api.getSessionsPage(
+            limit: 100,
+            excludeSources: kChatListingExcludedSources,
+          )
+        : await api.getSessionsPage(limit: 100);
     final rows = [
       for (final row in page.sessions)
         if (!row.archived &&

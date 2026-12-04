@@ -455,42 +455,6 @@ abstract class AppLocalizations {
   /// **'Could not copy the session ID.'**
   String get copy_session_id_failed;
 
-  /// No description provided for @setup_interface_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your interface'**
-  String get setup_interface_title;
-
-  /// No description provided for @setup_interface_classic.
-  ///
-  /// In en, this message translates to:
-  /// **'Classic'**
-  String get setup_interface_classic;
-
-  /// No description provided for @setup_interface_nextgen.
-  ///
-  /// In en, this message translates to:
-  /// **'NextGen'**
-  String get setup_interface_nextgen;
-
-  /// No description provided for @setup_interface_classic_description.
-  ///
-  /// In en, this message translates to:
-  /// **'The original Ares workspace, with full connection controls and every Classic setting.'**
-  String get setup_interface_classic_description;
-
-  /// No description provided for @setup_interface_nextgen_description.
-  ///
-  /// In en, this message translates to:
-  /// **'A newer look with one dashboard sign-in, live plans, subagents and notifications.'**
-  String get setup_interface_nextgen_description;
-
-  /// No description provided for @setup_interface_switch_later.
-  ///
-  /// In en, this message translates to:
-  /// **'You can switch at any time in Settings.'**
-  String get setup_interface_switch_later;
-
   /// No description provided for @ng_confirm_model_switch.
   ///
   /// In en, this message translates to:
@@ -8487,12 +8451,6 @@ abstract class AppLocalizations {
   /// **'Continue to sign in'**
   String get ng_continue_to_sign_in;
 
-  /// No description provided for @ng_use_the_classic_interface_instead.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the classic interface instead'**
-  String get ng_use_the_classic_interface_instead;
-
   /// No description provided for @ng_if_cloudflare_access_protects_this_address.
   ///
   /// In en, this message translates to:
@@ -9135,12 +9093,6 @@ abstract class AppLocalizations {
   /// **'Interface'**
   String get ng_interface;
 
-  /// No description provided for @ng_switch_to_the_classic_interface.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch to the classic interface'**
-  String get ng_switch_to_the_classic_interface;
-
   /// No description provided for @ng_turns_nextgen_off_you_can_turn.
   ///
   /// In en, this message translates to:
@@ -9722,18 +9674,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Summary'**
   String get ng_summary;
-
-  /// No description provided for @classic_interface_only.
-  ///
-  /// In en, this message translates to:
-  /// **'Classic interface only'**
-  String get classic_interface_only;
-
-  /// No description provided for @classic_only_settings_hint.
-  ///
-  /// In en, this message translates to:
-  /// **'Sections marked Classic interface only change the classic look and chat, not NextGen. NextGen has its own appearance options in its Settings.'**
-  String get classic_only_settings_hint;
 
   /// No description provided for @attachment_preview_too_large.
   ///
@@ -25385,12 +25325,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skill'**
   String get ng_slash_suggestions_skill;
-
-  /// No description provided for @settings_classic_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Classic Settings'**
-  String get settings_classic_title;
 
   /// No description provided for @settings_nextgen_title.
   ///

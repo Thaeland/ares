@@ -200,27 +200,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get copy_session_id_failed => 'Не вдалося скопіювати ID сеансу.';
 
   @override
-  String get setup_interface_title => 'Виберіть інтерфейс';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      'Початковий робочий простір Ares з усіма елементами керування підключенням та налаштуваннями Classic.';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      'Новий вигляд з одним входом до панелі, планами в реальному часі, субагентами та сповіщеннями.';
-
-  @override
-  String get setup_interface_switch_later =>
-      'Перемкнутися можна будь-коли в Налаштуваннях.';
-
-  @override
   String get ng_confirm_model_switch => 'Змінити модель?';
 
   @override
@@ -5068,10 +5047,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_continue_to_sign_in => 'Перейти до входу';
 
   @override
-  String get ng_use_the_classic_interface_instead =>
-      'Натомість скористатися класичним інтерфейсом';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       'Якщо цю адресу захищає Cloudflare Access, створіть сервісний токен у Cloudflare Zero Trust (Access, Service credentials) і додайте для нього політику Service Auth у застосунку Access.';
 
@@ -5447,10 +5422,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_interface => 'Інтерфейс';
 
   @override
-  String get ng_switch_to_the_classic_interface =>
-      'Перейти до класичного інтерфейсу';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn =>
       'Вимикає NextGen. Ви можете знову ввімкнути його в налаштуваннях.';
 
@@ -5777,13 +5748,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_summary => 'Підсумок';
-
-  @override
-  String get classic_interface_only => 'Лише класичний інтерфейс';
-
-  @override
-  String get classic_only_settings_hint =>
-      'Розділи з позначкою «Лише класичний інтерфейс» змінюють класичний вигляд і чат, але не NextGen. У NextGen є власні параметри оформлення в налаштуваннях.';
 
   @override
   String get attachment_preview_too_large =>
@@ -15701,9 +15665,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_slash_suggestions_skill => 'Навичка';
-
-  @override
-  String get settings_classic_title => 'Налаштування Classic';
 
   @override
   String get settings_nextgen_title => 'Налаштування NextGen';

@@ -95,7 +95,8 @@ Future<SavedConnection?> showLegacyConnectionDialog(
                 customHeaders: customHeaders,
               );
               final all = connManager.getConnections();
-              saved = all.where((c) => !before.contains(c.id)).lastOrNull ??
+              saved =
+                  all.where((c) => !before.contains(c.id)).lastOrNull ??
                   all.lastOrNull;
             } else {
               await connManager.updateConnection(
@@ -237,9 +238,8 @@ Future<bool> showApiKeyUpdateDialog(
                     } on CredentialStorageException {
                       if (!ctx.mounted) return;
                       setDialogState(() {
-                        error = ctx
-                            .l10n
-                            .the_api_key_could_not_be_stored_securely;
+                        error =
+                            ctx.l10n.the_api_key_could_not_be_stored_securely;
                         validating = false;
                       });
                     } catch (_) {
@@ -311,7 +311,9 @@ Future<bool> showDashboardAuthDialog(
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  ctx.l10n.used_for_hosted_path_prefixes_and_for_the_settings_memory,
+                  ctx
+                      .l10n
+                      .used_for_hosted_path_prefixes_and_for_the_settings_memory,
                   style: TextStyle(
                     color: HermesTokens.of(ctx).muted,
                     fontSize: 12,
@@ -897,7 +899,9 @@ class _LegacyConnectionEditorDialogState
   static bool _looksLikeCertificateBytes(List<int> bytes) {
     if (bytes.length > 2 && bytes[0] == 0x30 && bytes[1] == 0x82) return false;
     try {
-      return String.fromCharCodes(bytes).contains('-----BEGIN CERTIFICATE-----');
+      return String.fromCharCodes(
+        bytes,
+      ).contains('-----BEGIN CERTIFICATE-----');
     } catch (_) {
       return false;
     }
@@ -1510,6 +1514,7 @@ class _LegacyConnectionEditorDialogState
                       label: Text(context.l10n.choose_certificate),
                     ),
                   ),
+                  if (_pemCertificateName case final name?) Text(name),
                   if (_pendingPasswordBytes) ...[
                     const SizedBox(height: 8),
                     TextField(

@@ -1,17 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/projects_tree_overview.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
 import 'package:hermes_android/core/services/remote_workspace.dart';
-import 'package:hermes_android/core/services/turn_notification_service.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/widgets/session_history_page.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
@@ -21,97 +12,7 @@ import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_history_owner.dart';
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/inert_turn_application_session.dart';
 import 'support/pump_chat_updates.dart';
-
-class _OwnerController extends GatewayTurnApplicationController {
-  _OwnerController(this.normal)
-    : super(sessionFactory: (_) => InertTurnApplicationSession());
-  final NormalGatewayApplicationSession normal;
-
-  @override
-  NormalGatewayApplicationSession normalSessionFor(
-    SavedConnection connection, {
-    NormalGatewayPromptSubmit? submit,
-    NormalGatewaySteer? steer,
-    NormalGatewayResume? resume,
-    NormalGatewayHistory? history,
-    TurnNotificationService? notifications,
-  }) => normal;
-
-  @override
-  Future<void> close() async {
-    await normal.close();
-    await super.close();
-  }
-}
-
-class _ClassicDesktopClient implements DesktopGatewayClient {
-  _ClassicDesktopClient(this.workspace);
-
-  @override
-  final RemoteWorkspaceOwner workspace;
-
-  @override
-  bool get sessionAuthority => true;
-
-  @override
-  bool get slashCommandsSupported => false;
-
-  @override
-  void setSessionBoundListener(
-    GatewayTurnSessionBoundCallback? listener, {
-    GatewayTurnSessionBoundCallback? onCreated,
-  }) {}
-
-  @override
-  void setSessionEventListener(DesktopAsyncEventCallback? listener) {}
-
-  @override
-  void setAsyncEventListener(
-    DesktopAsyncEventCallback? listener, {
-    DesktopAsyncEventSessionPredicate? acceptsSession,
-  }) {}
-
-  @override
-  void setConnectionListener(DesktopConnectionCallback? listener) {}
-
-  @override
-  void setReconnectAllowed(bool allowed) {}
-
-  // This fixture never establishes a live gateway socket/session. The
-  // always-visible context meter must not attempt an RPC against it.
-  @override
-  bool hasLiveSession(String mobileSessionId) => false;
-
-  @override
-  void bindStoredSession(String localSessionId, String storedSessionId) {}
-
-  @override
-  String? storedSessionKeyFor(String mobileSessionId) =>
-      mobileSessionId == 'local-draft' ? null : mobileSessionId;
-
-  @override
-  String? boundTerminalBackend(String storedSessionId) => null;
-
-  @override
-  Future<void> ensureSession(
-    String sessionId, {
-    String? workingDirectory,
-  }) async {}
-
-  @override
-  bool ownsApprovalRequest(String sessionId, {String? requestId}) => false;
-
-  @override
-  void close() {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
-    'Unexpected DesktopGatewayClient.${invocation.memberName}',
-  );
-}
 
 class _NgHistoryGateway extends NextGenGateway {
   _NgHistoryGateway(FakeHistoryBackend backend)
@@ -153,8 +54,8 @@ Future<void> _reveal(WidgetTester tester, Finder target) async {
 
 void main() {
   setUp(mockChatImageRecovery);
-  for (final classic in [true, false]) {
-    final label = classic ? 'Classic' : 'NextGen';
+  {
+    const label = 'NextGen';
 
     testWidgets(
       '$label host-side Claude/Codex import lists, filters, paginates, previews redacted turns, confirms import and opens the session',
@@ -173,50 +74,7 @@ void main() {
         late final Future<void> Function() disposeShell;
         late final Widget app;
 
-        if (classic) {
-          final client = _ClassicDesktopClient(backend.owner);
-          final normal = NormalGatewayApplicationSession(
-            connection: backend.connection,
-            scope: 'foreign-import-classic',
-            client: client,
-            submit:
-                ({
-                  required sessionId,
-                  required text,
-                  required onEvent,
-                  required onSent,
-                }) async {},
-            resume:
-                ({required localSessionId, required storedSessionId}) async =>
-                    const ResumedGatewaySession(runtimeSessionId: 'rt-1'),
-            history: (_) async => const [],
-          );
-          final controller = _OwnerController(normal);
-          await normal.ready;
-          disposeShell = controller.close;
-          app = MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: ChatScreen(
-              connection: backend.connection,
-              session: Session(
-                id: 'local-draft',
-                title: 'New chat',
-                model: 'fixture',
-                source: 'mobile',
-                messageCount: 0,
-                isActive: true,
-                preview: '',
-                startedAt: 1,
-                isLocalDraft: true,
-              ),
-              turnApplicationController: controller,
-              testProjectOverviewLoader: () async => ProjectsTreeOverview.empty,
-              testApiClient: backend.apiClient,
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          );
-        } else {
+        {
           final prefs = await SharedPreferences.getInstance();
           final gateway = _NgHistoryGateway(backend);
           final chat = NgChatController(gateway);
@@ -329,12 +187,8 @@ void main() {
           // Open the newly imported chat.
           await tester.tap(find.byKey(const ValueKey('history-open-session')));
           await _settle(tester);
-          if (!classic) {
-            expect(openedSessionId, 'imported-host-1');
-            expect(openedTitle, 'Plan the release');
-          } else {
-            expect(find.text('Plan the release'), findsWidgets);
-          }
+          expect(openedSessionId, 'imported-host-1');
+          expect(openedTitle, 'Plan the release');
         } finally {
           await tester.pumpWidget(const SizedBox.shrink());
           await disposeShell();
@@ -355,15 +209,8 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            theme: classic
-                ? null
-                : nextGenTheme(Brightness.dark, NextGenLook.instance),
-            localizationsDelegates: classic
-                ? AppLocalizations.localizationsDelegates
-                : null,
-            supportedLocales: classic
-                ? AppLocalizations.supportedLocales
-                : const [Locale('en')],
+            theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+            supportedLocales: const [Locale('en')],
             home: SessionHistoryPage(
               owner: backend.owner,
               storedSessionId: FakeHistoryBackend.session,
@@ -403,54 +250,7 @@ void main() {
         late final Future<void> Function() disposeShell;
         late final Widget app;
 
-        if (classic) {
-          final client = _ClassicDesktopClient(backend.owner);
-          final normal = NormalGatewayApplicationSession(
-            connection: backend.connection,
-            scope: 'foreign-import-codex-classic',
-            client: client,
-            submit:
-                ({
-                  required sessionId,
-                  required text,
-                  required onEvent,
-                  required onSent,
-                }) async {},
-            resume:
-                ({required localSessionId, required storedSessionId}) async =>
-                    const ResumedGatewaySession(runtimeSessionId: 'rt-2'),
-            history: (_) async => const [],
-          );
-          final controller = _OwnerController(normal);
-          await normal.ready;
-          disposeShell = controller.close;
-          app = MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: ChatScreen(
-              connection: backend.connection,
-              session: Session(
-                id: 'local-draft',
-                title: 'New chat',
-                model: 'fixture',
-                source: 'mobile',
-                messageCount: 0,
-                isActive: true,
-                preview: '',
-                startedAt: 1,
-                isLocalDraft: true,
-              ),
-              turnApplicationController: controller,
-              testProjectOverviewLoader: () async => ProjectsTreeOverview.empty,
-              testApiClient: backend.apiClient,
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-              onOpenSession: (session) async {
-                openedSessionId = session.id;
-                openedTitle = session.title;
-              },
-            ),
-          );
-        } else {
+        {
           final prefs = await SharedPreferences.getInstance();
           final gateway = _NgHistoryGateway(backend);
           final chat = NgChatController(gateway);
@@ -486,13 +286,7 @@ void main() {
           await tester.pumpWidget(app);
           await tester.pump(const Duration(milliseconds: 200));
 
-          if (classic) {
-            await tester.tap(find.byTooltip('Chat actions'));
-            await _settle(tester);
-            await tester.tap(find.text('Import Claude or Codex'));
-          } else {
-            await tester.tap(find.byKey(const ValueKey('session-history')));
-          }
+          await tester.tap(find.byKey(const ValueKey('session-history')));
           await _settle(tester);
 
           // Filter directly to Codex source (session.foreign.list with source='codex').

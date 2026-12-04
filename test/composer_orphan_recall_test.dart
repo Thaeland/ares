@@ -4,12 +4,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/chat_presentation_state.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -89,8 +87,7 @@ class _Gateway extends NextGenGateway {
 }
 
 class _Routes {
-  _Routes(this.ng, this.tester);
-  final bool ng;
+  _Routes(this.tester);
   final WidgetTester tester;
   final conn = SavedConnection(
     id: 'drafts',
@@ -101,10 +98,8 @@ class _Routes {
   );
   final reads = _Reads();
   late final gateway = _Gateway(conn, reads);
-  final owner = GatewayTurnApplicationController();
   final chats = <NgChatController>[];
-  Finder get field =>
-      find.byKey(Key(ng ? 'ng-composer-field' : 'chat-message-composer'));
+  Finder get field => find.byKey(const Key('ng-composer-field'));
   String get text => tester.widget<TextField>(field).controller!.text;
   String currentKey = '';
   Future<void> frames() async {
@@ -116,7 +111,7 @@ class _Routes {
   Future<void> open(String id, {bool fresh = false}) async {
     currentKey = id;
     late final Widget home;
-    if (ng) {
+    {
       final chat = NgChatController(gateway, sessionId: fresh ? null : id);
       if (!fresh) {
         chat.items.addAll([
@@ -143,37 +138,12 @@ class _Routes {
           onNewChat: () {},
         ),
       );
-    } else {
-      home = ChatScreen(
-        key: ValueKey(id),
-        connection: conn,
-        turnApplicationController: owner,
-        testApiClient: ApiClient(
-          baseUrl: conn.baseUrl,
-          apiKey: '',
-          httpClient: MockClient((req) async {
-            expectSync(req.method, 'GET');
-            return reads.answer(req.url.path);
-          }),
-        ),
-        session: Session(
-          id: id,
-          title: id,
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-          isLocalDraft: fresh,
-        ),
-      );
     }
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: ng ? nextGenTheme(Brightness.light, NextGenLook.instance) : null,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
         home: home,
       ),
     );
@@ -200,20 +170,19 @@ class _Routes {
     for (final chat in chats) {
       chat.dispose();
     }
-    if (ng) gateway.dispose();
-    await owner.close();
+    gateway.dispose();
   }
 }
 
 void main() {
   setUp(mockChatImageRecovery);
   setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
-  for (final ng in [false, true]) {
-    final shell = ng ? 'NextGen' : 'Classic';
+  {
+    const shell = 'NextGen';
     testWidgets(
       '$shell: Up/Down recalls only sent prompts and leaves editing alone',
       (tester) async {
-        final r = _Routes(ng, tester);
+        final r = _Routes(tester);
         await r.open('gone');
         await tester.tap(r.field);
         for (final entry in [
@@ -237,7 +206,7 @@ void main() {
     testWidgets(
       '$shell: only exact terminal absence permits copying; Undo keeps source',
       (tester) async {
-        final r = _Routes(ng, tester);
+        final r = _Routes(tester);
         await r.seed();
         for (final reply in [
           http.Response('Not Found', 404),
@@ -300,7 +269,7 @@ void main() {
     testWidgets(
       '$shell: typed-then-cleared, replacement and account ABA fence held proof',
       (tester) async {
-        final r = _Routes(ng, tester);
+        final r = _Routes(tester);
         await r.seed();
         for (final race in ['clear', 'replace', 'account']) {
           final gate = r.reads.pending = Completer();
@@ -339,13 +308,13 @@ void main() {
         }
       }
 
-      final zero = _Routes(true, tester);
+      final zero = _Routes(tester);
       await zero.open('a', fresh: true);
       final a = zero.currentKey;
       await tester.enterText(zero.field, 'unsent A');
       await zero.close();
       await forgetNewest();
-      final first = _Routes(true, tester);
+      final first = _Routes(tester);
       await first.open('b', fresh: true);
       final b = first.currentKey;
       expect(b, isNot(a));
@@ -357,7 +326,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         for (final key in prefs.getKeys()) key: prefs.get(key)!,
       });
-      final second = _Routes(true, tester);
+      final second = _Routes(tester);
       await second.open('new', fresh: true);
       await tester.tap(find.text('Recover a text draft'));
       await second.frames();

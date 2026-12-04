@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/session.dart';
+import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/session_browser_loader.dart';
 import '../../core/utils/session_sources.dart';
 import '../../core/workspace/parallel_workspace.dart';
@@ -16,18 +17,26 @@ class NgParallelWorkspacePage extends StatefulWidget {
 }
 
 class _NgParallelState extends State<NgParallelWorkspacePage> {
-  late final _api = widget.gateway.api;
+  late final _api = widget.gateway.sessionApi;
   late final _roster = SessionBrowserLoader(
     api: _api,
-    readPage: ({required limit, offset = 0}) => _api.getSessionsPage(
-      limit: limit,
-      offset: offset,
-      excludeSources: kChatListingExcludedSources,
-    ),
+    readPage: ({required limit, offset = 0}) {
+      final api = _api;
+      return api is DashboardApiClient
+          ? api.getSessionsPage(
+              limit: limit,
+              offset: offset,
+              excludeSources: kChatListingExcludedSources,
+            )
+          : api.getSessionsPage(limit: limit, offset: offset);
+    },
   );
 
   Future<List<Session>> _load() async {
-    final showSubagents = await _api.showSubagentSessions();
+    final api = _api;
+    final showSubagents = api is DashboardApiClient
+        ? await api.showSubagentSessions()
+        : null;
     if (!mounted) return const [];
     final rows = await _roster.load();
     return [

@@ -199,27 +199,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get copy_session_id_failed => 'No se pudo copiar el ID de sesión.';
 
   @override
-  String get setup_interface_title => 'Elige tu interfaz';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      'El espacio de trabajo original de Ares, con todos los controles de conexión y ajustes de Classic.';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      'Un aspecto nuevo con un solo inicio de sesión en el dashboard, planes en vivo, subagentes y notificaciones.';
-
-  @override
-  String get setup_interface_switch_later =>
-      'Puedes cambiar en cualquier momento en Ajustes.';
-
-  @override
   String get ng_confirm_model_switch => '¿Cambiar de modelo?';
 
   @override
@@ -5082,9 +5061,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ng_continue_to_sign_in => 'Continuar para iniciar sesión';
 
   @override
-  String get ng_use_the_classic_interface_instead => 'Usar la interfaz clásica';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       'Si Cloudflare Access protege esta dirección, crea un token de servicio en Cloudflare Zero Trust (Access, Service credentials) y añade una política Service Auth a la aplicación de Access.';
 
@@ -5457,10 +5433,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ng_interface => 'Interfaz';
 
   @override
-  String get ng_switch_to_the_classic_interface =>
-      'Cambiar a la interfaz clásica';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn =>
       'Desactiva NextGen. Puedes volver a activarlo en Ajustes.';
 
@@ -5788,13 +5760,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ng_summary => 'Resumen';
-
-  @override
-  String get classic_interface_only => 'Solo para la interfaz clásica';
-
-  @override
-  String get classic_only_settings_hint =>
-      'Las secciones marcadas como «Solo para la interfaz clásica» cambian el aspecto y el chat clásicos, no NextGen. NextGen tiene sus propias opciones de apariencia en Ajustes.';
 
   @override
   String get attachment_preview_too_large =>
@@ -15751,9 +15716,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ng_slash_suggestions_skill => 'Habilidad';
-
-  @override
-  String get settings_classic_title => 'Ajustes de Classic';
 
   @override
   String get settings_nextgen_title => 'Ajustes de NextGen';

@@ -197,26 +197,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get copy_session_id_failed => '세션 ID를 복사하지 못했습니다.';
 
   @override
-  String get setup_interface_title => '인터페이스 선택';
-
-  @override
-  String get setup_interface_classic => 'Classic';
-
-  @override
-  String get setup_interface_nextgen => 'NextGen';
-
-  @override
-  String get setup_interface_classic_description =>
-      '모든 연결 설정과 Classic 설정을 갖춘 기존 Ares 작업 공간입니다.';
-
-  @override
-  String get setup_interface_nextgen_description =>
-      '한 번의 대시보드 로그인, 실시간 계획, 하위 에이전트, 알림을 제공하는 새로운 인터페이스입니다.';
-
-  @override
-  String get setup_interface_switch_later => '설정에서 언제든지 전환할 수 있습니다.';
-
-  @override
   String get ng_confirm_model_switch => '모델을 전환할까요?';
 
   @override
@@ -4924,9 +4904,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_continue_to_sign_in => '로그인 계속하기';
 
   @override
-  String get ng_use_the_classic_interface_instead => '대신 클래식 인터페이스 사용';
-
-  @override
   String get ng_if_cloudflare_access_protects_this_address =>
       '이 주소가 Cloudflare Access로 보호되는 경우, Cloudflare Zero Trust에서 서비스 토큰(Access, Service credentials)을 만들고 Access 애플리케이션에 해당 토큰용 Service Auth 정책을 추가하세요.';
 
@@ -5285,9 +5262,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_interface => '인터페이스';
 
   @override
-  String get ng_switch_to_the_classic_interface => '클래식 인터페이스로 전환';
-
-  @override
   String get ng_turns_nextgen_off_you_can_turn =>
       'NextGen을 끕니다. 설정에서 다시 켤 수 있어요.';
 
@@ -5609,13 +5583,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_summary => '요약';
-
-  @override
-  String get classic_interface_only => '클래식 인터페이스 전용';
-
-  @override
-  String get classic_only_settings_hint =>
-      '클래식 인터페이스 전용으로 표시된 섹션은 클래식 화면과 채팅만 변경하며 NextGen에는 적용되지 않습니다. NextGen에는 설정에 별도의 화면 옵션이 있습니다.';
 
   @override
   String get attachment_preview_too_large =>
@@ -15101,9 +15068,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_slash_suggestions_skill => '스킬';
-
-  @override
-  String get settings_classic_title => 'Classic 설정';
 
   @override
   String get settings_nextgen_title => 'NextGen 설정';
