@@ -199,6 +199,20 @@ class MobileAsgiSecurityTests(unittest.TestCase):
             self.assertEqual(ws_blk[0]["type"], "websocket.close")
             self.assertEqual(ws_blk[0]["code"], 4403)
 
+    def test_readiness_requires_live_session_auth_and_loaded_model(self) -> None:
+        path = "/api/local-runtime/ready"
+        status, _ = asyncio.run(_invoke_http(self.app, path=path))
+        self.assertEqual(status, 401)
+        status, _ = asyncio.run(_invoke_http(self.app, path=path, headers=[(b"x-hermes-session-token", b"old-incarnation")]))
+        self.assertEqual(status, 401)
+        headers = [(b"x-hermes-session-token", self.token.encode())]
+        status, body = asyncio.run(_invoke_http(self.app, path=path, headers=headers))
+        self.assertEqual((status, body), (200, {"status": "ok", "model_ready": True}))
+        self.assertEqual(self.forwarded_scopes, [])
+        not_loaded = MobileHermesAsgiApp(self.app, session_token=self.token, model_ready_fn=lambda: False)
+        status, body = asyncio.run(_invoke_http(not_loaded, path=path, headers=headers))
+        self.assertEqual((status, body), (200, {"status": "starting", "model_ready": False}))
+
     def test_ticket_store_expiry(self) -> None:
         store = SingleUseTicketStore(ttl_seconds=10.0)
         t = store.mint(now=100.0)

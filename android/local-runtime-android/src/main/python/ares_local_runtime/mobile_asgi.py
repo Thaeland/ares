@@ -175,6 +175,13 @@ class MobileHermesAsgiApp:
                 await _send_json_response(send, 401, {"detail": "Unauthorized"})
                 return
 
+            # Readiness is authenticated to this exact live native incarnation;
+            # public liveness alone cannot authorize binding a saved account.
+            if normalized_path == "/api/local-runtime/ready" and method == "GET":
+                ready = self._model_ready_fn is not None and bool(self._model_ready_fn())
+                await _send_json_response(send, 200, {"status": "ok" if ready else "starting", "model_ready": ready})
+                return
+
             if normalized_path == "/api/auth/ws-ticket" and method == "POST":
                 ticket = self._tickets.mint()
                 await _send_json_response(send, 200, {"ticket": ticket})

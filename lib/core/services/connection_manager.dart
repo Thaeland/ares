@@ -240,6 +240,7 @@ class _ConnectionCredentials {
 class ConnectionManager {
   static const String _key = 'saved_connections';
   static const String _credentialKeyPrefix = 'connection_credentials_v1.';
+
   /// Stable on-device installation/account id independent of ephemeral port,
   /// model reload, or worker restart. Never assignable via remote login or import.
   static const String localDeviceConnectionId = 'local-device-hermes';
@@ -782,6 +783,7 @@ class ConnectionManager {
     required int port,
     required String sessionToken,
     String label = 'This device (Local Hermes)',
+    bool Function()? isCurrent,
   }) async {
     if (port <= 0 || port > 65535) {
       throw ArgumentError.value(port, 'port', 'Must be a valid TCP port');
@@ -832,6 +834,7 @@ class ConnectionManager {
         nextCredentials: _ConnectionCredentials.fromConnection(next),
         connections: current,
         previousConnections: previousConnections,
+        isCurrent: isCurrent,
       );
       saved = next;
     });
@@ -1350,14 +1353,31 @@ class ConnectionManager {
     required _ConnectionCredentials nextCredentials,
     required List<SavedConnection> connections,
     required List<SavedConnection> previousConnections,
+    bool Function()? isCurrent,
   }) async {
     await _withConnectionMutation([connectionId], () async {
+      var metadataAttempted = false;
+      void requireCurrent() {
+        if (isCurrent != null && !isCurrent()) {
+          throw StateError('Local runtime binding superseded');
+        }
+      }
+
       try {
+        requireCurrent();
         await _writeAndVerifyCredentials(connectionId, nextCredentials);
+        requireCurrent();
+        metadataAttempted = true;
         await _saveAll(connections);
+        requireCurrent();
       } catch (_) {
         try {
           await _writeAndVerifyCredentials(connectionId, previousCredentials);
+          // Only the opt-in guarded local binding can be cancelled. Roll back
+          // its metadata too, under the saved-list lease, before another writer.
+          if (isCurrent != null && metadataAttempted) {
+            await _saveAll(previousConnections);
+          }
         } catch (_) {
           // Never attach platform errors: they may include storage secrets.
         }

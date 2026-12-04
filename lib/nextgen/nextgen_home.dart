@@ -1040,6 +1040,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       final updated = await _localRuntime.ensureRunningAndBind(
         _manager,
         label: target.label,
+        isCurrent: () => mounted && generation == _localResumeGeneration,
       );
       if (!mounted || generation != _localResumeGeneration) return;
       if (updated == null) {
@@ -1194,7 +1195,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.phone_android_rounded, color: c.accentText),
+                          Icon(
+                            Icons.phone_android_rounded,
+                            color: c.accentText,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(

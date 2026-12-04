@@ -180,7 +180,8 @@ class LocalRuntimeStatus {
   );
 
   final bool supported;
-  final String runtimeState; // stopped | starting | running | stopping | error | unsupported
+  final String
+  runtimeState; // stopped | starting | running | stopping | error | unsupported
   final bool running;
   final int port;
   final int nCtx;
@@ -188,7 +189,8 @@ class LocalRuntimeStatus {
   final String? runtimeErrorMessage;
   final String modelId;
   final bool modelInstalled;
-  final String downloadState; // idle | downloading | verifying | paused | ready | error
+  final String
+  downloadState; // idle | downloading | verifying | paused | ready | error
   final int downloadedBytes;
   final int totalBytes;
   final String? downloadErrorCode;
@@ -416,14 +418,17 @@ class MethodChannelLocalRuntimePlatform implements LocalRuntimePlatform {
   }
 }
 
-typedef LocalHealthProbe = Future<bool> Function(int port);
+typedef LocalHealthProbe = Future<bool> Function(int port, String sessionToken);
 
-Future<bool> defaultLocalHealthProbe(int port) async {
-  if (port <= 0) return false;
+Future<bool> defaultLocalHealthProbe(int port, String sessionToken) async {
+  if (port <= 0 || sessionToken.isEmpty) return false;
   final client = http.Client();
   try {
     final res = await client
-        .get(Uri.parse('http://127.0.0.1:$port/api/health'))
+        .get(
+          Uri.parse('http://127.0.0.1:$port/api/local-runtime/ready'),
+          headers: {'X-Hermes-Session-Token': sessionToken},
+        )
         .timeout(const Duration(seconds: 3));
     if (res.statusCode != 200) return false;
     final decoded = jsonDecode(res.body);
@@ -460,6 +465,23 @@ class LocalRuntimeController extends ChangeNotifier {
   bool _initialized = false;
   int _operationGeneration = 0;
   Future<LocalRuntimeStartResult>? _startInFlight;
+  int _startGeneration = 0;
+  int _nativeGeneration = 0;
+  Future<void>? _stopInFlight;
+
+  // Native stop is unconditional and queued on its control executor. Drain it
+  // before allowing a newer start; never fire-and-forget stale cleanup.
+  Future<void> _stopNative() {
+    final previous = _stopInFlight;
+    final next = () async {
+      if (previous != null) await previous;
+      await _platform.stopRuntime();
+    }();
+    _stopInFlight = next;
+    return next.whenComplete(() {
+      if (identical(_stopInFlight, next)) _stopInFlight = null;
+    });
+  }
 
   // In-memory live endpoint metadata for the currently running worker only.
   int _livePort = 0;
@@ -486,7 +508,7 @@ class LocalRuntimeController extends ChangeNotifier {
   Future<void> refresh() async {
     _capabilities = await _platform.getCapabilities();
     if (_capabilities.supported) {
-      _status = await _platform.getStatus();
+      _onStatusEvent(await _platform.getStatus());
       if (!_status.running) {
         _livePort = 0;
         _liveToken = null;
@@ -505,6 +527,8 @@ class LocalRuntimeController extends ChangeNotifier {
   }
 
   void _onStatusEvent(LocalRuntimeStatus next) {
+    if (next.generation < _nativeGeneration) return;
+    _nativeGeneration = next.generation;
     _status = next;
     if (!next.running) {
       _livePort = 0;
@@ -520,21 +544,19 @@ class LocalRuntimeController extends ChangeNotifier {
         return const {'ok': false, 'errorCode': 'unsupported'};
       }
     }
-    final res = await _platform.startDownload(
-      modelId: _capabilities.model?.id,
-    );
-    _status = await _platform.getStatus();
+    final res = await _platform.startDownload(modelId: _capabilities.model?.id);
+    _onStatusEvent(await _platform.getStatus());
     notifyListeners();
     return res;
   }
 
   Future<void> pauseDownload() async {
-    _status = await _platform.pauseDownload();
+    _onStatusEvent(await _platform.pauseDownload());
     notifyListeners();
   }
 
   Future<void> cancelDownload() async {
-    _status = await _platform.cancelDownload();
+    _onStatusEvent(await _platform.cancelDownload());
     notifyListeners();
   }
 
@@ -543,7 +565,7 @@ class LocalRuntimeController extends ChangeNotifier {
     _livePort = 0;
     _liveToken = null;
     final ok = await _platform.deleteModel(modelId: _capabilities.model?.id);
-    _status = await _platform.getStatus();
+    _onStatusEvent(await _platform.getStatus());
     notifyListeners();
     return ok;
   }
@@ -553,10 +575,32 @@ class LocalRuntimeController extends ChangeNotifier {
   /// compensates by stopping the worker and never exposes the stale endpoint.
   Future<LocalRuntimeStartResult> startRuntime() async {
     final existing = _startInFlight;
-    if (existing != null) return existing;
+    if (existing != null) {
+      if (_startGeneration == _operationGeneration) return existing;
+      final waitingGeneration = _operationGeneration;
+      await existing;
+      if (waitingGeneration != _operationGeneration) {
+        return const LocalRuntimeStartResult(ok: false, cancelled: true);
+      }
+      return startRuntime();
+    }
+    final pendingStop = _stopInFlight;
+    if (pendingStop != null) {
+      final waitingGeneration = _operationGeneration;
+      await pendingStop;
+      if (waitingGeneration != _operationGeneration) {
+        return const LocalRuntimeStartResult(ok: false, cancelled: true);
+      }
+      return startRuntime();
+    }
 
     if (!_initialized) {
+      final waitingGeneration = _operationGeneration;
       await refresh();
+      if (waitingGeneration != _operationGeneration) {
+        return const LocalRuntimeStartResult(ok: false, cancelled: true);
+      }
+      return startRuntime();
     }
     if (!_capabilities.supported) {
       return const LocalRuntimeStartResult(
@@ -567,6 +611,7 @@ class LocalRuntimeController extends ChangeNotifier {
     }
 
     final myGen = ++_operationGeneration;
+    _startGeneration = myGen;
     final future = _performStart(myGen);
     _startInFlight = future;
     try {
@@ -584,7 +629,7 @@ class LocalRuntimeController extends ChangeNotifier {
     );
     if (myGen != _operationGeneration) {
       if (result.ok) {
-        unawaited(_platform.stopRuntime().catchError((_) {}));
+        await _stopNative();
       }
       return LocalRuntimeStartResult(
         ok: false,
@@ -597,14 +642,17 @@ class LocalRuntimeController extends ChangeNotifier {
     if (!result.ok || result.port <= 0 || (result.token?.isEmpty ?? true)) {
       _livePort = 0;
       _liveToken = null;
-      _status = await _platform.getStatus();
+      _onStatusEvent(await _platform.getStatus());
       notifyListeners();
       return result;
     }
 
-    final healthy = await _healthProbe(result.port);
+    if (result.generation > _nativeGeneration) {
+      _nativeGeneration = result.generation;
+    }
+    final healthy = await _healthProbe(result.port, result.token!);
     if (myGen != _operationGeneration) {
-      unawaited(_platform.stopRuntime().catchError((_) {}));
+      await _stopNative();
       return LocalRuntimeStartResult(
         ok: false,
         cancelled: true,
@@ -614,10 +662,10 @@ class LocalRuntimeController extends ChangeNotifier {
       );
     }
     if (!healthy) {
-      unawaited(_platform.stopRuntime().catchError((_) {}));
+      await _stopNative();
       _livePort = 0;
       _liveToken = null;
-      _status = await _platform.getStatus();
+      _onStatusEvent(await _platform.getStatus());
       notifyListeners();
       return LocalRuntimeStartResult(
         ok: false,
@@ -630,17 +678,28 @@ class LocalRuntimeController extends ChangeNotifier {
 
     _livePort = result.port;
     _liveToken = result.token;
-    _status = await _platform.getStatus();
+    _onStatusEvent(await _platform.getStatus());
+    if (myGen != _operationGeneration) {
+      await _stopNative();
+      return const LocalRuntimeStartResult(ok: false, cancelled: true);
+    }
     notifyListeners();
-    return result;
+    return LocalRuntimeStartResult(
+      ok: true,
+      port: result.port,
+      token: result.token,
+      modelId: result.modelId,
+      nCtx: result.nCtx,
+      generation: myGen,
+    );
   }
 
   Future<void> stopRuntime() async {
     _operationGeneration++;
     _livePort = 0;
     _liveToken = null;
-    await _platform.stopRuntime();
-    _status = await _platform.getStatus();
+    await _stopNative();
+    _onStatusEvent(await _platform.getStatus());
     notifyListeners();
   }
 
@@ -650,37 +709,52 @@ class LocalRuntimeController extends ChangeNotifier {
   Future<SavedConnection?> ensureRunningAndBind(
     ConnectionManager connManager, {
     String label = 'This device (Local Hermes)',
+    bool Function()? isCurrent,
   }) async {
     if (!_initialized) {
       await refresh();
     }
+    if (isCurrent != null && !isCurrent()) return null;
     final genBefore = _operationGeneration;
-    if (isRunning && _liveToken != null && await _healthProbe(_livePort)) {
-      if (_operationGeneration != genBefore) return null;
-      return connManager.saveLocalDeviceConnection(
-        port: _livePort,
-        sessionToken: _liveToken!,
+    var bindingGeneration = genBefore;
+    var port = _livePort;
+    var token = _liveToken;
+    if (!(isRunning && token != null && await _healthProbe(port, token))) {
+      if (_operationGeneration != genBefore ||
+          (isCurrent != null && !isCurrent())) {
+        return null;
+      }
+      final startRes = await startRuntime();
+      if (startRes.cancelled) return null;
+      if (!startRes.ok || startRes.token == null || startRes.port <= 0) {
+        throw StateError(
+          startRes.errorMessage ??
+              'Could not start Local Hermes on this device.',
+        );
+      }
+      bindingGeneration = startRes.generation;
+      port = startRes.port;
+      token = startRes.token;
+    }
+    bool ownsBinding() =>
+        _operationGeneration == bindingGeneration &&
+        (isCurrent == null || isCurrent()) &&
+        isRunning &&
+        _livePort == port &&
+        _liveToken == token;
+    if (!ownsBinding()) return null;
+    try {
+      final saved = await connManager.saveLocalDeviceConnection(
+        port: port,
+        sessionToken: token!,
         label: label,
+        isCurrent: ownsBinding,
       );
+      return ownsBinding() ? saved : null;
+    } catch (_) {
+      if (!ownsBinding()) return null;
+      rethrow;
     }
-
-    final startRes = await startRuntime();
-    if (startRes.cancelled) return null;
-    if (!startRes.ok || startRes.token == null || startRes.port <= 0) {
-      throw StateError(
-        startRes.errorMessage ?? 'Could not start Local Hermes on this device.',
-      );
-    }
-    if (startRes.generation != 0 &&
-        _operationGeneration != startRes.generation &&
-        !isRunning) {
-      return null;
-    }
-    return connManager.saveLocalDeviceConnection(
-      port: startRes.port,
-      sessionToken: startRes.token!,
-      label: label,
-    );
   }
 
   @override
