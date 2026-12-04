@@ -1,14 +1,23 @@
+// Project moves through the real NextGen session row and Projects authority.
+// Classic filter-chip/card variants are intentionally not recreated here.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/dashboard_api_client.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-
-import 'support/l10n_test_utils.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _chat = Session(
   id: 's1',
@@ -46,221 +55,403 @@ const _archived = Session(
   startedAt: 1750000000,
   archived: true,
 );
-const _data = WorkspaceSessionsData(
-  sessions: [_chat],
-  archivedSessions: [_archived],
-  claimedSessionIds: {'s1'},
-  projectLabels: {'s1': 'Project A'},
+
+SavedConnection _connection(String id) => SavedConnection(
+  id: id,
+  label: 'Move fixture',
+  host: 'fixture.invalid',
+  port: 9119,
+  apiKey: '',
+  desktopGatewayUrl: 'http://fixture.invalid:9119',
+  dashboardProxied: true,
+  singleLogin: true,
+  signInMethod: 'none',
 );
 
-void main() {
-  late AppLocalizations l10n;
-  setUpAll(() async => l10n = await loadTestL10n());
+class _SessionsApi extends DashboardApiClient {
+  _SessionsApi(super.dashboard, this.rows) : super.withDashboard();
+  List<Session> rows;
+  int reads = 0;
+  final renames = <(String, String)>[];
+  Future<SessionListPage> Function(int request)? page;
 
-  Finder row(String title) =>
-      find.ancestor(of: find.text(title), matching: find.byType(HermesCard));
-  PopupMenuButton<String> menu(WidgetTester tester, String title) =>
-      tester.widget<PopupMenuButton<String>>(
-        find.descendant(
-          of: row(title),
-          matching: find.byType(PopupMenuButton<String>),
-        ),
-      );
-  Future<void> pumpBrowser(
-    WidgetTester tester, {
-    WorkspaceSessionPromoter? move,
-    WorkspaceSessionRenamer? rename,
-    WorkspaceSessionsLoader? load,
-    WorkspaceSessionsData data = _data,
-    bool embedded = true,
-    WorkspaceSessionView view = WorkspaceSessionView.all,
-    GlobalKey<WorkspaceSessionsScreenState>? stateKey,
-    ValueChanged<Session>? onOpen,
+  @override
+  Future<bool?> showSubagentSessions({String? profile}) async => false;
+
+  @override
+  Future<SessionListPage> getSessionsPage({
+    int limit = 50,
+    int offset = 0,
+    String? title,
+    String? excludeSources,
+    bool Function()? maySendSearch,
+    Duration timeout = ApiClient.requestTimeout,
   }) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: Scaffold(
-          body: WorkspaceSessionsScreen(
-            key: stateKey,
-            title: 'Chats',
-            embedded: embedded,
-            view: view,
-            now: DateTime.fromMillisecondsSinceEpoch(1750003000000),
-            initialData: data,
-            load: load ?? () async => data,
-            onOpenSession: onOpen ?? (_) {},
-            onPromote: move,
-            onRename: rename ?? (_, title) async => title,
-            onPin: (_, pinned) async => pinned,
-          ),
+    reads++;
+    if (page != null) return page!(reads);
+    return SessionListPage(
+      sessions: offset == 0 ? rows : const [],
+      hasMore: false,
+    );
+  }
+
+  @override
+  Future<String> renameSession({
+    required String sessionId,
+    required String title,
+  }) async {
+    renames.add((sessionId, title));
+    rows = [
+      for (final row in rows)
+        if (row.id == sessionId) row.withTitle(title) else row,
+    ];
+    return title;
+  }
+}
+
+class _MoveGateway extends NextGenGateway {
+  _MoveGateway(String id)
+    : super(
+        _connection(id),
+        dashboard: DashboardClient.fromConnection(
+          _connection(id),
+          httpClient: MockClient((request) async {
+            if (request.url.path.endsWith('/api/sessions') &&
+                request.url.queryParameters['archived'] == 'only') {
+              return http.Response(
+                jsonEncode({
+                  'sessions': [
+                    {
+                      'id': _archived.id,
+                      'title': _archived.title,
+                      'model': _archived.model,
+                      'source': _archived.source,
+                      'message_count': _archived.messageCount,
+                      'preview': _archived.preview,
+                      'started_at': _archived.startedAt,
+                      'archived': true,
+                    },
+                  ],
+                  'total': 1,
+                }),
+                200,
+              );
+            }
+            return http.Response('{}', 200);
+          }),
+        ),
+      ) {
+    api = _SessionsApi(dashboard, [_chat, _other]);
+  }
+
+  final socketStub = WsClient('http://fixture.invalid:9119');
+  final calls = <({String method, Map<String, dynamic> params})>[];
+  Completer<void>? listGate;
+  Completer<void>? moveGate;
+  Object? moveError;
+
+  @override
+  void start() {}
+
+  @override
+  NgConnectionState get state =>
+      const NgConnectionState(NgConnectionPhase.connected);
+
+  @override
+  Future<WsClient> connected({
+    Duration timeout = const Duration(seconds: 20),
+  }) async => socketStub;
+
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    calls.add((method: method, params: Map.of(params)));
+    if (method == 'projects.list') {
+      await listGate?.future;
+      return {
+        'projects': [
+          {
+            'id': 'p1',
+            'slug': 'project-b',
+            'name': 'Project B',
+            'archived': false,
+            'created_at': 1750000000,
+            'primary_path': '/srv/project-b',
+            'folders': const <Object>[],
+          },
+        ],
+      };
+    }
+    if (method == 'session.workspace.move') {
+      await moveGate?.future;
+      if (moveError case final error?) throw error;
+    }
+    return {};
+  }
+}
+
+class _Harness {
+  _Harness(this.gateway, this.model, this.opened);
+  final _MoveGateway gateway;
+  final NgSessionsModel model;
+  final List<Session> opened;
+  bool _closed = false;
+
+  Future<void> close(WidgetTester tester) async {
+    if (_closed) return;
+    _closed = true;
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+    gateway.dispose();
+  }
+}
+
+Future<_Harness> _mount(
+  WidgetTester tester, {
+  _MoveGateway? gateway,
+  List<Session> sessions = const [_chat, _other],
+  Widget? child,
+}) async {
+  tester.view.physicalSize = const Size(900, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final owner = gateway ?? _MoveGateway('move-owner');
+  (owner.api as _SessionsApi).rows = sessions;
+  final prefs = await SharedPreferences.getInstance();
+  final manager = ConnectionManager(prefs);
+  NgSessionsModel? model;
+  final opened = <Session>[];
+  Widget scope(Widget body) => NgScope(
+    connManager: manager,
+    gateway: owner,
+    connections: [owner.connection],
+    switchTo: (_) async {},
+    addGateway: () async {},
+    signOut: (_) async {},
+    reload: () async {},
+    signInAgain: () async {},
+    child: body,
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+      home: scope(
+        Builder(
+          builder: (context) {
+            model ??= NgSessionsModel(NgScope.of(context))
+              ..sessions = List.of(sessions);
+            return child ??
+                Scaffold(
+                  body: NgSessionsSidebar(
+                    model: model!,
+                    currentSessionId: null,
+                    onOpen: opened.add,
+                    onNewChat: () {},
+                    onDestination: (_) {},
+                    docked: true,
+                  ),
+                );
+          },
         ),
       ),
-    );
-    await tester.pumpAndSettle();
-  }
+    ),
+  );
+  await tester.pump();
+  final harness = _Harness(owner, model!, opened);
+  addTearDown(() => harness.close(tester));
+  return harness;
+}
 
-  Future<void> selectMove(WidgetTester tester, String title) async {
-    await tester.tap(
-      find.descendant(
-        of: row(title),
-        matching: find.byTooltip(l10n.chat_actions),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.rename), findsOneWidget);
-    await tester.tap(find.text(l10n.move_to_project));
-    await tester.pump();
-    await tester.pump(kThemeAnimationDuration);
-    await tester.pump();
-  }
+Future<void> _openActions(WidgetTester tester, String title) async {
+  await tester.longPress(find.text(title));
+  await _frames(tester);
+}
 
-  for (final filter in WorkspaceChatsFilter.values) {
-    testWidgets('${filter.name} chip exposes Move alongside Rename and Pin', (
-      tester,
-    ) async {
-      final moved = <Session>[];
-      final data = WorkspaceSessionsData(
-        sessions: [_chat],
-        archivedSessions: [_archived],
-        archivedQuickChatIds: const {'s1'},
-      );
-      await pumpBrowser(
-        tester,
-        data: data,
-        move: (session) async {
-          moved.add(session);
-          return 'Project B';
-        },
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, filter.label(l10n)));
-      await tester.pumpAndSettle();
-      await selectMove(tester, _chat.title);
-      await tester.pumpAndSettle();
-      expect(moved.single, same(_chat));
-      if (filter == WorkspaceChatsFilter.unassigned ||
-          filter == WorkspaceChatsFilter.archived) {
-        expect(find.text(_chat.title), findsNothing);
-      } else {
-        expect(
-          find.descendant(
-            of: row(_chat.title),
-            matching: find.text('Project B'),
-          ),
-          findsOneWidget,
-        );
-      }
-    });
+Future<void> _frames(WidgetTester tester, [int count = 6]) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
   }
-  for (final view in [WorkspaceSessionView.all, WorkspaceSessionView.search]) {
-    testWidgets('standalone ${view.name} exposes Move', (tester) async {
-      var moves = 0;
-      await pumpBrowser(
-        tester,
-        embedded: false,
-        view: view,
-        move: (_) async {
-          moves++;
-          return 'Project B';
-        },
-      );
-      await selectMove(tester, _chat.title);
-      await tester.pumpAndSettle();
-      expect(moves, 1);
-      expect(
-        find.descendant(of: row(_chat.title), matching: find.text('Project B')),
-        findsOneWidget,
-      );
-    });
+}
+
+Future<void> _chooseMove(
+  WidgetTester tester,
+  String title, {
+  bool pick = true,
+}) async {
+  await _openActions(tester, title);
+  await tester.tap(find.text('Move to project'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  if (pick) {
+    await tester.tap(find.text('Project B').last);
+    await tester.pump();
   }
+}
+
+Future<void> _saveRename(_Harness harness, String nextTitle) async {
+  final row = harness.model.sessions.singleWhere(
+    (session) => session.id == 's1',
+  );
+  final saved = await (harness.gateway.api as _SessionsApi).renameSession(
+    sessionId: row.id,
+    title: nextTitle,
+  );
+  harness.model.replace(row.withTitle(saved));
+}
+
+Iterable<({String method, Map<String, dynamic> params})> _moves(
+  _MoveGateway gateway,
+) => gateway.calls.where((call) => call.method == 'session.workspace.move');
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets(
-    'server archived row moves without unarchiving or replacing its metadata',
+    'NextGen row exposes Move alongside Pin and Rename from its real action sheet',
     (tester) async {
-      final opened = <Session>[];
-      await pumpBrowser(
-        tester,
-        move: (_) async => 'Project B',
-        onOpen: opened.add,
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.archived));
-      await tester.pumpAndSettle();
-      await selectMove(tester, _archived.title);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: row(_archived.title),
-          matching: find.text('Project B'),
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text(_archived.title));
-      expect(opened.single, same(_archived));
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.filter_all));
-      await tester.pumpAndSettle();
-      expect(find.text(_archived.title), findsNothing);
+      final h = await _mount(tester);
+      await _openActions(tester, _chat.title);
+      expect(find.text('Unpin'), findsOneWidget);
+      expect(find.text('Move to project'), findsOneWidget);
+      expect(find.text('Rename'), findsOneWidget);
+      await h.close(tester);
     },
   );
 
   testWidgets(
-    'held pre-move metadata cannot regress a move or a concurrent title save',
+    'move sends the stored row identity and destination folder once',
     (tester) async {
-      final held = Completer<WorkspaceSessionsData>();
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      final opened = <Session>[];
-      var loads = 0;
-      await pumpBrowser(
-        tester,
-        stateKey: key,
-        onOpen: opened.add,
-        load: () => ++loads == 1 ? Future.value(_data) : held.future,
-        move: (_) async => 'Project B',
-      );
-      final refresh = key.currentState!.refresh();
-      await tester.pump();
-      await selectMove(tester, _chat.title);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: row(_chat.title),
-          matching: find.byTooltip(l10n.chat_actions),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.rename));
-      await tester.pumpAndSettle();
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField), 'Renamed during move');
-      await tester.tap(find.widgetWithText(FilledButton, l10n.rename));
-      await tester.pumpAndSettle();
-      // The delayed response contains both unrelated new data and old ownership.
-      held.complete(
-        const WorkspaceSessionsData(
-          sessions: [_chat, _other],
-          archivedSessions: [_archived],
-          projectLabels: {'s1': 'Project A', 's2': 'Other Project'},
-          claimedSessionIds: {'s1', 's2'},
-          archivedQuickChatIds: {'s1'},
-        ),
-      );
-      await refresh;
-      await tester.pumpAndSettle();
-      expect(find.text('Renamed during move'), findsOneWidget);
-      expect(find.text(_other.title), findsOneWidget);
-      expect(find.text('Other Project'), findsOneWidget);
+      final h = await _mount(tester);
+      await _chooseMove(tester, _chat.title);
+      await _frames(tester);
+      expect(_moves(h.gateway).map((call) => call.params), [
+        {'session_key': 's1', 'cwd': '/srv/project-b'},
+      ]);
       expect(
-        find.descendant(
-          of: row('Renamed during move'),
-          matching: find.text('Project B'),
-        ),
-        findsOneWidget,
+        h.model.sessions.singleWhere((row) => row.id == 's1'),
+        same(_chat),
       );
-      await tester.tap(find.text('Renamed during move'));
-      final saved = opened.single;
-      expect(saved.id, _chat.id);
+      await tester.tap(find.text(_chat.title));
+      final opened = h.opened.single;
+      expect(opened.id, _chat.id);
+      expect(opened.title, _chat.title);
+      expect(opened.messageCount, _chat.messageCount);
+      expect(opened.preview, _chat.preview);
+      expect(opened.model, _chat.model);
+      expect(opened.source, _chat.source);
+      expect(opened.startedAt, _chat.startedAt);
+      expect(opened.lastActive, _chat.lastActive);
+      expect(opened.endedAt, _chat.endedAt);
+      expect(opened.pinned, _chat.pinned);
+      expect(opened.lineageRootId, _chat.lineageRootId);
+      expect(opened.archived, _chat.archived);
+      expect(opened.isLocalDraft, _chat.isLocalDraft);
+      await h.close(tester);
+    },
+  );
+
+  testWidgets(
+    'a held project read cannot retarget the selected chat or duplicate the move',
+    (tester) async {
+      final gateway = _MoveGateway('held-projects')
+        ..listGate = Completer<void>();
+      final h = await _mount(tester, gateway: gateway);
+      await _chooseMove(tester, _chat.title, pick: false);
+      expect(_moves(gateway), isEmpty);
+      gateway.listGate!.complete();
+      await _frames(tester);
+      await tester.tap(find.text('Project B').last);
+      await _frames(tester);
+      expect(_moves(gateway).map((call) => call.params['session_key']), ['s1']);
+      expect(find.text(_other.title), findsOneWidget);
+      await h.close(tester);
+    },
+  );
+
+  testWidgets(
+    'move completion preserves session data refreshed while RPC is pending',
+    (tester) async {
+      final gateway = _MoveGateway('refresh-during-move')
+        ..moveGate = Completer<void>();
+      final h = await _mount(tester, gateway: gateway);
+      await _chooseMove(tester, _chat.title);
+      await _frames(tester);
+      expect(_moves(gateway), hasLength(1));
+
+      final refreshed = _chat.withTitle('Fresh server title');
+      final api = gateway.api as _SessionsApi;
+      api.rows = [refreshed, _other];
+      await h.model.refresh();
+      await _frames(tester);
+      gateway.moveGate!.complete();
+      await _frames(tester);
+
+      expect(_moves(gateway).map((call) => call.params), [
+        {'session_key': 's1', 'cwd': '/srv/project-b'},
+      ]);
+      expect(
+        h.model.sessions.singleWhere((row) => row.id == 's1'),
+        same(refreshed),
+      );
+      expect(
+        h.model.sessions.singleWhere((row) => row.id == 's2'),
+        same(_other),
+      );
+      await tester.tap(find.text('Fresh server title'));
+      final opened = h.opened.single;
+      expect(opened.messageCount, _chat.messageCount);
+      expect(opened.preview, _chat.preview);
+      expect(opened.model, _chat.model);
+      expect(opened.source, _chat.source);
+      expect(opened.startedAt, _chat.startedAt);
+      expect(opened.lastActive, _chat.lastActive);
+      expect(opened.endedAt, _chat.endedAt);
+      expect(opened.pinned, _chat.pinned);
+      expect(opened.lineageRootId, _chat.lineageRootId);
+      await h.close(tester);
+    },
+  );
+
+  testWidgets(
+    'held pre-move metadata cannot regress a move or concurrent rename',
+    (tester) async {
+      final gateway = _MoveGateway('held-session-metadata');
+      final api = gateway.api as _SessionsApi;
+      final oldRead = Completer<SessionListPage>();
+      addTearDown(() {
+        if (!oldRead.isCompleted) {
+          oldRead.complete(SessionListPage(sessions: const [], hasMore: false));
+        }
+      });
+      api.page = (request) async {
+        if (request == 1) return oldRead.future;
+        return SessionListPage(sessions: api.rows, hasMore: false);
+      };
+      final h = await _mount(tester, gateway: gateway);
+      final heldRefresh = h.model.refresh();
+      await tester.pump();
+      await _chooseMove(tester, _chat.title);
+      await _frames(tester);
+      await _saveRename(h, 'Renamed during move');
+      final renameRefresh = h.model.refresh();
+      expect(api.renames, [('s1', 'Renamed during move')]);
+      expect(_moves(gateway).map((call) => call.params), [
+        {'session_key': 's1', 'cwd': '/srv/project-b'},
+      ]);
+
+      oldRead.complete(
+        SessionListPage(sessions: const [_chat, _other], hasMore: false),
+      );
+      await heldRefresh;
+      await renameRefresh;
+      await _frames(tester);
+      expect(api.reads, 2, reason: 'rename queues a fresh physical read');
+      final saved = h.model.sessions.singleWhere((row) => row.id == 's1');
       expect(saved.title, 'Renamed during move');
       expect(saved.messageCount, _chat.messageCount);
       expect(saved.preview, _chat.preview);
@@ -271,178 +462,122 @@ void main() {
       expect(saved.endedAt, _chat.endedAt);
       expect(saved.pinned, _chat.pinned);
       expect(saved.lineageRootId, _chat.lineageRootId);
-      expect(saved.archived, _chat.archived);
-      expect(saved.isLocalDraft, _chat.isLocalDraft);
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.unassigned));
-      await tester.pumpAndSettle();
-      expect(find.text('Renamed during move'), findsNothing);
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.archived));
-      await tester.pumpAndSettle();
-      expect(find.text('Renamed during move'), findsNothing);
-      expect(find.text(_archived.title), findsOneWidget);
+      expect(h.model.sessions.map((row) => row.id), contains('s2'));
+      await h.close(tester);
     },
   );
 
-  testWidgets('move merges into data loaded while RPC was pending', (
+  testWidgets('another row can move while the first move RPC is pending', (
     tester,
   ) async {
-    final stateKey = GlobalKey<WorkspaceSessionsScreenState>();
-    final pendingMove = Completer<String>();
-    final pendingLoad = Completer<WorkspaceSessionsData>();
-    final opened = <Session>[];
-    var reads = 0;
-    await pumpBrowser(
-      tester,
-      stateKey: stateKey,
-      onOpen: opened.add,
-      load: () => ++reads == 1 ? Future.value(_data) : pendingLoad.future,
-      move: (_) => pendingMove.future,
-    );
-    await selectMove(tester, _chat.title);
-    final refresh = stateKey.currentState!.refresh();
-    final refreshed = _chat.withTitle('Fresh server title');
-    pendingLoad.complete(
-      WorkspaceSessionsData(
-        sessions: [refreshed, _other],
-        archivedSessions: const [_archived],
-        claimedSessionIds: const {'s2'},
-        projectLabels: const {'s2': 'Other Project'},
-      ),
-    );
-    await refresh;
-    await tester.pump();
-    pendingMove.complete('Project B');
-    await tester.pumpAndSettle();
-    expect(find.text(_chat.title), findsNothing);
-    expect(
-      find.descendant(
-        of: row(refreshed.title),
-        matching: find.text('Project B'),
-      ),
-      findsOneWidget,
-    );
+    final gateway = _MoveGateway('independent-moves')
+      ..moveGate = Completer<void>();
+    final h = await _mount(tester, gateway: gateway);
+    await _chooseMove(tester, _chat.title);
+    await _frames(tester);
+    await _chooseMove(tester, _other.title);
+    await _frames(tester);
+    expect(_moves(gateway).map((call) => call.params), [
+      {'session_key': 's1', 'cwd': '/srv/project-b'},
+      {'session_key': 's2', 'cwd': '/srv/project-b'},
+    ]);
+    gateway.moveGate!.complete();
+    await _frames(tester);
+    expect(find.text(_chat.title), findsOneWidget);
     expect(find.text(_other.title), findsOneWidget);
-    expect(find.text('Other Project'), findsOneWidget);
-    await tester.tap(find.text(refreshed.title));
-    expect(opened.single, same(refreshed));
+    await h.close(tester);
   });
 
-  testWidgets(
-    'single flight starts before popup delay and leaves another row independent',
-    (tester) async {
-      final gates = <String, Completer<String>>{
-        's1': Completer<String>(),
-        's2': Completer<String>(),
-      };
-      final calls = <String>[];
-      await pumpBrowser(
-        tester,
-        data: const WorkspaceSessionsData(sessions: [_chat, _other]),
-        move: (chat) {
-          calls.add(chat.id);
-          return gates[chat.id]!.future;
-        },
-      );
-      final firstMenu = menu(tester, _chat.title);
-      firstMenu.onSelected!('move');
-      firstMenu.onSelected!('move');
-      expect(calls, isEmpty);
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pump();
-      expect(calls, ['s1']);
-      firstMenu.onSelected!('move');
-      final firstItems = menu(
-        tester,
-        _chat.title,
-      ).itemBuilder(tester.element(row(_chat.title)));
-      expect(
-        (firstItems.whereType<PopupMenuItem<String>>().singleWhere(
-          (item) => item.value == 'move',
-        )).enabled,
-        isFalse,
-      );
-      menu(tester, _other.title).onSelected!('move');
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pump();
-      expect(calls, ['s1', 's2']);
-      gates['s2']!.complete('Project C');
-      await tester.pump();
-      gates['s1']!.complete('Project B');
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: row(_chat.title), matching: find.text('Project B')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: row(_other.title),
-          matching: find.text('Project C'),
-        ),
-        findsOneWidget,
-      );
-    },
-  );
-
-  testWidgets(
-    'cancel is silent, no metadata mutation, and another move can retry',
-    (tester) async {
-      var cancelled = true;
-      await pumpBrowser(
-        tester,
-        move: (_) async {
-          if (cancelled) throw const QuickChatPromotionCancelled();
-          return 'Project B';
-        },
-      );
-      await selectMove(tester, _chat.title);
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsNothing);
-      expect(
-        find.descendant(of: row(_chat.title), matching: find.text('Project A')),
-        findsOneWidget,
-      );
-      cancelled = false;
-      await selectMove(tester, _chat.title);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: row(_chat.title), matching: find.text('Project B')),
-        findsOneWidget,
-      );
-    },
-  );
-
-  testWidgets('disposal during popup delay never invokes move', (tester) async {
-    var calls = 0;
-    await pumpBrowser(
-      tester,
-      move: (_) async {
-        calls++;
-        return 'Project B';
-      },
-    );
-    menu(tester, _chat.title).onSelected!('move');
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(kThemeAnimationDuration);
-    await tester.pumpAndSettle();
-    expect(calls, 0);
+  testWidgets('disposal during project picker load never invokes move', (
+    tester,
+  ) async {
+    final gateway = _MoveGateway('disposed-picker')
+      ..listGate = Completer<void>();
+    final h = await _mount(tester, gateway: gateway);
+    await _chooseMove(tester, _chat.title, pick: false);
+    expect(_moves(gateway), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    gateway.listGate!.complete();
+    await _frames(tester);
+    expect(_moves(gateway), isEmpty);
     expect(tester.takeException(), isNull);
+    await h.close(tester);
   });
+
+  testWidgets('project picker cancel is silent and a later move can retry', (
+    tester,
+  ) async {
+    final h = await _mount(tester);
+    await _chooseMove(tester, _chat.title, pick: false);
+    await tester.binding.handlePopRoute();
+    await _frames(tester);
+    expect(_moves(h.gateway), isEmpty);
+    expect(find.byType(SnackBar), findsNothing);
+    await _chooseMove(tester, _chat.title);
+    await _frames(tester);
+    expect(_moves(h.gateway), hasLength(1));
+    await h.close(tester);
+  });
+
+  testWidgets('the action sheet itself single-flights a double move tap', (
+    tester,
+  ) async {
+    final h = await _mount(tester);
+    await _openActions(tester, _chat.title);
+    final action = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Move to project'),
+    );
+    action.onTap!();
+    action.onTap!();
+    await _frames(tester);
+    expect(find.text('Project B'), findsOneWidget);
+    await tester.tap(find.text('Project B'));
+    await _frames(tester);
+    expect(_moves(h.gateway), hasLength(1));
+    await h.close(tester);
+  });
+
   for (final fail in [false, true]) {
     testWidgets(
-      'disposal during remote ${fail ? 'failure' : 'success'} is safe',
+      'disposal during remote move ${fail ? 'failure' : 'success'} is safe',
       (tester) async {
-        final pending = Completer<String>();
-        await pumpBrowser(tester, move: (_) => pending.future);
-        await selectMove(tester, _chat.title);
-        await tester.pumpWidget(const SizedBox());
-        if (fail) {
-          pending.completeError(StateError('offline'));
-        } else {
-          pending.complete('Project B');
-        }
-        await tester.pumpAndSettle();
+        final gateway = _MoveGateway('disposed-$fail')
+          ..moveGate = Completer<void>();
+        if (fail) gateway.moveError = StateError('offline');
+        final h = await _mount(tester, gateway: gateway);
+        await _chooseMove(tester, _chat.title);
+        await tester.pump();
+        await tester.pumpWidget(const SizedBox.shrink());
+        gateway.moveGate!.complete();
+        await _frames(tester);
         expect(tester.takeException(), isNull);
+        await h.close(tester);
       },
     );
   }
+
+  testWidgets(
+    'archived NextGen row retains move-to-project parity before restore',
+    (tester) async {
+      final gateway = _MoveGateway('archived-move');
+      final h = await _mount(
+        tester,
+        gateway: gateway,
+        sessions: const [],
+        child: NgArchivedPage(onOpenSession: (_) {}),
+      );
+      await _frames(tester);
+      expect(find.text(_archived.title), findsOneWidget);
+      await _openActions(tester, _archived.title);
+      expect(find.text('Move to project'), findsOneWidget);
+      await tester.tap(find.text('Move to project'));
+      await _frames(tester);
+      await tester.tap(find.text('Project B').last);
+      await _frames(tester);
+      expect(_moves(gateway).map((call) => call.params), [
+        {'session_key': 'archive', 'cwd': '/srv/project-b'},
+      ]);
+      await h.close(tester);
+    },
+  );
 }

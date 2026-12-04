@@ -1,77 +1,274 @@
+// Refresh-generation authority on the actual NextGen chat and archive views.
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/activity_feed.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/crons_pane.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/dashboard_api_client.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Map<String, Object?> row(
+Session _row(
   String id,
   String title, {
   String source = 'gateway',
   bool archived = false,
-}) => {
-  'id': id,
-  'title': title,
-  'source': source,
-  'started_at': 1,
-  'last_active': 1,
-  'archived': archived,
-  'is_active': false,
-};
-http.Response page(List<Map<String, Object?>> rows) =>
-    http.Response(jsonEncode({'data': rows, 'has_more': false}), 200);
-http.Response archives(List<Map<String, Object?>> rows, int total) =>
-    http.Response(jsonEncode({'sessions': rows, 'total': total}), 200);
+}) => Session(
+  id: id,
+  title: title,
+  model: 'm',
+  source: source,
+  messageCount: 1,
+  isActive: false,
+  preview: '',
+  startedAt: 1,
+  lastActive: 1,
+  archived: archived,
+);
 
-Future<void> frames(WidgetTester tester) async {
-  for (var frame = 0; frame < 6; frame++) {
-    await tester.pump(const Duration(milliseconds: 80));
+SavedConnection _connection(String id) => SavedConnection(
+  id: id,
+  label: 'Refresh fixture',
+  host: 'fixture.invalid',
+  port: 9119,
+  apiKey: '',
+  desktopGatewayUrl: 'http://fixture.invalid:9119',
+  dashboardProxied: true,
+  singleLogin: true,
+  signInMethod: 'none',
+);
+
+class _RefreshApi extends DashboardApiClient {
+  _RefreshApi(super.dashboard) : super.withDashboard();
+
+  String title = 'Original chat';
+  int scans = 0;
+  Completer<void>? heldScan;
+  List<Session>? heldSnapshot;
+
+  @override
+  Future<bool?> showSubagentSessions({String? profile}) async => false;
+
+  @override
+  Future<SessionListPage> getSessionsPage({
+    int limit = 50,
+    int offset = 0,
+    String? title,
+    String? excludeSources,
+    bool Function()? maySendSearch,
+    Duration timeout = ApiClient.requestTimeout,
+  }) async {
+    scans++;
+    final snapshot =
+        heldSnapshot ??
+        [_row('human', this.title), _row('cron', 'Cron run', source: 'cron')];
+    if (heldScan case final gate?) {
+      heldScan = null;
+      await gate.future;
+    }
+    return SessionListPage(
+      sessions: offset == 0 ? snapshot : const [],
+      hasMore: false,
+    );
+  }
+
+  @override
+  Future<String> renameSession({
+    required String sessionId,
+    required String title,
+  }) async {
+    this.title = title;
+    return title;
   }
 }
 
-Future<void> pumpWorkspace(
+class _ArchiveWire {
+  int calls = 0;
+  bool fail = false;
+  Completer<http.Response>? first;
+  List<Session> rows = const [];
+
+  Future<http.Response> request(http.Request request) async {
+    if (!request.url.path.endsWith('/api/sessions') ||
+        request.url.queryParameters['archived'] != 'only') {
+      return http.Response('{}', 200);
+    }
+    calls++;
+    if (first case final held?) {
+      first = null;
+      return held.future;
+    }
+    if (fail) return http.Response('offline', 503);
+    return response(rows);
+  }
+
+  static http.Response response(List<Session> rows) => http.Response(
+    jsonEncode({
+      'sessions': [
+        for (final row in rows)
+          {
+            'id': row.id,
+            'title': row.title,
+            'model': row.model,
+            'source': row.source,
+            'message_count': row.messageCount,
+            'started_at': row.startedAt,
+            'last_active': row.lastActive,
+            'archived': true,
+          },
+      ],
+      'total': rows.length,
+    }),
+    200,
+  );
+}
+
+class _RefreshGateway extends NextGenGateway {
+  factory _RefreshGateway(String id, _ArchiveWire wire) {
+    final connection = _connection(id);
+    final dashboard = DashboardClient.fromConnection(
+      connection,
+      httpClient: MockClient(wire.request),
+    );
+    final gateway = _RefreshGateway._(connection, dashboard);
+    final api = _RefreshApi(dashboard);
+    gateway.api = api;
+    gateway.fixtureApi = api;
+    return gateway;
+  }
+
+  _RefreshGateway._(super.connection, DashboardClient dashboard)
+    : super(dashboard: dashboard);
+
+  late final _RefreshApi fixtureApi;
+  final socketStub = WsClient('http://fixture.invalid:9119');
+
+  @override
+  void start() {}
+
+  @override
+  NgConnectionState get state =>
+      const NgConnectionState(NgConnectionPhase.connected);
+
+  @override
+  Future<WsClient> connected({
+    Duration timeout = const Duration(seconds: 20),
+  }) async => socketStub;
+}
+
+class _Harness {
+  _Harness(this.gateway, this.model);
+  final _RefreshGateway gateway;
+  final NgSessionsModel model;
+  bool _closed = false;
+
+  Future<void> close(WidgetTester tester) async {
+    if (_closed) return;
+    _closed = true;
+    await tester.pumpWidget(const SizedBox.shrink());
+    model.dispose();
+    gateway.dispose();
+  }
+}
+
+Future<_Harness> _mountSidebar(
   WidgetTester tester, {
-  Future<List<Session>> Function()? sessions,
-  http.Client? active,
-  required http.Client dashboard,
+  required _ArchiveWire wire,
+  String id = 'refresh-owner',
 }) async {
-  tester.view.physicalSize = const Size(600, 1400);
+  tester.view.physicalSize = const Size(900, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final gateway = _RefreshGateway(id, wire);
+  final prefs = await SharedPreferences.getInstance();
+  NgSessionsModel? model;
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: WorkspaceScreen(
-        connection: SavedConnection(
-          id: 'spec-review',
-          label: 'Test',
-          host: 'fixture',
-          port: 8642,
-          apiKey: 'fixture-key',
-          dashboardProxied: true,
+      theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [gateway.connection],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: Builder(
+          builder: (context) {
+            model ??= NgSessionsModel(NgScope.of(context))
+              ..sessions = [
+                _row('human', gateway.fixtureApi.title),
+                _row('cron', 'Cron run', source: 'cron'),
+              ];
+            return Scaffold(
+              body: NgSessionsSidebar(
+                model: model!,
+                currentSessionId: null,
+                onOpen: (_) {},
+                onNewChat: () {},
+                onDestination: (_) {},
+                docked: true,
+              ),
+            );
+          },
         ),
-        sessionsLoader: sessions,
-        testSessionsHttpClient: active,
-        testDashboardHttpClient: dashboard,
-        turnSignalsLoader: (_) async => HomeTurnSignals.empty,
       ),
     ),
   );
-  await frames(tester);
+  await tester.pump();
+  final harness = _Harness(gateway, model!);
+  addTearDown(() => harness.close(tester));
+  return harness;
+}
+
+Future<void> _saveRename(_Harness harness, String title) async {
+  final row = harness.model.sessions.singleWhere(
+    (session) => session.id == 'human',
+  );
+  final saved = await harness.gateway.fixtureApi.renameSession(
+    sessionId: row.id,
+    title: title,
+  );
+  harness.model.replace(row.withTitle(saved));
+}
+
+Future<void> _mountArchived(
+  WidgetTester tester,
+  _RefreshGateway gateway,
+) async {
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [gateway.connection],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: NgArchivedPage(onOpenSession: (_) {}),
+      ),
+    ),
+  );
+  await tester.pump();
 }
 
 void main() {
@@ -80,349 +277,168 @@ void main() {
   testWidgets('post-rename Chats refresh cannot reuse an older Crons scan', (
     tester,
   ) async {
-    var savedTitle = 'Original chat';
-    var scans = 0;
-    final held = Completer<http.Response>();
-    addTearDown(() {
-      if (!held.isCompleted) held.complete(page([]));
-    });
-    final client = MockClient((request) async {
-      if (request.method == 'PATCH') {
-        savedTitle = (jsonDecode(request.body) as Map)['title'] as String;
-        return http.Response(
-          jsonEncode({'session': row('human', savedTitle)}),
-          200,
-        );
-      }
-      final limit = request.url.queryParameters['limit'];
-      final offset = request.url.queryParameters['offset'];
-      if (limit == '5') {
-        scans++;
-        return page([
-          row('human', savedTitle),
-          row('cron', 'Cron run', source: 'cron'),
-        ]);
-      }
-      if (offset == '0') {
-        return page([
-          row('human', savedTitle),
-          row('cron', 'Cron run', source: 'cron'),
-        ]);
-      }
-      if (scans == 2) return held.future;
-      return page([]);
-    });
-    await pumpWorkspace(
-      tester,
-      active: client,
-      dashboard: MockClient((_) async => archives([], 0)),
-    );
-    expect(scans, 1);
-    await tester.tap(find.text('Crons').last);
-    await frames(tester);
-    // Crons opens on Upcoming schedules (#259); select the run history view.
-    await tester.tap(find.byKey(kCronsHistoryChipKey));
-    await frames(tester);
-    expect(scans, 2);
-    await tester.tap(find.text('Chats').last);
-    await frames(tester);
-    await tester.tap(find.byTooltip('Chat actions'));
-    await frames(tester);
-    await tester.tap(find.text('Rename'));
-    await frames(tester);
-    await tester.enterText(find.byType(TextField).last, 'Confirmed rename');
-    await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
-    await frames(tester);
-    expect(savedTitle, 'Confirmed rename');
-    expect(find.text('Confirmed rename'), findsOneWidget);
-    final browser = tester.state<WorkspaceSessionsScreenState>(
-      find.byType(WorkspaceSessionsScreen),
-    );
-    final refreshed = browser.refresh();
-    await frames(tester);
-    expect(find.text('Confirmed rename'), findsOneWidget);
-    expect(
-      scans,
-      3,
-      reason: 'a post-mutation refresh starts a fresh physical scan',
-    );
-    held.complete(page([]));
-    await frames(tester);
-    await refreshed;
-    expect(
-      find.text('Confirmed rename'),
-      findsOneWidget,
-      reason:
-          'a refresh begun after a confirmed rename must not restore an older physical snapshot',
-    );
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('archive retry runs independently of a held active-history scan', (
-    tester,
-  ) async {
-    final active = Completer<http.Response>();
-    addTearDown(() {
-      if (!active.isCompleted) active.complete(page([]));
-    });
-    final activeClient = MockClient((request) async {
-      if (request.url.queryParameters['limit'] == '5' ||
-          request.url.queryParameters['offset'] == '0') {
-        return page([row('live', 'Live run', source: 'cron')]);
-      }
-      return active.future;
-    });
-    var archiveCalls = 0;
-    var fail = true;
-    final dashboard = MockClient((request) async {
-      archiveCalls++;
-      if (fail) return http.Response('offline', 503);
-      return archives([
-        row('archive', 'Recovered archive', source: 'cron', archived: true),
-      ], 1);
-    });
-    await pumpWorkspace(tester, active: activeClient, dashboard: dashboard);
-    await tester.tap(find.text('Crons').last);
-    await frames(tester);
-    // Crons opens on Upcoming schedules (#259); select the run history view.
-    await tester.tap(find.byKey(kCronsHistoryChipKey));
-    await frames(tester);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-    await frames(tester);
-    expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
-    final beforeRetry = archiveCalls;
-    fail = false;
-    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
-    await frames(tester);
-    final afterRetry = archiveCalls;
-    expect(find.text('Recovered archive'), findsOneWidget);
-    active.complete(page([]));
-    await frames(tester);
-    expect(
-      afterRetry,
-      greaterThan(beforeRetry),
-      reason:
-          'archive Retry must start a new archive request independently of active history',
-    );
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('recovered archive survives the old aggregate final snapshot', (
-    tester,
-  ) async {
-    final active = Completer<http.Response>();
-    addTearDown(() {
-      if (!active.isCompleted) active.complete(page([]));
-    });
-    final activeClient = MockClient((request) async {
-      if (request.url.queryParameters['limit'] == '5' ||
-          request.url.queryParameters['offset'] == '0') {
-        return page([row('live', 'Live run', source: 'cron')]);
-      }
-      return active.future;
-    });
-    var failed = true;
-    var calls = 0;
-    final recovered = [
-      for (var i = 0; i < 7; i++)
-        row(
-          'archive-$i',
-          'Recovered archive $i',
-          source: 'cron',
-          archived: true,
-        ),
+    final h = await _mountSidebar(tester, wire: _ArchiveWire());
+    final api = h.gateway.fixtureApi;
+    api.heldSnapshot = [
+      _row('human', 'Original chat'),
+      _row('cron', 'Cron run', source: 'cron'),
     ];
-    await pumpWorkspace(
-      tester,
-      active: activeClient,
-      dashboard: MockClient((_) async {
-        calls++;
-        if (failed) return http.Response('offline', 503);
-        return archives(recovered, recovered.length);
-      }),
+    final oldScan = api.heldScan = Completer<void>();
+    h.model.browseCrons(true);
+    await tester.pump();
+    h.model.browseCrons(false);
+    await _saveRename(h, 'Confirmed rename');
+    expect(api.title, 'Confirmed rename');
+    final postRenameRefresh = h.model.refresh();
+    expect(
+      api.scans,
+      1,
+      reason: 'the older Crons scan is still the only physical read',
     );
-    await tester.tap(find.text('Crons').last);
-    await frames(tester);
-    // Crons opens on Upcoming schedules (#259); select the run history view.
-    await tester.tap(find.byKey(kCronsHistoryChipKey));
-    await frames(tester);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-    await frames(tester);
-    expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
-    failed = false;
-    final before = calls;
-    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
-    await frames(tester);
-    expect(calls, greaterThan(before));
-    expect(find.text('Recovered archive 0'), findsOneWidget);
-    expect(find.text('Recovered archive 6'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    active.complete(page([]));
-    await frames(tester);
-    expect(find.text('Recovered archive 0'), findsOneWidget);
-    expect(find.text('Recovered archive 6'), findsOneWidget);
-    expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('late old Crons scan cannot rewrite Activity title cache', (
-    tester,
-  ) async {
-    var title = 'Original chat';
-    var scans = 0;
-    final old = Completer<http.Response>();
-    addTearDown(() {
-      if (!old.isCompleted) old.complete(page([]));
-    });
-    final snapshots = <Map<String, String>>[];
-    final client = MockClient((request) async {
-      if (request.method == 'PATCH') {
-        title = (jsonDecode(request.body) as Map)['title'] as String;
-        return http.Response(jsonEncode({'session': row('human', title)}), 200);
-      }
-      if (request.url.queryParameters['limit'] == '5') {
-        scans++;
-        return page([
-          row('human', title),
-          row('cron', 'Cron run', source: 'cron'),
-        ]);
-      }
-      if (request.url.queryParameters['offset'] == '0') {
-        return page([
-          row('human', title),
-          row('cron', 'Cron run', source: 'cron'),
-        ]);
-      }
-      if (scans == 2) return old.future;
-      return page([]);
-    });
-    tester.view.physicalSize = const Size(600, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceScreen(
-          connection: SavedConnection(
-            id: 'spec-title-cache',
-            label: 'Test',
-            host: 'fixture',
-            port: 8642,
-            apiKey: 'test-key',
-            dashboardProxied: true,
-          ),
-          testSessionsHttpClient: client,
-          testDashboardHttpClient: MockClient((_) async => archives([], 0)),
-          turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-          activityFeedLoader: (_, titles) async {
-            snapshots.add(Map.of(titles));
-            return const ActivityFeed(
-              groups: [],
-              blockedCount: 0,
-              runningCount: 0,
-            );
-          },
-        ),
-      ),
+    api.heldSnapshot = null;
+    oldScan.complete();
+    await postRenameRefresh;
+    await tester.pumpAndSettle();
+    expect(
+      api.scans,
+      2,
+      reason: 'the post-rename Chats refresh starts a new physical read',
     );
-    await frames(tester);
-    await tester.tap(find.text('Crons').last);
-    await frames(tester);
-    // Crons opens on Upcoming schedules (#259); select the run history view.
-    await tester.tap(find.byKey(kCronsHistoryChipKey));
-    await frames(tester);
-    expect(scans, 2);
-    await tester.tap(find.text('Chats').last);
-    await frames(tester);
-    await tester.tap(find.byTooltip('Chat actions'));
-    await frames(tester);
-    await tester.tap(find.text('Rename'));
-    await frames(tester);
-    await tester.enterText(find.byType(TextField).last, 'Confirmed rename');
-    await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
-    await frames(tester);
-    final fresh = tester
-        .state<WorkspaceSessionsScreenState>(
-          find.byType(WorkspaceSessionsScreen),
-        )
-        .refresh();
-    await frames(tester);
-    await fresh;
-    expect(scans, 3);
-    old.complete(page([row('human', 'Original chat')]));
-    await frames(tester);
-    await tester.tap(find.text('Activity').last);
-    await frames(tester);
-    expect(snapshots, isNotEmpty);
-    expect(snapshots.last['human'], 'Confirmed rename');
-    await tester.pumpWidget(const SizedBox());
+    expect(find.text('Confirmed rename'), findsOneWidget);
+    expect(find.text('Original chat'), findsNothing);
+    await h.close(tester);
   });
 
   testWidgets(
-    'explicit Archived refresh must not finish on pre-refresh physical snapshot',
+    'late old Crons scan cannot rewrite the NextGen chat title cache',
+    (tester) async {
+      final h = await _mountSidebar(tester, wire: _ArchiveWire());
+      final api = h.gateway.fixtureApi;
+      api.heldSnapshot = [
+        _row('human', 'Original chat'),
+        _row('cron', 'Cron run', source: 'cron'),
+      ];
+      final oldScan = api.heldScan = Completer<void>();
+      h.model.browseCrons(true);
+      await tester.pump();
+      h.model.browseCrons(false);
+      await _saveRename(h, 'Confirmed rename');
+      final postRenameRefresh = h.model.refresh();
+      api.heldSnapshot = null;
+      oldScan.complete();
+      await postRenameRefresh;
+      await tester.pumpAndSettle();
+      expect(
+        h.model.sessions.singleWhere((row) => row.id == 'human').title,
+        'Confirmed rename',
+      );
+      await h.close(tester);
+    },
+  );
+
+  testWidgets('archive retry is independent of a held active chat scan', (
+    tester,
+  ) async {
+    final wire = _ArchiveWire()
+      ..fail = true
+      ..rows = [_row('archive', 'Recovered archive', archived: true)];
+    final h = await _mountSidebar(
+      tester,
+      wire: wire,
+      id: 'archive-independent-mounted',
+    );
+    final heldActive = h.gateway.fixtureApi.heldScan = Completer<void>();
+    final pendingActive = h.model.refresh();
+    await tester.pump();
+    await _mountArchived(tester, h.gateway);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('HTTP 503'), findsOneWidget);
+    final before = wire.calls;
+    wire.fail = false;
+    expect(
+      find.byType(RefreshIndicator),
+      findsOneWidget,
+      reason: 'Archived must expose an operational retry after a failed read',
+    );
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(wire.calls, greaterThan(before));
+    expect(find.text('Recovered archive'), findsOneWidget);
+    heldActive.complete();
+    await pendingActive;
+    expect(find.text('Recovered archive'), findsOneWidget);
+    await h.close(tester);
+  });
+
+  testWidgets('recovered archive survives completion of an older active scan', (
+    tester,
+  ) async {
+    final wire = _ArchiveWire()
+      ..fail = true
+      ..rows = [
+        for (var i = 0; i < 7; i++)
+          _row('archive-$i', 'Recovered archive $i', archived: true),
+      ];
+    final h = await _mountSidebar(tester, wire: wire, id: 'archive-survives');
+    final heldActive = h.gateway.fixtureApi.heldScan = Completer<void>();
+    final active = h.model.refresh();
+    await tester.pump();
+    await _mountArchived(tester, h.gateway);
+    await tester.pumpAndSettle();
+    wire.fail = false;
+    expect(
+      find.byType(RefreshIndicator),
+      findsOneWidget,
+      reason: 'Archived recovery needs a real refresh owner',
+    );
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(find.text('Recovered archive 0'), findsOneWidget);
+    expect(find.text('Recovered archive 6'), findsOneWidget);
+    heldActive.complete();
+    await active;
+    await tester.pump();
+    expect(find.text('Recovered archive 0'), findsOneWidget);
+    expect(find.text('Recovered archive 6'), findsOneWidget);
+    await h.close(tester);
+  });
+
+  testWidgets(
+    'explicit Archived refresh must not finish on pre-refresh snapshot',
     (tester) async {
       final held = Completer<http.Response>();
-      addTearDown(() {
-        if (!held.isCompleted) held.complete(archives([], 0));
-      });
-      var dashboardCalls = 0;
-      final original = row(
-        'original-archive',
-        'Original archived run',
-        source: 'cron',
-        archived: true,
-      );
-      final newlyPersisted = row(
-        'new-archive',
-        'Newly persisted archived run',
-        source: 'cron',
-        archived: true,
-      );
-      final dashboard = MockClient((request) async {
-        // The Crons destination also reads scheduled job definitions through
-        // this client (#259); only archive reads are counted here.
-        if (request.url.path.endsWith('/api/cron/jobs')) {
-          return http.Response('[]', 200);
-        }
-        dashboardCalls++;
-        if (dashboardCalls == 1) return held.future;
-        return archives([original, newlyPersisted], 2);
-      });
-      await pumpWorkspace(
-        tester,
-        sessions: () async => [],
-        dashboard: dashboard,
-      );
-      await tester.tap(find.text('Crons').last);
-      await frames(tester);
-      // Crons opens on Upcoming schedules (#259); select the run history view.
-      await tester.tap(find.byKey(kCronsHistoryChipKey));
-      await frames(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await frames(tester);
-      expect(dashboardCalls, 1);
-      final refresh = tester
-          .state<WorkspaceSessionsScreenState>(
-            find.byType(WorkspaceSessionsScreen),
-          )
-          .refresh();
-      await frames(tester);
-      // The first response captured the database before the new row existed.
-      // An explicit refresh after that change must eventually perform fresh I/O.
-      held.complete(archives([original], 1));
-      await frames(tester);
-      await refresh;
+      final wire = _ArchiveWire()
+        ..first = held
+        ..rows = [
+          _row('original', 'Original archived run', archived: true),
+          _row('new', 'Newly persisted archived run', archived: true),
+        ];
+      final gateway = _RefreshGateway('archive-generation', wire);
+      addTearDown(gateway.dispose);
+      await _mountArchived(tester, gateway);
+      expect(wire.calls, 1);
       expect(
-        dashboardCalls,
-        greaterThan(1),
-        reason:
-            'refresh must include an archive read started after the refresh request, not just join the initial old flight',
+        find.byType(RefreshIndicator),
+        findsOneWidget,
+        reason: 'Archived needs explicit refresh generation authority',
       );
+      final refresh = tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pump();
+      expect(wire.calls, 2);
+      held.complete(
+        _ArchiveWire.response([
+          _row('original', 'Original archived run', archived: true),
+        ]),
+      );
+      await refresh;
+      await tester.pumpAndSettle();
       expect(find.text('Newly persisted archived run'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
     },
   );
 }

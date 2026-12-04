@@ -1,96 +1,53 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:hermes_android/core/models/attachment_draft.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/android_share_intent_service.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/widgets/attachment_draft_tile.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_d6_render_chat.dart';
 
-Future<void> _pumpChat(
+const _field = ValueKey('ng-composer-field');
+const _twoPhotos = AndroidSharePayload(
+  files: [
+    AndroidSharedFile(
+      path: '/native/photo-0.png',
+      name: 'photo-0.png',
+      mediaType: 'image/png',
+      byteLength: 100,
+    ),
+    AndroidSharedFile(
+      path: '/native/photo-1.png',
+      name: 'photo-1.png',
+      mediaType: 'image/png',
+      byteLength: 100,
+    ),
+  ],
+);
+
+Future<D6RenderChat> _pumpChat(
   WidgetTester tester,
   double textScale, {
-  TestDesktopAsyncEventHook? asyncHook,
-  bool withAttachmentDrafts = true,
-  bool verbose = false,
+  bool withAttachments = true,
 }) async {
-  SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
-  const picker = MethodChannel('plugins.flutter.io/image_picker');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(picker, (_) async => null);
-  addTearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, null),
+  SharedPreferences.setMockInitialValues({'verbose_mode': true});
+  final fixture = await D6RenderChat.create();
+  addTearDown(fixture.dispose);
+  await fixture.pump(
+    tester,
+    textScale: textScale,
+    initialSharedPayload: withAttachments ? _twoPhotos : null,
   );
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
-      ),
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'keyboard-fixture',
-          label: 'Keyboard fixture',
-          host: 'fixture.invalid',
-          port: 8000,
-          apiKey: '',
-        ),
-        session: const Session(
-          id: 'keyboard-session',
-          title: 'Chat',
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        initialAttachmentDrafts: withAttachmentDrafts
-            ? List.generate(
-                2,
-                (index) => AttachmentDraft(
-                  id: 'photo-$index',
-                  cachedPath: '/fixture/photo-$index.png',
-                  name: 'photo-$index.png',
-                  byteLength: 100,
-                  mediaType: 'image/png',
-                  kind: AttachmentDraftKind.image,
-                  sanitized: true,
-                  // Uploaded fixtures need no filesystem access or image decoding.
-                  status: AttachmentDraftStatus.attached,
-                ),
-              )
-            : const [],
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        testDesktopAsyncEventHook: asyncHook,
-        testApiClient: ApiClient(
-          baseUrl: 'https://fixture.invalid',
-          apiKey: '',
-          httpClient: MockClient(
-            (_) async => http.Response(jsonEncode({'data': []}), 200),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+  return fixture;
 }
 
 void _expectVisibleCaret(WidgetTester tester, double keyboardTop) {
-  final editor = tester.state<EditableTextState>(find.byType(EditableText));
+  final editor = tester.state<EditableTextState>(
+    find.descendant(
+      of: find.byKey(_field),
+      matching: find.byType(EditableText),
+    ),
+  );
   final render = editor.renderEditable;
   final caret = render.getLocalRectForCaret(
     editor.widget.controller.selection.extent,
@@ -103,6 +60,18 @@ void _expectVisibleCaret(WidgetTester tester, double keyboardTop) {
   );
 }
 
+void _expectComposerAbove(WidgetTester tester, double keyboardTop) {
+  for (final finder in [
+    find.byKey(_field),
+    find.byTooltip('Attach'),
+    find.byTooltip('Dictate'),
+    find.byTooltip('Send'),
+  ]) {
+    expect(finder.hitTestable(), findsOneWidget);
+    expect(tester.getRect(finder).bottom, lessThanOrEqualTo(keyboardTop));
+  }
+}
+
 void main() {
   for (final scenario in [
     (412.0, 740.0, 340.0, 1.0),
@@ -111,131 +80,121 @@ void main() {
     (860.0, 412.0, 180.0, 1.0),
   ]) {
     final (width, height, keyboardHeight, textScale) = scenario;
-    testWidgets('two photos and multiline text remain usable above IME '
+    testWidgets('NextGen two photos and multiline text remain usable above IME '
         'at $width x $height, scale $textScale', (tester) async {
       tester.view.physicalSize = Size(width, height);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await _pumpChat(tester, textScale);
-      final field = find.byKey(const Key('chat-message-composer'));
-      await tester.enterText(
-        field,
-        List.generate(12, (index) => 'Caption line ${index + 1}').join('\n'),
-      );
-      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(InputChip, 'photo-0.png'), findsOneWidget);
+      expect(find.widgetWithText(InputChip, 'photo-1.png'), findsOneWidget);
+      final text = List.generate(
+        13,
+        (index) => 'Caption line ${index + 1}',
+      ).join('\n');
+      await tester.enterText(find.byKey(_field), text);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       _expectVisibleCaret(tester, height);
 
-      // Opening the keyboard must resize both drafts and editor. The caret
-      // should keep following new input, rather than disappearing below it.
       tester.view.viewInsets = FakeViewPadding(bottom: keyboardHeight);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        field,
-        List.generate(13, (index) => 'Caption line ${index + 1}').join('\n'),
-      );
-      await tester.pumpAndSettle();
-      _expectVisibleCaret(tester, height - keyboardHeight);
-      expect(tester.takeException(), isNull);
-      expect(
-        tester.getRect(find.byTooltip('Send')).bottom,
-        lessThanOrEqualTo(height - keyboardHeight),
-      );
+      await tester.showKeyboard(find.byKey(_field));
+      await tester.enterText(find.byKey(_field), '$text\nLast line');
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
 
-      // Draft controls remain reachable even if the reduced list scrolls.
-      final second = find.byWidgetPredicate(
-        (widget) =>
-            widget is AttachmentDraftTile && widget.draft.id == 'photo-1',
-      );
-      final moveUp = find.descendant(
-        of: second,
-        matching: find.byIcon(Icons.arrow_upward),
-      );
-      await tester.ensureVisible(find.byType(ListView).last);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        moveUp,
-        80,
-        scrollable: find.descendant(
-          of: find.byType(ListView).last,
-          matching: find.byType(Scrollable),
-        ),
-      );
-      await tester.ensureVisible(moveUp);
-      await tester.pumpAndSettle();
-      await tester.tap(moveUp);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(ListView).last);
-      await tester.drag(find.byType(ListView).last, const Offset(0, 200));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<AttachmentDraftTile>(find.byType(AttachmentDraftTile).first)
-            .draft
-            .id,
-        'photo-1',
-      );
+      final keyboardTop = height - keyboardHeight;
+      _expectVisibleCaret(tester, keyboardTop);
+      _expectComposerAbove(tester, keyboardTop);
+      expect(find.widgetWithText(InputChip, 'photo-0.png'), findsOneWidget);
+      expect(find.widgetWithText(InputChip, 'photo-1.png'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       tester.view.viewInsets = const FakeViewPadding();
-      await tester.pumpAndSettle();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       _expectVisibleCaret(tester, height);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
     });
   }
 
-  testWidgets('gateway notices leave the composer above the IME', (
+  testWidgets('NextGen attachment chips retain keyboard-accessible reordering', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpChat(tester, 1);
+
+    final first = find.widgetWithText(InputChip, 'photo-0.png');
+    final second = find.widgetWithText(InputChip, 'photo-1.png');
+    expect(tester.getTopLeft(first).dx, lessThan(tester.getTopLeft(second).dx));
+
+    // Product RED: the removed Classic draft tiles exposed move-up/down
+    // controls. NextGen currently renders delete-only InputChips, so keyboard
+    // users cannot change upload order. Keep the operational reorder contract.
+    final moveUp = find.descendant(
+      of: second,
+      matching: find.byIcon(Icons.arrow_upward),
+    );
+    expect(moveUp, findsOneWidget);
+    await tester.tap(moveUp);
+    await tester.pump();
+    expect(tester.getTopLeft(second).dx, lessThan(tester.getTopLeft(first).dx));
+  });
+
+  testWidgets('NextGen runtime notices leave the composer above the IME', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(860, 412);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final asyncHook = TestDesktopAsyncEventHook();
-    await _pumpChat(tester, 1, asyncHook: asyncHook, verbose: true);
+    final fixture = await _pumpChat(tester, 1);
 
     tester.view.viewInsets = const FakeViewPadding(bottom: 180);
     await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
+      find.byKey(_field),
       List.generate(13, (index) => 'Caption line ${index + 1}').join('\n'),
     );
-    asyncHook.handler?.call(
+    fixture.gateway.debugEmit(
       StreamEvent(
-        type: 'notification.show',
+        type: 'notice',
         data: const {
-          'key': 'composer-layout',
-          'level': 'warn',
-          'text': 'A gateway notice that must not cover the composer.',
+          'message': 'A gateway notice that must not cover the composer.',
         },
+        sessionId: fixture.chat.runtimeId,
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
 
     expect(
-      find.text('A gateway notice that must not cover the composer.'),
+      fixture.chat.items.whereType<NgNoticeItem>().single.text,
+      'A gateway notice that must not cover the composer.',
+    );
+    expect(
+      find.textContaining('A gateway notice that must not cover the composer.'),
       findsOneWidget,
     );
+    _expectComposerAbove(tester, 232);
     expect(tester.takeException(), isNull);
-    expect(
-      tester.getRect(find.byTooltip('Send')).bottom,
-      lessThanOrEqualTo(232),
-    );
   });
 
-  testWidgets('tiny IME viewport yields transcript space to controls', (
+  testWidgets('NextGen tiny IME viewport yields transcript space to controls', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(860, 360);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await _pumpChat(tester, 1, withAttachmentDrafts: false);
+    await _pumpChat(tester, 1, withAttachments: false);
 
     tester.view.viewInsets = const FakeViewPadding(bottom: 200);
-    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byKey(_field));
+    await tester.pump(const Duration(milliseconds: 100));
 
+    _expectComposerAbove(tester, 160);
     expect(tester.takeException(), isNull);
-    expect(
-      tester.getRect(find.byTooltip('Send')).bottom,
-      lessThanOrEqualTo(160),
-    );
   });
 }

@@ -1,68 +1,27 @@
-// Re-check of v5/composer at a3437ec5: Classic `/resume` showed a notice
-// instead of the picker wherever the host passed no open path: parallel
-// panes, pop-out windows, cron runs and notification-opened chats. Each
-// host now opens the pick its own way and stays:
-//   * a parallel pane opens it as another pane of the workspace;
-//   * a cron run, a notification or a pop-out opens it in the chat route's
-//     place (resumableChatRoute), the routes under it kept.
+// `/resume` host authority on the production NextGen chat surface. These
+// cases exercise NgChatView/NgParallelChatPane and the shared replacement
+// route; there is no Classic adapter in this fixture.
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/classic_parallel_workspace.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
+import 'package:hermes_android/core/widgets/resumable_chat_route.dart';
 import 'package:hermes_android/core/workspace/popout_bootstrap.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/ui/parallel_chat_pane.dart';
+import 'package:hermes_android/nextgen/ui/parallel_workspace_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/parallel_workspace_fixture.dart';
-import 'support/pump_chat_updates.dart';
 
-const _composerKey = Key('chat-message-composer');
-
-Session _row(String id) => Session(
-  id: id,
-  title: 'Chat $id',
-  model: 'm',
-  source: 'api_server',
-  messageCount: 1,
-  isActive: false,
-  preview: '',
-  startedAt: 1,
-);
-
-/// The sessions list the picker reads, and empty histories.
-MockClient _api() => MockClient((request) async {
-  final path = request.url.path;
-  Object body = {'data': const <Object>[]};
-  if (path == '/api/sessions') {
-    body = {
-      'data': [
-        for (final id in ['first', 'other'])
-          {
-            'id': id,
-            'title': 'Chat $id',
-            'source': 'desktop',
-            'started_at': 1700000000,
-            'message_count': 1,
-          },
-      ],
-      'has_more': false,
-    };
-  }
-  return http.Response(
-    jsonEncode(body),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-});
+const _composer = ValueKey('ng-composer-field');
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 8; i++) {
@@ -73,17 +32,46 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _resume(WidgetTester tester, Finder composer) async {
-  await tester.enterText(composer, '/resume');
+Future<void> _resume(WidgetTester tester) async {
+  await tester.enterText(find.byKey(_composer).last, '/resume');
   await tester.pump();
-  await tester.tap(find.byKey(const Key('chat-send-message')));
+  await tester.tap(find.byTooltip('Send').last);
   await _settle(tester);
 }
 
-/// Each `[name](...)` (default `ChatScreen(...)`) in [source], as written.
-List<String> _chatScreenCalls(String source, {String name = 'ChatScreen'}) {
+Widget _app(
+  ConnectionManager manager,
+  ParallelFixture fixture,
+  ParallelFixtureGateway gateway,
+  Widget child,
+) => MaterialApp(
+  theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: NgScope(
+    connManager: manager,
+    gateway: gateway,
+    connections: [fixture.connection],
+    switchTo: (_) async {},
+    addGateway: () async {},
+    signOut: (_) async {},
+    reload: () async {},
+    signInAgain: () async {},
+    child: child,
+  ),
+);
+
+Iterable<String?> _visibleChatIds(WidgetTester tester) => tester
+    .widgetList<NgChatView>(find.byType(NgChatView))
+    .map((view) => view.chat.storedId);
+
+Iterable<String?> _mountedChatIds(WidgetTester tester) => tester
+    .widgetList<NgChatView>(find.byType(NgChatView, skipOffstage: false))
+    .map((view) => view.chat.storedId);
+
+List<String> _constructorCalls(String source, String name) {
   final calls = <String>[];
-  final pattern = RegExp('\\b$name\\(');
+  final pattern = '$name(';
   for (
     var at = source.indexOf(pattern);
     at >= 0;
@@ -105,251 +93,227 @@ List<String> _chatScreenCalls(String source, {String name = 'ChatScreen'}) {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    mockChatImageRecovery();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.textInput, (_) async => null);
+  });
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.textInput, null);
   });
 
-  test('every ChatScreen built anywhere in lib/ gets an open path', () {
-    // A chat built without onOpenSession answers /resume with a notice
-    // instead of the picker. Every construction in lib/ passes one, unless
-    // it is listed here with the reason it cannot (none today).
-    const allowlist = <String, String>{
-      // 'lib/path/to/file.dart': 'why this chat has nowhere to open a pick',
-    };
-    final checked = <String>[];
-    for (final file
-        in Directory('lib')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart'))) {
-      final path = file.path.replaceAll(r'\', '/');
-      // Whole-line comments may name ChatScreen( in prose.
-      final source = file
-          .readAsLinesSync()
-          .where((line) => !line.trimLeft().startsWith('//'))
-          .join('\n');
-      for (final name in ['ChatScreen', 'buildWorkspaceChatScreen']) {
-        for (final call in _chatScreenCalls(source, name: name)) {
-          // The declarations themselves (named parameters follow `({`).
-          if (call.startsWith('$name({')) continue;
+  test(
+    'every production NextGen chat construction has a /resume authority',
+    () {
+      const intentionallyRosterless = <String, String>{
+        'lib/core/screens/bots_screen.dart':
+            'the bot preview/editor chat is not a stored-session host',
+      };
+      final checked = <String>[];
+      final exempted = <String>[];
+      for (final file
+          in Directory('lib')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((entry) => entry.path.endsWith('.dart'))) {
+        final path = file.path.replaceAll(r'\', '/');
+        final source = file
+            .readAsLinesSync()
+            .where((line) => !line.trimLeft().startsWith('//'))
+            .join('\n');
+        for (final call in _constructorCalls(source, 'NgChatView')) {
+          if (call.startsWith('NgChatView({')) continue;
           checked.add(path);
-          if (allowlist.containsKey(path)) continue;
-          expect(call, contains('onOpenSession:'), reason: '$path: $call');
+          if (intentionallyRosterless.containsKey(path)) {
+            exempted.add(path);
+            continue;
+          }
+          expect(call, contains('onResume:'), reason: '$path: $call');
         }
       }
-    }
-    // The scan really reads the hosts (pane, pop-out, cron, notifications,
-    // session lists, the /new and failure-card New chat draft).
-    expect(
-      checked.toSet(),
-      containsAll([
-        'lib/core/screens/chat_screen.dart',
-        'lib/core/screens/classic_parallel_chat_pane.dart',
-        'lib/core/screens/cron_screen.dart',
-        'lib/core/screens/session_list_screen.dart',
-        'lib/core/screens/workspace_screen.dart',
-        'lib/core/workspace/popout_bootstrap.dart',
-        'lib/main.dart',
-      ]),
-    );
-  });
+      expect(
+        checked.toSet(),
+        containsAll([
+          'lib/nextgen/ui/main_page.dart',
+          'lib/nextgen/ui/parallel_chat_pane.dart',
+          'lib/core/screens/bots_screen.dart',
+        ]),
+      );
+      expect(exempted, hasLength(2));
+    },
+  );
 
-  testWidgets('a Classic parallel pane opens the pick as another pane; the '
-      'workspace stays', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1400, 1000);
-    addTearDown(tester.view.reset);
-    final f = ParallelFixture();
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: hermesTheme(Brightness.light),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ClassicParallelWorkspace(
-          connection: f.connection,
-          clientFactory: f.api,
+  testWidgets(
+    'NextGen parallel pane opens a /resume pick as another workspace pane',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1400, 1000);
+      addTearDown(tester.view.reset);
+      final fixture = ParallelFixture(dashboard: true, profile: 'resume-host');
+      final gateway = ParallelFixtureGateway(fixture);
+      addTearDown(gateway.dispose);
+      final manager = ConnectionManager(await SharedPreferences.getInstance());
+      await tester.pumpWidget(
+        _app(
+          manager,
+          fixture,
+          gateway,
+          NgParallelWorkspacePage(gateway: gateway),
         ),
-      ),
-    );
-    await _settle(tester);
-    await tester.tap(find.byTooltip('Add chat'));
-    await _settle(tester);
-    await tester.tap(find.text('Chat alpha').last);
-    await _settle(tester);
-    expect(find.byType(ChatScreen), findsOneWidget);
+      );
+      await _settle(tester);
+      await tester.tap(find.byTooltip('Add chat'));
+      await _settle(tester);
+      await tester.tap(find.text('Chat alpha').last);
+      await _settle(tester);
 
-    await _resume(tester, find.byKey(_composerKey));
-    expect(find.text('Resume a chat'), findsOneWidget);
-    await tester.tap(find.text('Chat beta').last);
-    await _settle(tester);
+      await _resume(tester);
+      expect(find.text('Resume a chat'), findsOneWidget);
+      expect(find.text('This pane has no chat list to search.'), findsNothing);
+      await tester.tap(find.text('Chat beta').last);
+      await _settle(tester);
+      await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Parallel workspace'), findsOneWidget);
-    expect(
-      tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-      'beta',
-    );
-    // Both chats are panes of the workspace now.
-    expect(find.widgetWithText(InputChip, 'Chat alpha'), findsOneWidget);
-    expect(find.widgetWithText(InputChip, 'Chat beta'), findsOneWidget);
-  });
+      expect(find.text('Parallel workspace'), findsOneWidget);
+      expect(_visibleChatIds(tester), ['beta']);
+      expect(
+        _mountedChatIds(tester),
+        containsAll(<String?>['alpha', 'beta']),
+        reason: 'the first workspace tab stays mounted when /resume adds beta',
+      );
+      final labels = tester
+          .widgetList<InputChip>(find.byType(InputChip))
+          .map((chip) => ((chip.label as ConstrainedBox).child as Text).data);
+      expect(labels, containsAll(['Chat alpha', 'Chat beta']));
+      expect(gateway.resumes, containsAll(['alpha', 'beta']));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('a pushed chat (cron run, notification) opens the pick in its '
-      'place: the host under it stays and the new route is reported', (
+  testWidgets('pushed NextGen chat replaces only its route after /resume', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(900, 1400);
     addTearDown(tester.view.reset);
-    final connection = SavedConnection(
-      id: 'resume-route',
-      label: 'route',
-      host: 'resume.fixture',
-      port: 8642,
-      apiKey: 'fixture',
-    );
-    final replaced = <String>[];
-    final client = _api();
-    Widget build(Session session, Future<void> Function(Session) open) =>
-        ChatScreen(
-          connection: connection,
-          session: session,
-          testApiClient: ApiClient(
-            baseUrl: 'http://resume.fixture',
-            apiKey: 'fixture',
-            httpClient: client,
-          ),
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-          onOpenSession: open,
-        );
+    final fixture = ParallelFixture(dashboard: true, profile: 'resume-route');
+    final gateway = ParallelFixtureGateway(fixture);
+    addTearDown(gateway.dispose);
+    final manager = ConnectionManager(await SharedPreferences.getInstance());
+    final rows = (await gateway.api.getSessionsPage()).sessions;
     final navigator = GlobalKey<NavigatorState>();
+    final replaced = <String>[];
+    var closeCalls = 0;
+    MaterialPageRoute<void>? activeRoute;
+    Widget build(Session session, Future<void> Function(Session) open) =>
+        NgScope(
+          connManager: manager,
+          gateway: gateway,
+          connections: [fixture.connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: NgParallelChatPane(
+            gateway: gateway,
+            session: session,
+            close: () {
+              closeCalls++;
+              final route = activeRoute;
+              if (route != null) navigator.currentState?.removeRoute(route);
+            },
+            onOpenSession: open,
+          ),
+        );
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: hermesTheme(Brightness.light),
+        theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: Text('HOST-SHELL')),
-      ),
-    );
-    unawaited(
-      navigator.currentState!.push(
-        resumableChatRoute(
-          _row('first'),
-          build,
-          onReplaced: (route, session, closed) => replaced.add(session.id),
+        home: NgScope(
+          connManager: manager,
+          gateway: gateway,
+          connections: [fixture.connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: const Scaffold(body: Text('HOST-SHELL')),
         ),
       ),
     );
-    await _settle(tester);
-    expect(
-      tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-      'first',
+    final initialRoute = resumableChatRoute(
+      rows.first,
+      build,
+      onReplaced: (route, session, _) {
+        activeRoute = route;
+        replaced.add(session.id);
+      },
     );
-
-    await _resume(tester, find.byKey(_composerKey));
-    expect(find.text('Resume a chat'), findsOneWidget);
-    await tester.tap(find.text('Chat other').last);
+    activeRoute = initialRoute;
+    unawaited(navigator.currentState!.push(initialRoute));
     await _settle(tester);
-    // The sheet closes, then the routes change.
-    await tester.pump(const Duration(seconds: 1));
+    expect(_visibleChatIds(tester), ['alpha']);
 
-    expect(
-      tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-      'other',
-    );
-    expect(replaced, ['other']);
-    // The picked chat took the first one's place: Back is the host.
-    navigator.currentState!.pop();
+    await _resume(tester);
+    await tester.tap(find.text('Chat beta').last);
     await _settle(tester);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(ChatScreen), findsNothing);
+    expect(_visibleChatIds(tester), ['beta']);
+    expect(replaced, ['beta']);
+
+    tester.widget<CloseButton>(find.byType(CloseButton)).onPressed!();
+    await _settle(tester);
+    expect(closeCalls, 1);
+    expect(find.byType(NgChatView), findsNothing);
     expect(find.text('HOST-SHELL'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a Classic pop-out window opens the pick over its own chat; '
-      'the window and its chat stay', (tester) async {
-    final previous = HttpOverrides.current;
-    HttpOverrides.global = null;
-    addTearDown(() => HttpOverrides.global = previous);
-    late HttpServer server;
-    await tester.runAsync(() async {
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((req) async {
-        final path = req.uri.path;
-        req.response.headers.contentType = ContentType.json;
-        if (path == '/api/sessions') {
-          req.response.write(
-            jsonEncode({
-              'object': 'list',
-              'data': [
-                {
-                  'id': 'other',
-                  'title': 'Chat other',
-                  'model': 'm',
-                  'message_count': 1,
-                  'started_at': 1.7e9,
-                  'ended_at': null,
-                  'preview': 'hi',
-                  'source': 'cli',
-                },
-              ],
-              'has_more': false,
-            }),
-          );
-        } else if (path.endsWith('/messages')) {
-          req.response.write(jsonEncode({'data': []}));
-        } else {
-          req.response.statusCode = 404;
-          req.response.write('{}');
-        }
-        await req.response.close();
-      });
-    });
-    addTearDown(() async {
-      await tester.runAsync(() => server.close(force: true));
-    });
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(900, 1400);
-    addTearDown(tester.view.reset);
-    final connection = SavedConnection(
-      id: 'resume-popout',
-      label: 'popout',
-      host: '127.0.0.1',
-      port: server.port,
-      dashboardPortOverride: server.port,
-      apiKey: 'fixture',
-    );
-    final manager = ConnectionManager(await SharedPreferences.getInstance());
-    await tester.pumpWidget(
-      PopoutChatApp(
-        manager: manager,
-        connection: connection,
-        session: _row('first'),
-        gateway: null,
-      ),
-    );
-    await _settle(tester);
-    await _resume(tester, find.byKey(_composerKey));
-    expect(find.text('Resume a chat'), findsOneWidget);
-    await tester.tap(find.text('Chat other').last);
-    await _settle(tester);
-    // The sheet closes, then the routes change.
-    await tester.pump(const Duration(seconds: 1));
+  testWidgets(
+    'NextGen pop-out /resume keeps the window chat under the picked chat',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(900, 1400);
+      addTearDown(tester.view.reset);
+      final fixture = ParallelFixture(
+        dashboard: true,
+        profile: 'resume-popout',
+      );
+      final gateway = ParallelFixtureGateway(fixture);
+      final manager = ConnectionManager(await SharedPreferences.getInstance());
+      final rows = (await gateway.api.getSessionsPage()).sessions;
+      await tester.pumpWidget(
+        PopoutChatApp(
+          manager: manager,
+          connection: fixture.connection,
+          session: rows.first,
+          gateway: gateway,
+        ),
+      );
+      await _settle(tester);
 
-    expect(
-      tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-      'other',
-    );
-    final windowChat = find.byWidgetPredicate(
-      (w) => w is ChatScreen && w.session.id == 'first',
-      skipOffstage: false,
-    );
-    expect(windowChat, findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await _settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(
-      tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-      'first',
-    );
-  });
+      await _resume(tester);
+      expect(find.text('This pane has no chat list to search.'), findsNothing);
+      await tester.tap(find.text('Chat beta').last);
+      await _settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(_visibleChatIds(tester), ['beta']);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is NgChatView && widget.chat.storedId == 'alpha',
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byType(CloseButton));
+      await _settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(_visibleChatIds(tester), ['alpha']);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

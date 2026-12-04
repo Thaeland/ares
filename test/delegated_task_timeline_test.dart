@@ -1,41 +1,55 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/controllers/delegated_task_controller.dart';
 import 'package:hermes_android/core/models/gateway_insight.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-
+import 'package:hermes_android/core/services/delegated_task_history.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/theme/hermes_theme.dart';
+import 'package:hermes_android/core/widgets/delegated_task_labels.dart';
 import 'package:hermes_android/core/widgets/delegated_task_timeline.dart';
 import 'package:hermes_android/core/widgets/gateway_insight_card.dart';
-import 'package:hermes_android/core/widgets/gateway_activity_card.dart';
-import 'package:hermes_android/core/widgets/delegated_task_labels.dart';
-import 'package:hermes_android/core/services/delegated_task_history.dart';
-import 'delegated_task_spec_regression_test.dart' show fixture, delegationRows;
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/session_control.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
-import 'delegated_task_history_test.dart' show FakeHistory, rows, task;
 
-Widget app(Widget home) => MaterialApp(
+import 'delegated_task_history_test.dart' show FakeHistory, rows, task;
+import 'delegated_task_spec_regression_test.dart' show delegationRows, fixture;
+import 'support/ng_migration_d6_render_chat.dart';
+
+Widget _sharedApp(Widget home) => MaterialApp(
   theme: hermesTheme(Brightness.light),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: home,
 );
+
+Future<D6RenderChat> _ng(
+  WidgetTester tester, {
+  List<Map<String, dynamic>> history = const [],
+  D6RenderGateway? gateway,
+}) async {
+  final fixture = await D6RenderChat.create(gateway: gateway, history: history);
+  addTearDown(fixture.dispose);
+  await fixture.pump(tester);
+  return fixture;
+}
+
+Future<void> _expandSubagentDock(WidgetTester tester) async {
+  final toggle = find.byKey(const ValueKey('ng-dock-subagents'));
+  expect(toggle, findsOneWidget);
+  final onTap = tester.widget<InkWell>(toggle).onTap;
+  expect(onTap, isNotNull);
+  onTap!();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({'verbose_mode': true});
-    mockChatImageRecovery();
-  });
+  setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': true}));
 
   test(
     'every shipped locale resolves task labels and typed failures',
@@ -73,46 +87,42 @@ void main() {
     ('cancelled', Icons.cancel_outlined, 'Cancelled'),
     ('completed', Icons.check_circle_outline, 'Completed'),
   ]) {
-    testWidgets(
-      '$status has an accessible honest terminal icon and group heading',
-      (tester) async {
-        final activity = GatewaySubagentActivity.fromGatewayEvent(
-          'subagent.complete',
-          {'subagent_id': 'r', 'goal': 'Inspect', 'status': status},
-        )!;
-        await tester.pumpWidget(
-          app(Scaffold(body: GatewaySubagentCard(activities: [activity]))),
-        );
-        final succeeded = status == 'completed';
-        expect(
-          find.text(
-            succeeded
-                ? '1 delegated task(s) completed'
-                : '1 delegated task(s) finished',
-          ),
-          findsOneWidget,
-        );
-        await tester.tap(find.byType(ExpansionTile));
-        await tester.pumpAndSettle();
-        final row = find.byKey(const ValueKey('delegated-task-r'));
-        final leading = tester.widget<ListTile>(row).leading! as Icon;
-        expect(leading.icon, icon);
-        expect(leading.semanticLabel, label);
-        if (!succeeded) {
-          expect(find.byIcon(Icons.check_circle_outline), findsNothing);
-        }
-        if (status == 'failed' || status == 'error') {
-          expect(
-            leading.color,
-            Theme.of(tester.element(row)).colorScheme.error,
-          );
-        }
-      },
-    );
+    testWidgets('$status has an accessible honest terminal icon and heading', (
+      tester,
+    ) async {
+      final activity = GatewaySubagentActivity.fromGatewayEvent(
+        'subagent.complete',
+        {'subagent_id': 'r', 'goal': 'Inspect', 'status': status},
+      )!;
+      await tester.pumpWidget(
+        _sharedApp(Scaffold(body: GatewaySubagentCard(activities: [activity]))),
+      );
+      final succeeded = status == 'completed';
+      expect(
+        find.text(
+          succeeded
+              ? '1 delegated task(s) completed'
+              : '1 delegated task(s) finished',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(ExpansionTile));
+      await tester.pumpAndSettle();
+      final row = find.byKey(const ValueKey('delegated-task-r'));
+      final leading = tester.widget<ListTile>(row).leading! as Icon;
+      expect(leading.icon, icon);
+      expect(leading.semanticLabel, label);
+      if (!succeeded) {
+        expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+      }
+      if (status == 'failed' || status == 'error') {
+        expect(leading.color, Theme.of(tester.element(row)).colorScheme.error);
+      }
+    });
   }
 
   testWidgets(
-    'backend commentary-only row renders public prose with one collapsed reasoning carrier',
+    'backend commentary-only row renders prose with one reasoning carrier',
     (tester) async {
       final projected = (fixture['with_compacted']['messages'] as List)
           .cast<Map<String, dynamic>>()
@@ -120,7 +130,9 @@ void main() {
       final history = FakeHistory()..data = [projected];
       final controller = DelegatedTaskController(task: task, history: history);
       await tester.pumpWidget(
-        app(Scaffold(body: DelegatedTaskTimeline(controller: controller))),
+        _sharedApp(
+          Scaffold(body: DelegatedTaskTimeline(controller: controller)),
+        ),
       );
       await tester.pump();
       expect(
@@ -129,9 +141,12 @@ void main() {
       );
       expect(find.widgetWithText(ExpansionTile, 'Reasoning'), findsOneWidget);
       await tester.tap(find.text('Reasoning'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Exposed reasoning').hitTestable(), findsOneWidget);
+      await tester.pumpAndSettle();
+      final exposedReasoning = find.text('Exposed reasoning');
+      expect(exposedReasoning, findsOneWidget);
+      await tester.ensureVisible(exposedReasoning);
+      await tester.pumpAndSettle();
+      expect(exposedReasoning.hitTestable(), findsOneWidget);
       expect(find.text('Public progress\n\nExposed reasoning'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
@@ -139,144 +154,65 @@ void main() {
 
   for (final action in ['steer', 'stop']) {
     testWidgets(
-      'ChatScreen hydrate $action ACK preserves live child until real completion',
+      'NextGen hydrate $action ACK preserves the live child until terminal event',
       (tester) async {
-        await tester.binding.setSurfaceSize(const Size(800, 1400));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final hook = TestDesktopAsyncEventHook();
-        final history = FakeHistory();
-        var persistedAck = false;
-        var reads = 0;
-        await tester.pumpWidget(
-          app(
-            ChatScreen(
-              connection: SavedConnection(
-                id: 'ack',
-                label: 'ack',
-                host: 'parent.fixture',
-                port: 8642,
-                apiKey: 'fixture',
-              ),
-              session: const Session(
-                id: 'parent',
-                title: 'Parent',
-                model: 'fixture',
-                source: 'api_server',
-                messageCount: 2,
-                isActive: true,
-                preview: '',
-                startedAt: 1,
-              ),
-              testApiClient: ApiClient(
-                baseUrl: 'http://parent.fixture',
-                apiKey: 'fixture',
-                httpClient: MockClient((request) async {
-                  reads++;
-                  return http.Response(
-                    jsonEncode({
-                      'data': [
-                        {'id': 10, 'role': 'user', 'content': 'Delegate'},
-                        {
-                          'id': 11,
-                          'role': 'assistant',
-                          'content': 'Delegating',
-                        },
-                        if (persistedAck)
-                          ...delegationRows(
-                            action,
-                            fixture['${action}_ack'] as Map<String, dynamic>,
-                          ).map(
-                            (row) => {...row, 'id': (row['id'] as int) + 11},
-                          ),
-                      ],
-                    }),
-                    200,
-                  );
-                }),
-              ),
-              testDesktopAsyncEventHook: hook,
-              testTaskHistorySource: () => history,
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          ),
+        final env = await _ng(
+          tester,
+          history: const [
+            {'id': 10, 'role': 'user', 'content': 'Delegate'},
+            {'id': 11, 'role': 'assistant', 'content': 'Delegating'},
+          ],
         );
-        await tester.pumpAndSettle();
-        hook.handler!(
+        env.gateway.debugEmit(
           StreamEvent(
             type: 'subagent.start',
-            data: {
+            data: const {
               'subagent_id': 'runtime',
               'child_session_id': 'stored-child',
               'goal': 'Inspect',
             },
+            sessionId: env.chat.runtimeId,
           ),
         );
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        persistedAck = true;
-        final before = reads;
-        await tester.tap(find.byTooltip('Chat actions'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(find.text('Refresh'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(reads, greaterThan(before));
-        hook.handler!(
+
+        env.chat.debugApplyHistory([
+          const {'id': 10, 'role': 'user', 'content': 'Delegate'},
+          const {'id': 11, 'role': 'assistant', 'content': 'Delegating'},
+          ...delegationRows(
+            action,
+            fixture['${action}_ack'] as Map<String, dynamic>,
+          ).map((row) => {...row, 'id': (row['id'] as int) + 11}),
+        ]);
+        env.gateway.debugEmit(
           StreamEvent(
-            type: 'subagent.text',
-            data: {'subagent_id': 'runtime', 'text': 'Late progress'},
+            type: 'subagent.thinking',
+            data: const {'subagent_id': 'runtime', 'text': 'Late progress'},
+            sessionId: env.chat.runtimeId,
           ),
         );
-        await tester.pump();
-        final card = tester.widget<GatewaySubagentCard>(
-          find.byType(GatewaySubagentCard),
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final live = env.chat.subagents.single;
+        expect(live.id, 'runtime');
+        expect(live.status, NgSubagentStatus.running);
+        expect(live.current, 'Late progress');
+        await _expandSubagentDock(tester);
+        expect(
+          find.byKey(const ValueKey('ng-subagent-runtime')),
+          findsOneWidget,
         );
-        expect(card.activities, hasLength(1));
-        expect(card.activities.single.isComplete, isFalse);
-        final taskSection = find.descendant(
-          of: find.byType(GatewaySubagentCard),
-          matching: find.byType(ExpansionTile),
-        );
-        bool taskExpanded() => tester
-            .widget<Expansible>(
-              find.descendant(
-                of: taskSection,
-                matching: find.byType(Expansible),
-              ),
-            )
-            .controller
-            .isExpanded;
-        expect(taskExpanded(), isFalse);
-        await tester.ensureVisible(taskSection);
-        await tester.tap(taskSection);
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(taskExpanded(), isTrue);
-        final row = find.byKey(const ValueKey('delegated-task-runtime'));
-        await tester.scrollUntilVisible(
-          row.hitTestable(),
-          100,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(row.hitTestable());
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 350));
-        final count = history.offsets.length;
-        await tester.pump(const Duration(seconds: 2));
-        expect(history.offsets.length, greaterThan(count));
-        hook.handler!(
+
+        env.gateway.debugEmit(
           StreamEvent(
             type: 'subagent.complete',
-            data: {'subagent_id': 'runtime', 'status': 'completed'},
+            data: const {'subagent_id': 'runtime', 'status': 'completed'},
+            sessionId: env.chat.runtimeId,
           ),
         );
-        await tester.pump();
-        expect(find.text('Status: Completed'), findsOneWidget);
-        final finalCount = history.offsets.length;
-        await tester.pump(const Duration(seconds: 4));
-        expect(history.offsets, hasLength(finalCount));
-        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(live.status, NgSubagentStatus.done);
+        expect(env.chat.subagents, hasLength(1));
       },
     );
   }
@@ -287,7 +223,9 @@ void main() {
       final history = FakeHistory()..data = rows(1, 2);
       final controller = DelegatedTaskController(task: task, history: history);
       await tester.pumpWidget(
-        app(Scaffold(body: DelegatedTaskTimeline(controller: controller))),
+        _sharedApp(
+          Scaffold(body: DelegatedTaskTimeline(controller: controller)),
+        ),
       );
       await tester.pump();
       expect(history.offsets, [0]);
@@ -321,130 +259,97 @@ void main() {
 
   for (final retained in [true, false]) {
     testWidgets(
-      'completed stored delegation reopens with retained reference=$retained',
+      'NextGen completed stored delegation reopens with retained reference=$retained',
       (tester) async {
-        final history = FakeHistory()
-          ..data = [
-            {'id': 1, 'role': 'assistant', 'content': 'Recorded child reply'},
-          ];
-        await tester.pumpWidget(
-          app(
-            ChatScreen(
-              connection: SavedConnection(
-                id: 'stored-c',
-                label: 'c',
-                host: 'parent.fixture',
-                port: 8642,
-                apiKey: 'fixture',
-              ),
-              session: const Session(
-                id: 'stored-parent',
-                title: 'Parent',
-                model: 'fixture',
-                source: 'api_server',
-                messageCount: 3,
-                isActive: false,
-                preview: '',
-                startedAt: 1,
-              ),
-              testApiClient: ApiClient(
-                baseUrl: 'http://parent.fixture',
-                apiKey: 'fixture',
-                httpClient: MockClient(
-                  (request) async => http.Response(
-                    jsonEncode({
-                      'data': [
-                        {'id': 1, 'role': 'user', 'content': 'Delegate this'},
-                        {
-                          'id': 2,
-                          'role': 'assistant',
-                          'content': '',
-                          'tool_calls': [
-                            {
-                              'id': 'delegation-call',
-                              'function': {
-                                'name': 'delegate_task',
-                                'arguments': '{"goal":"Stored task"}',
-                              },
-                            },
-                          ],
-                        },
-                        {
-                          'id': 3,
-                          'role': 'tool',
-                          'tool_call_id': 'delegation-call',
-                          'content': jsonEncode({
-                            'results': [
-                              {
-                                'status': 'completed',
-                                'summary': 'Task finished',
-                                if (retained)
-                                  'child_session_id': 'stored-child',
-                              },
-                            ],
-                          }),
-                        },
-                      ],
-                    }),
-                    200,
-                  ),
-                ),
-              ),
-              testTaskHistorySource: () => history,
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          ),
+        final childReads = <Map<String, dynamic>>[];
+        final gateway = D6RenderGateway(
+          onCall: (method, params) async {
+            if (method == 'session.messages') {
+              childReads.add(Map<String, dynamic>.from(params));
+              return {
+                'messages': const [
+                  {
+                    'id': 1,
+                    'role': 'assistant',
+                    'content': 'Recorded child reply',
+                  },
+                ],
+              };
+            }
+            return const {};
+          },
         );
-        await tester.pumpAndSettle();
+        await _ng(
+          tester,
+          gateway: gateway,
+          history: [
+            const {'id': 1, 'role': 'user', 'content': 'Delegate this'},
+            const {
+              'id': 2,
+              'role': 'assistant',
+              'content': '',
+              'tool_calls': [
+                {
+                  'id': 'delegation-call',
+                  'function': {
+                    'name': 'delegate_task',
+                    'arguments': '{"goal":"Stored task"}',
+                  },
+                },
+              ],
+            },
+            {
+              'id': 3,
+              'role': 'tool',
+              'tool_call_id': 'delegation-call',
+              'content': jsonEncode({
+                'results': [
+                  {
+                    'status': 'completed',
+                    'summary': 'Task finished',
+                    if (retained) 'child_session_id': 'stored-child',
+                  },
+                ],
+              }),
+            },
+          ],
+        );
+
+        // Product RED: the NextGen dock only renders a currently-live batch;
+        // durable delegate_task rows have no reachable timeline/card at all.
         final card = find.byType(GatewaySubagentCard);
         expect(card, findsOneWidget);
         await tester.tap(
           find.descendant(of: card, matching: find.byType(ExpansionTile)),
         );
         await tester.pumpAndSettle();
-        final storedTask = find.text('Stored task');
-        // The formatting toolbar makes this short transcript scrollable.
-        // ensureVisible updates the scroll offset before the next layout; a tap
-        // in the same frame still targets the old rect beneath the composer.
-        await tester.ensureVisible(storedTask);
+        await tester.tap(find.text('Stored task'));
         await tester.pumpAndSettle();
-        expect(storedTask.hitTestable(), findsOneWidget);
-        expect(
-          tester.getRect(storedTask).bottom,
-          lessThanOrEqualTo(
-            tester.getRect(find.byKey(const Key('chat-input-bar'))).top,
-          ),
-        );
-        await tester.tap(storedTask);
-        await tester.pumpAndSettle();
-        expect(find.byType(ChatScreen), findsOneWidget);
         expect(find.text('Status: Completed'), findsOneWidget);
         if (retained) {
-          expect(history.offsets, [0]);
-          expect(find.text('Stored session: stored-child'), findsOneWidget);
-          expect(find.byType(MarkdownBody), findsWidgets);
+          expect(childReads, [containsPair('session_id', 'stored-child')]);
+          expect(find.text('Recorded child reply'), findsOneWidget);
         } else {
-          expect(history.offsets, isEmpty);
+          expect(childReads, isEmpty);
           expect(
             find.textContaining('did not retain its session reference'),
             findsOneWidget,
           );
         }
-        await tester.tap(find.text('Close'));
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(const SizedBox());
       },
     );
   }
 
   testWidgets(
-    'overlay loading/error/retry, rich transcript and stable collapsed details',
+    'overlay loading/error/retry rich transcript and stable collapsed details',
     (tester) async {
       final history = FakeHistory()
         ..gate = Completer<List<Map<String, dynamic>>>();
       final controller = DelegatedTaskController(task: task, history: history);
       await tester.pumpWidget(
-        app(Scaffold(body: DelegatedTaskTimeline(controller: controller))),
+        _sharedApp(
+          Scaffold(body: DelegatedTaskTimeline(controller: controller)),
+        ),
       );
       expect(find.text('Loading task history…'), findsOneWidget);
       history.gate!.completeError(Exception('offline'));
@@ -486,25 +391,32 @@ void main() {
         isFalse,
       );
       await tester.tap(find.text('Reasoning'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Exposed thought').hitTestable(), findsOneWidget);
+      await tester.pumpAndSettle();
+      final exposedThought = find.text('Exposed thought');
+      expect(exposedThought, findsOneWidget);
+      await tester.ensureVisible(exposedThought);
+      await tester.pumpAndSettle();
+      expect(exposedThought.hitTestable(), findsOneWidget);
       await tester.tap(find.text('Tool call · terminal'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        find.textContaining('"command":"pwd"').hitTestable(),
-        findsOneWidget,
-      );
+      await tester.pumpAndSettle();
+      final command = find.textContaining('"command":"pwd"');
+      expect(command, findsOneWidget);
+      await tester.ensureVisible(command);
+      await tester.pumpAndSettle();
+      expect(command.hitTestable(), findsOneWidget);
       history.data.first['reasoning'] = 'New sidecar';
       await controller.refresh();
       await tester.pump();
-      expect(find.text('Exposed thought').hitTestable(), findsOneWidget);
-      final newReasoning = find.byKey(
-        const PageStorageKey('reasoning:1:reasoning:0'),
-      );
+      expect(exposedThought, findsOneWidget);
+      await tester.ensureVisible(exposedThought);
+      await tester.pumpAndSettle();
+      expect(exposedThought.hitTestable(), findsOneWidget);
       expect(
-        tester.widget<ExpansionTile>(newReasoning).initiallyExpanded,
+        tester
+            .widget<ExpansionTile>(
+              find.byKey(const PageStorageKey('reasoning:1:reasoning:0')),
+            )
+            .initiallyExpanded,
         isFalse,
       );
       await tester.pumpWidget(const SizedBox());
@@ -512,50 +424,49 @@ void main() {
     },
   );
 
-  testWidgets(
-    'empty differs from unavailable metadata and older paging is explicit',
-    (tester) async {
-      final history = FakeHistory()..data = rows(51, 100);
-      final controller = DelegatedTaskController(task: task, history: history);
-      await tester.pumpWidget(
-        app(Scaffold(body: DelegatedTaskTimeline(controller: controller))),
-      );
-      await tester.pump();
-      expect(history.offsets, [0]);
-      expect(find.text('Load older'), findsOneWidget);
-      history.data = rows(1, 50);
-      await tester.tap(find.text('Load older'));
-      await tester.pump();
-      expect(history.offsets, [0, 50]);
-      expect(controller.rows, hasLength(100));
-      await tester.pumpWidget(const SizedBox());
+  testWidgets('empty differs from unavailable and older paging is explicit', (
+    tester,
+  ) async {
+    final history = FakeHistory()..data = rows(51, 100);
+    final controller = DelegatedTaskController(task: task, history: history);
+    await tester.pumpWidget(
+      _sharedApp(Scaffold(body: DelegatedTaskTimeline(controller: controller))),
+    );
+    await tester.pump();
+    expect(history.offsets, [0]);
+    expect(find.text('Load older'), findsOneWidget);
+    history.data = rows(1, 50);
+    await tester.tap(find.text('Load older'));
+    await tester.pump();
+    expect(history.offsets, [0, 50]);
+    expect(controller.rows, hasLength(100));
+    await tester.pumpWidget(const SizedBox());
 
-      final empty = DelegatedTaskController(task: task, history: FakeHistory());
-      await tester.pumpWidget(
-        app(Scaffold(body: DelegatedTaskTimeline(controller: empty))),
-      );
-      await tester.pump();
-      expect(find.textContaining('No recorded messages yet'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-      final absent = DelegatedTaskController(
-        task: const GatewaySubagentActivity(
-          id: 'r',
-          goal: 'Legacy',
-          phase: GatewaySubagentPhase.completed,
-        ),
-        history: FakeHistory(),
-      );
-      await tester.pumpWidget(
-        app(Scaffold(body: DelegatedTaskTimeline(controller: absent))),
-      );
-      expect(
-        find.textContaining('did not retain its session reference'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('No recorded messages yet'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+    final empty = DelegatedTaskController(task: task, history: FakeHistory());
+    await tester.pumpWidget(
+      _sharedApp(Scaffold(body: DelegatedTaskTimeline(controller: empty))),
+    );
+    await tester.pump();
+    expect(find.textContaining('No recorded messages yet'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    final absent = DelegatedTaskController(
+      task: const GatewaySubagentActivity(
+        id: 'r',
+        goal: 'Legacy',
+        phase: GatewaySubagentPhase.completed,
+      ),
+      history: FakeHistory(),
+    );
+    await tester.pumpWidget(
+      _sharedApp(Scaffold(body: DelegatedTaskTimeline(controller: absent))),
+    );
+    expect(
+      find.textContaining('did not retain its session reference'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('No recorded messages yet'), findsNothing);
+  });
 
   for (final (width, completeWhileOpen) in [
     (430.0, true),
@@ -564,347 +475,147 @@ void main() {
     (1000.0, false),
   ]) {
     testWidgets(
-      'ChatScreen parent stream and queued follow stay frozen under task modal at width $width; complete while open=$completeWhileOpen',
+      'NextGen parent stream stays frozen under task detail at width $width; complete while open=$completeWhileOpen',
       (tester) async {
         tester.view.physicalSize = Size(width, 1000);
         tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final hook = TestDesktopAsyncEventHook();
-        final requests = <Uri>[];
-        var childSourceCount = 0;
-        final submit = Completer<void>();
-        late StreamCallback parentEvent;
-        final history = FakeHistory()
-          ..data = [
-            {'id': 1, 'role': 'agent', 'content': 'Child answer'},
-          ];
-        final chatKey = GlobalKey();
-        final turnController = GatewayTurnApplicationController();
-        addTearDown(turnController.close);
-        final connection = SavedConnection(
-          id: 'c',
-          label: 'c',
-          host: 'parent.fixture',
-          port: 8642,
-          apiKey: 'unused',
+        addTearDown(tester.view.reset);
+        final history = <Map<String, dynamic>>[
+          for (var i = 0; i < 30; i++) ...[
+            {'id': i * 2, 'role': 'user', 'content': 'Parent question $i'},
+            {
+              'id': i * 2 + 1,
+              'role': 'assistant',
+              'content': 'Parent answer $i\n\n${'detail ' * 10}',
+            },
+          ],
+        ];
+        final env = await _ng(tester, history: history);
+        await tester.enterText(
+          find.byKey(const ValueKey('ng-composer-field')),
+          'Keep this draft',
         );
-        await tester.pumpWidget(
-          app(
-            ChatScreen(
-              key: chatKey,
-              connection: connection,
-              turnApplicationController: turnController,
-              session: const Session(
-                id: 'parent',
-                title: 'Parent',
-                model: 'fixture',
-                source: 'api_server',
-                messageCount: 2,
-                isActive: true,
-                preview: '',
-                startedAt: 1,
-              ),
-              testApiClient: ApiClient(
-                baseUrl: 'http://parent.fixture',
-                apiKey: 'unused',
-                httpClient: MockClient((request) async {
-                  requests.add(request.url);
-                  expectSync(request.method, 'GET');
-                  return http.Response(
-                    jsonEncode({
-                      'data': [
-                        {'id': 1, 'role': 'user', 'content': 'Parent question'},
-                        {
-                          'id': 2,
-                          'role': 'assistant',
-                          'content': 'Parent answer\n\n' * 25,
-                        },
-                      ],
-                    }),
-                    200,
-                  );
-                }),
-              ),
-              testDesktopAsyncEventHook: hook,
-              testRemotePromptSubmit:
-                  ({
-                    required sessionId,
-                    required text,
-                    required onEvent,
-                    required onSent,
-                  }) {
-                    parentEvent = onEvent;
-                    onSent();
-                    return submit.future;
-                  },
-              testTaskHistorySource: () {
-                childSourceCount++;
-                return history;
-              },
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          ),
+        await tester.drag(
+          find.byKey(const ValueKey('ng-transcript')),
+          const Offset(0, 500),
         );
-        await tester.pumpAndSettle();
-        final composer = find.byType(TextField).first;
-        await tester.enterText(composer, 'Continue parent');
-        await tester.tap(find.byTooltip('Send'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        hook.handler!(
+        final scroll = tester
+            .widget<ListView>(find.byKey(const ValueKey('ng-transcript')))
+            .controller!;
+        expect(scroll.offset, greaterThan(0));
+        final parked = scroll.offset;
+
+        env.gateway.debugEmit(
           StreamEvent(
             type: 'subagent.start',
-            data: {
+            data: const {
               'subagent_id': 'runtime',
               'child_session_id': 'stored-child',
               'goal': 'Inspect',
             },
+            sessionId: env.chat.runtimeId,
           ),
         );
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await _expandSubagentDock(tester);
+        final row = find.byKey(const ValueKey('ng-subagent-runtime'));
+        expect(row, findsOneWidget);
+        await tester.tap(row);
         await tester.pump(const Duration(milliseconds: 300));
-        final taskSection = find.descendant(
-          of: find.byType(GatewaySubagentCard),
-          matching: find.byType(ExpansionTile),
-        );
-        bool taskExpanded() => tester
-            .widget<Expansible>(
-              find.descendant(
-                of: taskSection,
-                matching: find.byType(Expansible),
-              ),
-            )
-            .controller
-            .isExpanded;
-        expect(taskExpanded(), isFalse);
-        await tester.ensureVisible(taskSection);
-        await tester.tap(taskSection);
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(taskExpanded(), isTrue);
-        final row = find.byKey(const ValueKey('delegated-task-runtime'));
-        await tester.ensureVisible(row);
-        await tester.pump();
-        await tester.enterText(composer, 'Keep this draft');
-        final parentState = chatKey.currentState;
-        final parentScrollable = find
-            .descendant(
-              of: find.byType(ChatScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        final position = tester
-            .state<ScrollableState>(parentScrollable)
-            .position;
-        // Programmatic positioning must not change the sticky follow intent.
-        // The parent is near the end but not at it when inspection opens.
-        // Expanded verbose cards update lazy extent estimates after layout.
-        for (var i = 0; i < 3; i++) {
-          position.jumpTo(position.maxScrollExtent - 10);
-          await tester.pump(const Duration(milliseconds: 300));
-        }
-        final offset = position.pixels;
-        expect(offset, lessThan(position.maxScrollExtent));
-        expect(row.hitTestable(), findsOneWidget);
-        final requestsBefore = requests.length;
-        const queuedText = 'Queued parent text\n\n';
-        // Hold the real stream's scheduled post-frame follow until AFTER the
-        // task tap opens the modal synchronously (no intervening pump).
-        parentEvent(
-          StreamEvent(type: 'message.delta', data: {'text': queuedText}),
-        );
-        await tester.tap(row.hitTestable());
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 350));
+
+        // Product RED: unlike the retained shared task timeline, NextGen's
+        // subagent row has no route to the child transcript/history.
         expect(find.text('Task timeline'), findsOneWidget);
         expect(
           width >= 700 ? find.byType(Dialog) : find.byType(BottomSheet),
           findsOneWidget,
         );
-        expect(childSourceCount, 1);
-        expect(history.offsets, [0]);
-        expect(chatKey.currentState, same(parentState));
-        expect(position.pixels, offset, reason: 'pre-open queued callback');
-        const liveText = 'Parent text while inspecting\n\n';
-        parentEvent(
-          StreamEvent(type: 'message.delta', data: {'text': liveText}),
-        );
-        await tester.pump();
-        expect(position.pixels, offset, reason: 'parent text');
-        parentEvent(
+
+        env.gateway.debugEmit(
           StreamEvent(
-            type: 'reasoning.delta',
-            data: {'text': 'Parent exposed reasoning while inspecting'},
+            type: 'message.start',
+            data: const {},
+            sessionId: env.chat.runtimeId,
           ),
         );
-        await tester.pump();
-        expect(position.pixels, offset, reason: 'parent reasoning');
-        parentEvent(
+        env.gateway.debugEmit(
+          StreamEvent(
+            type: 'message.delta',
+            data: const {'text': 'Parent text while inspecting'},
+            sessionId: env.chat.runtimeId,
+          ),
+        );
+        env.gateway.debugEmit(
+          StreamEvent(
+            type: 'reasoning.delta',
+            data: const {'text': 'Parent reasoning while inspecting'},
+            sessionId: env.chat.runtimeId,
+          ),
+        );
+        env.gateway.debugEmit(
           StreamEvent(
             type: 'tool.start',
-            data: {
+            data: const {
               'tool': 'terminal',
               'tool_id': 'parent-tool',
               'label': 'Parent tool while inspecting',
             },
+            sessionId: env.chat.runtimeId,
           ),
         );
-        await tester.pump();
-        expect(position.pixels, offset, reason: 'parent tool');
-        parentEvent(
-          StreamEvent(
-            type: 'tool.complete',
-            data: {
-              'tool': 'terminal',
-              'tool_id': 'parent-tool',
-              'summary': 'Parent tool completed while inspecting',
-            },
-          ),
-        );
-        await tester.pump();
-        expect(position.pixels, offset, reason: 'parent tool completion');
-        expect(
-          requests,
-          hasLength(requestsBefore),
-          reason: 'inspection makes no parent request',
-        );
-        const finalText =
-            '$queuedText${liveText}Parent completed while inspecting';
         if (completeWhileOpen) {
-          parentEvent(
-            StreamEvent(type: 'message.complete', data: {'text': finalText}),
+          env.gateway.debugEmit(
+            StreamEvent(
+              type: 'message.complete',
+              data: const {'text': 'Parent completed while inspecting'},
+              sessionId: env.chat.runtimeId,
+            ),
           );
-          submit.complete();
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(position.pixels, offset, reason: 'parent completion target');
         }
-        // The app owner may hydrate parent history after its own terminal.
-        final requestsAfterParentTerminal = requests.length;
-        hook.handler!(
+        await tester.pump();
+        expect(scroll.offset, parked);
+        expect(
+          tester
+              .widget<TextField>(
+                find.byKey(
+                  const ValueKey('ng-composer-field'),
+                  skipOffstage: false,
+                ),
+              )
+              .controller!
+              .text,
+          'Keep this draft',
+        );
+        expect(
+          env.chat.items.whereType<NgAssistantItem>().last.text,
+          contains('Parent'),
+        );
+        expect(
+          env.chat.items.whereType<NgAssistantItem>().last.tools.single.id,
+          'parent-tool',
+        );
+
+        env.gateway.debugEmit(
           StreamEvent(
             type: 'subagent.complete',
-            data: {
+            data: const {
               'subagent_id': 'runtime',
               'status': 'failed',
               'summary': 'Failed safely',
             },
+            sessionId: env.chat.runtimeId,
           ),
         );
-        await tester.pump();
-        expect(find.text('Status: Failed'), findsOneWidget);
-        expect(requests, hasLength(requestsAfterParentTerminal));
-        expect(position.pixels, offset);
-        if (width < 700) {
-          await tester.binding.handlePopRoute();
-        } else {
-          await tester.tap(find.text('Close'));
-        }
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 350));
-        expect(find.text('Task timeline'), findsNothing);
-        expect(chatKey.currentState, same(parentState));
-        expect(
-          tester.widget<TextField>(composer).controller!.text,
-          'Keep this draft',
-        );
-        expect(position.pixels, offset);
-        expect(history.closed, isTrue);
-        if (!completeWhileOpen) {
-          // Inspection did not cancel sticky follow. A NEW post-dismissal
-          // parent event follows normally; dismissal itself never jumps.
-          parentEvent(
-            StreamEvent(type: 'message.complete', data: {'text': finalText}),
-          );
-          submit.complete();
-          await pumpChatUpdates(tester);
-          expect(position.pixels, greaterThan(offset));
-          // An unsettled owner keeps its activity bar animating. Wait for
-          // the actual follow target, not global animation idleness.
-          for (
-            var i = 0;
-            i < 20 && (position.pixels - position.maxScrollExtent).abs() > 1;
-            i++
-          ) {
-            await tester.pump(const Duration(milliseconds: 50));
-            await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-          }
-          expect(position.pixels, closeTo(position.maxScrollExtent, 1));
-        }
-        // Only scroll application was suppressed, never stream content.
-        // Receipt-ordered prose remains split around reasoning/tool runs.
-        position.jumpTo(position.maxScrollExtent);
-        await tester.pump();
-        // Source headings can move an earlier receipt outside a phone's lazy
-        // viewport. Prove the complete retained prose as well as the actual
-        // mounted final bubble; absence of an evicted child is not data loss.
-        final retained = turnController
-            .normalSessionFor(connection)
-            .findChat('parent')!
-            .snapshot;
-        expect(
-          retained.displayRows
-              .where((row) => row['role'] == 'assistant')
-              .map((row) => row['content'])
-              .join(),
-          endsWith(finalText),
-        );
-        expect(
-          tester
-              .widgetList<MessageBubble>(find.byType(MessageBubble))
-              .map((bubble) => bubble.content)
-              .join(),
-          endsWith('Parent completed while inspecting'),
-        );
-        await tester.scrollUntilVisible(
-          find.byType(GatewayReasoningCard),
-          -200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(
-          tester
-              .widgetList<GatewayReasoningCard>(
-                find.byType(GatewayReasoningCard),
-              )
-              .map((card) => card.text),
-          contains('Parent exposed reasoning while inspecting'),
-        );
-        await tester.scrollUntilVisible(
-          find.byType(GatewayActivityCard),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(find.byType(GatewayActivityCard), findsOneWidget);
-        final parentTool = tester
-            .widget<GatewayActivityCard>(find.byType(GatewayActivityCard))
-            .activities
-            .single;
-        expect(parentTool.toolId, 'parent-tool');
-        expect(parentTool.isTerminal, isTrue);
-        expect(parentTool.detail, 'Parent tool completed while inspecting');
-        // A late task progress event cannot regress failure or target another ID.
-        hook.handler!(
+        env.gateway.debugEmit(
           StreamEvent(
-            type: 'subagent.text',
-            data: {'subagent_id': 'runtime', 'text': 'Late'},
+            type: 'subagent.progress',
+            data: const {'subagent_id': 'runtime', 'text': 'Late'},
+            sessionId: env.chat.runtimeId,
           ),
         );
         await tester.pump();
-        await tester.scrollUntilVisible(
-          find.byType(GatewaySubagentCard),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(
-          tester
-              .widget<GatewaySubagentCard>(find.byType(GatewaySubagentCard))
-              .activities
-              .single
-              .failed,
-          isTrue,
-        );
-        await turnController.close();
-        await tester.pumpWidget(const SizedBox());
+        expect(env.chat.subagents.single.status, NgSubagentStatus.failed);
       },
     );
   }

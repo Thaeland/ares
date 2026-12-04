@@ -4,16 +4,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/gateway_approval.dart';
-import 'package:hermes_android/core/models/projects_tree_overview.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/widgets/gateway_approval_dialog.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_d6_chat.dart';
 
 http.Response _json(Object value, [int status = 200]) =>
     http.Response(jsonEncode(value), status);
@@ -170,9 +167,15 @@ void main() {
         baseUrl: 'http://fixture.invalid',
         apiKey: 'fixture',
         httpClient: MockClient((r) async {
-          if (r.method == 'POST') posts++;
-          if (scenario == 'revoked') current = false;
-          if (scenario == 'read-failure') return _json({}, 503);
+          if (r.method == 'POST') {
+            posts++;
+          }
+          if (scenario == 'revoked') {
+            current = false;
+          }
+          if (scenario == 'read-failure') {
+            return _json({}, 503);
+          }
           return _json({
             'execution_generation': 9,
             'pending_controls': [
@@ -313,7 +316,7 @@ void main() {
     'captured generation',
     'held preflight blocks Back',
     'failed preflight restores Back denial',
-    'Back before submission denies',
+    'Back leaves inline approval unanswered',
     'explicit denial',
   ]) {
     testWidgets('real REST chat approval: $scenario', (tester) async {
@@ -331,80 +334,62 @@ void main() {
         port: 8642,
         apiKey: 'fixture',
       );
-      final client = ApiClient(
-        baseUrl: connection.baseUrl,
-        apiKey: 'fixture',
-        httpClient: MockClient.streaming((r, body) async {
-          final request = http.Request(r.method, r.url)
-            ..body = await body.bytesToString();
-          requests.add(request);
-          if (r.url.path.endsWith('/completions')) {
-            return http.StreamedResponse(stream.stream, 200);
-          }
-          if (r.url.path.endsWith('/runs/run')) {
-            preflightReads++;
-            if (preflightReads == 1) {
-              await preflight.future;
-              if (scenario == 'failed preflight restores Back denial') {
-                return http.StreamedResponse(
-                  Stream.value(utf8.encode('{}')),
-                  503,
-                );
-              }
+      final wire = MockClient.streaming((r, body) async {
+        final request = http.Request(r.method, r.url)
+          ..body = await body.bytesToString();
+        requests.add(request);
+        if (r.url.path.endsWith('/completions')) {
+          return http.StreamedResponse(stream.stream, 200);
+        }
+        if (r.url.path.endsWith('/runs/run')) {
+          preflightReads++;
+          if (preflightReads == 1) {
+            await preflight.future;
+            if (scenario == 'failed preflight restores Back denial') {
+              return http.StreamedResponse(
+                Stream.value(utf8.encode('{}')),
+                503,
+              );
             }
-            return http.StreamedResponse(
-              Stream.value(
-                utf8.encode(
-                  jsonEncode({
-                    'execution_generation': 11,
-                    'pending_controls': [_prompt('exact-prompt', 11)],
-                  }),
-                ),
-              ),
-              200,
-            );
           }
-          final value = r.url.path.endsWith('/approval')
-              ? {
-                  'run_id': 'run',
-                  'prompt_id': 'exact-prompt',
-                  'status': 'resolved',
-                }
-              : r.url.path.endsWith('/messages')
-              ? {'data': []}
-              : {
-                  'session': {'id': 'session', 'archived': false},
-                };
           return http.StreamedResponse(
-            Stream.value(utf8.encode(jsonEncode(value))),
+            Stream.value(
+              utf8.encode(
+                jsonEncode({
+                  'execution_generation': 11,
+                  'pending_controls': [_prompt('exact-prompt', 11)],
+                }),
+              ),
+            ),
             200,
           );
-        }),
+        }
+        final value = r.url.path.endsWith('/approval')
+            ? {
+                'run_id': 'run',
+                'prompt_id': 'exact-prompt',
+                'status': 'resolved',
+              }
+            : r.url.path.endsWith('/messages')
+            ? {'data': []}
+            : {
+                'session': {'id': 'session', 'archived': false},
+              };
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(jsonEncode(value))),
+          200,
+        );
+      });
+      final gateway = NextGenGateway(connection, restHttpClient: wire);
+      await D6ChatFixture.mount(
+        tester,
+        gateway: gateway,
+        sessionId: 'session',
+        runtimeId: null,
+        title: 'REST',
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ChatScreen(
-            connection: connection,
-            session: Session(
-              id: 'session',
-              title: 'REST',
-              model: 'fixture',
-              source: 'test',
-              messageCount: 0,
-              isActive: true,
-              preview: '',
-              startedAt: 1,
-            ),
-            testApiClient: client,
-            testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            testProjectOverviewLoader: () async => ProjectsTreeOverview.empty,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'approval fixture');
+      final composer = find.byKey(const ValueKey('ng-composer-field'));
+      await tester.enterText(composer, 'approval fixture');
       await tester.pump();
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
@@ -422,16 +407,25 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(GatewayApprovalDialog), findsOneWidget);
-      if (scenario == 'Back before submission denies') {
+      expect(find.text('Allow this command?'), findsOneWidget);
+      if (scenario == 'Back leaves inline approval unanswered') {
         await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(preflightReads, 0);
+        expect(
+          requests.where((r) => r.url.path.endsWith('/approval')),
+          isEmpty,
+        );
+        await stream.close();
+        return;
       } else {
         await tester.tap(
-          find.byKey(
-            Key(
-              scenario == 'explicit denial' ? 'approval-deny' : 'approval-once',
-            ),
-          ),
+          find
+              .widgetWithText(
+                scenario == 'explicit denial' ? OutlinedButton : FilledButton,
+                scenario == 'explicit denial' ? 'Deny' : 'Allow once',
+              )
+              .hitTestable(),
         );
       }
       await tester.pump();
@@ -447,7 +441,7 @@ void main() {
         if (scenario.startsWith('held') || scenario.startsWith('failed')) {
           await tester.binding.handlePopRoute();
           await tester.pump(const Duration(milliseconds: 400));
-          expect(find.byType(GatewayApprovalDialog), findsOneWidget);
+          expect(find.text('Allow this command?'), findsOneWidget);
           expect(preflightReads, 1, reason: 'Back must not start a denial');
           expect(
             requests.where(
@@ -460,10 +454,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
         if (scenario == 'failed preflight restores Back denial') {
-          expect(find.byKey(const Key('approval-error')), findsOneWidget);
-          expect(find.byType(GatewayApprovalDialog), findsOneWidget);
-          await tester.binding.handlePopRoute();
-          await tester.pump();
+          expect(find.text('Allow this command?'), findsOneWidget);
+          expect(find.textContaining('503'), findsOneWidget);
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, 'Deny').hitTestable(),
+          );
           await tester.pump(const Duration(milliseconds: 400));
           expect(preflightReads, 2);
         }
@@ -481,7 +476,7 @@ void main() {
             ? 'once'
             : 'deny',
       });
-      expect(find.byType(GatewayApprovalDialog), findsNothing);
+      expect(find.text('Allow this command?'), findsNothing);
       expect(
         requests.where((r) => r.url.path.endsWith('/completions')),
         hasLength(1),

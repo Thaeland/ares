@@ -15,17 +15,19 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/services/projects_gateway_client.dart';
-import 'package:hermes_android/core/services/projects_repository.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/dashboard_api_client.dart';
 import 'package:hermes_android/core/services/quick_chat_store.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/utils/home_digest.dart';
-import 'package:hermes_android/core/utils/new_chat_options.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_l10n.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'support/l10n_test_utils.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 
 final _now = DateTime.utc(2026, 8, 29, 12);
@@ -60,80 +62,125 @@ List<String> _idsIn(HomeDigest digest, HomeSectionKind kind) {
   return const [];
 }
 
-SavedConnection _connection({String? desktopGatewayUrl}) => SavedConnection(
+SavedConnection _connection() => SavedConnection(
   id: 'conn-1',
   label: 'Miniserver',
   host: 'carlos-miniserver',
-  port: 8642,
-  apiKey: 'test-key',
-  desktopGatewayUrl: desktopGatewayUrl,
+  port: 9119,
+  apiKey: '',
+  desktopGatewayUrl: 'http://carlos-miniserver:9119',
+  singleLogin: true,
+  signInMethod: 'none',
 );
 
-Future<ProjectsRepository> _repository(
-  List<Map<String, dynamic>> projects,
-) async {
-  return ProjectsRepository(
-    client: ProjectsGatewayClient((method, params) async {
-      if (method == 'projects.list') {
-        return {
-          'jsonrpc': '2.0',
-          'id': 1,
-          'result': {'projects': projects, 'active_id': null},
-        };
-      }
-      return {'jsonrpc': '2.0', 'id': 1, 'result': const {}};
-    }),
-    preferences: await SharedPreferences.getInstance(),
-    connectionId: 'conn-1',
-  );
+class _EmptySessionsApi extends DashboardApiClient {
+  _EmptySessionsApi(super.dashboard) : super.withDashboard();
+
+  @override
+  Future<bool?> showSubagentSessions({String? profile}) async => false;
+
+  @override
+  Future<SessionListPage> getSessionsPage({
+    int limit = 50,
+    int offset = 0,
+    String? title,
+    String? excludeSources,
+    bool Function()? maySendSearch,
+    Duration timeout = ApiClient.requestTimeout,
+  }) async => const SessionListPage(sessions: [], hasMore: false);
 }
 
-Map<String, dynamic> _projectJson({
-  required String id,
-  required String name,
-  String? primaryPath,
-}) => {
-  'id': id,
-  'slug': name.toLowerCase(),
-  'name': name,
-  'archived': false,
-  'created_at': 1750000000,
-  'primary_path': ?primaryPath,
-  'folders': const [],
-};
+class _LifecycleGateway extends NextGenGateway {
+  _LifecycleGateway() : super(_connection()) {
+    api = _EmptySessionsApi(dashboard);
+  }
 
-Future<void> _pumpWorkspace(
-  WidgetTester tester, {
-  required SavedConnection connection,
-  ProjectsRepository? repository,
-  required ValueChanged<NewChatDraft> onNewChat,
-}) async {
+  final calls = <(String, Map<String, dynamic>)>[];
+  final socketStub = WsClient('http://carlos-miniserver:9119');
+
+  @override
+  void start() {}
+
+  @override
+  NgConnectionState get state =>
+      const NgConnectionState(NgConnectionPhase.connected);
+
+  @override
+  Future<WsClient> connected({
+    Duration timeout = const Duration(seconds: 20),
+  }) async => socketStub;
+
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    calls.add((method, Map.of(params)));
+    return switch (method) {
+      'projects.list' => {
+        'projects': [
+          {
+            'id': 'p1',
+            'slug': 'hermes-android',
+            'name': 'Hermes Android',
+            'archived': false,
+            'created_at': 1750000000,
+            'primary_path': '/srv/projects/hermes-android',
+            'folders': const <Object>[],
+          },
+        ],
+      },
+      'session.create' => {
+        'session_id': 'runtime-${calls.length}',
+        'stored_session_id': 'stored-${calls.length}',
+        'info': const <String, dynamic>{},
+      },
+      'prompt.submit' => {'status': 'started'},
+      _ => const <String, dynamic>{},
+    };
+  }
+}
+
+Future<_LifecycleGateway> _pumpNextGen(WidgetTester tester) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-
+  final gateway = _LifecycleGateway();
+  final prefs = await SharedPreferences.getInstance();
+  final manager = ConnectionManager(prefs);
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: WorkspaceScreen(
-        connection: connection,
-        repositoryFactory: repository == null ? null : (_) => repository,
-        sessionsLoader: () async => const <Session>[],
-        onNewChat: onNewChat,
+      theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+      builder: (_, child) => NgLocalizationScope(
+        child: NgScope(
+          connManager: manager,
+          gateway: gateway,
+          connections: [gateway.connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: child!,
+        ),
       ),
+      home: const NgMainPage(),
     ),
   );
-  await tester.pumpAndSettle();
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    gateway.dispose();
+  });
+  return gateway;
 }
 
 void main() {
-  late AppLocalizations l10n;
-
-  setUpAll(() async {
-    l10n = await loadTestL10n();
-  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('an expired quick chat leaves Home', () {
@@ -212,60 +259,46 @@ void main() {
     testWidgets('a quick chat is recorded with its 72 h deadline', (
       tester,
     ) async {
-      final drafts = <NewChatDraft>[];
-      await _pumpWorkspace(
-        tester,
-        connection: _connection(),
-        onNewChat: drafts.add,
-      );
-
-      await tester.tap(find.byKey(kWorkspaceNewChatButtonKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(NewChatMode.quickChat.label(l10n)));
-      await tester.pumpAndSettle();
+      await _pumpNextGen(tester);
+      await tester.tap(find.byKey(const Key('ng-brand-new-chat')));
+      await tester.pump();
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      expect(await chat.send('One-off question'), isTrue);
+      await tester.pump();
 
       final prefs = await SharedPreferences.getInstance();
       final state = await QuickChatStore(prefs, connectionId: 'conn-1').load();
-      final id = drafts.single.session.id;
+      final id = chat.storedId!;
 
       expect(state.isQuick(id), isTrue);
-      // The store round-trips through epoch millis, so it returns the same
-      // instant normalised to UTC rather than the identical DateTime object.
-      final expected = drafts.single.expiresAt!;
-      expect(state.expiresAtFor(id)!.isUtc, isTrue);
       expect(
-        state.expiresAtFor(id)!.millisecondsSinceEpoch,
-        expected.millisecondsSinceEpoch,
+        state.expiresAtFor(id)!.difference(DateTime.now().toUtc()).inHours,
+        inInclusiveRange(71, 72),
       );
     });
 
     testWidgets('a project chat is never put on an archive timer', (
       tester,
     ) async {
-      final drafts = <NewChatDraft>[];
-      await _pumpWorkspace(
-        tester,
-        connection: _connection(desktopGatewayUrl: 'https://host:8642'),
-        repository: await _repository([
-          _projectJson(
-            id: 'p1',
-            name: 'Hermes Android',
-            primaryPath: '/srv/projects/hermes-android',
-          ),
-        ]),
-        onNewChat: drafts.add,
+      await _pumpNextGen(tester);
+      await tester.tap(find.byKey(const Key('ng-brand-new-chat')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.byKey(const Key('nextgen-project-picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Hermes Android'),
       );
-
-      await tester.tap(find.byKey(kWorkspaceNewChatButtonKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(NewChatMode.projectChat.label(l10n)));
-      await tester.pumpAndSettle();
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      expect(chat.workingDirectory, '/srv/projects/hermes-android');
+      expect(await chat.send('Project work'), isTrue);
 
       final prefs = await SharedPreferences.getInstance();
       final state = await QuickChatStore(prefs, connectionId: 'conn-1').load();
 
-      expect(drafts.single.isQuick, isFalse);
-      expect(state.isQuick(drafts.single.session.id), isFalse);
+      expect(state.isQuick(chat.storedId!), isFalse);
     });
   });
 }
