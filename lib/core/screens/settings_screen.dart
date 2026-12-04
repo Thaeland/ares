@@ -294,7 +294,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsItem(
             id: 'classic.voice.handsfree',
             category: SettingsCategory.voice,
-            scope: SettingsScope.classic,
             title: (l) => l.hands_free_settings_title,
             builder: (_) => const _HandsFreeToggle(),
           ),

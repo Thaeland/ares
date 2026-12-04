@@ -9,12 +9,15 @@ import '../../core/services/connection_manager.dart';
 import '../../core/services/remote_workspace.dart' show RemoteWorkspaceOwner;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/parked_automotive.dart';
 import '../../core/models/attachment_draft.dart';
@@ -71,6 +74,7 @@ import '../../core/widgets/session_files_view.dart';
 import '../../core/widgets/session_history_page.dart';
 import '../../core/widgets/git_review_pane.dart';
 import '../../core/models/turn_changed_files.dart';
+import '../../core/controllers/hands_free_conversation_controller.dart';
 import '../../core/controllers/voice_composer_controller.dart';
 import '../../core/services/android_voice_composer_adapter.dart';
 import '../../core/services/auto_speak_replies.dart';
@@ -80,6 +84,9 @@ import '../../core/services/client_direct_voice_speaker.dart';
 import '../../core/services/connection_mutation_barrier.dart';
 import '../../core/services/gateway_wake_word.dart';
 import '../../core/services/gpt_live_conversation.dart';
+import '../../core/services/hands_free_preference.dart';
+import '../../core/services/hands_free_route_observer.dart';
+import '../../core/services/hands_free_voice_platform.dart';
 import '../../core/services/verbose_mode_preference.dart';
 import '../../core/services/voice_live_engine.dart';
 import '../../core/services/voice_live_mode.dart';
@@ -87,6 +94,7 @@ import '../../core/services/wake_voice_request.dart';
 import '../../core/utils/voice_stop_word.dart';
 import '../../core/widgets/barge_in_indicator.dart';
 import '../../core/widgets/gateway_wake_controls.dart';
+import '../../core/widgets/hands_free_voice_controls.dart';
 import '../../core/widgets/voice_composer_controls.dart';
 import '../../core/widgets/voice_live_controls.dart';
 import '../../core/services/attachment_controller.dart' show attachmentMimeType;
@@ -132,6 +140,7 @@ class NgChatView extends StatefulWidget {
     this.voiceModeController,
     this.voiceLiveEngineFactory,
     this.voiceComposerAdapter,
+    this.handsFreePlatform,
     this.screenCapture,
     this.initialSharedPayload,
   });
@@ -174,6 +183,10 @@ class NgChatView extends StatefulWidget {
   /// Test hook: overrides the per-chat manual dictation adapter.
   @visibleForTesting
   final VoiceComposerAdapter? voiceComposerAdapter;
+
+  /// Test hook: overrides the hands-free voice platform channel.
+  @visibleForTesting
+  final HandsFreeVoicePlatform? handsFreePlatform;
 
   /// Desktop screen capture; tests pass a fake-channel controller.
   final ScreenCaptureController? screenCapture;
@@ -459,6 +472,247 @@ class _NgChatViewState extends State<NgChatView>
   int _dictationIntent = 0;
   bool get _listening => _voiceComposerBound && _voiceComposer.listening;
 
+  late final HandsFreeConversationController _handsFree;
+  bool _handsFreeBound = false;
+  final Object _handsFreeRouteToken = Object();
+  int _handsFreeForegroundEpoch = 0;
+  bool _handsFreeAppForeground = true;
+  Object? _handsFreeAccountEpoch;
+  Duration _handsFreeFollowupTimeout = const Duration(seconds: 10);
+  Completer<HandsFreeTurnOutcome>? _handsFreePendingTurn;
+  String? _handsFreeTurnId;
+  int _handsFreePriorItemCount = 0;
+  bool _handsFreeTurnSeenRunning = false;
+
+  bool get _handsFreeSupported =>
+      !isParkedAutomotive &&
+      (widget.handsFreePlatform != null ||
+          defaultTargetPlatform == TargetPlatform.android);
+
+  HandsFreeAuthority _captureHandsFreeAuthority() => HandsFreeAuthority(
+    routeToken: _handsFreeRouteToken,
+    connectionId: chat.gateway.connection.id,
+    connectionMutationEpoch: _handsFreeAccountEpoch,
+    sessionId: chat.storedId ?? chat.draftKey,
+    foregroundEpoch: _handsFreeForegroundEpoch,
+    controllerGeneration: 0,
+  );
+
+  bool _isHandsFreeAuthorityCurrent(HandsFreeAuthority authority) {
+    if (!mounted ||
+        !_handsFreeAppForeground ||
+        !handsFreeEnabled.value ||
+        !_handsFreeSupported ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+    if (!identical(authority.routeToken, _handsFreeRouteToken)) return false;
+    if (authority.foregroundEpoch != _handsFreeForegroundEpoch) return false;
+    if (authority.connectionId != chat.gateway.connection.id) return false;
+    if (authority.sessionId != (chat.storedId ?? chat.draftKey)) return false;
+    return ConnectionMutationBarrier.isCurrent(
+      chat.gateway.connection.id,
+      authority.connectionMutationEpoch,
+    );
+  }
+
+  bool _canStartHandsFree(HandsFreeAuthority authority) =>
+      _isHandsFreeAuthorityCurrent(authority) &&
+      !chat.running &&
+      !_listening &&
+      !_startingDictation &&
+      !_preparing &&
+      _drafts.isEmpty &&
+      _liveEngine?.active != true &&
+      !chat.hasOpenRequest;
+
+  Future<bool> _prepareHandsFreeAudio() async {
+    await _readAloud.stop();
+    return true;
+  }
+
+  Future<void> _startHandsFree() async {
+    if (!handsFreeEnabled.value || !_handsFreeSupported) return;
+    final authority = _captureHandsFreeAuthority();
+    if (!_canStartHandsFree(authority)) {
+      ngToast(context, context.l10n.hands_free_start_blocked);
+      return;
+    }
+    final setup = await showHandsFreeSetup(
+      context,
+      followupTimeout: _handsFreeFollowupTimeout,
+    );
+    if (!mounted || setup == null || !_isHandsFreeAuthorityCurrent(authority)) {
+      return;
+    }
+    await _setHandsFreeFollowupSeconds(setup);
+    if (!mounted || !_isHandsFreeAuthorityCurrent(authority)) return;
+    await _handsFree.start(
+      authority: authority,
+      followupTimeout: _handsFreeFollowupTimeout,
+    );
+  }
+
+  Future<void> _setHandsFreeFollowupSeconds(int seconds) async {
+    if (seconds < 0 || seconds > 30) return;
+    if (_handsFree.active) {
+      await _handsFree.stop(reason: HandsFreeStopReason.user);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setInt('hands_free_followup_timeout_ms', seconds * 1000)) {
+      return;
+    }
+    if (mounted) {
+      setState(() => _handsFreeFollowupTimeout = Duration(seconds: seconds));
+    }
+  }
+
+  void _revokeHandsFree(HandsFreeStopReason reason) {
+    if (!_handsFreeBound) return;
+    if (_handsFree.active || _handsFree.state == HandsFreeState.error) {
+      unawaited(_handsFree.stop(reason: reason).catchError((Object _) {}));
+    }
+  }
+
+  void _onHandsFreeChanged() {
+    _syncWakeVoicePause();
+    if (mounted) setState(() {});
+  }
+
+  void _onHandsFreeEnabledChanged() {
+    if (!handsFreeEnabled.value) {
+      _revokeHandsFree(HandsFreeStopReason.user);
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _onHandsFreeRouteChanged() {
+    if (!mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      _revokeHandsFree(HandsFreeStopReason.routeChanged);
+    }
+  }
+
+  void _onHandsFreeAccountChanged() {
+    if (!_handsFreeBound) return;
+    if (_handsFree.authority != null &&
+        !ConnectionMutationBarrier.isCurrent(
+          chat.gateway.connection.id,
+          _handsFreeAccountEpoch,
+        )) {
+      _revokeHandsFree(HandsFreeStopReason.accountMutation);
+    }
+  }
+
+  Future<HandsFreeSubmittedTurn?> _submitHandsFreePrompt(
+    HandsFreePrompt prompt,
+  ) async {
+    if (!_handsFree.isCurrent(prompt.authority) ||
+        !_canStartHandsFree(prompt.authority) ||
+        _handsFreePendingTurn != null) {
+      return null;
+    }
+    final turnId = 'ng-hf-${const Uuid().v4()}';
+    final completer = Completer<HandsFreeTurnOutcome>();
+    _handsFreePendingTurn = completer;
+    _handsFreeTurnId = turnId;
+    _handsFreePriorItemCount = chat.items.length;
+    _handsFreeTurnSeenRunning = false;
+    final accepted = await chat.send(prompt.transcript);
+    if (!accepted) {
+      if (identical(_handsFreePendingTurn, completer)) {
+        _handsFreePendingTurn = null;
+        _handsFreeTurnId = null;
+      }
+      return null;
+    }
+    _checkHandsFreeTurnSettled();
+    return HandsFreeSubmittedTurn(
+      clientTurnId: turnId,
+      settled: completer.future,
+    );
+  }
+
+  void _checkHandsFreeTurnSettled() {
+    final completer = _handsFreePendingTurn;
+    final turnId = _handsFreeTurnId;
+    if (completer == null || turnId == null || completer.isCompleted) return;
+    if (chat.hasOpenRequest) {
+      _handsFreePendingTurn = null;
+      _handsFreeTurnId = null;
+      completer.complete(
+        HandsFreeTurnOutcome(
+          clientTurnId: turnId,
+          status: HandsFreeTurnStatus.needsInput,
+          publicFinalText: null,
+        ),
+      );
+      return;
+    }
+    if (chat.running) {
+      _handsFreeTurnSeenRunning = true;
+      return;
+    }
+    if (!_handsFreeTurnSeenRunning &&
+        chat.items.length <= _handsFreePriorItemCount) {
+      return;
+    }
+    final reply = chat.items
+        .skip(_handsFreePriorItemCount)
+        .whereType<NgAssistantItem>()
+        .lastOrNull;
+    final status = chat.lastTurnInterrupted
+        ? HandsFreeTurnStatus.interrupted
+        : chat.lastTurnFailed
+        ? HandsFreeTurnStatus.failed
+        : HandsFreeTurnStatus.completed;
+    _handsFreePendingTurn = null;
+    _handsFreeTurnId = null;
+    completer.complete(
+      HandsFreeTurnOutcome(
+        clientTurnId: turnId,
+        status: status,
+        publicFinalText: reply?.text.trim(),
+      ),
+    );
+  }
+
+  Future<HandsFreeSpeechOutcome> _speakHandsFreeReply(
+    HandsFreeReply reply,
+  ) async {
+    if (!_handsFree.isCurrent(reply.authority)) {
+      return HandsFreeSpeechOutcome.canceled;
+    }
+    final key = 'hands-free-${reply.clientTurnId}';
+    final done = Completer<HandsFreeSpeechOutcome>();
+    void watch() {
+      if (done.isCompleted) return;
+      if (!_handsFree.isCurrent(reply.authority)) {
+        done.complete(HandsFreeSpeechOutcome.canceled);
+        return;
+      }
+      if (!_readAloud.isReading(key)) {
+        done.complete(HandsFreeSpeechOutcome.completed);
+      }
+    }
+
+    _readAloud.addListener(watch);
+    try {
+      await _readAloud.read(key, reply.text);
+      if (!done.isCompleted && !_readAloud.isReading(key)) {
+        done.complete(HandsFreeSpeechOutcome.completed);
+      }
+      return await done.future.timeout(
+        const Duration(seconds: 90),
+        onTimeout: () => HandsFreeSpeechOutcome.deadline,
+      );
+    } catch (_) {
+      return HandsFreeSpeechOutcome.failed;
+    } finally {
+      _readAloud.removeListener(watch);
+    }
+  }
+
   VoiceLiveEngine? _liveEngine;
   VoiceLiveModeController? _boundVoiceMode;
   Timer? _liveReplyTimer;
@@ -519,6 +773,7 @@ class _NgChatViewState extends State<NgChatView>
     _wake.setPausedForVoice(
       _listening ||
           _startingDictation ||
+          (_handsFreeBound && _handsFree.active) ||
           (_voiceComposerBound &&
               (_voiceComposer.starting || _voiceComposer.releasing)) ||
           _readAloud.readingKey != null ||
@@ -643,9 +898,31 @@ class _NgChatViewState extends State<NgChatView>
     _openDraft();
     _voiceComposer = VoiceComposerController(
       textController: _input,
-      adapter: widget.voiceComposerAdapter ?? createVoiceComposerAdapter(),
+      adapter:
+          widget.voiceComposerAdapter ??
+          createVoiceComposerAdapter(platform: widget.handsFreePlatform),
     )..addListener(_onVoiceComposerChanged);
     _voiceComposerBound = true;
+    _handsFreeAccountEpoch = ConnectionMutationBarrier.capture(
+      chat.gateway.connection.id,
+    );
+    _handsFree = HandsFreeConversationController(
+      platform:
+          widget.handsFreePlatform ??
+          MethodChannelHandsFreeVoicePlatform.shared,
+      ownerId: 'ng-hands-free-${const Uuid().v4()}',
+      isAuthorityCurrent: _isHandsFreeAuthorityCurrent,
+      canStart: _canStartHandsFree,
+      prepareAudio: _prepareHandsFreeAudio,
+      submitHandsFreePrompt: _submitHandsFreePrompt,
+      speakHandsFreeReply: _speakHandsFreeReply,
+      cancelSpeech: () => _readAloud.stop(),
+      localeId: () => null,
+    )..addListener(_onHandsFreeChanged);
+    _handsFreeBound = true;
+    handsFreeEnabled.addListener(_onHandsFreeEnabledChanged);
+    handsFreeRouteObserver.addListener(_onHandsFreeRouteChanged);
+    ConnectionMutationBarrier.addListener(_onHandsFreeAccountChanged);
     _input.addListener(_onDraftEdit);
     // Validated deep-link prefill: one-shot, never sent — it only populates
     // the composer, which the user still edits before anything is sent. It
@@ -741,6 +1018,7 @@ class _NgChatViewState extends State<NgChatView>
     if (ModalRoute.isCurrentOf(context) == false) {
       _teardownLiveVoice('routeChanged');
       _cancelDictation();
+      _revokeHandsFree(HandsFreeStopReason.routeChanged);
     }
   }
 
@@ -797,6 +1075,10 @@ class _NgChatViewState extends State<NgChatView>
       _markBottomReplySpoken();
       _bindWake();
       _cancelDictation();
+      _revokeHandsFree(HandsFreeStopReason.sessionChanged);
+      _handsFreeAccountEpoch = ConnectionMutationBarrier.capture(
+        chat.gateway.connection.id,
+      );
       _disposeLiveEngine();
       _bindLiveEngine();
       WidgetsBinding.instance.addPostFrameCallback(
@@ -1175,6 +1457,7 @@ class _NgChatViewState extends State<NgChatView>
       _companionLeftDuringTurn = false;
       _companionUnread = true;
     }
+    _checkHandsFreeTurnSettled();
     // A retry or history reload can remove the reply being read; do not
     // keep speaking a row that no longer has a Stop affordance.
     final reading = _readAloud.readingKey;
@@ -1365,6 +1648,12 @@ class _NgChatViewState extends State<NgChatView>
     _voiceComposer
       ..removeListener(_onVoiceComposerChanged)
       ..dispose();
+    handsFreeEnabled.removeListener(_onHandsFreeEnabledChanged);
+    handsFreeRouteObserver.removeListener(_onHandsFreeRouteChanged);
+    ConnectionMutationBarrier.removeListener(_onHandsFreeAccountChanged);
+    _handsFreeBound = false;
+    _handsFree.removeListener(_onHandsFreeChanged);
+    _handsFree.dispose();
     _input.dispose();
     _slashCatalog.dispose();
     _focus.dispose();
@@ -1384,7 +1673,13 @@ class _NgChatViewState extends State<NgChatView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _wake.setAppForeground(state == AppLifecycleState.resumed);
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed != _handsFreeAppForeground) {
+      _handsFreeAppForeground = resumed;
+      _handsFreeForegroundEpoch++;
+      if (!resumed) _revokeHandsFree(HandsFreeStopReason.background);
+    }
+    _wake.setAppForeground(resumed);
     if (state != AppLifecycleState.resumed) {
       _checkpoint?.cancel();
       unawaited(_draftWriter.flush());
@@ -3763,6 +4058,22 @@ class _NgChatViewState extends State<NgChatView>
                       showName: true,
                       owner: chat,
                     ),
+                  if (_handsFreeBound &&
+                      (_handsFree.active ||
+                          _handsFree.state == HandsFreeState.error))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                      child: HandsFreeVoiceControls(
+                        controller: _handsFree,
+                        onStart: () => unawaited(_startHandsFree()),
+                        onStop: () => unawaited(
+                          _handsFree.stop(reason: HandsFreeStopReason.user),
+                        ),
+                        followupTimeout: _handsFreeFollowupTimeout,
+                        onFollowupChanged: (seconds) =>
+                            unawaited(_setHandsFreeFollowupSeconds(seconds)),
+                      ),
+                    ),
                   // Stacked above the editor: bounded by the keyboard-aware
                   // share and scrolling inside, so the editor stays above the
                   // keyboard. Status lives in the composer menu (no extra row
@@ -3984,6 +4295,30 @@ class _NgChatViewState extends State<NgChatView>
                           onPressed: canSend ? _send : null,
                         ),
                     ] else ...[
+                      if (!isParkedAutomotive &&
+                          _handsFreeSupported &&
+                          handsFreeEnabled.value)
+                        IconButton(
+                          key: const Key('hands-free-composer-button'),
+                          tooltip: _handsFree.active
+                              ? context.l10n.hands_free_stop
+                              : context.l10n.hands_free_title,
+                          icon: Icon(
+                            _handsFree.active
+                                ? Icons.stop_circle_outlined
+                                : Icons.record_voice_over_outlined,
+                            color: _handsFree.active ? c.accent : c.text2,
+                          ),
+                          onPressed: _handsFree.active
+                              ? () => unawaited(
+                                  _handsFree.stop(
+                                    reason: HandsFreeStopReason.user,
+                                  ),
+                                )
+                              : (_handsFree.starting
+                                    ? null
+                                    : () => unawaited(_startHandsFree())),
+                        ),
                       if (!isParkedAutomotive)
                         IconButton(
                           tooltip: _listening
