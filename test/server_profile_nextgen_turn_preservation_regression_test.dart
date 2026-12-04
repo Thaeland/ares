@@ -147,7 +147,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     notificationPrefs.value = NotificationPrefs.defaults;
-    nextGenEnabled.value = true;
     nextGenOpenRequest.value = null;
     nextGenNotificationAnswer.value = null;
     pendingWindowsToastTarget = null;
@@ -155,7 +154,6 @@ void main() {
   });
 
   tearDown(() {
-    nextGenEnabled.value = false;
     nextGenOpenRequest.value = null;
     nextGenNotificationAnswer.value = null;
     pendingWindowsToastTarget = null;

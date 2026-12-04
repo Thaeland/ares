@@ -391,7 +391,7 @@ void main() {
   });
 
   test(
-    'approval buttons route to NextGen only while it runs and with valid authority',
+    'approval buttons route to NextGen only with a choice and valid authority',
     () {
       final conn = SavedConnection(
         id: 'c1',
@@ -409,20 +409,7 @@ void main() {
         ownerIsCurrent: () => true,
         refresh: () async => true,
       )!;
-      nextGenEnabled.value = false;
-      expect(
-        routeNotificationAnswerToNextGen(
-          connectionId: 'c1',
-          sessionId: 's1',
-          requestId: 'r1',
-          choice: 'once',
-          authority: authority,
-        ),
-        isFalse,
-      );
-      nextGenEnabled.value = true;
       addTearDown(() {
-        nextGenEnabled.value = false;
         nextGenNotificationAnswer.value = null;
       });
       expect(
