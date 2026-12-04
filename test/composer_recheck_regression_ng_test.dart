@@ -40,6 +40,8 @@ import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/loopback_rpc_peer.dart';
+
 const _fieldKey = ValueKey('ng-composer-field');
 
 SavedConnection _connection() => SavedConnection(
@@ -66,23 +68,54 @@ typedef _Handler =
 
 class _Gateway extends NextGenGateway {
   _Gateway(DashboardClient dashboard)
-    : super(_connection(), dashboard: dashboard);
-
+    : super(_connection(), dashboard: dashboard) {
+    _peer = LoopbackRpcPeer(
+      answer: _answer,
+      ready: {},
+      onEvent: super.debugEmit,
+    );
+    addTearDown(_peer.close);
+  }
   final calls = <_Call>[];
   final handlers = <String, _Handler>{};
-  WsClient current = WsClient('http://10.0.0.5:9119');
-
+  late final LoopbackRpcPeer _peer;
   @override
-  WsClient? get socket => current;
-
+  WsClient? get socket => _peer.gateway?.socket;
   @override
   NgConnectionState get state =>
-      const NgConnectionState(NgConnectionPhase.connected);
-
+      _peer.gateway?.state ?? const NgConnectionState(NgConnectionPhase.idle);
   @override
   Future<WsClient> connected({
     Duration timeout = const Duration(seconds: 20),
-  }) async => current;
+  }) async {
+    await _peer.start(connection);
+    api = _peer.gateway!.api;
+    return _peer.gateway!.connected(timeout: timeout);
+  }
+
+  Future<Map<String, dynamic>> _answer(
+    String method,
+    Map<String, dynamic> params,
+  ) async {
+    calls.add(_Call(method, Map<String, dynamic>.of(params)));
+    final handler = handlers[method];
+    if (handler != null) return await handler(params);
+    return switch (method) {
+      'commands.catalog' => {'pairs': <Object>[]},
+      'session.resume' => {
+        'session_id': 'rt-1',
+        'stored_session_id': params['session_id'],
+        'running': false,
+      },
+      'session.create' => {
+        'session_id': 'rt-new',
+        'stored_session_id': 'stored-new',
+        'info': <String, dynamic>{},
+      },
+      'prompt.submit' => {'status': 'started'},
+      _ => <String, dynamic>{},
+    };
+  }
 
   @override
   Future<Map<String, dynamic>> call(
@@ -90,22 +123,24 @@ class _Gateway extends NextGenGateway {
     Map<String, dynamic> params, {
     Duration timeout = const Duration(seconds: 30),
   }) async {
-    calls.add(_Call(method, Map<String, dynamic>.of(params)));
-    final handler = handlers[method];
-    if (handler != null) return await handler(params);
-    switch (method) {
-      case 'commands.catalog':
-        return {'pairs': const <Object>[]};
-      case 'session.create':
-        return {
-          'session_id': 'rt-new',
-          'stored_session_id': 'stored-new',
-          'info': const <String, dynamic>{},
-        };
-      case 'prompt.submit':
-        return {'status': 'started'};
-    }
-    return const {};
+    await connected();
+    return _peer.gateway!.call(method, params, timeout: timeout);
+  }
+
+  @override
+  void debugEmit(StreamEvent event) => _peer.emit(event);
+  bool _closed = false;
+  @override
+  void dispose() {
+    if (_closed) return;
+    _closed = true;
+    super.dispose();
+  }
+
+  Future<void> closePeer(WidgetTester tester) async {
+    dispose();
+    await tester.runAsync(_peer.close);
+    await tester.pump();
   }
 
   List<_Call> of(String method) =>
@@ -134,6 +169,9 @@ Widget _app(_Gateway gateway, NgChatController chat, ConnectionManager m) =>
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
     await tester.pump(const Duration(milliseconds: 20));
   }
 }
@@ -168,6 +206,11 @@ List<String> _chips() => [
 ];
 
 void main() {
+  setUp(() {
+    final old = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = old);
+  });
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     NextGenLook.instance
@@ -211,6 +254,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     }
+    await tester.runAsync(gateway.connected);
     await tester.pumpWidget(_app(gateway, chat, ConnectionManager(prefs)));
     await tester.pump(const Duration(milliseconds: 300));
     return (gateway: gateway, chat: chat);
@@ -260,6 +304,9 @@ void main() {
       await _settle(tester);
       final retry = h.chat.retryLast();
       for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(await retry, NgRetryResult.regenerated);
@@ -268,6 +315,7 @@ void main() {
       expect(submit['truncate_before_row_id'], 7);
       expect(submit.containsKey('truncate_before_user_ordinal'), isFalse);
       expect(submit['confirm_empty_truncate'], isTrue);
+      await h.gateway.closePeer(tester);
     });
   }
 
@@ -364,6 +412,7 @@ void main() {
         RegExp('@file:').allMatches(submit.params['text'].toString()).length,
         maxRemoteAttachmentDrafts,
       );
+      await h.gateway.closePeer(tester);
     });
 
     testWidgets('a drop, an in-app drag and a pasted path at once share the '

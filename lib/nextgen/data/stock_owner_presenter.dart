@@ -121,11 +121,23 @@ class _NgStockPresenter {
             ..receivedOutcome = outcome?.outcome
             ..receivedUnconfirmed = true;
           for (final activity in value.activities) {
+            final diagnostic =
+                state.toolDiagnostics[activity.identity] ?? const {};
             item.tools.add(
               NgTool(
                 id: activity.toolId ?? activity.identity,
                 name: activity.name,
                 running: !activity.isTerminal,
+                detail: activity.detail,
+                durationSeconds: activity.durationSeconds,
+                failed: activity.isFailed,
+                startedAt: activity.startedAt,
+                finishedAt: activity.isTerminal
+                    ? activity.lastActivityAt
+                    : null,
+                input: diagnostic['input'] as String?,
+                output: diagnostic['output'] as String?,
+                summary: diagnostic['summary'] as String?,
               )..deliveredFiles = activity.deliveredFiles,
             );
           }

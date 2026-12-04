@@ -257,6 +257,8 @@ void main() {
         expect(wire.calls('prompt.submit').single['submission_id'], isNotEmpty);
         expect(wire.calls('prompt.submit').single['profile'], isNull);
 
+        // prompt_turn.py:1188-1190 emits message.start before run_body.
+        wire.emit('message.start', sessionId: 'runtime-stored', payload: {});
         wire.emit(
           'message.complete',
           sessionId: 'runtime-stored',
@@ -339,6 +341,12 @@ void main() {
         await tester.enterText(
           ngD6Composer().last,
           'Newer canonical next draft',
+        );
+        // prompt_turn.py:1188-1190 emits message.start before run_body.
+        f.server.emit(
+          'message.start',
+          sessionId: f.chat.runtimeId,
+          payload: {},
         );
         f.server.emit(
           'message.complete',
@@ -479,6 +487,8 @@ void main() {
         expect(second!.running, isTrue);
         expect(wire.calls('prompt.submit'), hasLength(1));
         active = false;
+        // prompt_turn.py:1188-1190 emits message.start before run_body.
+        wire.emit('message.start', sessionId: 'stored', payload: {});
         wire.emit(
           'message.complete',
           sessionId: 'stored',

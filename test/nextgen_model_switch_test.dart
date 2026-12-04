@@ -16,7 +16,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/strict_nextgen_gateway.dart';
+import 'support/loopback_rpc_peer.dart';
+import 'dart:io';
 
 SavedConnection _connection() => SavedConnection(
   id: 'c1',
@@ -44,21 +45,32 @@ class _FakeGateway extends NextGenGateway {
     Map<String, dynamic>? ready,
   }) {
     readyFrame = ready;
+    final params = ready?['params'];
+    final payload = params is Map ? params['payload'] : null;
+    _peer = LoopbackRpcPeer(
+      answer: _answer,
+      ready: payload is Map ? Map<String, dynamic>.from(payload) : {},
+      onEvent: super.debugEmit,
+    );
+    addTearDown(_peer.close);
   }
-
-  final Future<Map<String, dynamic>> Function(
-    String method,
-    Map<String, dynamic> params,
-  )
+  final Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)
   onCall;
-
   final List<_RecordedCall> calls = [];
-  final WsClient _dummySocket = WsClient('http://10.0.0.5:9119');
-
+  late final LoopbackRpcPeer _peer;
+  @override
+  WsClient? get socket => _peer.gateway?.socket;
+  @override
+  NgConnectionState get state =>
+      _peer.gateway?.state ?? const NgConnectionState(NgConnectionPhase.idle);
   @override
   Future<WsClient> connected({
     Duration timeout = const Duration(seconds: 20),
-  }) async => _dummySocket;
+  }) async {
+    await _peer.start(connection);
+    api = _peer.gateway!.api;
+    return _peer.gateway!.connected(timeout: timeout);
+  }
 
   Future<Map<String, dynamic>> _answer(
     String method,
@@ -68,17 +80,18 @@ class _FakeGateway extends NextGenGateway {
     return onCall(method, params);
   }
 
-  /// On an authority gateway the call goes through the client's guard and
-  /// the strict contract check, as the real socket does; [calls] then holds
-  /// the frames as they would go on the wire.
   @override
   Future<Map<String, dynamic>> call(
     String method,
     Map<String, dynamic> params, {
     Duration timeout = const Duration(seconds: 30),
-  }) => sessionAuthority
-      ? strictCall(this, method, params, _answer)
-      : _answer(method, params);
+  }) async {
+    await connected();
+    return _peer.gateway!.call(method, params, timeout: timeout);
+  }
+
+  @override
+  void debugEmit(StreamEvent event) => _peer.emit(event);
 }
 
 MockClient _mockHttp() => MockClient((request) async {
@@ -139,8 +152,21 @@ Widget _app(
   ),
 );
 
+Future<void> _settleWire(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previous);
     SharedPreferences.setMockInitialValues({});
     NextGenLook.instance
       ..themeMode = ThemeMode.dark
@@ -742,54 +768,54 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       final chat = NgChatController(gateway, sessionId: 'stored-ui');
-      await chat.open();
+      await tester.runAsync(chat.open);
       await tester.pumpWidget(_app(chat, gateway, ConnectionManager(prefs)));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       expect(chat.model, 'gpt-5-mini');
 
       // Open model sheet, pick guarded model, cancel confirmation.
       await tester.tap(find.byKey(const ValueKey('ng-model-picker')));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.tap(
         find.byKey(const ValueKey('ng-model-provider-anthropic')),
       );
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.ensureVisible(
         find.text('claude-opus-4', skipOffstage: false),
       );
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.tap(find.text('claude-opus-4'));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       expect(find.text('Switch model?'), findsOneWidget);
       expect(find.text('High cost model'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       expect(chat.model, 'gpt-5-mini');
 
       // Pick guarded model again and confirm.
       await tester.ensureVisible(
         find.text('claude-opus-4', skipOffstage: false),
       );
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.tap(find.text('claude-opus-4'));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.tap(find.byKey(const Key('ng-confirm-model-switch')));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       expect(chat.model, 'claude-opus-4');
 
       // Pick another model whose switch is deferred while a turn is running.
       await tester.tap(find.byKey(const ValueKey('ng-model-picker')));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.tap(
         find.byKey(const ValueKey('ng-model-provider-anthropic')),
       );
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.ensureVisible(
         find.text('claude-sonnet-4', skipOffstage: false),
       );
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       await tester.tap(find.text('claude-sonnet-4'));
-      await tester.pumpAndSettle();
+      await _settleWire(tester);
       expect(chat.model, 'claude-sonnet-4');
       expect(
         find.text('Switches to claude-sonnet-4 at the next turn.'),

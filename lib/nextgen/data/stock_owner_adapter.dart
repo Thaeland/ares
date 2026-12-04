@@ -382,12 +382,13 @@ class NgStockOwnerAdapter {
     _check(binding.socket);
     if (gateway.sessionAuthority &&
         (generation == null ||
-            binding.socket.executionGenerationFor(runtime) != generation))
+            binding.socket.executionGenerationFor(runtime) != generation)) {
       return false;
+    }
     final response = await binding.socket.send(method, {
       'session_id': runtime,
       if (gateway.sessionAuthority) 'execution_generation': generation,
-      if (text != null) 'text': text,
+      'text': ?text,
     });
     _check(binding.socket);
     final error = response['error'];
@@ -416,6 +417,10 @@ class NgStockOwnerAdapter {
 
   /// Capture BEFORE physical latest I/O; older windows never gain baseline or
   /// receipt authority. Core keeps received scopes when history still lags.
+  final Map<NormalGatewayChatOwner, bool> _hasOlder = {};
+  bool hasOlder(NormalGatewayChatOwner chat) =>
+      _hasOlder[chat] ?? chat.snapshot.historyRows.length >= 60;
+
   Future<bool> refreshHistory(NormalGatewayChatOwner chat) async {
     _check();
     final stored = chat.storedSessionId;
@@ -454,7 +459,13 @@ class NgStockOwnerAdapter {
         break; // latest succeeded; incomplete context cannot confirm a receipt
       }
     }
-    return chat.observeHistory(rows, read: read, confirmedRows: context);
+    final accepted = chat.observeHistory(
+      rows,
+      read: read,
+      confirmedRows: context,
+    );
+    if (accepted) _hasOlder[chat] = page.length >= 60;
+    return accepted;
   }
 
   void _receive(StreamEvent event) {

@@ -163,6 +163,7 @@ class NormalGatewayChatSnapshot {
   final List<Map<String, dynamic>> historyPresentationRows;
 
   final List<GatewayToolActivity> tools;
+  final Map<String, Map<String, dynamic>> toolDiagnostics;
   final List<GatewaySubagentActivity> subagents;
   final List<StreamEvent> pendingInput;
   final List<StreamEvent> inputUpdates;
@@ -196,6 +197,7 @@ class NormalGatewayChatSnapshot {
     required this.historyRows,
     this.historyPresentationRows = const [],
     required this.tools,
+    this.toolDiagnostics = const {},
     required this.subagents,
     required this.pendingInput,
     required this.inputUpdates,
@@ -970,6 +972,7 @@ class NormalGatewayChatOwner {
   final List<Map<String, dynamic>> _priorDisplay = [];
   final List<_SettledGatewayPresentation> _settledPresentation = [];
   final List<ReceivedScopeOutcome> _receivedOutcomes = [];
+  final Map<String, Map<String, dynamic>> _toolDiagnostics = {};
   final Map<String, _ReceivedTurnPersistence> _persistedTurns = {};
   int? _receivedObservation;
   List<Map<String, dynamic>> _history = [];
@@ -1113,6 +1116,7 @@ class NormalGatewayChatOwner {
             for (final settled in _settledPresentation) ...settled.tools,
             ..._tools,
           ]),
+          toolDiagnostics: Map.unmodifiable(_toolDiagnostics),
           subagents: List.unmodifiable(_subagents),
           pendingInput: List.unmodifiable(_pendingInput.values),
           inputUpdates: List.unmodifiable(_inputUpdates),
@@ -1809,16 +1813,18 @@ class NormalGatewayChatOwner {
         !read.isCurrent ||
         result.runtimeSessionId.isEmpty ||
         (result.snapshot['stored_session_id'] != null &&
-            result.snapshot['stored_session_id'] != read.stored))
+            result.snapshot['stored_session_id'] != read.stored)) {
       return false;
+    }
     // An idle read can never settle, replace or revoke an admitted operation.
     if (const {
       NormalGatewayTurnPhase.preparing,
       NormalGatewayTurnPhase.submitting,
       NormalGatewayTurnPhase.running,
       NormalGatewayTurnPhase.reconciling,
-    }.contains(phase))
+    }.contains(phase)) {
       return false;
+    }
     final busy =
         result.running == true ||
         const {
@@ -1856,7 +1862,7 @@ class NormalGatewayChatOwner {
         .map((r) => r['_normal_projection_id'])
         .whereType<String>()
         .toSet();
-    if (scopes.isNotEmpty)
+    if (scopes.isNotEmpty) {
       _receivedOutcomes.add(
         ReceivedScopeOutcome(
           id: const Uuid().v4(),
@@ -1864,7 +1870,10 @@ class NormalGatewayChatOwner {
           outcome: ReceivedLifecycleOutcome.unknown,
         ),
       );
-    for (final row in _display) row['_gateway_pending_response'] = false;
+    }
+    for (final row in _display) {
+      row['_gateway_pending_response'] = false;
+    }
     _status = null;
   }
 
@@ -1886,8 +1895,9 @@ class NormalGatewayChatOwner {
     if (binding == null ||
         !binding.read._ownerCurrent ||
         send == null ||
-        _steerFlight != null)
+        _steerFlight != null) {
       return false;
+    }
     final flight = _steerFlight = Object();
     try {
       final result = await send(
@@ -1978,10 +1988,11 @@ class NormalGatewayChatOwner {
   /// prompt reservation, completion receipt or permission to resend.
   Future<bool> steer(String text) async {
     if (_redirect != null) return _root.steer(text);
-    if (_observedBinding != null)
+    if (_observedBinding != null) {
       return text.trim().isEmpty
           ? false
           : _controlObserved(_session.observedSteer, text: text.trim());
+    }
     final guidance = text.trim();
     if (!canSteer || guidance.isEmpty) return false;
     final send = _session._steer;
@@ -2036,8 +2047,9 @@ class NormalGatewayChatOwner {
   /// the terminal event or an authoritative resume/history reconciliation.
   Future<bool> interrupt() async {
     if (_redirect != null) return _root.interrupt();
-    if (_observedBinding != null)
+    if (_observedBinding != null) {
       return _controlObserved(_session.observedInterrupt);
+    }
     if (!snapshot.hasActiveTurn || !wireEmitted) return false;
     return await _session.client?.interruptPrompt(sessionId: localSessionId) ??
         false;
@@ -2758,6 +2770,29 @@ class NormalGatewayChatOwner {
           _tools[index] = _tools[index].merge(update);
         }
         final activity = index < 0 ? _tools.last : _tools[index];
+        // Bounded, read-only diagnostics belong to this exact core activity
+        // identity. This is presentation metadata, never another event reducer.
+        String? diagnostic(Object? value) {
+          if (value == null) return null;
+          final text = value is String ? value : jsonEncode(value);
+          return text.length <= 16000 ? text : '${text.substring(0, 16000)}…';
+        }
+
+        final previous = _toolDiagnostics[activity.identity] ?? const {};
+        _toolDiagnostics[activity.identity] = Map.unmodifiable({
+          ...previous,
+          if (event.data['args_text'] != null || event.data['args'] != null)
+            'input': diagnostic(event.data['args_text'] ?? event.data['args']),
+          if (event.data['result_text'] != null || event.data['result'] != null)
+            'output': diagnostic(
+              event.data['result_text'] ?? event.data['result'],
+            ),
+          if (event.data['summary'] != null)
+            'summary': diagnostic(event.data['summary']),
+        });
+        if (_toolDiagnostics.length > 512) {
+          _toolDiagnostics.remove(_toolDiagnostics.keys.first);
+        }
         if (!activity.isTerminal || _status?.kind == 'tool') {
           _status = GatewayTurnStatus.forRunningTool(_tools);
         }

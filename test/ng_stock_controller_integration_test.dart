@@ -166,6 +166,62 @@ void main() {
     },
   );
   test(
+    'product presenter retains exact tool diagnostics from the single core ingress',
+    () async {
+      final server = (await BindingServer.start())..creates = 1;
+      final gateway = NextGenGateway(server.connection);
+      final chat = NgChatController(gateway, sessionId: 'stored');
+      addTearDown(() async {
+        chat.dispose();
+        gateway.dispose();
+        await server.close();
+      });
+      await chat.open();
+      expect(await chat.send('use tool'), isTrue);
+      server.event('message.start', {});
+      server.event('tool.start', {
+        'tool_id': 'diagnostic-tool',
+        'name': 'shell',
+        'args_text': '{"command":"safe diagnostic"}',
+      });
+      server.event('tool.complete', {
+        'tool_id': 'diagnostic-tool',
+        'name': 'shell',
+        'result_text': 'exact output',
+        'summary': 'read-only result',
+        'duration_s': 1.5,
+      });
+      for (
+        var i = 0;
+        i < 100 &&
+            !chat.items
+                .whereType<NgAssistantItem>()
+                .expand((item) => item.tools)
+                .any((tool) => tool.output == 'exact output');
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      final tool = chat.items
+          .whereType<NgAssistantItem>()
+          .expand((item) => item.tools)
+          .single;
+      expect(tool.id, 'diagnostic-tool');
+      expect(tool.input, '{"command":"safe diagnostic"}');
+      expect(tool.output, 'exact output');
+      expect(tool.summary, 'read-only result');
+      expect(tool.running, isFalse);
+      expect(tool.durationSeconds, 1.5);
+      final snapshot = gateway
+          .stockOwner()
+          .session
+          .findChat('stored')!
+          .snapshot;
+      expect(() => snapshot.toolDiagnostics.clear(), throwsUnsupportedError);
+    },
+  );
+
+  test(
     'BLOCKER: preexisting remote running binding must veto local admission',
     () async {
       final server = (await BindingServer.start())

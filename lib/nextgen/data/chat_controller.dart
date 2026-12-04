@@ -863,7 +863,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       await _stock.refreshHistory(chat);
       if (!_disposed) {
         historyError = null;
-        hasOlder = chat.snapshot.historyRows.length >= ngHistoryPage;
+        hasOlder = _stock.hasOlder(chat);
       }
     } catch (e) {
       if (!_disposed) historyError = ngL.ng_couldn_t_load_this_chat(e);
@@ -3384,7 +3384,17 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     try {
       if (stockChat != null) {
         _stock.configureAllocation(stockChat, _stockAllocationParams);
+        final pickedModel = _pickedModel;
         await stockChat.prepareSession(reservation!);
+        final info = _stock.bindingSnapshot(stockChat)['info'];
+        if (pickedModel != null &&
+            info is Map &&
+            info['model'] is String &&
+            info['model'] != pickedModel) {
+          _withInfo(info);
+          error = ngL.ng_gateway_kept_default_model(info['model'] as String);
+          throw StateError(error!);
+        }
         await _stock.ensureRuntime(stockChat);
         _showStock(stockChat.snapshot);
       } else if (fleetTarget == null) {
@@ -3569,6 +3579,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     } catch (e) {
       if (stockChat != null && reservation != null) {
         stockChat.cancelPreparation(reservation);
+        error = _clean(e);
       }
       if (item != null) {
         if (!mayHaveSubmitted && sameUploadOwner?.call() == true) {
@@ -3834,6 +3845,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       if (running && !_disposed) {
         _finishTurn();
         _changedNow();
+      }
+      return;
+    }
+    if (_stockChat?.snapshot.observedRemoteWork == true) {
+      try {
+        await _stockChat!.interrupt();
+      } catch (e) {
+        error = ngL.ng_couldn_t_stop(_controlFailure(e));
+        _changed();
       }
       return;
     }
@@ -4819,7 +4839,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             continue;
           }
         }
-        final settledByOwner = e.reason != null;
+        final settledByOwner =
+            e.reason != null &&
+            !const {'connection_closed', 'timeout'}.contains(e.reason);
         if (settledByOwner) _clearRetainedModelMutation();
         return NgModelSwitchFailed(
           _clean(e),
