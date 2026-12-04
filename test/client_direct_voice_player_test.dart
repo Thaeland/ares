@@ -5,19 +5,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'support/ng_migration_c_chat.dart';
 import 'package:hermes_android/core/services/client_direct_voice.dart';
 import 'package:hermes_android/core/services/client_direct_voice_speaker.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hands_free_speech.dart';
 import 'package:hermes_android/core/controllers/hands_free_conversation_controller.dart'
     show HandsFreeSpeechOutcome;
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 
 /// Records what reaches the audioplayers platform channels.
 class _AudioChannels {
@@ -98,40 +96,24 @@ void main() {
 
   // First: audioplayers keeps process-wide platform state, so the screen
   // check runs before any test here creates a player.
-  testWidgets('a Classic chat opens no audio player when it mounts', (
+  testWidgets('a NextGen chat opens no audio player when it mounts', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ChatScreen(
-          connection: SavedConnection(
-            id: 'player-fixture',
-            label: 'Player fixture',
-            host: 'player.fixture',
-            port: 8642,
-            apiKey: 'synthetic-key',
-          ),
-          session: const Session(
-            id: 'player-session',
-            title: 'Player chat',
-            model: 'fixture-model',
-            source: 'test',
-            messageCount: 0,
-            isActive: true,
-            preview: '',
-            startedAt: 1,
-          ),
-          testApiClient: ApiClient(
-            baseUrl: 'http://player.fixture',
-            apiKey: 'synthetic-key',
-            httpClient: _NotFound(),
-          ),
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        ),
+    final fixture = NgMigrationCChat(
+      connection: SavedConnection(
+        id: 'player-fixture',
+        label: 'Player fixture',
+        host: 'player.fixture',
+        port: 8642,
+        apiKey: 'synthetic-key',
       ),
+      sessionId: 'player-session',
+      title: 'Player chat',
+      restClient: _NotFound(),
     );
+    addTearDown(fixture.dispose);
+    await fixture.chat.open();
+    await fixture.pump(tester);
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
