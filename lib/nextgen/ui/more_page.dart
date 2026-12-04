@@ -46,6 +46,7 @@ import 'projects_page.dart';
 import 'scheduled_page.dart';
 import 'sessions_sidebar.dart';
 import 'widgets.dart';
+import 'unassigned_page.dart';
 import '../nextgen_l10n.dart';
 
 CapabilityAdmin _capabilityAdmin(BuildContext context) {
@@ -101,6 +102,18 @@ class NgMorePage extends StatelessWidget {
     ).push(MaterialPageRoute<void>(builder: (_) => page));
     return NgPage(
       title: ngL.ng_more,
+      actions: [
+        Tooltip(
+          message: context.sharedL10n.unassigned_chats,
+          child: TextButton.icon(
+            key: const Key('ng-more-unassigned'),
+            icon: const Icon(Icons.inbox_outlined),
+            label: Text(context.sharedL10n.unassigned),
+            onPressed: () =>
+                push(NgUnassignedPage(onOpenSession: onOpenSession)),
+          ),
+        ),
+      ],
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [

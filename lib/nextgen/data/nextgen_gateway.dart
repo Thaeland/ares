@@ -11,6 +11,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/connection_manager.dart';
+import '../../core/services/ai_search_query_rewriter.dart';
+import '../../core/services/session_search_preferences.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/desktop_gateway_client.dart';
 import '../../core/services/hermes_sign_in.dart';
@@ -115,6 +117,7 @@ class NextGenGateway extends ChangeNotifier {
       );
       _restChat = GatewayChatClient(_restApi!);
     }
+    _searchHttpClient = restHttpClient;
     _draftAccount = ConnectionMutationBarrier.capture(connection.id);
     writes = DashboardSessionWrites(this.dashboard, profile: profile);
     workspace = RemoteWorkspaceOwner(
@@ -167,6 +170,43 @@ class NextGenGateway extends ChangeNotifier {
     sessionId: sessionId,
     maxDownloadBytes: maxDownloadBytes,
   );
+
+  http.Client? _searchHttpClient;
+
+  // The retained REST rewrite endpoint has no verified profile selector.
+  // Never silently spend the default profile's credentials for a named one.
+  bool get canRewriteSessionSearch =>
+      // Reserved by the incoming native-runtime integration. Its zero-tool
+      // profile must never probe a cloud/provider rewrite endpoint.
+      connection.signInMethod != 'local_device' &&
+      (profile == null || profile == 'default') &&
+      connection.baseUrl.startsWith(RegExp(r'https?://'));
+
+  Future<String> rewriteSessionSearch(String query, AiSearchModel model) async {
+    if (!draftAccountCurrent || !canRewriteSessionSearch) {
+      throw const AiSearchRewriteException(
+        'AI search is unavailable for this profile: the rewrite endpoint has no verified profile selector.',
+      );
+    }
+    final rewriter = AiSearchQueryRewriter(
+      baseUrl: connection.baseUrl,
+      pathPrefix: connection.gatewayPrefix ?? '',
+      apiKey: connection.apiKey,
+      clientCertificate: connection.clientCertificate,
+      httpClient: _searchHttpClient,
+      requireSupport: true,
+    );
+    try {
+      return await rewriter.rewrite(
+        query: query,
+        provider: model.provider,
+        model: model.model,
+      );
+    } finally {
+      // Injected clients are owned by the caller, not by one search request.
+      if (_searchHttpClient == null) rewriter.close();
+    }
+  }
 
   NgProjects? _projects;
   GatewayWakeWordController? _wakeWord;

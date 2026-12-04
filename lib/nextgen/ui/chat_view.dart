@@ -61,6 +61,7 @@ import '../../core/widgets/prompt_snippet_sheet.dart';
 import '../../core/widgets/resume_session_picker.dart';
 import '../../core/widgets/orphan_draft_recovery.dart';
 import '../../core/widgets/markdown_code_block.dart';
+import '../../core/widgets/markdown_link_handler.dart';
 import '../../core/widgets/media_artifact_card.dart';
 import '../../core/widgets/attachment_audio_preview.dart';
 import '../../core/utils/audio_file_references.dart';
@@ -4935,6 +4936,41 @@ class _CommandCardState extends State<_CommandCard> {
   }
 }
 
+MarkdownStyleSheet _userMarkdownStyle(
+  BuildContext context,
+  NgColors c,
+  bool pending,
+) {
+  final ink = c.onUserBubble.withValues(alpha: pending ? 0.6 : 1);
+  final body =
+      chatTypeface(context, NgType.body.copyWith(color: ink)) ??
+      NgType.body.copyWith(color: ink);
+  final heading = chatTypeface(context, NgType.heading.copyWith(color: ink));
+  return MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+    p: body,
+    listBullet: body,
+    blockquote: body,
+    tableBody: body,
+    tableHead: body.copyWith(fontWeight: FontWeight.bold),
+    h1: heading,
+    h2: heading,
+    h3: heading,
+    h4: heading,
+    h5: heading,
+    h6: heading,
+    a: body.copyWith(decoration: TextDecoration.underline),
+    em: body.copyWith(fontStyle: FontStyle.italic),
+    strong: body.copyWith(fontWeight: FontWeight.bold),
+    code: terminalTypeface(context, NgType.code.copyWith(color: ink)),
+    blockquoteDecoration: BoxDecoration(
+      border: Border(
+        left: BorderSide(color: ink.withValues(alpha: 0.5), width: 3),
+      ),
+    ),
+    tableBorder: TableBorder.all(color: ink.withValues(alpha: 0.5)),
+  );
+}
+
 class _UserBubble extends StatelessWidget {
   const _UserBubble({
     required this.item,
@@ -4994,17 +5030,44 @@ class _UserBubble extends StatelessWidget {
                       compact ? NgRadii.md : NgRadii.lg,
                     ),
                   ),
-                  child: transcriptBody(
-                    SelectableText(
-                      ngCapShown(item.text),
-                      style: chatTypeface(
-                        context,
-                        NgType.body.copyWith(
-                          color: c.onUserBubble.withValues(
-                            alpha: item.pending ? 0.6 : 1,
-                          ),
-                        ),
-                      ),
+                  child: SelectionArea(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final block in splitMarkdownCodeBlocks(
+                          ngCapShown(item.text),
+                          selectable: false,
+                          openTail: true,
+                        ))
+                          if (block is Widget)
+                            block
+                          else
+                            transcriptBody(
+                              MarkdownBody(
+                                data: block as String,
+                                selectable: false,
+                                sizedImageBuilder: (image) => externalEmbed(
+                                  context,
+                                  uri: '${image.uri}',
+                                  alt: image.alt ?? image.title,
+                                  blocked: Text(
+                                    image.alt ?? image.title ?? '',
+                                    style: TextStyle(color: c.onUserBubble),
+                                  ),
+                                  linkColor: c.onUserBubble,
+                                ),
+                                onTapLink: (_, href, _) => unawaited(
+                                  openMarkdownWebLink(context, href),
+                                ),
+                                styleSheet: _userMarkdownStyle(
+                                  context,
+                                  c,
+                                  item.pending,
+                                ),
+                              ),
+                            ),
+                      ],
                     ),
                   ),
                 ),

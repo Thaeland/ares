@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/l10n/l10n.dart';
+import '../../core/services/ai_search_query_rewriter.dart';
+import '../../core/services/model_picker_visibility.dart';
 import '../../core/models/hermes_project.dart';
 import '../../core/models/session_search_hit.dart';
 import '../../core/services/session_search_projection.dart';
@@ -89,13 +91,14 @@ class NgSessionsModel extends ChangeNotifier {
     return next;
   }
 
-  String get _sourceScopeKey => connectionProfileScopeKey(
-    _scope.connection.id,
-    _scope.gateway.profile,
-  );
+  String get _sourceScopeKey =>
+      connectionProfileScopeKey(_scope.connection.id, _scope.gateway.profile);
 
   void _loadExcludedSources() {
-    _excludedSources = readExcludedSessionSources(_scope.prefs, _sourceScopeKey);
+    _excludedSources = readExcludedSessionSources(
+      _scope.prefs,
+      _sourceScopeKey,
+    );
   }
 
   void _onSourceFilterChanged() {
@@ -143,6 +146,7 @@ class NgSessionsModel extends ChangeNotifier {
     _debounce?.cancel();
     _changedDebounce?.cancel();
     query = '';
+    rewrittenQuery = null;
     error = null;
     _browseRows = [];
     excerpts = {};
@@ -323,6 +327,7 @@ class NgSessionsModel extends ChangeNotifier {
 
   String? error;
   String query = '';
+  String? rewrittenQuery;
   SessionSort sort = SessionSort.recent;
   SessionGroup group = SessionGroup.standard;
   bool details = false;
@@ -354,7 +359,14 @@ class NgSessionsModel extends ChangeNotifier {
     _removedDuringRead = {};
     final api = scope.gateway.sessionApi;
     final access = searchAccess;
+    final gateway = scope.gateway;
+    final requestMode = access.mode;
+    final originalQuery = query;
     bool maySearch() =>
+        gateway.draftAccountCurrent &&
+        identical(gateway, scope.gateway) &&
+        query == originalQuery &&
+        access.mode == requestMode &&
         generation == _generation &&
         identical(access, searchAccess) &&
         access.isActive &&
@@ -370,15 +382,36 @@ class NgSessionsModel extends ChangeNotifier {
           hasMore = false;
           return;
         }
+        if (!maySearch()) return;
+        var effectiveQuery = originalQuery;
+        if (requestMode == SessionSearchMode.ai) {
+          final model = access.aiModel;
+          if (model == null) {
+            throw AiSearchRewriteException(
+              ngL.choose_an_ai_search_model_before_using_ai_search,
+            );
+          }
+          effectiveQuery = await gateway.rewriteSessionSearch(
+            originalQuery,
+            model,
+          );
+          if (!maySearch()) return;
+        }
         // Search is one server-side read; it does not page.
         final page = api is DashboardApiClient
             ? await api.getSessionsPage(
                 limit: _pageSize,
-                title: query,
+                title: effectiveQuery,
                 maySendSearch: maySearch,
               )
-            : await api.getSessionsPage(limit: _pageSize, title: query);
+            : await api.getSessionsPage(
+                limit: _pageSize,
+                title: effectiveQuery,
+              );
         if (!maySearch()) return;
+        rewrittenQuery = requestMode == SessionSearchMode.ai
+            ? effectiveQuery
+            : null;
         _projectSearch([
           for (final row in page.sessions)
             if (!_removed(row))
@@ -447,6 +480,8 @@ class NgSessionsModel extends ChangeNotifier {
       if (query.isNotEmpty) _projectSearch(const []);
       error = query.isEmpty
           ? '$e'.replaceFirst('Exception: ', '')
+          : e is AiSearchRewriteException
+          ? e.message
           : e is SessionSearchException
           ? e.message
           : ngL.ng_release_message_search_unavailable;
@@ -512,6 +547,7 @@ class NgSessionsModel extends ChangeNotifier {
   void search(String value) {
     ++_generation; // Invalidate in-flight hits before the debounce fires.
     query = value.trim();
+    rewrittenQuery = null;
     error = null;
     loading = query.isEmpty || searchAccess.value;
     hasMore = false;
@@ -530,6 +566,7 @@ class NgSessionsModel extends ChangeNotifier {
     _debounce?.cancel();
     ++_generation;
     query = '';
+    rewrittenQuery = null;
     sessions = _browseRows;
     excerpts = {};
     unawaited(refresh());
@@ -839,11 +876,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     );
   }
 
-  Future<void> _runAction(
-    Session s,
-    String choice,
-    ApiClient api,
-  ) async {
+  Future<void> _runAction(Session s, String choice, ApiClient api) async {
     bool currentOwner() =>
         mounted && identical(widget.model.scope.gateway.sessionApi, api);
     try {
@@ -953,12 +986,14 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                     (s) => needsYou.contains(s.id) || widget.model.isUnread(s),
                   )
                   .toList(),
-            NgSidebarFilter.crons => all
-                .where(
-                  (s) =>
-                      isCronSession(s) && !widget.model.isSourceExcluded(s.source),
-                )
-                .toList(),
+            NgSidebarFilter.crons =>
+              all
+                  .where(
+                    (s) =>
+                        isCronSession(s) &&
+                        !widget.model.isSourceExcluded(s.source),
+                  )
+                  .toList(),
           });
           final pinned = _filter == NgSidebarFilter.all
               ? filtered.where(widget.model.isSessionPinned).toList()
@@ -983,6 +1018,41 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                     fillColor: c.input,
                     prefixIcon: SessionSearchModeMenu(
                       widget.model.searchAccess,
+                      maySelect: () =>
+                          mounted &&
+                          scope.gateway.draftAccountCurrent &&
+                          identical(NgScope.of(context).gateway, scope.gateway),
+                      aiUnavailableReason: scope.gateway.canRewriteSessionSearch
+                          ? null
+                          : 'AI search unavailable: this profile has no verified scoped rewrite endpoint.',
+                      aiModels: scope.gateway.canRewriteSessionSearch
+                          ? () async {
+                              final options = await scope.gateway.sessionApi
+                                  .getModelOptions();
+                              final visibility =
+                                  await ModelPickerVisibilityStore.load(
+                                    scope.connection,
+                                  );
+                              final current = widget.model.searchAccess.aiModel;
+                              return AiSearchModel.configuredFromOptions(
+                                    options,
+                                  )
+                                  .where(
+                                    (choice) =>
+                                        (choice.provider == current?.provider &&
+                                            choice.model == current?.model) ||
+                                        (visibility.providerChoice(
+                                                  choice.provider,
+                                                ) !=
+                                                ProviderVisibility.hide &&
+                                            !visibility.isModelHidden(
+                                              choice.provider,
+                                              choice.model,
+                                            )),
+                                  )
+                                  .toList();
+                            }
+                          : null,
                     ),
                     suffixIcon: _search.text.isEmpty
                         ? null
@@ -1018,6 +1088,15 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
                     children: [
+                      if (widget.model.rewrittenQuery case final rewritten?)
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            ngL.ai_searched_for(rewritten),
+                            key: const Key('ng-ai-searched-for'),
+                            style: NgType.caption.copyWith(color: c.text2),
+                          ),
+                        ),
                       _tiles(c),
                       const SizedBox(height: 8),
                       Row(

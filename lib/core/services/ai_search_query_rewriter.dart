@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../l10n/service_strings.dart';
 import '../models/client_certificate.dart';
 import 'tls_client_factory.dart';
+import 'hermes_sign_in.dart' show NoGatewayRedirects;
 
 /// Rewrites a natural-language question into a short lexical query through
 /// Hermes' lightweight provider endpoint.
@@ -16,11 +17,13 @@ class AiSearchQueryRewriter {
   final http.Client _http;
   final String _baseUrl;
   final String _apiKey;
+  final bool requireSupport;
 
   AiSearchQueryRewriter({
     required String baseUrl,
     required String apiKey,
     String pathPrefix = '',
+    this.requireSupport = false,
     ClientCertificateConfig? clientCertificate,
     TlsClientFactory tlsClientFactory = const TlsClientFactory(),
     http.Client? httpClient,
@@ -29,8 +32,9 @@ class AiSearchQueryRewriter {
        // The rewrite endpoint sits behind the same reverse proxy as chat and
        // search; an mTLS-enforcing proxy must receive the client certificate
        // here too.
-       _http =
-           httpClient ?? tlsClientFactory.createRestClient(clientCertificate);
+       _http = NoGatewayRedirects(
+         httpClient ?? tlsClientFactory.createRestClient(clientCertificate),
+       );
 
   Future<String> rewrite({
     required String query,
@@ -47,20 +51,13 @@ class AiSearchQueryRewriter {
 
     late http.Response response;
     try {
-      response = await _http
-          .post(
-            Uri.parse('$_baseUrl/v1/search/rewrite'),
-            headers: {
-              'Authorization': 'Bearer $_apiKey',
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode({
-              'query': original,
-              'provider': provider.trim(),
-              'model': model.trim(),
-            }),
-          )
-          .timeout(const Duration(seconds: 12));
+      response = await _post(
+        original,
+        provider,
+        model,
+      ).timeout(const Duration(seconds: 12));
+    } on AiSearchRewriteException {
+      rethrow;
     } catch (_) {
       // AI-assisted rewriting is an enhancement, never a dependency of search.
       // A disconnected host, timeout, or provider outage degrades to the user's
@@ -68,6 +65,19 @@ class AiSearchQueryRewriter {
       return original;
     }
 
+    if (response.statusCode >= 300 && response.statusCode < 400) {
+      throw const AiSearchRewriteException(
+        'AI search rewrite redirected; no credentials were forwarded.',
+      );
+    }
+    if (requireSupport &&
+        (response.statusCode == 404 ||
+            response.statusCode == 405 ||
+            response.statusCode == 501)) {
+      throw const AiSearchRewriteException(
+        'This server does not support AI search rewriting. Choose full-text or on-device search.',
+      );
+    }
     if (response.statusCode == 401 || response.statusCode == 403) {
       throw AiSearchRewriteException(
         serviceStrings.rel_svc_backup_ai_search_api_key_rejected,
@@ -106,6 +116,40 @@ class AiSearchQueryRewriter {
         serviceStrings.rel_svc_backup_ai_search_malformed_response,
       );
     }
+  }
+
+  Future<http.Response> _post(
+    String query,
+    String provider,
+    String model,
+  ) async {
+    final request =
+        http.Request('POST', Uri.parse('$_baseUrl/v1/search/rewrite'))
+          ..headers.addAll({
+            'Authorization': 'Bearer $_apiKey',
+            'Content-Type': 'application/json',
+          })
+          ..body = jsonEncode({
+            'query': query,
+            'provider': provider.trim(),
+            'model': model.trim(),
+          });
+    final response = await _http.send(request);
+    const maxBytes = 64 * 1024;
+    final bytes = <int>[];
+    await for (final chunk in response.stream) {
+      if (bytes.length + chunk.length > maxBytes) {
+        throw const AiSearchRewriteException(
+          'AI search rewrite response exceeds the size limit.',
+        );
+      }
+      bytes.addAll(chunk);
+    }
+    return http.Response.bytes(
+      bytes,
+      response.statusCode,
+      headers: response.headers,
+    );
   }
 
   static String? _errorMessage(String body) {

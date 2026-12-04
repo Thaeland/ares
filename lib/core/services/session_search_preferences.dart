@@ -219,7 +219,7 @@ class SessionSearchPreferences {
     required String connectionIdentity,
     required AiSearchModel selection,
   }) async {
-    await Future.wait([
+    final saved = await Future.wait([
       _preferences.setString(
         _key(connectionIdentity, 'ai_provider'),
         selection.provider.trim(),
@@ -229,6 +229,15 @@ class SessionSearchPreferences {
         selection.model.trim(),
       ),
     ]);
+    if (saved.any((ok) => !ok)) {
+      throw StateError('AI search model was not saved.');
+    }
+    await _preferences.reload();
+    final readback = readAiModel(connectionIdentity: connectionIdentity);
+    if (readback?.provider != selection.provider.trim() ||
+        readback?.model != selection.model.trim()) {
+      throw StateError('AI search model could not be verified.');
+    }
   }
 
   Future<void> clear({required String connectionIdentity}) async {
@@ -252,19 +261,27 @@ class SessionSearchPreferences {
   }
 }
 
-/// The active browsers offer literal dashboard search, not AI rewriting.
-/// Only the explicit server mode authorizes sending the original query.
+/// Profile-scoped consent shared by retained browsers. AI is an explicit
+/// model-rewrite grant, never inferred from server-search consent.
 class SessionSearchAccess extends ValueNotifier<bool> {
   SessionSearchAccess(this._preferences, this._identity)
     : super(
-        _preferences.readMode(connectionIdentity: _identity) ==
-            SessionSearchMode.server,
+        _preferences.readMode(connectionIdentity: _identity) !=
+            SessionSearchMode.local,
       ) {
+    _mode = _preferences.readMode(connectionIdentity: _identity);
     _subscription = SessionSearchPreferences._modeChanges.stream.listen((
       change,
     ) {
       if (change.identity == _identity) {
-        value = change.mode == SessionSearchMode.server;
+        final changed = _mode != change.mode;
+        _mode = change.mode;
+        final enabled = change.mode != SessionSearchMode.local;
+        if (value == enabled) {
+          if (changed) notifyListeners();
+        } else {
+          value = enabled;
+        }
       }
     });
   }
@@ -274,18 +291,50 @@ class SessionSearchAccess extends ValueNotifier<bool> {
   late final StreamSubscription<({String identity, SessionSearchMode mode})>
   _subscription;
   bool _closed = false;
+  int _intent = 0;
+
+  late SessionSearchMode _mode;
+  SessionSearchMode get mode => _mode;
+  AiSearchModel? get aiModel =>
+      _preferences.readAiModel(connectionIdentity: _identity);
+
+  Future<void> setAi(
+    AiSearchModel selection, {
+    bool Function()? maySave,
+  }) async {
+    final intent = ++_intent;
+    bool current() => !_closed && intent == _intent && maySave?.call() != false;
+    if (!current()) return;
+    await _preferences.saveMode(
+      connectionIdentity: _identity,
+      mode: SessionSearchMode.local,
+    );
+    if (!current()) return;
+    await _preferences.saveAiModel(
+      connectionIdentity: _identity,
+      selection: selection,
+    );
+    // A cached model is not consent. Only a live, confirmed picker may grant AI.
+    if (!current()) return;
+    await _preferences.saveMode(
+      connectionIdentity: _identity,
+      mode: SessionSearchMode.ai,
+      maySave: current,
+    );
+  }
 
   String get identity => _identity;
   bool get isActive => !_closed;
 
   Future<void> setServer(bool enabled) async {
     if (_closed) return;
+    final intent = ++_intent;
     await _preferences.saveMode(
       connectionIdentity: _identity,
       mode: enabled ? SessionSearchMode.server : SessionSearchMode.local,
       // Withdrawal is durable even when the user leaves immediately. Only a
       // new grant requires the original prompt/browser to remain current.
-      maySave: enabled ? () => !_closed : null,
+      maySave: enabled ? () => !_closed && intent == _intent : null,
     );
   }
 
