@@ -1,51 +1,37 @@
-// Independent adverse-order review regressions, reproduced on cd3fd37.
+// Adverse-order history/receipt contracts against actual NextGen HTTP + WS.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'normal_gateway_alias_handoff_wire_test.dart'
-    show BindingServer, widgetUntil;
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_d2_wire_transport.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  HttpOverrides? previous;
-  const picker = MethodChannel('plugins.flutter.io/image_picker');
   setUp(() {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
-    previous = HttpOverrides.current;
+    mockChatImageRecovery();
+    final previous = HttpOverrides.current;
     HttpOverrides.global = null;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, (_) async => null);
-  });
-  tearDown(() {
-    HttpOverrides.global = previous;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, null);
+    addTearDown(() => HttpOverrides.global = previous);
   });
 
   testWidgets(
     'review: identical real prompts/replies stay distinct after cold reopen',
     (tester) async {
       final h = await _Harness.open(tester);
-      await h.send('Repeat exactly', 1);
-      h.server.finishReceipt('Repeat exactly', 'Identical answer', firstId: 3);
-      await h.untilRetired();
-      await h.send('Repeat exactly', 2);
-      h.server.finishReceipt('Repeat exactly', 'Identical answer', firstId: 5);
-      await h.untilRetired();
-      await tester.pumpAndSettle();
-      final expected = [
+      for (var i = 1; i <= 2; i++) {
+        await h.send('Repeat exactly', i);
+        h.server.finishReceipt(
+          'Repeat exactly',
+          'Identical answer',
+          firstId: 1 + i * 2,
+        );
+        await h.settled();
+      }
+      const expected = [
         'Prior prompt',
         'Prior answer',
         'Repeat exactly',
@@ -53,24 +39,19 @@ void main() {
         'Repeat exactly',
         'Identical answer',
       ];
-      expect(_bubbles(tester), expected);
+      expect(wireTexts(h.view.chat), expected);
+      expect(find.text('Identical answer'), findsNWidgets(2));
+      await h.view.close();
+      h.view = WireChat(tester, h.server);
+      await h.view.mount();
+      expect(wireTexts(h.view.chat), expected);
+      expect(find.text('Identical answer'), findsNWidgets(2));
       expect(h.server.prompts, hasLength(2));
-      // Replace both route and app controller: this is a process-like cold read,
-      // not only a second route backed by the same retained owner.
-      h.navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      await h.controller.close();
-      h.controller = GatewayTurnApplicationController();
-      h.push();
-      await widgetUntil(
-        tester,
-        () => _bubbles(tester).length == expected.length,
-      );
-      await tester.pumpAndSettle();
-      expect(_bubbles(tester), expected);
-      expect(h.server.prompts, hasLength(2));
-      expect(h.owner.snapshot.displayRows, isEmpty);
-      await h.close();
+      expect(h.view.chat.items.whereType<NgUserItem>().map((i) => i.rowId), [
+        1,
+        3,
+        5,
+      ]);
     },
   );
 
@@ -85,156 +66,94 @@ void main() {
         firstId: 3,
         publish: false,
       );
-      await widgetUntil(tester, () => !h.owner.snapshot.hasActiveTurn);
-      await tester.pumpAndSettle();
-      expect(h.owner.snapshot.displayRows, isNotEmpty);
-      expect(_bubbles(tester), [
+      await h.settled();
+      const expected = [
         'Prior prompt',
         'Prior answer',
         'Lagging prompt',
         'Received answer',
-      ]);
+      ];
+      expect(wireTexts(h.view.chat), expected);
       h.server.failHistory = true;
-      final failedBefore = h.server.reads.length;
       await h.refresh();
-      await widgetUntil(tester, () => h.server.reads.length > failedBefore);
-      await tester.pumpAndSettle();
-      expect(h.owner.snapshot.displayRows, isNotEmpty);
-      expect(_bubbles(tester), [
-        'Prior prompt',
-        'Prior answer',
-        'Lagging prompt',
-        'Received answer',
-      ]);
+      expect(wireTexts(h.view.chat), expected);
+      expect(find.text('Received answer'), findsOneWidget);
       h.server.failHistory = false;
       h.server.rows.addAll(h.server.unpublished);
       await h.refresh();
-      await h.untilRetired();
-      await tester.pumpAndSettle();
-      expect(_bubbles(tester), [
-        'Prior prompt',
-        'Prior answer',
-        'Lagging prompt',
-        'Received answer',
-      ]);
+      expect(wireTexts(h.view.chat), expected);
       expect(h.server.prompts, hasLength(1));
-      await h.close();
     },
   );
 
-  testWidgets(
-    'held route Refresh cannot revive a newer alias presentation veto',
-    (tester) async {
-      final h = await _Harness.open(tester);
-      await h.send('Current prompt', 1);
-      h.server.finishReceipt('Current prompt', 'Saved answer', firstId: 3);
-      await h.untilRetired();
-      await tester.pumpAndSettle();
-      final olderLatest = h.owner.snapshot.historyRows.last;
-      final reservation = h.owner.reserve()!;
-      h.server.holdNextOffset = 0;
-      await tester.tap(find.byTooltip('Chat actions').hitTestable());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Refresh').hitTestable());
-      await widgetUntil(tester, () => h.server.held != null);
-      final held = h.server.held!;
-      final alias = h.controller
-          .normalSessionFor(h.server.connection)
-          .chatFor('local-alias', title: 'Local alias');
-      final newerVeto = {...olderLatest, 'partial': true};
-      expect(alias.observeHistory([newerVeto]), isTrue);
-      alias.bindStoredSession('stored');
-      h.owner.cancelPreparation(reservation);
-      await tester.pumpAndSettle();
-      expect(h.owner.snapshot.historyRows.last, olderLatest);
-      expect(h.owner.snapshot.historyPresentationRows.last, newerVeto);
-      expect(_bubbles(tester), [
-        'Prior prompt',
-        'Prior answer',
-        'Current prompt',
-      ]);
-      held.release.complete(false);
-      await widgetUntil(tester, () => held.finished.isCompleted);
-      await tester.pumpAndSettle();
-      expect(h.owner.snapshot.historyPresentationRows.last, newerVeto);
-      expect(
-        _bubbles(tester),
-        ['Prior prompt', 'Prior answer', 'Current prompt'],
-        reason:
-            'physical latest authority must not overwrite newer alias context',
-      );
-      // A genuinely newer physical observation may replace the alias veto.
-      final readsBeforeRetry = h.server.reads.length;
-      final previousHeld = h.server.held;
-      h.server.holdNextOffset = 0;
-      await h.refresh();
-      await widgetUntil(
-        tester,
-        () => h.server.held != null && !identical(h.server.held, previousHeld),
-      );
-      final retry = h.server.held!;
-      expect(h.server.reads.length, greaterThan(readsBeforeRetry));
-      await tester.pumpAndSettle();
-      // Server entry (or settled animation) does not mean the real HTTP reply
-      // has reached the owner. Keep the veto until this newer reply is released.
-      expect(h.owner.snapshot.historyPresentationRows.last, newerVeto);
-      expect(_bubbles(tester), isNot(contains('Saved answer')));
-      retry.release.complete(false);
-      await widgetUntil(
-        tester,
-        () => _bubbles(tester).contains('Saved answer'),
-      );
-      await tester.pumpAndSettle();
-      expect(h.owner.snapshot.historyPresentationRows.last, olderLatest);
-      expect(_bubbles(tester), [
-        'Prior prompt',
-        'Prior answer',
-        'Current prompt',
-        'Saved answer',
-      ]);
-      expect(h.server.prompts, hasLength(1));
-      await h.close();
-    },
-  );
-
-  testWidgets(
-    'newer alias presentation veto survives the older admission snapshot',
-    (tester) async {
-      final h = await _Harness.open(tester);
-      await h.send('Current prompt', 1);
-      h.server.finishReceipt(
-        'Current prompt',
-        'Long answer',
-        firstId: 3,
-        tools: 65,
-      );
-      await h.untilRetired();
-      await tester.pumpAndSettle();
-      expect(_bubbles(tester), contains('Long answer'));
-      final olderLatest = h.owner.snapshot.historyRows.last;
-      final newerVeto = {...olderLatest, 'partial': true};
-      // A never-bound local owner can converge on the existing stored owner;
-      // replacing an already durable wire binding would be an invalid fixture.
-      final alias = h.controller
-          .normalSessionFor(h.server.connection)
-          .chatFor('local-alias', title: 'Local alias');
-      expect(alias.observeHistory([newerVeto]), isTrue);
-      final reservation = h.owner.reserve()!;
-      alias.bindStoredSession('stored');
-      h.owner.cancelPreparation(reservation);
-      await tester.pumpAndSettle();
-      expect(h.owner.snapshot.historyRows.last, olderLatest);
-      expect(h.owner.snapshot.historyPresentationRows.last, newerVeto);
-      expect(_bubbles(tester), [
-        'Prior prompt',
-        'Prior answer',
-        'Current prompt',
-      ]);
-      expect(h.server.prompts, hasLength(1));
-      await h.close();
-    },
-  );
+  for (final heldRead in [true, false]) {
+    testWidgets(
+      heldRead
+          ? 'held route Refresh cannot revive a newer alias presentation veto'
+          : 'newer alias presentation veto survives the older admission snapshot',
+      (tester) async {
+        final h = await _Harness.open(tester);
+        await h.send('Current prompt', 1);
+        h.server.finishReceipt(
+          'Current prompt',
+          'Saved answer',
+          firstId: 3,
+          tools: heldRead ? 0 : 65,
+        );
+        await h.settled();
+        final finalRow = Map<String, dynamic>.from(h.server.rows.last);
+        _HeldRead? held;
+        if (heldRead) {
+          h.server.holdNextOffset = 0;
+          h.view.chat.resync();
+          await widgetUntil(tester, () => h.server.held != null);
+          held = h.server.held!;
+        }
+        // A second real controller attaches to the same durable/runtime owner.
+        // Its newer physical observation is a presentation veto, not deletion
+        // of the earlier immutable completed receipt.
+        h.server.rows[h.server.rows.length - 1] = {
+          ...finalRow,
+          'partial': true,
+        };
+        final alias = NgChatController(h.view.gateway, sessionId: 'stored');
+        addTearDown(alias.dispose);
+        await tester.runAsync(alias.open);
+        expect(alias.runtimeId, h.view.chat.runtimeId);
+        await wirePump(tester);
+        expect(
+          wireTexts(alias),
+          isNot(contains('Saved answer')),
+          reason: 'partial history must not masquerade as a completed reply',
+        );
+        expect(
+          wireTexts(h.view.chat),
+          isNot(contains('Saved answer')),
+          reason:
+              'the shared stored owner must honor its newer alias presentation veto',
+        );
+        if (held != null) {
+          held.release.complete(false);
+          final released = held;
+          await widgetUntil(tester, () => released.finished.isCompleted);
+          await wirePump(tester);
+          expect(wireTexts(h.view.chat), isNot(contains('Saved answer')));
+          h.server.rows[h.server.rows.length - 1] = finalRow;
+          h.server.holdNextOffset = 0;
+          h.view.chat.resync();
+          await widgetUntil(tester, () => !identical(h.server.held, held));
+          final retry = h.server.held!;
+          expect(wireTexts(h.view.chat), isNot(contains('Saved answer')));
+          retry.release.complete(false);
+          await widgetUntil(
+            tester,
+            () => wireTexts(h.view.chat).contains('Saved answer'),
+          );
+        }
+        expect(h.server.prompts, hasLength(1));
+      },
+    );
+  }
 
   for (final oldReadFails in [false, true]) {
     for (final newSettlesBeforeRead in [false, true]) {
@@ -243,7 +162,7 @@ void main() {
         (tester) async {
           final h = await _Harness.open(tester);
           await h.send('Old prompt', 1);
-          h.server.holdNextOffset = 50;
+          h.server.holdNextOffset = ngHistoryPage;
           h.server.finishReceipt(
             'Old prompt',
             'Old answer',
@@ -252,8 +171,7 @@ void main() {
           );
           await widgetUntil(tester, () => h.server.held != null);
           final held = h.server.held!;
-          expect(h.owner.snapshot.hasActiveTurn, isFalse);
-          expect(h.owner.snapshot.displayRows, isNotEmpty);
+          expect(h.view.chat.running, isFalse);
           await h.send('New prompt', 2);
           h.server.event('message.start', {}, turnId: 'wire-2');
           h.server.event('message.delta', {
@@ -261,36 +179,25 @@ void main() {
           }, turnId: 'wire-2');
           await widgetUntil(
             tester,
-            () => h.owner.snapshot.displayRows.any(
-              (r) => r['content'] == 'New live partial',
-            ),
+            () => wireTexts(h.view.chat).contains('New live partial'),
           );
-          final newerTurn = h.owner.snapshot.turnId;
+          final reply = h.view.chat.items.whereType<NgAssistantItem>().last;
           if (newSettlesBeforeRead) {
             h.server.finishReceipt('New prompt', 'New answer', firstId: 70);
-            await widgetUntil(tester, () => !h.owner.snapshot.hasActiveTurn);
-            await tester.pumpAndSettle();
+            await h.settled();
           }
           held.release.complete(oldReadFails);
           await widgetUntil(tester, () => held.finished.isCompleted);
-          await tester.pump();
-          expect(h.owner.snapshot.turnId, newerTurn);
+          await wirePump(tester);
+          expect(h.view.chat.items, contains(same(reply)));
+          expect(h.view.chat.error, isNull);
           if (!newSettlesBeforeRead) {
-            expect(h.owner.snapshot.hasActiveTurn, isTrue);
-            expect(h.owner.snapshot.responseFailure, isNull);
-            expect(
-              h.owner.snapshot.displayRows.any(
-                (r) => r['content'] == 'New live partial',
-              ),
-              isTrue,
-            );
-            // Completing the new owner must close only its own lifecycle and allow
-            // a trailing fresh read to reconcile the old retained owner safely.
+            expect(h.view.chat.running, isTrue);
+            expect(reply.text, 'New live partial');
             h.server.finishReceipt('New prompt', 'New answer', firstId: 70);
           }
-          await h.untilRetired();
-          await tester.pumpAndSettle();
-          expect(_bubbles(tester), [
+          await h.settled();
+          expect(wireTexts(h.view.chat), [
             'Prior prompt',
             'Prior answer',
             'Old prompt',
@@ -299,8 +206,7 @@ void main() {
             'New answer',
           ]);
           expect(h.server.prompts, hasLength(2));
-          expect(h.owner.snapshot.responseFailure, isNull);
-          await h.close();
+          expect(h.view.chat.error, isNull);
         },
       );
     }
@@ -311,7 +217,7 @@ void main() {
     (tester) async {
       final h = await _Harness.open(tester);
       await h.send('Old prompt', 1);
-      h.server.holdNextOffset = 50;
+      h.server.holdNextOffset = ngHistoryPage;
       h.server.finishReceipt('Old prompt', 'Old answer', firstId: 3, tools: 65);
       await widgetUntil(tester, () => h.server.held != null);
       final held = h.server.held!;
@@ -322,24 +228,15 @@ void main() {
       }, turnId: 'wire-2');
       await widgetUntil(
         tester,
-        () => h.owner.snapshot.displayRows.any(
-          (r) => r['content'] == 'New live partial',
-        ),
+        () => wireTexts(h.view.chat).contains('New live partial'),
       );
       held.release.complete(true);
       await widgetUntil(tester, () => held.finished.isCompleted);
       h.server.finishReceipt('New prompt', 'New answer', firstId: 70);
-      await widgetUntil(
-        tester,
-        () =>
-            !h.owner.snapshot.hasActiveTurn &&
-            h.owner.snapshot.historyRows.any((r) => r['id'] == 71),
-      );
-      await tester.pumpAndSettle();
+      await h.settled();
       await h.refresh();
-      await h.untilRetired();
-      await tester.pumpAndSettle();
-      expect(_bubbles(tester), [
+      await h.loadAll();
+      expect(wireTexts(h.view.chat), [
         'Prior prompt',
         'Prior answer',
         'Old prompt',
@@ -348,7 +245,6 @@ void main() {
         'New answer',
       ]);
       expect(h.server.prompts, hasLength(2));
-      await h.close();
     },
   );
 
@@ -366,143 +262,71 @@ void main() {
       );
       await widgetUntil(
         tester,
-        () => h.server.reads.any((r) => r.offset == 50),
+        () => h.server.reads.any((r) => r.offset == ngHistoryPage),
       );
-      await tester.pumpAndSettle();
-      expect(h.owner.snapshot.displayRows, isNotEmpty);
+      await h.settled();
       final afterFailure = h.server.reads.length;
-      // Fake time advancing exercises any accidental retry timer without a sleep.
       await tester.pump(const Duration(minutes: 2));
-      await tester.pumpAndSettle();
+      await wirePump(tester);
       expect(
         h.server.reads.length,
         afterFailure,
         reason: 'automatic context must not spin after an older page error',
       );
+      expect(wireTexts(h.view.chat), contains('Long answer'));
       h.server.failContext = false;
       await h.refresh();
-      await h.untilRetired();
-      await tester.pumpAndSettle();
-      expect(_bubbles(tester), [
+      await h.loadAll();
+      expect(wireTexts(h.view.chat), [
         'Prior prompt',
         'Prior answer',
         'Long prompt',
         'Long answer',
       ]);
-      expect(h.server.reads.where((r) => r.offset == 50), hasLength(2));
+      expect(h.server.reads.where((r) => r.offset > 0), hasLength(2));
       expect(h.server.prompts, hasLength(1));
-      await h.close();
     },
   );
 }
 
-List<String> _bubbles(WidgetTester tester) => tester
-    .widgetList<MessageBubble>(find.byType(MessageBubble))
-    .map((b) => b.content)
-    .toList();
-
 class _Harness {
-  _Harness(this.tester, this.server);
+  _Harness(this.tester, this.server) : view = WireChat(tester, server);
   final WidgetTester tester;
   final _ReviewServer server;
-  GatewayTurnApplicationController controller =
-      GatewayTurnApplicationController();
-  final navigator = GlobalKey<NavigatorState>();
-  bool closed = false;
-  NormalGatewayChatOwner get owner =>
-      controller.normalSessionFor(server.connection).findChat('stored')!;
-
+  WireChat view;
   static Future<_Harness> open(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 2400));
+    await tester.binding.setSurfaceSize(const Size(1000, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final h = _Harness(tester, (await tester.runAsync(_ReviewServer.start))!);
     addTearDown(() async {
-      await h.controller.close();
+      await h.view.close();
       await tester.runAsync(h.server.close);
     });
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: h.navigator,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: Text('Chats')),
-      ),
-    );
-    h.push();
-    await widgetUntil(tester, () => _bubbles(tester).contains('Prior answer'));
-    await tester.pumpAndSettle();
+    await h.view.mount();
+    expect(wireTexts(h.view.chat), ['Prior prompt', 'Prior answer']);
     return h;
   }
 
-  void push() => unawaited(
-    navigator.currentState!.push<void>(
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(
-          connection: server.connection,
-          session: Session(
-            id: 'stored',
-            title: 'Independent review',
-            model: 'fixture',
-            source: 'test',
-            messageCount: server.rows.length,
-            isActive: false,
-            preview: '',
-            startedAt: 1,
-          ),
-          turnApplicationController: controller,
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        ),
-      ),
-    ),
-  );
-
-  Future<void> send(String prompt, int count) async {
-    await tester.enterText(find.byType(TextField), prompt);
-    await widgetUntil(
-      tester,
-      () =>
-          tester
-              .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
-              .onPressed !=
-          null,
-    );
-    await tester.tap(find.byTooltip('Send').hitTestable());
-    await widgetUntil(tester, () => server.prompts.length == count);
+  Future<void> send(String text, int count) => view.send(text, count);
+  Future<void> settled() async {
+    await widgetUntil(tester, () => !view.chat.running);
+    await wirePump(tester);
   }
 
   Future<void> refresh() async {
-    await tester.tap(find.byTooltip('Chat actions').hitTestable());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Refresh').hitTestable());
+    final before = server.reads.length;
+    // NextGen's public resync is also used by its return-to-foreground path.
+    view.chat.resync();
+    await widgetUntil(tester, () => server.reads.length > before);
+    await wirePump(tester);
   }
 
-  Future<void> untilRetired() async {
-    try {
-      await widgetUntil(
-        tester,
-        () =>
-            !owner.snapshot.hasActiveTurn && owner.snapshot.displayRows.isEmpty,
-      );
-    } catch (_) {
-      debugPrint(
-        'REVIEW_DIAGNOSTIC phase=${owner.snapshot.phase} '
-        'received=${owner.snapshot.displayRows.map((r) => r["content"]).toList()} '
-        'canonical=${owner.snapshot.historyRows.map((r) => r["id"]).toList()} '
-        'contextKey=${owner.persistedTurnContextKey(owner.snapshot.historyRows)} '
-        'offsets=${server.reads.map((r) => r.offset).toList()} '
-        'bubbles=${_bubbles(tester)}',
-      );
-      rethrow;
+  Future<void> loadAll() async {
+    for (var i = 0; i < 5 && view.chat.hasOlder; i++) {
+      await tester.runAsync(view.chat.loadOlder);
+      await wirePump(tester);
     }
-  }
-
-  Future<void> close() async {
-    if (closed) return;
-    closed = true;
-    await tester.pumpWidget(const SizedBox.shrink());
-    await controller.close();
-    await tester.runAsync(server.close);
-    await tester.pump(const Duration(seconds: 16));
+    expect(view.chat.hasOlder, isFalse);
   }
 }
 
@@ -547,7 +371,9 @@ class _ReviewServer extends BindingServer {
   Future<void> handle(HttpRequest request) async {
     if (!request.uri.path.endsWith('/messages')) return super.handle(request);
     final offset = int.parse(request.uri.queryParameters['offset'] ?? '0');
-    final limit = int.parse(request.uri.queryParameters['limit'] ?? '50');
+    final limit = int.parse(
+      request.uri.queryParameters['limit'] ?? '$ngHistoryPage',
+    );
     reads.add(_Read(offset));
     final end = (rows.length - offset).clamp(0, rows.length);
     final start = (end - limit).clamp(0, end);

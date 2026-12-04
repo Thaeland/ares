@@ -1,202 +1,117 @@
 import 'dart:async';
-import 'dart:convert';
-
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/gateway_turn_contract.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
-import 'package:hermes_android/core/services/gateway_turn_recovery.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
+import 'package:hermes_android/core/widgets/client_held_queue_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/inert_turn_application_session.dart';
-
-const _ids = [
-  '123e4567-e89b-42d3-a456-426614174001',
-  '123e4567-e89b-42d3-a456-426614174002',
-  '123e4567-e89b-42d3-a456-426614174003',
-];
-
-GatewayTurnRecoveryState _accepted(int n) =>
-    GatewayTurnRecoveryState.initial(
-      clientTurnId: _ids[n],
-    ).markSubmissionStarted().applyAck(
-      GatewayTurnAck(
-        clientTurnId: _ids[n],
-        turnId: 'turn-$n',
-        status: GatewayRecoveryTurnStatus.accepted,
-        lastSeq: 0,
-        created: true,
-      ),
-    );
-
-GatewayTurnRecoveryState _terminal(int n, String status) {
-  final page = GatewayTurnReconcilePage.fromWire(
-    {
-      'automatic_resubmit': false,
-      'mode': 'snapshot',
-      'earliest_seq': 1,
-      'last_seq': 4,
-      'next_after_seq': 4,
-      'has_more': false,
-      'snapshot': {
-        'turn_id': 'turn-$n',
-        'client_turn_id': _ids[n],
-        'status': status,
-        'last_seq': 4,
-        'assistant': {
-          'message_id': 'msg-$n',
-          'text': 'reply $n',
-          // Every terminal snapshot this app accepts has a complete assistant.
-          // The reviewer's interrupted page left it false, so parsing threw
-          // before Stop could settle.
-          'complete': true,
-        },
-        'attachment_manifest_digest':
-            'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-        'final_message_ref': 7 + n,
-      },
-    },
-    expectedAfterSeq: 0,
-    expectedTurnId: 'turn-$n',
-    expectedClientTurnId: _ids[n],
-  )!;
-  return _accepted(n).applyReconcilePage(page);
-}
-
-class _Turns extends InertTurnApplicationSession {
-  final submitted = <String>[];
-  final observers = <GatewayTurnStateCallback>[];
-  Completer<void>? interruptGate;
-  Object? rejectSubmit;
-  int interrupts = 0;
-
-  @override
-  Future<GatewayTurnRecoveryState> submit({
-    required String localSessionId,
-    required String text,
-    List<GatewayTurnAttachmentReceipt> attachments = const [],
-    GatewayTurnStateCallback? onState,
-  }) async {
-    submitted.add(text);
-    if (submitted.length > 1 && rejectSubmit != null) throw rejectSubmit!;
-    final n = submitted.length - 1;
-    if (onState != null) observers.add(onState);
-    final state = _accepted(n);
-    onState?.call(state);
-    return state;
-  }
-
-  @override
-  Future<GatewayTurnRecoveryState> interrupt({
-    required String localSessionId,
-    required String clientTurnId,
-  }) async {
-    interrupts++;
-    await interruptGate?.future;
-    final n = _ids.indexOf(clientTurnId);
-    final state = _terminal(n, 'interrupted');
-    for (final o in observers) {
-      o(state);
-    }
-    return state;
-  }
-}
+import 'support/ng_migration_d2_wire_transport.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/image_picker'),
-          (_) async => null,
-        );
+    mockChatImageRecovery();
+    final old = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = old);
   });
 
-  Future<void> runAndQueue(WidgetTester tester, _Turns turns) async {
-    await _pumpClassic(tester, turns);
-    await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
-      'Original task',
-    );
-    await tester.tap(find.byKey(const Key('chat-send-message')));
-    await _pump(tester);
-    expect(turns.submitted, ['Original task']);
-    await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
-      'later',
-    );
-    await tester.tap(find.byKey(const Key('chat-queue-held')));
-    await _pump(tester);
-    expect(find.text('1 queued'), findsOneWidget);
+  Future<(_RecoveryServer, WireChat)> runAndQueue(WidgetTester tester) async {
+    final wire = (await tester.runAsync(_RecoveryServer.start))!;
+    final h = WireChat(tester, wire);
+    addTearDown(() async {
+      wire.releaseInterrupt();
+      await h.close();
+      await tester.runAsync(wire.close);
+    });
+    await h.mount();
+    await h.send('Original task', 1);
+    // Actual NextGen controller admission; the queue bar owns Resume/row Send.
+    h.chat.enqueue('later');
+    await wirePump(tester);
+    expect(h.chat.queued.map((q) => q.text), ['later']);
+    expect(_queue(tester).count, 1);
+    expect(_queue(tester).parked, isFalse);
+    expect(wire.prompts.map((p) => p['text']), ['Original task']);
+    return (wire, h);
   }
 
   testWidgets('a completed recovery-v2 turn drains the held prompt once', (
     tester,
   ) async {
-    final turns = _Turns();
-    await runAndQueue(tester, turns);
-    for (final o in List.of(turns.observers)) {
-      o(_terminal(0, 'completed'));
-    }
-    await _pump(tester);
-    expect(turns.submitted, ['Original task', 'later']);
+    final (wire, h) = await runAndQueue(tester);
+    wire.terminal(0, 'completed');
+    await widgetUntil(tester, () => wire.prompts.length == 2);
+    await wirePump(tester);
+    expect(wire.prompts.map((p) => p['text']), ['Original task', 'later']);
+    expect(h.chat.queued, isEmpty);
+    wire.expectRecoveryAdmissions();
   });
 
   testWidgets('Resume during an in-flight Stop drains the held prompt', (
     tester,
   ) async {
-    final turns = _Turns()..interruptGate = Completer<void>();
-    await runAndQueue(tester, turns);
-    await tester.tap(find.byKey(const Key('chat-stop-response')));
-    await _pump(tester);
-    expect(turns.interrupts, 1);
-    expect(find.text('1 queued — paused'), findsOneWidget);
-    await tester.tap(find.text('Resume'));
-    await _pump(tester);
-    expect(find.text('1 queued'), findsOneWidget);
-    turns.interruptGate!.complete();
-    await _pump(tester);
-    await _pump(tester);
-    expect(turns.submitted, ['Original task', 'later']);
+    final (wire, h) = await runAndQueue(tester);
+    wire.holdInterrupt = true;
+    // The public controller Stop is the action invoked by NextGen's composer.
+    unawaited(h.chat.stop());
+    await widgetUntil(tester, () => wire.interrupts.isNotEmpty);
+    await wirePump(tester);
+    expect(_queue(tester).parked, isTrue);
+    await tester.tap(find.text('Resume').hitTestable());
+    await wirePump(tester);
+    expect(_queue(tester).parked, isFalse);
+    expect(
+      wire.prompts,
+      hasLength(1),
+      reason: 'Resume cannot dispatch before terminal Stop',
+    );
+    wire.releaseInterrupt();
+    wire.terminal(0, 'interrupted');
+    await widgetUntil(tester, () => wire.prompts.length == 2);
+    await wirePump(tester);
+    expect(wire.prompts.map((p) => p['text']), ['Original task', 'later']);
+    expect(h.chat.queued, isEmpty);
+    wire.expectRecoveryInterrupt();
+    wire.expectRecoveryAdmissions();
   });
 
   testWidgets('a row send during an in-flight Stop unparks and drains', (
     tester,
   ) async {
-    final turns = _Turns()..interruptGate = Completer<void>();
-    await runAndQueue(tester, turns);
-    await tester.tap(find.byKey(const Key('chat-stop-response')));
-    await _pump(tester);
-    expect(find.text('1 queued — paused'), findsOneWidget);
+    final (wire, h) = await runAndQueue(tester);
+    wire.holdInterrupt = true;
+    unawaited(h.chat.stop());
+    await widgetUntil(tester, () => wire.interrupts.isNotEmpty);
+    await wirePump(tester);
+    expect(_queue(tester).parked, isTrue);
     await tester.tap(find.byTooltip('Send queued prompt'));
-    await _pump(tester);
-    turns.interruptGate!.complete();
-    await _pump(tester);
-    await _pump(tester);
-    expect(turns.submitted, ['Original task', 'later']);
+    await wirePump(tester);
+    expect(_queue(tester).parked, isFalse);
+    expect(wire.prompts, hasLength(1));
+    wire.releaseInterrupt();
+    wire.terminal(0, 'interrupted');
+    await widgetUntil(tester, () => wire.prompts.length == 2);
+    await wirePump(tester);
+    expect(wire.prompts.map((p) => p['text']), ['Original task', 'later']);
+    expect(h.chat.queued, isEmpty);
+    wire.expectRecoveryInterrupt();
+    wire.expectRecoveryAdmissions();
   });
 
   testWidgets('a refused recovery-v2 drain keeps the held prompt parked', (
     tester,
   ) async {
-    final turns = _Turns()
-      ..rejectSubmit = JsonRpcError('prompt.submit', 'refused', code: 4002);
-    await runAndQueue(tester, turns);
-    for (final o in List.of(turns.observers)) {
-      o(_terminal(0, 'completed'));
-    }
-    await _pump(tester);
-    expect(turns.submitted, ['Original task', 'later']);
-    expect(find.byKey(const ValueKey('client-held-queue')), findsOneWidget);
+    final (wire, h) = await runAndQueue(tester);
+    wire.refuseDrain = true;
+    final queuedKey = h.chat.queued.single.key;
+    wire.terminal(0, 'completed');
+    await widgetUntil(tester, () => wire.prompts.length == 2);
+    await wirePump(tester);
+    expect(wire.prompts.map((p) => p['text']), ['Original task', 'later']);
+    expect(h.chat.queued.map((q) => q.text), ['later']);
+    expect(h.chat.queued.single.key, queuedKey);
+    expect(_queue(tester).parked, isTrue);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('client-held-queue')),
@@ -204,64 +119,224 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('1 queued \u2014 paused'), findsOneWidget);
-    expect(find.textContaining('Send failed'), findsOneWidget);
+    expect(find.textContaining('refused'), findsWidgets);
+    await tester.pump(const Duration(minutes: 2));
+    await wirePump(tester);
+    expect(
+      wire.prompts,
+      hasLength(2),
+      reason: 'a refused admission is never automatically retried',
+    );
+    wire.expectRecoveryAdmissions();
   });
-}
 
-final _connection = SavedConnection(
-  id: 'held-queue-recovery-probe',
-  label: 'Fixture',
-  host: 'fixture.invalid',
-  port: 8642,
-  apiKey: 'fixture-key',
-);
-
-const _session = Session(
-  id: 'stored-chat',
-  title: 'Chat',
-  model: 'fixture',
-  source: 'test',
-  messageCount: 0,
-  isActive: true,
-  preview: '',
-  startedAt: 1,
-);
-
-Future<void> _pumpClassic(WidgetTester tester, _Turns turns) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: _connection,
-        session: _session,
-        testTurnApplicationSession: turns,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: _Json(),
-        ),
-      ),
-    ),
+  testWidgets(
+    'NextGen negotiates recovery-v2 and consumes a terminal recovery snapshot without replaying the prompt',
+    (tester) async {
+      final (wire, h) = await runAndQueue(tester);
+      wire.snapshotStatus = 'completed';
+      // A physical reconnect/resync must recover accepted state through v2.
+      // This is independent of the queue tests' live terminal receipts.
+      h.chat.resync();
+      await wirePump(tester);
+      await widgetUntil(
+        tester,
+        () =>
+            wire.frames
+                .where(
+                  (f) =>
+                      f['method'] == 'session.resume' ||
+                      f['method'] == 'turn.reconcile',
+                )
+                .length >
+            1,
+      );
+      await wirePump(tester);
+      expect(
+        wire.frames.where((f) => f['method'] == 'turn.reconcile'),
+        isNotEmpty,
+        reason:
+            'an advertised recovery-v2 owner must reconcile accepted turn identity',
+      );
+      await widgetUntil(tester, () => wire.prompts.length == 2);
+      expect(wireTexts(h.chat), contains('reply 0'));
+      expect(wire.prompts.map((p) => p['text']), ['Original task', 'later']);
+      wire.expectRecoveryAdmissions();
+    },
   );
-  await _pump(tester);
 }
 
-Future<void> _pump(WidgetTester tester) async {
-  for (var i = 0; i < 8; i++) {
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+ClientHeldQueueBar _queue(WidgetTester tester) =>
+    tester.widget<ClientHeldQueueBar>(find.byType(ClientHeldQueueBar));
+
+class _RecoveryServer extends BindingServer {
+  _RecoveryServer(super.server) {
+    creates = 1;
+    readyPayload = {
+      'protocol': {'name': 'hermes-jsonrpc', 'major': 2},
+      'capabilities': {'turn_recovery': _capability},
+    };
+    rpc = _rpc;
+  }
+  bool refuseDrain = false;
+  bool holdInterrupt = false;
+  final interruptGate = Completer<void>();
+  final interrupts = <Map<String, dynamic>>[];
+  String snapshotStatus = 'running';
+  static Future<_RecoveryServer> start() async {
+    final s = _RecoveryServer(
+      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+    );
+    s.server.listen(s.handle);
+    return s;
+  }
+
+  void releaseInterrupt() {
+    if (!interruptGate.isCompleted) interruptGate.complete();
+  }
+
+  Future<Map<String, dynamic>?> _rpc(Map<String, dynamic> frame) async {
+    final p = Map<String, dynamic>.from(frame['params'] as Map? ?? {});
+    switch (frame['method']) {
+      case 'session.open':
+        return {
+          'result': {
+            'runtime_session_id': 'runtime',
+            'stored_session_id': 'stored',
+            'mobile_session_id': p['mobile_session_id'],
+            'binding_version': 1,
+            'turn_recovery': true,
+            'automatic_resubmit': false,
+            'capabilities': {'turn_recovery': _capability},
+          },
+        };
+      case 'prompt.submit':
+        prompts.add(p);
+        if (prompts.length > 1 && refuseDrain) {
+          return {
+            'error': {'code': 4002, 'message': 'refused'},
+          };
+        }
+        running = true;
+        final n = prompts.length - 1;
+        return {
+          'result': {
+            'accepted': true,
+            'automatic_resubmit': false,
+            'client_turn_id': p['client_turn_id'],
+            'turn_id': 'turn-$n',
+            'status': 'accepted',
+            'last_seq': 0,
+            'created': true,
+          },
+        };
+      case 'turn.interrupt':
+      case 'session.interrupt':
+        // Record both so the enabled ownership assertion reports the exact
+        // wrong method instead of hanging on an unavailable test callback.
+        interrupts.add(frame);
+        if (holdInterrupt) await interruptGate.future;
+        return {
+          'result': {
+            'automatic_resubmit': false,
+            'client_turn_id': prompts.first['client_turn_id'],
+            'turn_id': 'turn-0',
+            'status': 'running',
+            'last_seq': 0,
+          },
+        };
+      case 'turn.reconcile':
+        return {'result': _snapshot()};
+    }
+    return null;
+  }
+
+  Map<String, dynamic> _snapshot() => {
+    'automatic_resubmit': false,
+    'mode': 'snapshot',
+    'earliest_seq': 1,
+    'last_seq': 4,
+    'next_after_seq': 4,
+    'has_more': false,
+    'snapshot': {
+      'turn_id': 'turn-0',
+      'client_turn_id': prompts.first['client_turn_id'],
+      'status': snapshotStatus,
+      'last_seq': 4,
+      'assistant': {
+        'message_id': 'msg-0',
+        'text': 'reply 0',
+        'complete': snapshotStatus != 'running',
+      },
+      'attachment_manifest_digest':
+          'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'final_message_ref': 7,
+    },
+  };
+  void terminal(int n, String status) {
+    running = false;
+    snapshotStatus = status;
+    event('message.complete', {
+      'text': 'reply $n',
+      'status': status,
+      'client_turn_id': prompts[n]['client_turn_id'],
+      'message_id': 'msg-$n',
+    }, turnId: 'turn-$n');
+  }
+
+  void expectRecoveryAdmissions() {
+    expect(frames.where((f) => f['method'] == 'session.open'), isNotEmpty);
+    final ids = prompts.map((p) => p['client_turn_id']).toList();
+    for (final id in ids) {
+      expect(
+        id,
+        matches(
+          RegExp(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+          ),
+        ),
+      );
+    }
+    expect(ids.toSet(), hasLength(ids.length));
+    expect(prompts.every((p) => p['session_id'] == 'runtime'), isTrue);
+  }
+
+  void expectRecoveryInterrupt() {
+    expect(
+      interrupts,
+      hasLength(1),
+      reason: 'an in-flight Stop must not be duplicated by Resume/row Send',
+    );
+    expect(interrupts.single['method'], 'turn.interrupt');
+    expect((interrupts.single['params'] as Map)['turn_id'], 'turn-0');
+    expect(
+      (interrupts.single['params'] as Map)['client_turn_id'],
+      prompts.first['client_turn_id'],
+    );
   }
 }
 
-class _Json extends http.BaseClient {
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
-      http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': []}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-}
+const _capability = {
+  'version': 2,
+  'shadow_only': false,
+  'methods': ['session.open', 'turn.reconcile', 'turn.interrupt'],
+  'prompt_submit_version': 2,
+  'applies_to': [
+    'session.open',
+    'prompt.submit@2',
+    'turn.reconcile',
+    'turn.interrupt',
+  ],
+  'automatic_resubmit': false,
+  'execution_route': 'single_process_in_process',
+  'event_retention_seconds': 86400,
+  'turn_retention_seconds': 604800,
+  'max_event_bytes': 65536,
+  'max_turn_bytes': 4194304,
+  'terminal_event_reserve_bytes': 1024,
+  'max_prompt_bytes': 65536,
+  'mobile_session_id_format': 'canonical_lowercase_uuid',
+  'client_turn_id_format': 'canonical_lowercase_uuid',
+  'reconcile_max_events': 256,
+  'reconcile_max_page_bytes': 524288,
+};
