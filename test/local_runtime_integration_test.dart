@@ -45,6 +45,21 @@ class _InMemoryCredentialStore implements CredentialStore {
   }
 }
 
+class _HeldCredentialStore extends _InMemoryCredentialStore {
+  final entered = Completer<void>();
+  final release = Completer<void>();
+  bool held = false;
+  @override
+  Future<void> write(String key, String value) async {
+    if (!held) {
+      held = true;
+      entered.complete();
+      await release.future;
+    }
+    await super.write(key, value);
+  }
+}
+
 class _FakeLocalRuntimePlatform implements LocalRuntimePlatform {
   _FakeLocalRuntimePlatform({
     required this.capabilities,
@@ -177,6 +192,7 @@ class _FakeLocalRuntimePlatform implements LocalRuntimePlatform {
           runtimeState: 'running',
           running: true,
           port: res.port,
+          generation: res.generation,
           nCtx: res.nCtx,
           modelId: res.modelId ?? 'qwen3-0.6b-q8_0',
           modelInstalled: true,
@@ -189,9 +205,12 @@ class _FakeLocalRuntimePlatform implements LocalRuntimePlatform {
     return res;
   }
 
+  Completer<void>? pendingStop;
+
   @override
   Future<void> stopRuntime() async {
     stopRuntimeCalls++;
+    await pendingStop?.future;
     emitStatus(
       LocalRuntimeStatus(
         supported: true,
@@ -406,6 +425,199 @@ void main() {
 
   group('LocalRuntimeController lifecycle & generation races', () {
     test(
+      'owner switch during held secure write rolls back local binding',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final store = _HeldCredentialStore();
+        final manager = ConnectionManager(
+          prefs,
+          credentialStore: store,
+          nativePushSupported: false,
+        );
+        await manager.initialize();
+        final fake = _FakeLocalRuntimePlatform(capabilities: _supportedCaps());
+        final ctrl = LocalRuntimeController(
+          platform: fake,
+          healthProbe: (_, _) async => true,
+        );
+        var ownerCurrent = true;
+        final binding = ctrl.ensureRunningAndBind(
+          manager,
+          isCurrent: () => ownerCurrent,
+        );
+        await store.entered.future;
+        ownerCurrent = false;
+        store.release.complete();
+        expect(await binding, isNull);
+        expect(
+          (await manager.loadConnectionsWithSecrets()).where(
+            (c) => c.isLocalDevice,
+          ),
+          isEmpty,
+        );
+        expect(store.values, isEmpty);
+        ctrl.dispose();
+      },
+    );
+
+    test(
+      'stale native status cannot clear or resurrect a newer runtime',
+      () async {
+        final fake = _FakeLocalRuntimePlatform(capabilities: _supportedCaps());
+        final ctrl = LocalRuntimeController(
+          platform: fake,
+          healthProbe: (_, _) async => true,
+        );
+        await ctrl.refresh();
+        await ctrl.startRuntime();
+        fake.emitStatus(
+          const LocalRuntimeStatus(
+            supported: true,
+            runtimeState: 'running',
+            running: true,
+            generation: 4,
+            port: 41234,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        fake.emitStatus(
+          const LocalRuntimeStatus(
+            supported: true,
+            runtimeState: 'stopped',
+            generation: 2,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(ctrl.isRunning, isTrue);
+        fake.emitStatus(
+          const LocalRuntimeStatus(
+            supported: true,
+            runtimeState: 'stopped',
+            generation: 5,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        fake.emitStatus(
+          const LocalRuntimeStatus(
+            supported: true,
+            runtimeState: 'running',
+            running: true,
+            generation: 4,
+            port: 41234,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(ctrl.status.running, isFalse);
+        expect(ctrl.livePort, 0);
+        ctrl.dispose();
+      },
+    );
+
+    test(
+      'held compensating stop blocks start2 and stale native status is rejected',
+      () async {
+        final fake = _FakeLocalRuntimePlatform(capabilities: _supportedCaps());
+        final first = Completer<LocalRuntimeStartResult>();
+        fake.pendingStart = first;
+        final ctrl = LocalRuntimeController(
+          platform: fake,
+          healthProbe: (_, _) async => true,
+        );
+        await ctrl.refresh();
+        final start1 = ctrl.startRuntime();
+        await Future<void>.delayed(Duration.zero);
+        await ctrl.stopRuntime();
+        fake.pendingStop = Completer<void>();
+        first.complete(
+          const LocalRuntimeStartResult(
+            ok: true,
+            port: 41001,
+            token: 'old',
+            generation: 1,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(fake.stopRuntimeCalls, 2);
+        fake.pendingStart = null;
+        fake.onStartRuntime = () => const LocalRuntimeStartResult(
+          ok: true,
+          port: 41002,
+          token: 'new',
+          generation: 4,
+        );
+        final start2 = ctrl.startRuntime();
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          fake.startRuntimeCalls,
+          1,
+          reason: 'start2 must wait for compensating stop',
+        );
+        fake.pendingStop!.complete();
+        expect((await start1).cancelled, isTrue);
+        expect((await start2).ok, isTrue);
+        expect(ctrl.livePort, 41002);
+        fake.emitStatus(
+          const LocalRuntimeStatus(
+            supported: true,
+            runtimeState: 'running',
+            running: true,
+            port: 41002,
+            generation: 4,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        fake.emitStatus(
+          const LocalRuntimeStatus(
+            supported: true,
+            runtimeState: 'stopped',
+            generation: 2,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(ctrl.isRunning, isTrue);
+        expect(ctrl.livePort, 41002);
+        ctrl.dispose();
+      },
+    );
+
+    test(
+      'Stop during held secure credential write never saves or selects stale endpoint',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final store = _HeldCredentialStore();
+        final manager = ConnectionManager(
+          prefs,
+          credentialStore: store,
+          nativePushSupported: false,
+        );
+        await manager.initialize();
+        final fake = _FakeLocalRuntimePlatform(capabilities: _supportedCaps());
+        final ctrl = LocalRuntimeController(
+          platform: fake,
+          healthProbe: (_, _) async => true,
+        );
+        final binding = ctrl.ensureRunningAndBind(manager);
+        await store.entered.future;
+        await ctrl.stopRuntime();
+        store.release.complete();
+        expect(await binding, isNull);
+        expect(
+          (await manager.loadConnectionsWithSecrets()).where(
+            (c) => c.isLocalDevice,
+          ),
+          isEmpty,
+        );
+        expect(
+          store.values.values.join(),
+          isNot(contains('secret-local-token-1')),
+        );
+        ctrl.dispose();
+      },
+    );
+
+    test(
       'single-flight start and stop during in-flight start compensates without leaking stale endpoint',
       () async {
         final fake = _FakeLocalRuntimePlatform(
@@ -424,7 +636,7 @@ void main() {
 
         final ctrl = LocalRuntimeController(
           platform: fake,
-          healthProbe: (_) async => true,
+          healthProbe: (_, _) async => true,
         );
         await ctrl.refresh();
 
@@ -473,7 +685,7 @@ void main() {
         );
         final ctrl = LocalRuntimeController(
           platform: fake,
-          healthProbe: (_) async => false,
+          healthProbe: (_, _) async => false,
         );
         await ctrl.refresh();
 
@@ -715,7 +927,7 @@ void main() {
         final createdGateways = <SavedConnection>[];
         final ctrl = LocalRuntimeController(
           platform: fake,
-          healthProbe: (port) async => port == 44444,
+          healthProbe: (port, _) async => port == 44444,
         );
 
         await tester.pumpWidget(
@@ -814,7 +1026,7 @@ void main() {
         final createdGateways = <SavedConnection>[];
         final ctrl = LocalRuntimeController(
           platform: fake,
-          healthProbe: (_) async => false,
+          healthProbe: (_, _) async => false,
         );
 
         await tester.pumpWidget(

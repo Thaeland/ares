@@ -97,6 +97,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
       final saved = await widget.controller.ensureRunningAndBind(
         widget.connManager,
         label: ngL.ng_local_device_account_label,
+        isCurrent: () => mounted,
       );
       if (!mounted || saved == null) return;
       widget.onConnected(saved);
@@ -239,9 +240,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                               ),
                             ),
                             NgPill(
-                              status.running
-                                  ? ngL.ng_running
-                                  : ngL.ng_stopped,
+                              status.running ? ngL.ng_running : ngL.ng_stopped,
                               tone: status.running
                                   ? NgTone.success
                                   : NgTone.neutral,
