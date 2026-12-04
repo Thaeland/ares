@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/mobile_push_service.dart';
 import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Credentials implements CredentialStore {
@@ -21,11 +22,18 @@ class _Credentials implements CredentialStore {
   Future<void> write(String key, String value) async => values[key] = value;
 }
 
+class _InertGateway extends NextGenGateway {
+  _InertGateway(super.connection);
+  @override
+  void start() {}
+}
+
 class _Push extends MobilePushService {
   _Push() : super(supported: false);
   final queue = <MobilePushRoute>[];
   ConnectionManager? initializedWith;
   bool current = true;
+  Completer<bool>? routeCheckGate;
   int takes = 0;
   int checks = 0;
   int rootListeners = 0;
@@ -67,20 +75,14 @@ class _Push extends MobilePushService {
   @override
   Future<bool> isRouteCurrent(MobilePushRoute route) async {
     checks++;
+    final gate = routeCheckGate;
+    if (gate != null) {
+      routeCheckGate = null;
+      return gate.future;
+    }
     return current;
   }
 }
-
-Session _session(String id) => Session(
-  id: id,
-  title: 'Push $id',
-  model: '',
-  source: 'mobile',
-  messageCount: 0,
-  isActive: false,
-  preview: '',
-  startedAt: 1,
-);
 
 Future<ConnectionManager> _manager() async {
   final manager = await ConnectionManager.create(
@@ -110,151 +112,98 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     pendingNotificationApprovals.value = const [];
+    nextGenOpenRequest.value = null;
+    nextGenNotificationAnswer.value = null;
+  });
+
+  tearDown(() {
+    nextGenOpenRequest.value = null;
+    nextGenNotificationAnswer.value = null;
   });
 
   testWidgets(
-    'newer warm push tap supersedes held cold lookup with exact saved profile',
+    'cold and warm push taps serialize exact saved-profile navigation in NextGen',
     (tester) async {
       final manager = await _manager();
+      final alpha = manager.getConnections().singleWhere(
+        (c) => c.gatewayProfile == 'alpha',
+      );
       final beta = manager.getConnections().singleWhere(
         (c) => c.gatewayProfile == 'beta',
       );
+      await NextGenPreferences.setCurrentConnectionId(manager.prefs, alpha.id);
       final push = _Push()..tap(beta, 'first', 'event-1');
       addTearDown(push.dispose);
-      final first = Completer<Session?>();
-      final lookups = <(String, String?, String)>[];
+      final openedConnections = <(String, String?)>[];
       await tester.pumpWidget(
         HermesApp(
           connManager: manager,
           mobilePush: push,
-          testNotificationSessionLookup: (connection, id) async {
-            lookups.add((connection.id, connection.gatewayProfile, id));
-            return id == 'first' ? first.future : _session(id);
+          testNextGenGatewayFactory: (c) {
+            openedConnections.add((c.id, c.gatewayProfile));
+            return _InertGateway(c);
           },
         ),
       );
       await _pump(tester);
       expect(identical(push.initializedWith, manager), isTrue);
-      expect(lookups, [(beta.id, 'beta', 'first')]);
-      push.tap(beta, 'second', 'event-2');
-      push.ping();
-      await _pump(tester);
-      expect(push.takes, 1);
-      expect(lookups, hasLength(1));
-      first.complete(_session('first'));
-      await _pump(tester);
-      expect(lookups, [
-        (beta.id, 'beta', 'first'),
-        (beta.id, 'beta', 'second'),
-      ]);
-      expect(push.takes, 2);
-      expect(push.checks, greaterThanOrEqualTo(6));
-      final chats = tester
-          .widgetList<ChatScreen>(find.byType(ChatScreen, skipOffstage: false))
-          .toList();
-      expect(chats.map((c) => c.session.id), ['second']);
-      // Newer tap owns focus; the older held lookup must not create a stale route.
+      expect(NextGenPreferences.currentConnectionId(manager.prefs), beta.id);
       expect(
-        chats.every(
-          (c) =>
-              c.connection.id == beta.id &&
-              c.connection.gatewayProfile == beta.gatewayProfile,
-        ),
-        isTrue,
+        NextGenPreferences.lastSession(manager.prefs, beta.id, profile: 'beta'),
+        'first',
       );
+      final coldTakes = push.takes;
+      push.tap(beta, 'second', 'event-2');
+      await _pump(tester);
+      expect(
+        NextGenPreferences.lastSession(manager.prefs, beta.id, profile: 'beta'),
+        'second',
+      );
+      expect(openedConnections, contains((beta.id, 'beta')));
+      expect(push.takes, coldTakes + 1);
+      expect(push.checks, greaterThanOrEqualTo(2));
       expect(pendingNotificationApprovals.value, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       await _pump(tester);
       expect(push.rootListeners, 0);
       push.tap(beta, 'third', 'event-3');
       await _pump(tester);
-      expect(lookups, hasLength(2));
+      expect(
+        NextGenPreferences.lastSession(manager.prefs, beta.id, profile: 'beta'),
+        'second',
+      );
     },
   );
 
-  testWidgets(
-    'cold and warm push taps serialize exact saved-profile navigation',
-    (tester) async {
-      final manager = await _manager();
-      final beta = manager.getConnections().singleWhere(
-        (c) => c.gatewayProfile == 'beta',
-      );
-      final push = _Push()..tap(beta, 'first', 'event-1');
-      addTearDown(push.dispose);
-      final lookups = <(String, String?, String)>[];
-      await tester.pumpWidget(
-        HermesApp(
-          connManager: manager,
-          mobilePush: push,
-          testNotificationSessionLookup: (connection, id) async {
-            lookups.add((connection.id, connection.gatewayProfile, id));
-            return _session(id);
-          },
-        ),
-      );
-      await _pump(tester);
-      expect(find.byType(ChatScreen), findsOneWidget);
-      expect(
-        tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-        'first',
-      );
-      final coldTakes = push.takes;
-      push.tap(beta, 'second', 'event-2');
-      await _pump(tester);
-      final chats = tester.widgetList<ChatScreen>(
-        find.byType(ChatScreen, skipOffstage: false),
-      );
-      expect(chats.map((c) => c.session.id), ['first', 'second']);
-      expect(
-        chats.every(
-          (c) =>
-              c.connection.id == beta.id &&
-              c.connection.gatewayProfile == 'beta',
-        ),
-        isTrue,
-      );
-      expect(lookups, [
-        (beta.id, 'beta', 'first'),
-        (beta.id, 'beta', 'second'),
-      ]);
-      expect(push.takes, coldTakes + 1);
-      expect(pendingNotificationApprovals.value, isEmpty);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _pump(tester);
-      expect(push.rootListeners, 0);
-    },
-  );
-
-  for (final boundary in [
-    'revocation',
-    'disposal',
-    'foreign-session',
-    'configuration',
-  ]) {
+  for (final boundary in ['revocation', 'disposal', 'configuration']) {
     testWidgets(
-      '$boundary during held session lookup cannot open an authorised chat',
+      '$boundary during held push route check cannot open an authorised chat',
       (tester) async {
         final manager = await _manager();
+        final alpha = manager.getConnections().singleWhere(
+          (c) => c.gatewayProfile == 'alpha',
+        );
         final beta = manager.getConnections().singleWhere(
           (c) => c.gatewayProfile == 'beta',
         );
-        final push = _Push()..tap(beta, 'exact', 'event-1');
+        await NextGenPreferences.setCurrentConnectionId(
+          manager.prefs,
+          alpha.id,
+        );
+        final gate = Completer<bool>();
+        final push = _Push()
+          ..routeCheckGate = gate
+          ..tap(beta, 'exact', 'event-1');
         addTearDown(push.dispose);
-        final lookup = Completer<Session?>();
-        var reads = 0;
         await tester.pumpWidget(
           HermesApp(
             connManager: manager,
             mobilePush: push,
-            testNotificationSessionLookup: (_, _) {
-              reads++;
-              return lookup.future;
-            },
+            testNextGenGatewayFactory: _InertGateway.new,
           ),
         );
         await _pump(tester);
-        expect(reads, 1);
-        if (boundary == 'revocation') push.current = false;
+        expect(push.checks, 1);
         if (boundary == 'configuration') {
           await manager.updateConnection(
             beta.id,
@@ -268,11 +217,21 @@ void main() {
         if (boundary == 'disposal') {
           await tester.pumpWidget(const SizedBox.shrink());
         }
-        lookup.complete(
-          _session(boundary == 'foreign-session' ? 'foreign' : 'exact'),
-        );
+        gate.complete(boundary != 'revocation');
         await _pump(tester);
-        expect(find.byType(ChatScreen, skipOffstage: false), findsNothing);
+        expect(
+          NextGenPreferences.currentConnectionId(manager.prefs),
+          alpha.id,
+          reason: '$boundary must prevent switching to beta',
+        );
+        expect(
+          NextGenPreferences.lastSession(
+            manager.prefs,
+            beta.id,
+            profile: 'beta',
+          ),
+          isNull,
+        );
         expect(pendingNotificationApprovals.value, isEmpty);
         await tester.pumpWidget(const SizedBox.shrink());
         await _pump(tester);

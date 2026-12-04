@@ -7,7 +7,6 @@ import 'package:hermes_android/core/l10n/l10n.dart';
 import 'package:hermes_android/core/models/provider_oauth.dart';
 import 'package:hermes_android/core/screens/provider_oauth_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/widgets/more_pane.dart';
 
 import 'provider_oauth_test.dart' show OAuthDashboard, connection;
 
@@ -91,11 +90,6 @@ void main() {
             );
           }
         }
-        final entry = buildMoreSections(dashboardReachable: true, l10n: l10n)
-            .expand((section) => section.entries)
-            .singleWhere((entry) => entry.id == 'provider-sign-in');
-        expect(entry.title, l10n.provider_oauth_title);
-        expect(entry.subtitle, l10n.provider_oauth_more_subtitle);
       },
     );
 
