@@ -37,6 +37,20 @@ val parkedEnvironment = providers.environmentVariable("ARES_PARKED_AUTOMOTIVE").
 require(parkedEnvironment == null || parkedEnvironment == parked.toString()) {
     "Select Automotive using --dart-define=ARES_PARKED_AUTOMOTIVE, not the environment alone"
 }
+val localRuntimeEnvironment = providers.environmentVariable("ARES_LOCAL_RUNTIME").orNull
+require(localRuntimeEnvironment in setOf(null, "false", "true")) {
+    "ARES_LOCAL_RUNTIME must be true or false"
+}
+val localRuntime = localRuntimeEnvironment == "true"
+require(localRuntime == dartFlag("ARES_LOCAL_RUNTIME")) {
+    "ARES_LOCAL_RUNTIME environment and Dart define must agree; set both for an experimental local-runtime debug build"
+}
+require(!(localRuntime && playBuild)) {
+    "ARES_LOCAL_RUNTIME cannot be combined with ARES_PLAY_BUILD"
+}
+require(!(localRuntime && parked)) {
+    "ARES_LOCAL_RUNTIME cannot be combined with ARES_PARKED_AUTOMOTIVE"
+}
 val parkedPreview = parked && !playBuild
 val parkedPlay = parked && playBuild
 val automotiveCodeOffset = 1_000_000_000
@@ -72,14 +86,20 @@ android {
            "versionCode ${flutter.versionCode} must be greater than " +
                "$minimumInstalledVersionCode to upgrade the accepted Hermes APK"
        }
-       applicationId = "com.hermesagent.hermes_android"
+       applicationId = if (localRuntime) "com.hermesagent.ares.localdebug" else "com.hermesagent.hermes_android"
        minSdk = if (parked) 33 else 24
        targetSdk = 36
        versionCode = if (parkedPlay) automotiveCodeOffset + flutter.versionCode else flutter.versionCode
        versionName = flutter.versionName
-       manifestPlaceholders["appLabel"] = "Ares"
+       manifestPlaceholders["appLabel"] = if (localRuntime) "Ares Local Test" else "Ares"
        buildConfigField("boolean", "PLAY_BUILD", playBuild.toString())
        buildConfigField("boolean", "PARKED_AUTOMOTIVE", parked.toString())
+       buildConfigField("boolean", "LOCAL_RUNTIME_ENABLED", localRuntime.toString())
+       if (localRuntime) {
+           ndk {
+               abiFilters += listOf("arm64-v8a")
+           }
+       }
        }
 
        buildFeatures {
@@ -102,9 +122,19 @@ android {
            // The guarded Flutter versionCode is the base. The F-Droid ABI-split
            // block below derives per-ABI codes as base * 10 + ABI code; CI
            // verifies the packaged arm64 code against that scheme.
-           applicationIdSuffix = if (parkedPreview) ".automotive.preview" else ".dev"
-           versionNameSuffix = if (parkedPreview) "-parked-preview" else "-dev"
-           manifestPlaceholders["appLabel"] = if (parkedPreview) "Ares Parked" else "Ares Dev"
+           if (!localRuntime) {
+               applicationIdSuffix = if (parkedPreview) ".automotive.preview" else ".dev"
+           }
+           versionNameSuffix = when {
+               localRuntime -> "-local-debug"
+               parkedPreview -> "-parked-preview"
+               else -> "-dev"
+           }
+           manifestPlaceholders["appLabel"] = when {
+               localRuntime -> "Ares Local Test"
+               parkedPreview -> "Ares Parked"
+               else -> "Ares Dev"
+           }
        }
        release {
            isMinifyEnabled = true
@@ -135,6 +165,9 @@ android {
 
    androidResources {
        noCompress += "onnx"
+       if (localRuntime) {
+           noCompress += "tgz"
+       }
    }
 
    dependenciesInfo {
@@ -144,8 +177,10 @@ android {
 }
 
 // No profile fallback, signed preview, or debug build with the production package.
+// Experimental local-runtime builds are strictly debug-only (never release/signed).
 androidComponents.beforeVariants { variant ->
     if (parked && variant.buildType != (if (parkedPlay) "release" else "debug")) variant.enable = false
+    if (localRuntime && variant.buildType != "debug") variant.enable = false
 }
 
 kotlin {
@@ -214,6 +249,9 @@ tasks.matching { it.name == "preBuild" || it.name.startsWith("merge") && it.name
 
 dependencies {
    implementation(voiceAar)
+   if (localRuntime) {
+       implementation(project(":local-runtime-android"))
+   }
    // Open-source C2DM IPC transport, not Firebase SDK/GMS client libraries.
    val replacementEmbeddedPushAar = providers.gradleProperty("embeddedPushAar").orNull
    if (replacementEmbeddedPushAar == null) {

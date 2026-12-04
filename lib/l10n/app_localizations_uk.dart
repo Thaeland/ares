@@ -16001,4 +16001,138 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => 'Збережені підключення';
+
+  @override
+  String get ng_local_title => 'Локальний Hermes';
+
+  @override
+  String get ng_local_run_on_device => 'Запустити Hermes на цьому пристрої';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'Експериментальний офлайн-чат із локальною моделлю. Без хмарного відкату.';
+
+  @override
+  String get ng_local_experimental_badge => 'Експеримент · Базовий чат';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'Експериментальний текстовий локальний чат без інструментів агента та режиму мислення. Працює лише на передньому плані й ніколи не перемикається на хмарні моделі.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'Ця експериментальна збірка підтримує лише одну закріплену модель (без каталогу чи пошуку). Вхід до Hugging Face не потрібен.';
+
+  @override
+  String get ng_local_runtime_section => 'Середовище та походження';
+
+  @override
+  String get ng_local_fork_commit => 'Форк Hermes';
+
+  @override
+  String get ng_local_upstream_base => 'База upstream';
+
+  @override
+  String get ng_local_context_window => 'Вікно контексту';
+
+  @override
+  String get ng_local_model_section => 'Закріплена модель';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'Розмір завантаження ~639 МБ, але для роботи потрібно значно більше ОЗП (зазвичай ~1,5–1,8 ГіБ у пам\'яті).';
+
+  @override
+  String get ng_local_device_preflight => 'Перевірка пристрою';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return 'Доступно $available із $total ОЗП';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return 'Вільно $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'Недостатньо вільного місця для завантаження та перевірки моделі.';
+
+  @override
+  String get ng_local_memory_low =>
+      'Мало пам\'яті; генерація може бути повільною або вивантаженою Android.';
+
+  @override
+  String get ng_local_download_model => 'Завантажити модель (~639 МБ)';
+
+  @override
+  String get ng_local_resume_download => 'Продовжити завантаження';
+
+  @override
+  String get ng_local_pause_download => 'Пауза';
+
+  @override
+  String get ng_local_cancel_download => 'Скасувати';
+
+  @override
+  String get ng_local_retry_download => 'Повторити завантаження';
+
+  @override
+  String get ng_local_delete_model => 'Видалити модель';
+
+  @override
+  String get ng_local_verifying_model => 'Перевірка SHA-256…';
+
+  @override
+  String get ng_local_model_ready => 'Модель перевірено на пристрої';
+
+  @override
+  String get ng_local_model_not_downloaded => 'Не завантажено';
+
+  @override
+  String get ng_local_start => 'Запустити локальний Hermes';
+
+  @override
+  String get ng_local_stop => 'Зупинити локальний Hermes';
+
+  @override
+  String get ng_local_use_this_device => 'Використовувати цей пристрій';
+
+  @override
+  String get ng_local_starting => 'Запуск локального Hermes…';
+
+  @override
+  String get ng_local_stopping => 'Зупинка…';
+
+  @override
+  String get ng_local_running_status =>
+      'Працює на пристрої (приватний loopback)';
+
+  @override
+  String get ng_local_stopped_status => 'Зупинено';
+
+  @override
+  String get ng_local_device_account_label => 'Цей пристрій (локальний Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback => 'На пристрої (приватний loopback)';
+
+  @override
+  String get ng_local_resuming_title =>
+      'Запуск локального Hermes на цьому пристрої';
+
+  @override
+  String get ng_local_resuming_body =>
+      'Очікування готовності приватного локального середовища та перевіреної моделі. Хмарний відкат не використовується.';
+
+  @override
+  String get ng_local_open_setup => 'Відкрити налаштування локального Hermes';
+
+  @override
+  String get ng_local_switch_gateway => 'Перемкнути шлюз';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'Локальний Hermes недоступний у цій збірці або на цьому пристрої.';
 }

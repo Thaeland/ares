@@ -15805,4 +15805,137 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => 'الاتصالات المحفوظة';
+
+  @override
+  String get ng_local_title => 'Hermes المحلي';
+
+  @override
+  String get ng_local_run_on_device => 'تشغيل Hermes على هذا الجهاز';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'محادثة أساسية تجريبية دون اتصال بنموذج محلي، بلا رجوع للسحابة.';
+
+  @override
+  String get ng_local_experimental_badge => 'تجريبي · محادثة أساسية';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'محادثة نصية محلية تجريبية بدون أدوات الوكيل أو وضع التفكير. تعمل فقط أثناء وجود Ares في المقدمة ولا تنتقل أبداً إلى السحابة.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'يدعم هذا الإصدار التجريبي نموذجاً مثبتاً واحداً فقط (بلا فهرس أو بحث). لا يلزم تسجيل الدخول إلى Hugging Face.';
+
+  @override
+  String get ng_local_runtime_section => 'بيئة التشغيل والمصدر';
+
+  @override
+  String get ng_local_fork_commit => 'نسخة Hermes';
+
+  @override
+  String get ng_local_upstream_base => 'الأساس الأصلي';
+
+  @override
+  String get ng_local_context_window => 'نافذة السياق';
+
+  @override
+  String get ng_local_model_section => 'النموذج المثبت';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'حجم التنزيل حوالي 639 ميجابايت، لكن التشغيل يتطلب ذاكرة RAM أكبر بكثير (عادة 1.5–1.8 جيجابايت).';
+
+  @override
+  String get ng_local_device_preflight => 'فحص الجهاز';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '$available متاحة من $total ذاكرة RAM';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '$free مساحة تخزين حرة';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'لا توجد مساحة تخزين كافية لتنزيل النموذج والتحقق منه.';
+
+  @override
+  String get ng_local_memory_low =>
+      'ذاكرة الجهاز منخفضة؛ قد يكون الاستدلال بطيئاً أو يوقفه Android.';
+
+  @override
+  String get ng_local_download_model => 'تنزيل النموذج (~639 ميجابايت)';
+
+  @override
+  String get ng_local_resume_download => 'استئناف التنزيل';
+
+  @override
+  String get ng_local_pause_download => 'إيقاف مؤقت';
+
+  @override
+  String get ng_local_cancel_download => 'إلغاء';
+
+  @override
+  String get ng_local_retry_download => 'إعادة المحاولة';
+
+  @override
+  String get ng_local_delete_model => 'إزالة النموذج';
+
+  @override
+  String get ng_local_verifying_model => 'جارٍ التحقق من SHA-256…';
+
+  @override
+  String get ng_local_model_ready => 'تم التحقق من النموذج على الجهاز';
+
+  @override
+  String get ng_local_model_not_downloaded => 'غير منزّل';
+
+  @override
+  String get ng_local_start => 'تشغيل Hermes المحلي';
+
+  @override
+  String get ng_local_stop => 'إيقاف Hermes المحلي';
+
+  @override
+  String get ng_local_use_this_device => 'استخدام هذا الجهاز';
+
+  @override
+  String get ng_local_starting => 'جارٍ تشغيل Hermes المحلي…';
+
+  @override
+  String get ng_local_stopping => 'جارٍ الإيقاف…';
+
+  @override
+  String get ng_local_running_status =>
+      'قيد التشغيل على الجهاز (حلقة محلية خاصة)';
+
+  @override
+  String get ng_local_stopped_status => 'متوقف';
+
+  @override
+  String get ng_local_device_account_label => 'هذا الجهاز (Hermes المحلي)';
+
+  @override
+  String get ng_local_on_device_loopback => 'على الجهاز (حلقة محلية خاصة)';
+
+  @override
+  String get ng_local_resuming_title => 'تشغيل Hermes المحلي على هذا الجهاز';
+
+  @override
+  String get ng_local_resuming_body =>
+      'بانتظار جاهزية بيئة التشغيل الخاصة والنموذج المتحقق منه. لن يتم استخدام أي رجوع سحابي.';
+
+  @override
+  String get ng_local_open_setup => 'فتح إعدادات Hermes المحلي';
+
+  @override
+  String get ng_local_switch_gateway => 'تبديل البوابة';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'Hermes المحلي غير متاح في هذا الإصدار أو على هذا الجهاز.';
 }

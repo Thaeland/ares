@@ -15821,4 +15821,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => 'Saved connections';
+
+  @override
+  String get ng_local_title => 'Local Hermes';
+
+  @override
+  String get ng_local_run_on_device => 'Run Hermes on this device';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'Experimental offline basic chat using an on-device model. No cloud fallback.';
+
+  @override
+  String get ng_local_experimental_badge => 'Experimental · Basic chat';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'Experimental text-only local chat without agent tools or thinking mode. Runs only while Ares is in the foreground and never falls back to cloud or remote models.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'This experimental build supports a single pinned model only (no model catalogue or search). No Hugging Face sign-in is required.';
+
+  @override
+  String get ng_local_runtime_section => 'Runtime & provenance';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes fork';
+
+  @override
+  String get ng_local_upstream_base => 'Upstream base';
+
+  @override
+  String get ng_local_context_window => 'Context window';
+
+  @override
+  String get ng_local_model_section => 'Pinned model';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'Download size is ~639 MB, but running inference requires significantly more RAM (typically ~1.5–1.8 GiB in memory for model weights, KV cache, and Python runtime).';
+
+  @override
+  String get ng_local_device_preflight => 'Device check';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '$available available of $total RAM';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '$free free storage';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'Not enough free storage to download and verify the model.';
+
+  @override
+  String get ng_local_memory_low =>
+      'Device memory is low; inference may be slow or unloaded by Android.';
+
+  @override
+  String get ng_local_download_model => 'Download model (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => 'Resume download';
+
+  @override
+  String get ng_local_pause_download => 'Pause';
+
+  @override
+  String get ng_local_cancel_download => 'Cancel';
+
+  @override
+  String get ng_local_retry_download => 'Retry download';
+
+  @override
+  String get ng_local_delete_model => 'Remove model';
+
+  @override
+  String get ng_local_verifying_model => 'Verifying SHA-256 checksum…';
+
+  @override
+  String get ng_local_model_ready => 'Model verified on device';
+
+  @override
+  String get ng_local_model_not_downloaded => 'Not downloaded';
+
+  @override
+  String get ng_local_start => 'Start Local Hermes';
+
+  @override
+  String get ng_local_stop => 'Stop Local Hermes';
+
+  @override
+  String get ng_local_use_this_device => 'Use this device';
+
+  @override
+  String get ng_local_starting => 'Starting Local Hermes…';
+
+  @override
+  String get ng_local_stopping => 'Stopping…';
+
+  @override
+  String get ng_local_running_status => 'Running on device (private loopback)';
+
+  @override
+  String get ng_local_stopped_status => 'Stopped';
+
+  @override
+  String get ng_local_device_account_label => 'This device (Local Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback => 'On-device (private loopback)';
+
+  @override
+  String get ng_local_resuming_title => 'Starting Local Hermes on this device';
+
+  @override
+  String get ng_local_resuming_body =>
+      'Waiting for the private on-device runtime and verified model to become ready. No cloud fallback will be used.';
+
+  @override
+  String get ng_local_open_setup => 'Open Local Hermes settings';
+
+  @override
+  String get ng_local_switch_gateway => 'Switch gateway';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'On-device Local Hermes is unavailable on this build or device.';
 }

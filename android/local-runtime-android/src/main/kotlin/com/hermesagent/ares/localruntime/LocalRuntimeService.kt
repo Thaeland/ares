@@ -1,0 +1,254 @@
+package com.hermesagent.ares.localruntime
+
+import android.app.Service
+import android.content.ComponentCallbacks2
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.Message
+import android.os.Messenger
+import android.os.Process
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * Private, non-exported worker service running in isolated process `:local_hermes`.
+ *
+ * Security invariants:
+ * - Authenticates EVERY Messenger message via `msg.sendingUid` (NEVER `Binder.getCallingUid()`,
+ *   which does not reflect the original IPC caller inside an async `Handler`).
+ * - Derives ALL filesystem paths natively from `applicationContext.filesDir`; never accepts
+ *   arbitrary filesystem paths, URLs, or commands over IPC.
+ * - Contains zero test-only process-kill hooks or mock/deterministic servers.
+ * - Releases native llama.cpp weights/KV cache cleanly on `onTrimMemory` and `onDestroy`.
+ */
+class LocalRuntimeService : Service() {
+
+    companion object {
+        const val MSG_START_RUNTIME = 1
+        const val MSG_STOP_RUNTIME = 2
+        const val MSG_STATUS = 3
+        const val MSG_UNLOAD_MEMORY_PRESSURE = 4
+
+        const val KEY_MODEL_ID = "model_id"
+        const val KEY_N_CTX = "n_ctx"
+        const val KEY_N_THREADS = "n_threads"
+        const val KEY_GENERATION = "generation"
+
+        const val KEY_RESULT_JSON = "result_json"
+        const val KEY_WORKER_PID = "worker_pid"
+
+        private const val ASSET_PREFIX = "local-runtime"
+        private const val ARCHIVE_NAME = "hermes-mobile-runtime.tgz"
+        private const val MANIFEST_NAME = "hermes-mobile-runtime.manifest.json"
+
+        /**
+         * Messenger stamps `msg.sendingUid = Binder.getCallingUid()` synchronously on the
+         * Binder thread before enqueuing onto the async HandlerThread. Reject any unknown
+         * (`< 0`) or foreign UID.
+         */
+        internal fun isAuthorizedCaller(sendingUid: Int, myUid: Int): Boolean =
+            sendingUid >= 0 && sendingUid == myUid
+    }
+
+    private lateinit var workerThread: HandlerThread
+    private lateinit var workerHandler: Handler
+    private lateinit var messenger: Messenger
+
+    override fun onCreate() {
+        super.onCreate()
+        workerThread = HandlerThread("ares-local-hermes-worker").apply { start() }
+        workerHandler = object : Handler(workerThread.looper) {
+            override fun handleMessage(msg: Message) {
+                if (!isAuthorizedCaller(msg.sendingUid, Process.myUid())) {
+                    return
+                }
+                val replyTo = msg.replyTo
+                val generation = msg.data?.getLong(KEY_GENERATION, 0L) ?: 0L
+                val resultJson = try {
+                    handleAuthorizedMessage(msg)
+                } catch (t: Throwable) {
+                    JSONObject()
+                        .put("ok", false)
+                        .put("error_code", t.javaClass.simpleName)
+                        .put("error", t.message ?: "Local worker failure")
+                        .toString()
+                }
+                if (replyTo != null) {
+                    val reply = Message.obtain(null, msg.what).apply {
+                        data = Bundle().apply {
+                            putString(KEY_RESULT_JSON, resultJson)
+                            putInt(KEY_WORKER_PID, Process.myPid())
+                            putLong(KEY_GENERATION, generation)
+                        }
+                    }
+                    runCatching { replyTo.send(reply) }
+                }
+            }
+        }
+        messenger = Messenger(workerHandler)
+    }
+
+    private fun handleAuthorizedMessage(msg: Message): String {
+        val paths = LocalRuntimePaths(applicationContext.filesDir)
+        return when (msg.what) {
+            MSG_START_RUNTIME -> {
+                val modelId = msg.data?.getString(KEY_MODEL_ID) ?: LocalRuntimeCatalog.DEFAULT_MODEL_ID
+                val model = LocalRuntimeCatalog.modelById(modelId)
+                    ?: return JSONObject()
+                        .put("ok", false)
+                        .put("error_code", "unknown_model")
+                        .put("error", "Unsupported local model id.")
+                        .toString()
+
+                val downloader = LocalModelDownloader(paths)
+                if (!downloader.verifyInstalledModel(model)) {
+                    return JSONObject()
+                        .put("ok", false)
+                        .put("error_code", "model_not_installed")
+                        .put("error", "Pinned local model is missing or failed integrity verification.")
+                        .toString()
+                }
+
+                val preflight = DevicePreflightProbe.probe(applicationContext)
+                val requestedCtx = msg.data?.getInt(KEY_N_CTX, preflight.recommendedContextLength)
+                    ?: preflight.recommendedContextLength
+                val safeCtx = if (requestedCtx >= 4096) 4096 else 2048
+                val requestedThreads = msg.data?.getInt(KEY_N_THREADS, preflight.recommendedThreads)
+                    ?: preflight.recommendedThreads
+                val safeThreads = requestedThreads.coerceIn(1, 4)
+
+                ensurePython()
+                val sourceDir = ensureHermesSnapshotExtracted(paths)
+                val mod = Python.getInstance().getModule("ares_local_runtime.runtime_service")
+                mod.callAttr(
+                    "start_local_hermes",
+                    paths.hermesHomeDir.absolutePath,
+                    sourceDir,
+                    paths.modelFile(model).absolutePath,
+                    model.id,
+                    safeCtx,
+                    safeThreads,
+                ).toString()
+            }
+
+            MSG_STOP_RUNTIME -> {
+                if (!Python.isStarted()) {
+                    JSONObject().put("ok", true).put("was_running", false).toString()
+                } else {
+                    val mod = Python.getInstance().getModule("ares_local_runtime.runtime_service")
+                    mod.callAttr("stop_local_hermes").toString()
+                }
+            }
+
+            MSG_UNLOAD_MEMORY_PRESSURE -> {
+                if (!Python.isStarted()) {
+                    JSONObject().put("ok", true).put("was_running", false).toString()
+                } else {
+                    val mod = Python.getInstance().getModule("ares_local_runtime.runtime_service")
+                    mod.callAttr("unload_model_for_memory_pressure").toString()
+                }
+            }
+
+            MSG_STATUS -> {
+                if (!Python.isStarted()) {
+                    JSONObject()
+                        .put("ok", true)
+                        .put("running", false)
+                        .put("model_loaded", false)
+                        .put("port", 0)
+                        .toString()
+                } else {
+                    val mod = Python.getInstance().getModule("ares_local_runtime.runtime_service")
+                    mod.callAttr("get_runtime_status").toString()
+                }
+            }
+
+            else -> JSONObject().put("ok", false).put("error_code", "unknown_message").toString()
+        }
+    }
+
+    private fun ensurePython() {
+        if (!Python.isStarted()) {
+            Python.start(AndroidPlatform(applicationContext))
+        }
+    }
+
+    private fun ensureHermesSnapshotExtracted(paths: LocalRuntimePaths): String {
+        val bundleDir = paths.bundleDir.apply { mkdirs() }
+        val manifestFile = File(bundleDir, MANIFEST_NAME)
+        val archiveFile = File(bundleDir, ARCHIVE_NAME)
+
+        copyAssetIfChanged("$ASSET_PREFIX/$MANIFEST_NAME", manifestFile)
+        copyAssetIfChanged("$ASSET_PREFIX/$ARCHIVE_NAME", archiveFile)
+
+        val mod = Python.getInstance().getModule("ares_local_runtime.runtime_service")
+        val raw = mod.callAttr(
+            "extract_hermes_snapshot",
+            archiveFile.absolutePath,
+            manifestFile.absolutePath,
+            paths.snapshotsDir.absolutePath,
+        ).toString()
+        val parsed = JSONObject(raw)
+        if (!parsed.optBoolean("ok", false)) {
+            throw IllegalStateException("Hermes snapshot extraction failed")
+        }
+        return parsed.getString("source_dir")
+    }
+
+    private fun copyAssetIfChanged(assetPath: String, dest: File) {
+        val assetBytes = applicationContext.assets.openFd(assetPath).use { it.length }
+        if (dest.isFile && dest.length() == assetBytes) {
+            return
+        }
+        val tmp = File(dest.parentFile, "${dest.name}.tmp")
+        applicationContext.assets.open(assetPath).use { input ->
+            FileOutputStream(tmp).use { output ->
+                input.copyTo(output, bufferSize = 256 * 1024)
+                output.flush()
+            }
+        }
+        if (dest.exists()) dest.delete()
+        if (!tmp.renameTo(dest)) {
+            tmp.delete()
+            throw IllegalStateException("Could not stage runtime asset ${dest.name}")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE
+        ) {
+            workerHandler.post {
+                if (Python.isStarted()) {
+                    runCatching {
+                        Python.getInstance()
+                            .getModule("ares_local_runtime.runtime_service")
+                            .callAttr("unload_model_for_memory_pressure")
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder = messenger.binder
+
+    override fun onDestroy() {
+        if (Python.isStarted()) {
+            runCatching {
+                Python.getInstance()
+                    .getModule("ares_local_runtime.runtime_service")
+                    .callAttr("stop_local_hermes")
+            }
+        }
+        workerThread.quitSafely()
+        super.onDestroy()
+    }
+}

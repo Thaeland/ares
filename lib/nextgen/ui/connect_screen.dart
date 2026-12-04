@@ -16,10 +16,12 @@ import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/gateway_headers.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/lan_discovery_service.dart';
+import '../../core/services/local_runtime_platform.dart';
 import '../../core/widgets/setup_interface_choice.dart';
 import '../theme/nextgen_theme.dart';
 import 'brand.dart' show NgSetupBrandHeader;
 import 'certificate_picker.dart';
+import 'local_runtime_screen.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
 
@@ -35,10 +37,12 @@ class NgConnectScreen extends StatefulWidget {
     this.firstRun = true,
     this.onCancel,
     this.onUseClassic,
+    this.localRuntime,
   });
 
   final ConnectionManager connManager;
   final ValueChanged<SavedConnection> onConnected;
+  final LocalRuntimeController? localRuntime;
 
   /// A saved connection to sign in to again (address pre-filled).
   final SavedConnection? existing;
@@ -92,6 +96,10 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
   void initState() {
     super.initState();
     _certificate.addListener(_onCertificate);
+    final localCtrl = widget.localRuntime ?? LocalRuntimeController.instance;
+    if (isLocalRuntimeBuild || widget.localRuntime != null) {
+      unawaited(localCtrl.refresh());
+    }
     final existing = widget.existing;
     if (widget.initialAddress != null) {
       _address.text = widget.initialAddress.toString();
@@ -655,7 +663,47 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
                   _signInError = null;
                 }),
         ),
+        if (widget.existing == null) _localDeviceOption(c),
       ],
+    );
+  }
+
+  Widget _localDeviceOption(NgColors c) {
+    final localCtrl = widget.localRuntime ?? LocalRuntimeController.instance;
+    return ListenableBuilder(
+      listenable: localCtrl,
+      builder: (context, _) {
+        if (!localCtrl.isSupported) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: NgCard(
+            child: NgRow(
+              key: const ValueKey('ng-connect-run-local'),
+              icon: Icons.phone_android_rounded,
+              title: ngL.ng_local_run_on_device,
+              subtitle: ngL.ng_local_run_on_device_subtitle,
+              trailing: NgPill(
+                ngL.ng_local_experimental_badge,
+                tone: NgTone.warning,
+              ),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => NgLocalRuntimeScreen(
+                      connManager: widget.connManager,
+                      controller: localCtrl,
+                      onConnected: (saved) {
+                        Navigator.of(context).pop();
+                        widget.onConnected(saved);
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 

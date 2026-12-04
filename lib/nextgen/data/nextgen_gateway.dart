@@ -668,13 +668,16 @@ class NextGenGateway extends ChangeNotifier {
       _set(NgConnectionState(NgConnectionPhase.connecting, attempt: _attempt));
       WsClient? client;
       try {
-        // A deployment-token connection authenticates the upgrade with
+        // A remote deployment-token connection authenticates the upgrade with
         // `?token=` exactly as Hermes Desktop does; loopback gateways cannot
-        // mint `POST /api/auth/ws-ticket` tickets. Everything else spends a
-        // single-use ticket in the subprotocol.
+        // mint `POST /api/auth/ws-ticket` tickets. Native local-device Hermes
+        // uses its mobile ASGI wrapper to mint single-use subprotocol tickets
+        // over `POST /api/auth/ws-ticket` (no query-string token).
         final deploymentToken = dashboard.deploymentToken;
+        final useSubprotocolTicket =
+            deploymentToken == null || connection.isLocalDevice;
         String? ticket;
-        if (deploymentToken == null) {
+        if (useSubprotocolTicket) {
           try {
             ticket = await _mintTicket();
           } on DashboardHttpException catch (e) {
@@ -688,7 +691,7 @@ class NextGenGateway extends ChangeNotifier {
           if (ticket == null) return;
         }
         if (!_running || _disposed) return;
-        client = deploymentToken != null
+        client = !useSubprotocolTicket
             ? WsClient(
                 dashboard.baseUrl,
                 token: deploymentToken,
