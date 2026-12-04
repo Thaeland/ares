@@ -14,7 +14,7 @@ import 'package:hermes_android/core/render/artifact_library.dart';
 import 'package:hermes_android/core/render/plugin_slots.dart';
 import 'package:hermes_android/core/render/rich_blocks.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'support/ng_migration_a_chat.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
@@ -28,8 +28,8 @@ import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
+import 'support/ng_migration_d5_pump.dart';
 
 /// Per call, on the re-check's inputs.
 const _callBudgetMs = 50;
@@ -112,7 +112,7 @@ void _emit(
   StreamEvent(type: type, data: data ?? const {}, sessionId: runtime),
 );
 
-SavedConnection _classicConnection(String id) => SavedConnection(
+SavedConnection _restConnection(String id) => SavedConnection(
   id: id,
   label: 'Fixture $id',
   host: 'fixture.invalid',
@@ -120,7 +120,7 @@ SavedConnection _classicConnection(String id) => SavedConnection(
   apiKey: 'fixture-key',
 );
 
-/// A Classic REST gateway: stored history plus one controllable SSE stream
+/// A REST gateway: stored history plus one controllable SSE stream
 /// per prompt.
 class _Rest extends http.BaseClient {
   _Rest(this.rows);
@@ -184,31 +184,11 @@ class _Rest extends http.BaseClient {
   }
 }
 
-Widget _classicChat(SavedConnection connection, String sessionId, _Rest rest) =>
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        key: ValueKey('${connection.id}/$sessionId'),
-        connection: connection,
-        session: Session(
-          id: sessionId,
-          title: 'Chat $sessionId',
-          model: 'fixture',
-          source: 'api_server',
-          messageCount: rest.rows.length,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: rest,
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    );
+Future<void> _pumpRest(WidgetTester tester, SavedConnection connection,
+    String sessionId, _Rest rest) async {
+  await NgMigrationAChat.mount(tester,
+      connection: connection, client: rest, sessionId: sessionId);
+}
 
 /// True when some rendered span containing [needle] has a tap recogniser,
 /// as an ordinary Markdown link does.
@@ -569,6 +549,7 @@ void main() {
     ) async {
       final gateway = NextGenGateway(_ngConnection('c1'));
       addTearDown(gateway.dispose);
+      SharedPreferences.setMockInitialValues({'verbose_mode': false});
       final chat = _ngChat(gateway, 's', [
         {'role': 'user', 'content': 'look'},
         {
@@ -597,7 +578,7 @@ void main() {
       ]);
       await _pumpNg(tester, gateway, chat);
       await tester.tap(find.text('Used vision_analyze'));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       final watch = Stopwatch()..start();
       await tester.tap(find.text('vision_analyze'));
       await tester.pump();
@@ -650,29 +631,28 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('Classic: each provider URL opens like any link', (
+    testWidgets('NextGen REST: each provider URL opens like any link', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(900, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final launched = _captureLaunches(tester);
-      await tester.pumpWidget(
-        _classicChat(
-          _classicConnection('cx'),
+      await _pumpRest(
+          tester,
+          _restConnection('cx'),
           'chat-a',
           _Rest([
             {'id': 1, 'role': 'user', 'content': 'find'},
             {'id': 2, 'role': 'assistant', 'content': reply},
           ]),
-        ),
       );
-      await pumpChatUpdates(tester);
+      await pumpNgD5(tester);
       expectPlainLinks(tester);
       for (final url in providers) {
         await _tapLink(tester, url);
       }
       await _tapLink(tester, 'the clip');
-      await pumpChatUpdates(tester);
+      await pumpNgD5(tester);
       expect(launched, [...providers, 'https://youtu.be/xyz']);
     });
   });
@@ -769,30 +749,31 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    Future<_Rest> startClassic(WidgetTester tester) async {
+    Future<_Rest> startRest(WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(900, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final rest = _Rest([]);
-      await tester.pumpWidget(
-        _classicChat(_classicConnection('cx'), 'chat-a', rest),
-      );
-      await pumpChatUpdates(tester);
+      await _pumpRest(tester, _restConnection('cx'), 'chat-a', rest);
+      await pumpNgD5(tester);
       await tester.enterText(
-        find.byKey(const Key('chat-message-composer')),
+        find.byKey(const Key('ng-composer-field')),
         'build',
       );
-      await tester.tap(find.byKey(const Key('chat-send-message')));
-      await pumpChatUpdates(tester);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      await pumpNgD5(tester);
+      expect(rest.prompts, hasLength(1));
+      expect(rest.prompts.single, startsWith('build'));
       return rest;
     }
 
-    testWidgets('W2n Classic: the streaming revision copies itself', (
+    testWidgets('W2n NextGen REST: the streaming revision copies itself', (
       tester,
     ) async {
       final copied = _captureClipboard(tester);
-      final rest = await startClassic(tester);
+      final rest = await startRest(tester);
       rest.delta(0, '${v1}v2:\n\n```html\n$head<p>BETA');
-      await pumpChatUpdates(tester);
+      await pumpNgD5(tester);
       expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
       final cards = find.textContaining('Copy Board');
       expect(await copyCard(tester, copied, cards.last), contains('BETA'));
@@ -806,8 +787,8 @@ void main() {
         {'id': 2, 'role': 'assistant', 'content': stored},
       ];
       rest.finish(0);
-      await pumpChatUpdates(tester);
-      await pumpChatUpdates(tester);
+      await pumpNgD5(tester);
+      await pumpNgD5(tester);
       expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
       expect(await copyCard(tester, copied, cards.last), contains('OMEGA END'));
       expect(
@@ -816,11 +797,11 @@ void main() {
       );
     });
 
-    testWidgets('W2u Classic: a reply cut off inside a fence copies its end', (
+    testWidgets('W2u NextGen REST: a reply cut off inside a fence copies its end', (
       tester,
     ) async {
       final copied = _captureClipboard(tester);
-      final rest = await startClassic(tester);
+      final rest = await startRest(tester);
       const cut = '${v1}v2:\n\n```html\n$head<p>BETA FINAL</p></body></html>\n';
       rest.delta(0, cut);
       rest.rows = [
@@ -828,8 +809,8 @@ void main() {
         {'id': 2, 'role': 'assistant', 'content': cut},
       ];
       rest.finish(0);
-      await pumpChatUpdates(tester);
-      await pumpChatUpdates(tester);
+      await pumpNgD5(tester);
+      await pumpNgD5(tester);
       expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
       final cards = find.textContaining('Copy Board');
       expect(
@@ -867,22 +848,21 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('Classic: a dev-server link stays a link, with no chip', (
+    testWidgets('NextGen REST: a dev-server link stays a link, with no chip', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(900, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        _classicChat(
-          _classicConnection('cx'),
+      await _pumpRest(
+          tester,
+          _restConnection('cx'),
           'chat-a',
           _Rest([
             {'id': 1, 'role': 'user', 'content': 'start it'},
             {'id': 2, 'role': 'assistant', 'content': reply},
           ]),
-        ),
       );
-      await pumpChatUpdates(tester);
+      await pumpNgD5(tester);
       expect(_tappableLink(tester, 'the app'), isTrue);
       expect(find.byType(InputChip), findsNothing);
       expect(

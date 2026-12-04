@@ -1,6 +1,6 @@
 // Transcript video: the speed buttons and the slider drive the real player,
 // and the position and speed are remembered per source for the chat (and
-// connection) the video was opened from, in Classic and NextGen.
+// connection) the video was opened from, in NextGen gateway and REST.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/render/render_scope.dart';
 import 'package:hermes_android/core/render/video_playback_memory.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'support/ng_migration_c_chat.dart';
 import 'package:hermes_android/core/services/attachment_video_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
@@ -29,7 +29,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart'
     as platform;
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
 class _File implements AttachmentVideoFile {
@@ -199,6 +198,14 @@ class _Gateway extends NextGenGateway {
     String? sessionId,
     int? maxDownloadBytes,
   }) => _Files();
+}
+
+class _RestGateway extends NextGenGateway {
+  _RestGateway(String id, http.Client client) : super(
+    SavedConnection(id: id, label: 'REST $id', host: 'fixture.invalid',
+      port: 8642, apiKey: 'fixture-key'), restHttpClient: client);
+  @override
+  RemoteFilesClient createFilesClient({String? sessionId, int? maxDownloadBytes}) => _Files();
 }
 
 class _History extends http.BaseClient {
@@ -469,46 +476,22 @@ void main() {
     await _flush(tester);
   });
 
-  testWidgets('Classic: a chat remembers its own video speed', (tester) async {
+  testWidgets('NextGen REST: a chat remembers its own video speed', (tester) async {
     useTemporaryStorage();
     await tester.binding.setSurfaceSize(const Size(900, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    Widget chat(String connectionId, String id) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        key: ValueKey('$connectionId/$id'),
-        connection: SavedConnection(
-          id: connectionId,
-          label: 'Fixture',
-          host: 'fixture.invalid',
-          port: 8642,
-          apiKey: 'fixture-key',
-        ),
-        session: Session(
-          id: id,
-          title: 'Chat $id',
-          model: 'fixture',
-          source: 'api_server',
-          messageCount: 2,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: _History([
-            {'id': 1, 'role': 'user', 'content': 'clip'},
-            {'id': 2, 'role': 'assistant', 'content': reply},
-          ]),
-        ),
-        testMediaFilesClient: (_) => _Files(),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    );
+    Future<void> show(String connectionId, String id) async {
+      final gateway = _RestGateway(connectionId, _History([
+        {'id': 1, 'role': 'user', 'content': 'clip'},
+        {'id': 2, 'role': 'assistant', 'content': reply},
+      ]));
+      final fixture = NgMigrationCChat.withGateway(gateway, sessionId: id);
+      addTearDown(fixture.dispose);
+      await fixture.chat.open();
+      await fixture.pump(tester);
+    }
 
-    await tester.pumpWidget(chat('cx', 'chat-a'));
+    await show('cx', 'chat-a');
     await pumpChatUpdates(tester);
     await openFromCard(tester);
     await tester.tap(find.byKey(const Key('attachment-video-speed-1.5')));
@@ -526,7 +509,7 @@ void main() {
     await closePreview(tester);
 
     for (final (connection, id) in [('cx', 'chat-b'), ('cy', 'chat-a')]) {
-      await tester.pumpWidget(chat(connection, id));
+      await show(connection, id);
       await pumpChatUpdates(tester);
       await openFromCard(tester);
       expect(

@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
+import 'package:flutter/widgets.dart';
+import 'package:hermes_android/core/utils/session_sources.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d5_rpc.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/session_browser_loader.dart';
 import 'package:http/http.dart' as http;
@@ -29,7 +34,8 @@ ApiClient _api(http.Client client) => ApiClient(
 void main() {
   test(
     'the source partition also recognises legacy cron IDs and compressed roots',
-    () {
+    () async {
+      SharedPreferences.setMockInitialValues({});
       Session session(String id, String source, {String? root}) =>
           Session.fromJson({
             'id': id,
@@ -54,29 +60,37 @@ void main() {
         'cron_job-1_20261024_123456',
         'compressed-tip',
       ]);
-      for (final filter in WorkspaceChatsFilter.values) {
-        final human = filterChats(
-          sessions: rows,
-          filter: filter,
-          query: 'cron',
-        );
-        expect(human.any(isCronSession), isFalse, reason: filter.name);
-        final crons = filterChats(
-          sessions: rows,
-          filter: filter,
-          kind: WorkspaceSessionKind.crons,
-        );
-        expect(crons.every(isCronSession), isTrue, reason: filter.name);
+      final prefs = await SharedPreferences.getInstance();
+      final connection = SavedConnection(id: 'partition', label: 'Partition',
+          host: 'fixture.invalid', port: 8642, apiKey: 'fixture-key');
+      final gateway = NgD5RestGateway(connection, client: MockClient((request) async =>
+        http.Response(jsonEncode({'data': [
+          for (final row in rows) {'id': row.id, 'source': row.source,
+            '_lineage_root_id': row.lineageRootId},
+        ], 'has_more': false}), 200)));
+      addTearDown(gateway.dispose);
+      final scope = NgScope(connManager: ConnectionManager(prefs),
+        gateway: gateway, connections: [connection], switchTo: (_) async {},
+        addGateway: () async {}, signOut: (_) async {}, reload: () async {},
+        signInAgain: () async {}, child: const SizedBox.shrink());
+      final model = NgSessionsModel(scope);
+      addTearDown(model.dispose);
+      // Both browse and search must partition legacy cron ids and compressed
+      // roots, independently of obsolete Classic filter enum presentation.
+      for (final query in ['', 'cron']) {
+        model.query = query;
+        expect(rows.where(model.includesChat).any(isCronSession), isFalse);
       }
-      for (final view in WorkspaceSessionView.values) {
-        expect(
-          filterWorkspaceSessions(
-            sessions: rows,
-            view: view,
-          ).any(isCronSession),
-          isFalse,
-        );
-      }
+      model.query = '';
+      await model.refresh();
+      expect(model.sessions.where(model.includesChat).any(isCronSession), isFalse);
+      expect(model.sessions.map((s) => s.id), contains('ordinary'));
+      model.browseCrons(true);
+      await model.refresh();
+      expect(model.sessions.where(isCronSession).map((s) => s.id), [
+        'arbitrary-run-id', 'cron_job-1_20261024_123456', 'compressed-tip',
+      ]);
+      expect(model.sessions.where(isCronSession), hasLength(3));
     },
   );
 
