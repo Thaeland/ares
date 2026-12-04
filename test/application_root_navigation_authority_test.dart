@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/core/services/background_work_prefs.dart';
 import 'package:hermes_android/core/services/connection_keepalive_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -69,7 +69,7 @@ class _NavigationServer {
 
   Future<void> handle(HttpRequest request) async {
     final path = request.uri.path;
-    if (path == '/api/ws') {
+    if (path.endsWith('/api/ws')) {
       final socket = await WebSocketTransformer.upgrade(request);
       sockets.add(socket);
       socket.add(
@@ -107,7 +107,13 @@ class _NavigationServer {
       expect(request.headers.value('authorization'), 'Bearer fixture-key');
     }
     request.response.headers.contentType = ContentType.json;
-    if (path == '/api/plugins/mobile-push/events') {
+    if (path.startsWith('/dashboard/')) {
+      if (path.endsWith('/api/auth/ws-ticket')) {
+        request.response.write('{"ticket":"fixture"}');
+      } else {
+        request.response.write('{"data":[],"sessions":[],"has_more":false}');
+      }
+    } else if (path == '/api/plugins/mobile-push/events') {
       expect(request.uri.queryParameters['profile'], 'root-profile');
       request.response.write(
         jsonEncode({'events': events, 'has_more': false, 'next_cursor': '1'}),
@@ -255,6 +261,7 @@ class _Root {
       'fixture-key',
       dashboardPort: server.http.port,
       dashboardProxied: true,
+      dashboardPrefix: '/dashboard',
       gatewayProfile: 'root-profile',
     );
     connection = manager.getConnections().single;
@@ -297,7 +304,7 @@ class _Root {
       ),
     );
     await _drain(tester);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(NgChatView, skipOffstage: false), findsNothing);
   }
 
   void tap([String id = 'shared']) => notificationResponseHandler!(
@@ -344,12 +351,12 @@ class _Root {
   }
 
   Future<void> waitForChat(WidgetTester tester, String id) async {
-    final finder = find.byType(ChatScreen, skipOffstage: false);
+    final finder = find.byType(NgChatView, skipOffstage: false);
     await _until(
       tester,
       () =>
           finder.evaluate().length == 1 &&
-          tester.widget<ChatScreen>(finder).session.id == id &&
+          tester.widget<NgChatView>(finder).chat.storedId == id &&
           ModalRoute.of(tester.state(finder).context)!.isCurrent,
       diagnostics: () =>
           'requests=${server.listRequests}, replies=${server.listReplies}, '
@@ -361,14 +368,14 @@ class _Root {
   }
 
   void expectChat(WidgetTester tester, String? id) {
-    final finder = find.byType(ChatScreen, skipOffstage: false);
+    final finder = find.byType(NgChatView, skipOffstage: false);
     if (id == null) {
       expect(finder, findsNothing);
     } else {
       expect(finder, findsOneWidget);
-      final screen = tester.widget<ChatScreen>(finder);
-      expect(screen.session.id, id);
-      expect(screen.connection.id, connection.id);
+      final screen = tester.widget<NgChatView>(finder);
+      expect(screen.chat.storedId, id);
+      expect(screen.chat.gateway.connection.id, connection.id);
       expect(ModalRoute.of(tester.state(finder).context)!.isCurrent, isTrue);
     }
     expect(server.methods.where((m) => m == 'prompt.submit'), isEmpty);
@@ -638,7 +645,7 @@ void main() {
             }
             await _until(
               tester,
-              () => find.byType(ChatScreen).evaluate().isNotEmpty,
+              () => find.byType(NgChatView).evaluate().isNotEmpty,
             );
             await _drain(tester);
             f.expectChat(tester, 'shared');

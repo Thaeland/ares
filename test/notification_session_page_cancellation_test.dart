@@ -4,8 +4,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/client_certificate_service.dart';
 import 'package:hermes_android/core/services/mobile_push_service.dart';
@@ -59,7 +59,10 @@ class _Wire extends HttpOverrides {
   _Wire({this.canonicalRoot = false});
   final bool canonicalRoot;
   final contexts = <SecurityContext?>[];
+  // Root lookup pages use 50 rows; the real NextGen sidebar uses 60.
+  // Keep those independent, without mistaking sidebar I/O for route proof.
   final requests = <(Uri, Map<String, String>)>[];
+  final allRequests = <(Uri, Map<String, String>)>[];
   final firstPage = Completer<HttpClientResponse>();
   @override
   HttpClient createHttpClient(SecurityContext? context) {
@@ -68,8 +71,14 @@ class _Wire extends HttpOverrides {
   }
 
   Future<HttpClientResponse> respond(Uri uri, _Headers headers) async {
+    allRequests.add((uri, Map.of(headers.values)));
+    final routePage =
+        uri.path == '/api/sessions' && uri.queryParameters['limit'] == '50';
+    if (!routePage) {
+      return _Response({'data': <Object>[], 'has_more': false});
+    }
     requests.add((uri, Map.of(headers.values)));
-    if (uri.path == '/api/sessions' && uri.queryParameters['offset'] == '0') {
+    if (uri.queryParameters['offset'] == '0') {
       return firstPage.future;
     }
     return _Response({
@@ -229,7 +238,13 @@ void main() {
             HermesApp(connManager: manager, mobilePush: push),
           );
           await _pump(tester);
-          expect(wire.requests, hasLength(1));
+          expect(
+            wire.requests,
+            hasLength(1),
+            reason:
+                'A notification must perform an owner-fenced authoritative '
+                'lookup before opening a session; sidebar reads are not lookup proof.',
+          );
           expect(wire.requests.single.$1.queryParameters['offset'], '0');
           expect(
             wire.requests.single.$2['authorization'],
@@ -293,10 +308,10 @@ void main() {
                     boundary == 'mTLS identity')
                   '100', // Exact untagged row needs a client-side end probe.
               ]);
-              final chats = tester.widgetList<ChatScreen>(
-                find.byType(ChatScreen, skipOffstage: false),
+              final chats = tester.widgetList<NgChatView>(
+                find.byType(NgChatView, skipOffstage: false),
               );
-              expect(chats.map((c) => c.session.id), [
+              expect(chats.map((c) => c.chat.storedId), [
                 boundary == 'canonical root'
                     ? 'current-tip'
                     : boundary.startsWith('newer tap')
@@ -311,13 +326,13 @@ void main() {
                     'No captured credentials may be sent after invalidation',
               );
               expect(
-                find.byType(ChatScreen, skipOffstage: false),
+                find.byType(NgChatView, skipOffstage: false),
                 findsNothing,
               );
             }
             expect(
-              find.byType(WorkspaceScreen, skipOffstage: false),
-              findsNothing,
+              find.byType(NgMainPage, skipOffstage: false),
+              boundary.contains('dispose') ? findsNothing : findsOneWidget,
             );
             expect(pendingNotificationApprovals.value, isEmpty);
             if (boundary == 'mTLS identity') {

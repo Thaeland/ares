@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'support/ng_migration_b_chat.dart';
+import 'support/ng_migration_d2_chat.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Foldables present two very different chat layouts: the narrow cover
@@ -12,46 +10,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// with and without the on-screen keyboard.
 Future<void> _pumpChat(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({'verbose_mode': false});
-  const picker = MethodChannel('plugins.flutter.io/image_picker');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(picker, (_) async => null);
-  addTearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, null),
-  );
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'fold-fixture',
-          label: 'Fold fixture',
-          host: 'fixture.invalid',
-          port: 8000,
-          apiKey: '',
-        ),
-        session: const Session(
-          id: 'fold-session',
-          title: 'Chat',
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-      ),
-    ),
-  );
-  await tester.pump();
+  final fixture = await NgMigrationBChat.create();
+  await fixture.pump(tester);
 }
 
 void _expectComposerFits(WidgetTester tester) {
   expect(tester.takeException(), isNull);
-  final pill = find.byKey(const Key('chat-composer-pill'));
-  final field = find.byKey(const Key('chat-message-composer'));
-  final send = find.byKey(const Key('chat-send-message'));
+  final pill = ngMigrationD2Composer();
+  final field = find.byKey(const Key('ng-composer-field'));
+  final send = find.byTooltip('Send');
   expect(pill, findsOneWidget);
   expect(field, findsOneWidget);
   expect(send, findsOneWidget);
@@ -101,7 +68,7 @@ void main() {
     _expectComposerFits(tester);
     // The editor keeps a usable width above a 300 dp keyboard.
     expect(
-      tester.getSize(find.byKey(const Key('chat-message-composer'))).width,
+      tester.getSize(find.byKey(const Key('ng-composer-field'))).width,
       greaterThan(80),
     );
   });
@@ -113,7 +80,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await _pumpChat(tester);
-    final pill = tester.getRect(find.byKey(const Key('chat-composer-pill')));
+    final pill = tester.getRect(ngMigrationD2Composer());
     // ConstrainedBox caps the chat column at 800 dp and centres it.
     expect(pill.width, lessThanOrEqualTo(800));
     expect(pill.center.dx, closeTo(500, 1));
