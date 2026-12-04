@@ -824,14 +824,21 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _withInfo(binding['info']);
       _withTodos(NgTodoList.parse(binding['todo_state']));
     }
-    running = snapshot.hasActiveTurn;
+    // Admission may remain fenced while the failure receipt is persisted.
+    // That durable lock is not continuing visible execution.
+    running = snapshot.hasActiveTurn && snapshot.responseFailure == null;
     if (oldStored == null && storedId != null) {
       gateway.draftPresentation.bind(draftKey, storedId!);
       kanban.setChat(primaryId: storedId, discover: false);
       onCreated?.call(storedId!);
     }
     status = snapshot.status?.text;
-    error = snapshot.error ?? snapshot.responseFailure;
+    error =
+        snapshot.error ??
+        snapshot.responseFailure ??
+        (snapshot.terminal != null && snapshot.terminal!.completed == null
+            ? ngL.activity_outcome_unknown
+            : null);
     if (snapshot.failureFrame case final frame?) {
       turnFailure = FailureSurface.parse(
         frame.data['surface'] ?? frame.data['error_surface'] ?? frame.data,
@@ -3686,7 +3693,11 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       } else {
         error = _clean(e);
       }
-      running = stockChat?.snapshot.hasActiveTurn ?? false;
+      final snapshot = stockChat?.snapshot;
+      running =
+          snapshot != null &&
+          snapshot.hasActiveTurn &&
+          snapshot.responseFailure == null;
       if (!running) turnStartedAt = null;
       _changed();
       return false;

@@ -8,6 +8,7 @@ import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/services/chat_presentation_state.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/tool_activity_group_pins.dart';
+import 'package:hermes_android/core/services/verbose_mode_preference.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
@@ -16,7 +17,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_voice_composer_adapter.dart';
 import 'support/fake_voice_recorder.dart';
 import 'support/ng_migration_d2_chat.dart';
-import 'support/ng_migration_d2_wire_transport.dart';
+import 'support/ng_migration_d2_wire_transport.dart'
+    show wirePump, wireComposer, wireTexts, widgetUntil;
+import 'support/live_transcript_wire_peer.dart';
 import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 void main() {
@@ -85,18 +88,18 @@ void main() {
   for (final width in [400.0, 1000.0]) {
     for (final verbose in [false, true]) {
       for (final manual in [false, true]) {
-        testWidgets(
+        liveTranscriptTestWidgets(
           'MAIN81D C/R visit cover lazy reopen width=$width verbose=$verbose manual=$manual',
           (tester) async {
             SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
             await tester.binding.setSurfaceSize(Size(width, 2400));
             addTearDown(() => tester.binding.setSurfaceSize(null));
-            final server = (await tester.runAsync(BindingServer.start))!
+            final server = (await tester.runAsync(LiveTranscriptPeer.start))!
               ..creates = 1;
             server.rows.addAll(_savedRows());
-            final h = WireChat(tester, server);
+            final h = LiveTranscriptChat(tester, server);
             final navigator = GlobalKey<NavigatorState>();
-            addTearDown(() async {
+            liveTranscriptFinalizers.add(() async {
               await h.close();
               await tester.runAsync(server.close);
             });
@@ -154,7 +157,15 @@ void main() {
             }
             final savedKey = tester.widget(_cell(saved)).key;
             final savedState = tester.state(_block(saved));
-            await h.send('Received prompt', 1);
+            // Quiet mode deliberately hides partial assistant prose; use a
+            // real tall user prompt to exercise lazy eviction in that mode.
+            await h.send(
+              verbose
+                  ? 'Received prompt'
+                  : 'Received prompt\n\n${'Visible user line.\n\n' * 200}'
+                        .trimRight(),
+              1,
+            );
             server.event('reasoning.delta', {
               'text': 'Received reasoning',
               'verbose': true,
@@ -173,18 +184,27 @@ void main() {
                   .isNotEmpty,
             );
             await wirePump(tester);
-            final received = h.chat.items.whereType<NgAssistantItem>().last;
+            // Retained source-local runs are distinct keyed cells, not one
+            // synthetic assistant containing reasoning, tools and final prose.
+            final received = h.chat.items
+                .whereType<NgAssistantItem>()
+                .singleWhere((i) => i.reasoning == 'Received reasoning');
+            final receivedTool = h.chat.items
+                .whereType<NgAssistantItem>()
+                .singleWhere((i) => i.tools.isNotEmpty);
             await _reveal(tester, received, scroll);
             expect(_expanded(tester, received), verbose);
             if (verbose) {
               await _choose(tester, received, manual, scroll);
-              await _choose(tester, received, true, scroll, tool: true);
+              await _choose(tester, receivedTool, true, scroll, tool: true);
             } else {
               expect(find.text('Received reasoning'), findsNothing);
               expect(find.text('Tool body'), findsNothing);
             }
-            final receivedState = tester.state(_block(received));
-            final receivedKey = tester.widget(_cell(received)).key;
+            final receivedState = verbose
+                ? tester.state(_block(received))
+                : null;
+            final receivedKey = ValueKey(received.key);
             final receiptKeys = h.chat.items.map((i) => i.key).toList();
             await tester.enterText(wireComposer(), 'Keep next draft');
             navigator.currentState!.push<void>(
@@ -193,8 +213,8 @@ void main() {
               ),
             );
             await wirePump(tester);
-            server.event('reasoning.delta', {
-              'text': ' updated',
+            server.event('reasoning.available', {
+              'text': 'Received reasoning updated',
               'verbose': true,
             });
             await wirePump(tester);
@@ -216,18 +236,25 @@ void main() {
               'Received reasoning updated',
               reason: 'covered-route updates retain the same reasoning item',
             );
-            expect(tester.widget(_cell(received)).key, receivedKey);
-            expect(tester.state(_block(received)), same(receivedState));
+            if (verbose) {
+              expect(tester.widget(_cell(received)).key, receivedKey);
+              expect(tester.state(_block(received)), same(receivedState));
+            } else {
+              expect(_cell(received), findsNothing);
+              expect(
+                h.chat.items.singleWhere((i) => i.key == received.key),
+                same(received),
+              );
+            }
             expect(_expanded(tester, received), verbose && manual);
             if (verbose) {
-              expect(_expanded(tester, received, tool: true), isTrue);
+              expect(_expanded(tester, receivedTool, tool: true), isTrue);
             }
             if (width == 1000 && _cell(saved).evaluate().isNotEmpty) {
               expect(tester.state(_block(saved)), same(savedState));
             }
-            // NextGen groups a reply's reasoning/tools/content in one keyed
-            // lazy cell. Evict the older cell; the live header moves offscreen
-            // inside its retained cell rather than becoming a separate row.
+            // Received reasoning, tool and prose runs have separate keyed lazy
+            // cells. Evict and rebuild them without borrowing another run's pin.
             server.event('message.delta', {
               'text': List.generate(
                 200,
@@ -253,12 +280,12 @@ void main() {
             await _reveal(tester, received, scroll);
             expect(_expanded(tester, received), verbose && manual);
             if (verbose) {
-              expect(_expanded(tester, received, tool: true), isTrue);
+              expect(_expanded(tester, receivedTool, tool: true), isTrue);
             }
             expect(_scroll(tester), same(scroll));
             server.event('tool.complete', {'name': 'terminal', 'tool_id': 't'});
             server.event('message.complete', {'text': 'Received final'});
-            server.running = false;
+            server.event('turn.end', {'status': 'completed'});
             await widgetUntil(tester, () => !h.chat.running);
             await wirePump(tester);
             // Dispose the exact visit under test rather than assuming that
@@ -283,7 +310,17 @@ void main() {
             await _reveal(tester, received, reopenedScroll);
             expect(_expanded(tester, received), verbose);
             expect(received.reasoning, 'Received reasoning updated');
-            expect(received.text, 'Received final');
+            expect(
+              h.chat.items
+                  .whereType<NgAssistantItem>()
+                  .singleWhere((i) => i.text == 'Received final')
+                  .text,
+              'Received final',
+            );
+            expect(
+              h.chat.items.singleWhere((i) => i.key == received.key),
+              same(received),
+            );
             expect(server.prompts, hasLength(1));
             expect(server.rows.map((r) => r['id']), [1, 2]);
             expect(tester.takeException(), isNull);
@@ -295,7 +332,7 @@ void main() {
 
   for (final width in [400.0, 1000.0]) {
     for (final verbose in [false, true]) {
-      testWidgets(
+      liveTranscriptTestWidgets(
         'MAIN81D SSE retains stored reasoning manual choice width=$width verbose=$verbose',
         (tester) async {
           SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
@@ -304,7 +341,7 @@ void main() {
           final client = _SseClient();
           final gateway = NextGenGateway(_connection, restHttpClient: client);
           final chat = NgChatController(gateway, sessionId: 'stored');
-          addTearDown(() async {
+          liveTranscriptFinalizers.add(() async {
             await tester.pumpWidget(const SizedBox.shrink());
             chat.dispose();
             gateway.dispose();
@@ -383,7 +420,7 @@ void main() {
   }
 
   for (final profile in [false, true]) {
-    testWidgets(
+    liveTranscriptTestWidgets(
       'MAIN81D same-State config replacement cannot lend reasoning pins profile=$profile',
       (tester) async {
         final firstClient = _SseClient();
@@ -413,7 +450,7 @@ void main() {
           restHttpClient: secondClient,
         );
         final second = NgChatController(secondGateway, sessionId: 'stored');
-        addTearDown(() async {
+        liveTranscriptFinalizers.add(() async {
           await tester.pumpWidget(const SizedBox.shrink());
           first.dispose();
           second.dispose();
@@ -439,12 +476,13 @@ void main() {
     );
   }
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'MAIN81D reasoning.available replaces a received snapshot without changing identity',
     (tester) async {
-      final server = (await tester.runAsync(BindingServer.start))!..creates = 1;
-      final h = WireChat(tester, server);
-      addTearDown(() async {
+      final server = (await tester.runAsync(LiveTranscriptPeer.start))!
+        ..creates = 1;
+      final h = LiveTranscriptChat(tester, server);
+      liveTranscriptFinalizers.add(() async {
         await h.close();
         await tester.runAsync(server.close);
       });
@@ -475,24 +513,25 @@ void main() {
 
   for (final width in [400.0, 1000.0]) {
     for (final rest in [false, true]) {
-      testWidgets(
+      liveTranscriptTestWidgets(
         'MAIN81D quiet output requires finality width=$width rest=$rest',
         (tester) async {
           SharedPreferences.setMockInitialValues({'verbose_mode': false});
           await tester.binding.setSurfaceSize(Size(width, 1800));
           addTearDown(() => tester.binding.setSurfaceSize(null));
           final client = _SseClient(metadataFree: true);
-          BindingServer? server;
+          LiveTranscriptPeer? server;
           final NextGenGateway gateway;
           if (rest) {
             gateway = NextGenGateway(_connection, restHttpClient: client);
           } else {
-            server = (await tester.runAsync(BindingServer.start))!..creates = 1;
+            server = (await tester.runAsync(LiveTranscriptPeer.start))!
+              ..creates = 1;
             server.rows.addAll(_savedRows());
             gateway = NextGenGateway(server.connection);
           }
           final chat = NgChatController(gateway, sessionId: 'stored');
-          addTearDown(() async {
+          liveTranscriptFinalizers.add(() async {
             await tester.pumpWidget(const SizedBox.shrink());
             chat.dispose();
             gateway.dispose();
@@ -543,6 +582,13 @@ void main() {
             client.emit('data: [DONE]\n\n');
           } else {
             server!.event('message.complete', {'text': 'Unfinished reply'});
+            await wirePump(tester);
+            expect(
+              chat.running,
+              isTrue,
+              reason: 'a reply receipt alone is not lifecycle settlement',
+            );
+            server.event('turn.end', {'status': 'completed'});
           }
           await widgetUntil(tester, () => !chat.running);
           await wirePump(tester);
@@ -556,21 +602,22 @@ void main() {
   // Keep the original saved-row dialect explicit. Native history tests above
   // must not conceal loss of pre-migration _gateway_reasoning metadata.
   for (final rest in [false, true]) {
-    testWidgets(
+    liveTranscriptTestWidgets(
       'MAIN81D legacy saved reasoning survives NextGen hydration rest=$rest',
       (tester) async {
-        BindingServer? server;
+        LiveTranscriptPeer? server;
         final client = _SseClient(legacy: true);
         final NextGenGateway gateway;
         if (rest) {
           gateway = NextGenGateway(_connection, restHttpClient: client);
         } else {
-          server = (await tester.runAsync(BindingServer.start))!..creates = 1;
+          server = (await tester.runAsync(LiveTranscriptPeer.start))!
+            ..creates = 1;
           server.rows.addAll(_savedRows(legacy: true));
           gateway = NextGenGateway(server.connection);
         }
         final chat = NgChatController(gateway, sessionId: 'stored');
-        addTearDown(() async {
+        liveTranscriptFinalizers.add(() async {
           await tester.pumpWidget(const SizedBox.shrink());
           chat.dispose();
           gateway.dispose();
@@ -642,18 +689,29 @@ bool _expanded(
   WidgetTester tester,
   NgAssistantItem item, {
   bool tool = false,
-}) => find
-    .descendant(
-      of: _toggle(item, tool: tool),
-      matching: find.byIcon(Icons.expand_less),
-    )
-    .evaluate()
-    .isNotEmpty;
+}) =>
+    _cell(item).evaluate().isNotEmpty &&
+    find
+        .descendant(
+          of: _toggle(item, tool: tool),
+          matching: find.byIcon(Icons.expand_less),
+        )
+        .evaluate()
+        .isNotEmpty;
 Future<void> _reveal(
   WidgetTester tester,
   NgAssistantItem item,
-  ScrollController scroll,
-) async {
+  ScrollController scroll, {
+  bool tool = false,
+}) async {
+  if (!verboseModeEnabled.value && !item.quietVisible) {
+    expect(
+      _cell(item),
+      findsNothing,
+      reason: 'quiet mode omits received trace-only cells',
+    );
+    return;
+  }
   // A very tall live cell changes the reverse list's estimated extent as
   // older cells are built. Follow that physical extent, not one stale jump.
   for (
@@ -665,7 +723,7 @@ Future<void> _reveal(
     await wirePump(tester);
   }
   expect(_cell(item), findsOneWidget);
-  final toggle = _toggle(item);
+  final toggle = _toggle(item, tool: tool);
   expect(toggle, findsOneWidget);
   await Scrollable.ensureVisible(tester.element(toggle), alignment: 0.3);
   await wirePump(tester);
@@ -678,7 +736,7 @@ Future<void> _choose(
   ScrollController scroll, {
   bool tool = false,
 }) async {
-  await _reveal(tester, item, scroll);
+  await _reveal(tester, item, scroll, tool: tool);
   final toggle = _toggle(item, tool: tool);
   expect(toggle, findsOneWidget);
   await Scrollable.ensureVisible(tester.element(toggle), alignment: 0.3);

@@ -6262,12 +6262,16 @@ class _ToolRow extends StatelessWidget {
                 ] else
                   const Spacer(),
                 if (t.startedAt != null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      ngStamp(context, t.startedAt!, seconds: true),
-                      key: const ValueKey('ng-tool-time'),
-                      style: NgType.caption.copyWith(color: c.textMuted),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        ngStamp(context, t.startedAt!, seconds: true),
+                        key: const ValueKey('ng-tool-time'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: NgType.caption.copyWith(color: c.textMuted),
+                      ),
                     ),
                   ),
                 if (t.durationSeconds != null)

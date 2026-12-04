@@ -18,6 +18,7 @@ import 'support/fake_voice_composer_adapter.dart';
 import 'support/fake_voice_recorder.dart';
 import 'support/ng_migration_d2_chat.dart';
 import 'support/ng_migration_d2_chat_chat.dart';
+import 'support/live_transcript_wire_peer.dart';
 import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 Map<String, dynamic> _row(
@@ -39,7 +40,15 @@ Finder _text(String text) => find.textContaining(text, findRichText: true);
 Finder _transcript() => find.byKey(const ValueKey('ng-transcript'));
 Finder _inTranscript(String text) =>
     find.descendant(of: _transcript(), matching: _text(text));
-Future<void> _frames(WidgetTester tester) => pumpD2Chat(tester);
+Future<void> _frames(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+}
+
 Future<void> _verbose(bool value) =>
     VerboseModePreferenceStore.setEnabled(value);
 
@@ -87,7 +96,11 @@ void _notice(_Fixture f, String text) {
 
 Future<void> _refresh(WidgetTester tester, _Fixture f) async {
   final reads = f.history.historyReads;
-  await f.chat.reloadTranscript();
+  if (f.sse) {
+    await f.chat.reloadTranscript();
+  } else {
+    await tester.runAsync(f.chat.reloadTranscript);
+  }
   await _frames(tester);
   expect(
     f.history.historyReads,
@@ -101,17 +114,46 @@ Future<void> _tapDisclosure(
   IconData icon, {
   int index = 0,
 }) async {
-  final hit = find
-      .ancestor(of: find.byIcon(icon).at(index), matching: find.byType(InkWell))
-      .first;
+  // A reverse lazy list visits elements newest-first. Index disclosures by
+  // rendered source order, not framework element traversal order.
+  final icons = find.byIcon(icon).evaluate().toList()
+    ..sort(
+      (a, b) => tester
+          .getTopLeft(find.byElementPredicate((e) => identical(e, a)))
+          .dy
+          .compareTo(
+            tester
+                .getTopLeft(find.byElementPredicate((e) => identical(e, b)))
+                .dy,
+          ),
+    );
+  final target = find.byElementPredicate((e) => identical(e, icons[index]));
+  final hit = find.ancestor(of: target, matching: find.byType(InkWell)).first;
   await tester.ensureVisible(hit);
   await tester.tap(hit);
   await _frames(tester);
 }
 
 class _Fixture {
-  _Fixture({bool sse = false})
-    : history = sse ? _SseClient() : NgD2HistoryClient() {
+  _Fixture({this.sse = false})
+    : history = sse ? _SseClient() : NgD2HistoryClient();
+
+  final bool sse;
+  LiveTranscriptPeer? peer;
+
+  Future<void> initialize(WidgetTester tester) async {
+    if (!sse) {
+      peer = await tester.runAsync(LiveTranscriptPeer.start);
+      peer!
+        ..runtime = 'rt-stored-chat'
+        ..stored = 'stored-chat'
+        ..autoStart = false
+        ..readRows = () {
+          history.historyReads++;
+          return history.rows;
+        }
+        ..failHistory = () => history.fail;
+    }
     gateway = sse
         ? NextGenGateway(
             SavedConnection(
@@ -123,12 +165,9 @@ class _Fixture {
             ),
             restHttpClient: history,
           )
-        : NgD2ChatGateway(
-            connection: ngD2ChatConnection('verbose-stock'),
-            historyClient: history,
-          );
-    if (gateway is NgD2ChatGateway) {
-      stock.rpc = (method, params) async {
+        : NextGenGateway(peer!.connection);
+    if (!sse) {
+      peer!.rpc = (method, params) async {
         if (method == 'session.resume') {
           resumeReads++;
           return resumeResult;
@@ -140,9 +179,18 @@ class _Fixture {
           pending.add(call);
           turn = 'wire-turn-${pending.length}';
           if (autoStart) emit('message.start', {});
-          return call.future;
+          final result = await call.future;
+          return {
+            ...result,
+            'submission_id': params['submission_id'],
+            'session_id': params['session_id'],
+          };
         }
-        return {};
+        return switch (method) {
+          'gateway.ping' => {'pong': true},
+          'client.capabilities' => {'client_activity': false},
+          _ => throw StateError('Unexpected transcript RPC $method'),
+        };
       };
     }
     chat = NgChatController(
@@ -151,6 +199,7 @@ class _Fixture {
       title: 'Fixture chat',
     );
   }
+
   final NgD2HistoryClient history;
   late final NextGenGateway gateway;
   late final NgChatController chat;
@@ -163,7 +212,6 @@ class _Fixture {
     'session_id': 'rt-stored-chat',
     'running': true,
   };
-  NgD2ChatGateway get stock => gateway as NgD2ChatGateway;
   _SseClient get client => history as _SseClient;
   int get submissions =>
       gateway.isRestOnly ? client.submissions : pending.length;
@@ -173,7 +221,11 @@ class _Fixture {
     voiceRecorder: FakeRecorder(),
   );
   Future<void> open(WidgetTester tester) async {
-    addTearDown(() async {
+    await initialize(tester);
+    var closed = false;
+    Future<void> close() async {
+      if (closed) return;
+      closed = true;
       for (final call in pending) {
         if (!call.isCompleted) call.complete({'status': 'started'});
       }
@@ -183,11 +235,25 @@ class _Fixture {
       await tester.pumpWidget(const SizedBox.shrink());
       chat.dispose();
       gateway.dispose();
+      if (peer != null) {
+        await tester.runAsync(peer!.close);
+        expect(peer!.refusals, isEmpty);
+      }
       await tester.pump(const Duration(seconds: 1));
-    });
+    }
+
+    if (sse) {
+      addTearDown(close);
+    } else {
+      liveTranscriptFinalizers.add(close);
+    }
     final initialRunning = resumeResult['running'];
     resumeResult['running'] = false;
-    await chat.open();
+    if (sse) {
+      await chat.open();
+    } else {
+      await tester.runAsync(chat.open);
+    }
     resumeResult['running'] = initialRunning;
     final wrapped = await ngMigrationD2App(
       gateway,
@@ -236,12 +302,26 @@ class _Fixture {
       before + 1,
       reason: 'real composer must issue exactly one request',
     );
+    if (!sse) {
+      expect(peer!.prompts, hasLength(submissions));
+      expect(
+        gateway
+            .stockOwner()
+            .session
+            .findChat('stored-chat')!
+            .snapshot
+            .wireEmitted,
+        isTrue,
+        reason:
+            'the real WsClient physical onSent must reach the retained owner',
+      );
+    }
   }
 
   void emit(String type, Map<String, dynamic> data) =>
-      stock.event(type, 'rt-stored-chat', data, turn);
+      peer!.event(type, data, turnId: turn);
   void global(String type, Map<String, dynamic> data, {String? turn}) =>
-      stock.event(type, 'rt-stored-chat', data, turn);
+      peer!.event(type, data, turnId: turn, global: true);
   void ack() {
     if (!pending.last.isCompleted) pending.last.complete({'status': 'started'});
   }
@@ -269,6 +349,9 @@ void main() {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
     verboseModeEnabled.value = false;
     mockChatImageRecovery();
+    final old = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = old);
   });
   // All short transcripts fit, so absence never accidentally passes due to
   // lazy-list eviction. Explicit eviction tests use their own smaller surface.
@@ -280,60 +363,61 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
 
-  testWidgets('quiet saved history is users plus final replies, not a trace', (
-    tester,
-  ) async {
-    await surface(tester);
-    final f = _Fixture();
-    f.history.rows = [
-      _row(1, 'user', 'Saved question'),
-      _row(
-        2,
-        'assistant',
+  liveTranscriptTestWidgets(
+    'quiet saved history is users plus final replies, not a trace',
+    (tester) async {
+      await surface(tester);
+      final f = _Fixture();
+      f.history.rows = [
+        _row(1, 'user', 'Saved question'),
+        _row(
+          2,
+          'assistant',
+          'I will inspect',
+          extra: {
+            'tool_calls': [
+              {
+                'id': 'saved-tool',
+                'function': {'name': 'terminal', 'arguments': '{}'},
+              },
+            ],
+          },
+        ),
+        _row(
+          3,
+          'tool',
+          'Saved tool output',
+          extra: {'name': 'terminal', 'tool_call_id': 'saved-tool'},
+        ),
+        _row(
+          4,
+          'assistant',
+          'Saved final',
+          extra: {
+            '_gateway_reasoning': 'Saved reasoning detail',
+            'model': 'private-model-metadata',
+            'status': 'completed',
+          },
+        ),
+        _reportRow(5),
+      ];
+      await f.open(tester);
+      _shown(['Saved question', 'Saved final']);
+      _hidden([
         'I will inspect',
-        extra: {
-          'tool_calls': [
-            {
-              'id': 'saved-tool',
-              'function': {'name': 'terminal', 'arguments': '{}'},
-            },
-          ],
-        },
-      ),
-      _row(
-        3,
-        'tool',
         'Saved tool output',
-        extra: {'name': 'terminal', 'tool_call_id': 'saved-tool'},
-      ),
-      _row(
-        4,
-        'assistant',
-        'Saved final',
-        extra: {
-          '_gateway_reasoning': 'Saved reasoning detail',
-          'model': 'private-model-metadata',
-          'status': 'completed',
-        },
-      ),
-      _reportRow(5),
-    ];
-    await f.open(tester);
-    _shown(['Saved question', 'Saved final']);
-    _hidden([
-      'I will inspect',
-      'Saved tool output',
-      'Saved reasoning detail',
-      'Internal report body',
-      'Internal report preview',
-      'private-model-metadata',
-    ]);
-    _quiet();
-    _stopped(tester, f);
-    expect(f.history.historyReads, 1);
-  });
+        'Saved reasoning detail',
+        'Internal report body',
+        'Internal report preview',
+        'private-model-metadata',
+      ]);
+      _quiet();
+      _stopped(tester, f);
+      expect(f.history.historyReads, 1);
+    },
+  );
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'cold-open interrupted stock history stays quiet without deleting raw content',
     (tester) async {
       await surface(tester);
@@ -362,32 +446,38 @@ void main() {
     },
   );
 
-  testWidgets('quiet saved finals preserve order across commentary and tools', (
-    tester,
-  ) async {
-    await surface(tester);
-    final f = _Fixture()
-      ..history.rows = [
-        _row(1, 'user', 'Saved question'),
-        _row(2, 'assistant', 'First final', extra: {'completed': true}),
-        _row(3, 'assistant', 'Unconfirmed commentary'),
-        _row(4, 'tool', 'Tool result', extra: {'name': 'terminal'}),
-        _row(5, 'assistant', 'Second final', extra: {'finish_reason': 'stop'}),
-        _row(6, 'assistant', 'Unconfirmed tail'),
-      ];
-    await f.open(tester);
-    _shown(['Saved question', 'First final', 'Second final']);
-    _hidden(['Unconfirmed commentary', 'Tool result', 'Unconfirmed tail']);
-    expect(
-      tester.getTopLeft(_inTranscript('First final').first).dy,
-      lessThan(tester.getTopLeft(_inTranscript('Second final').first).dy),
-    );
-    expect(f.submissions, 0);
-    _quiet();
-  });
+  liveTranscriptTestWidgets(
+    'quiet saved finals preserve order across commentary and tools',
+    (tester) async {
+      await surface(tester);
+      final f = _Fixture()
+        ..history.rows = [
+          _row(1, 'user', 'Saved question'),
+          _row(2, 'assistant', 'First final', extra: {'completed': true}),
+          _row(3, 'assistant', 'Unconfirmed commentary'),
+          _row(4, 'tool', 'Tool result', extra: {'name': 'terminal'}),
+          _row(
+            5,
+            'assistant',
+            'Second final',
+            extra: {'finish_reason': 'stop'},
+          ),
+          _row(6, 'assistant', 'Unconfirmed tail'),
+        ];
+      await f.open(tester);
+      _shown(['Saved question', 'First final', 'Second final']);
+      _hidden(['Unconfirmed commentary', 'Tool result', 'Unconfirmed tail']);
+      expect(
+        tester.getTopLeft(_inTranscript('First final').first).dy,
+        lessThan(tester.getTopLeft(_inTranscript('Second final').first).dy),
+      );
+      expect(f.submissions, 0);
+      _quiet();
+    },
+  );
 
   for (final verbose in [false, true]) {
-    testWidgets(
+    liveTranscriptTestWidgets(
       'current work and detail follow live reasoning/tools/subagents: verbose=$verbose',
       (tester) async {
         await surface(tester);
@@ -467,7 +557,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    liveTranscriptTestWidgets(
       'parent settlement ignores running and late children: verbose=$verbose',
       (tester) async {
         await surface(tester);
@@ -506,7 +596,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    liveTranscriptTestWidgets(
       'leave, fail, reopen retains a non-spinning error: verbose=$verbose',
       (tester) async {
         await surface(tester);
@@ -531,7 +621,7 @@ void main() {
     );
 
     for (final io in ['held', 'rejected']) {
-      testWidgets(
+      liveTranscriptTestWidgets(
         'owned failure revokes prose before $io durable receipt: verbose=$verbose',
         (tester) async {
           await surface(tester);
@@ -546,6 +636,10 @@ void main() {
           });
           final f = _Fixture();
           await f.open(tester);
+          liveTranscriptFinalizers.add(() async {
+            platform.reject = false;
+            if (!platform.release.isCompleted) platform.release.complete();
+          });
           await f.send(tester, 'Prior question');
           await f.complete(tester, 'Prior successful final');
           await f.send(tester, 'Failing question');
@@ -597,7 +691,7 @@ void main() {
     }
   }
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'quiet active reattachment retains stored owner without resending',
     (tester) async {
       await surface(tester);
@@ -626,7 +720,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'message.complete is a reply receipt, not RPC or lifecycle settlement',
     (tester) async {
       await surface(tester);
@@ -654,7 +748,7 @@ void main() {
         'running': false,
         'status': 'completed',
       };
-      await f.chat.open();
+      await tester.runAsync(f.chat.open);
       await _frames(tester);
       _stopped(tester, f);
       _shown(['Saved answer', 'Answer']);
@@ -662,7 +756,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'owned successful turn.end promotes final deltas once and survives reopen',
     (tester) async {
       await surface(tester);
@@ -689,67 +783,72 @@ void main() {
     'response_reused',
     'response_transformed',
   ]) {
-    testWidgets('quiet $flag selects only the final preview once', (
-      tester,
-    ) async {
-      await surface(tester);
-      final f = _Fixture();
-      await f.open(tester);
-      await f.send(tester);
-      for (final text in ['Unselected commentary', 'Selected final preview']) {
-        f.emit('message.delta', {'text': text});
-        f.emit('message.interim', {'text': text, 'already_streamed': true});
-      }
-      await _frames(tester);
-      _hidden(['Unselected commentary', 'Selected final preview']);
-      f.emit('message.complete', {
-        'text': 'Selected final preview',
-        flag: true,
-      });
-      f.emit('turn.end', {'status': 'completed'});
-      f.ack();
-      await _frames(tester);
-      _hidden(['Unselected commentary']);
-      expect(_inTranscript('Selected final preview'), findsOneWidget);
-      await f.leave(tester);
-      await f.reopen(tester);
-      _hidden(['Unselected commentary']);
-      expect(_inTranscript('Selected final preview'), findsOneWidget);
-    });
+    liveTranscriptTestWidgets(
+      'quiet $flag selects only the final preview once',
+      (tester) async {
+        await surface(tester);
+        final f = _Fixture();
+        await f.open(tester);
+        await f.send(tester);
+        for (final text in [
+          'Unselected commentary',
+          'Selected final preview',
+        ]) {
+          f.emit('message.delta', {'text': text});
+          f.emit('message.interim', {'text': text, 'already_streamed': true});
+        }
+        await _frames(tester);
+        _hidden(['Unselected commentary', 'Selected final preview']);
+        f.emit('message.complete', {
+          'text': 'Selected final preview',
+          flag: true,
+        });
+        f.emit('turn.end', {'status': 'completed'});
+        f.ack();
+        await _frames(tester);
+        _hidden(['Unselected commentary']);
+        expect(_inTranscript('Selected final preview'), findsOneWidget);
+        await f.leave(tester);
+        await f.reopen(tester);
+        _hidden(['Unselected commentary']);
+        expect(_inTranscript('Selected final preview'), findsOneWidget);
+      },
+    );
   }
 
   for (final status in ['failed', 'interrupted', 'unknown']) {
-    testWidgets('quiet $status completion never promotes partial prose', (
-      tester,
-    ) async {
-      await surface(tester);
-      final f = _Fixture();
-      await f.open(tester);
-      await f.send(tester);
-      f.emit('message.delta', {'text': 'Incomplete answer'});
-      f.emit('message.complete', {
-        'text': 'Incomplete answer',
-        'status': status,
-      });
-      f.resumeResult = {
-        'session_id': 'rt-stored-chat',
-        'running': false,
-        'status': status == 'unknown' ? 'idle' : status,
-        if (status != 'unknown')
-          'inflight': {'status': status, 'error': 'Terminal $status'},
-      };
-      f.ack();
-      await _frames(tester);
-      _hidden(['Incomplete answer']);
-      _notice(
-        f,
-        status == 'unknown' ? 'could not be confirmed' : 'Terminal $status',
-      );
-    });
+    liveTranscriptTestWidgets(
+      'quiet $status completion never promotes partial prose',
+      (tester) async {
+        await surface(tester);
+        final f = _Fixture();
+        await f.open(tester);
+        await f.send(tester);
+        f.emit('message.delta', {'text': 'Incomplete answer'});
+        f.emit('message.complete', {
+          'text': 'Incomplete answer',
+          'status': status,
+        });
+        f.resumeResult = {
+          'session_id': 'rt-stored-chat',
+          'running': false,
+          'status': status == 'unknown' ? 'idle' : status,
+          if (status != 'unknown')
+            'inflight': {'status': status, 'error': 'Terminal $status'},
+        };
+        f.ack();
+        await _frames(tester);
+        _hidden(['Incomplete answer']);
+        _notice(
+          f,
+          status == 'unknown' ? 'could not be confirmed' : 'Terminal $status',
+        );
+      },
+    );
   }
 
   for (final unknownFloor in [false, true]) {
-    testWidgets(
+    liveTranscriptTestWidgets(
       'idle recovery and next turn cannot revive interrupted content: unknownFloor=$unknownFloor',
       (tester) async {
         await surface(tester);
@@ -779,7 +878,7 @@ void main() {
           'status': 'idle',
         };
         f.ack();
-        await f.chat.open();
+        await tester.runAsync(f.chat.open);
         await _frames(tester);
         _hidden(['Interrupted received prose', 'Interrupted saved prose']);
         _shown(['Older confirmed answer']);
@@ -811,7 +910,7 @@ void main() {
 
   for (final terminal in ['message.complete', 'turn.end']) {
     for (final identified in [false, true]) {
-      testWidgets(
+      liveTranscriptTestWidgets(
         'successful A $terminal cannot complete B: identified=$identified',
         (tester) async {
           await surface(tester);
@@ -843,7 +942,7 @@ void main() {
     }
   }
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'verbose exposes saved details while private tool bodies still require a gesture',
     (tester) async {
       await surface(tester);
@@ -872,6 +971,10 @@ void main() {
             .join(),
         contains('Sidecar reasoning body'),
       );
+      // async_delegation_complete is a private report, initially collapsed.
+      _hidden(['Internal report body']);
+      await tester.tap(find.text('Background task finished'));
+      await _frames(tester);
       _shown([
         'Sidecar reasoning body',
         'Saved answer',
@@ -916,11 +1019,18 @@ void main() {
             matching: find.byType(InkWell),
           )
           .first;
+      final noticeBody = find.byWidgetPredicate(
+        (w) => w is SelectableText && w.data == 'Private background notice',
+      );
+      expect(noticeBody, findsOneWidget);
       await tester.tap(notice);
       await _frames(tester);
-      _hidden(['Private background notice']);
+      // Short previews may equal the raw string; the private selectable body
+      // itself must be absent when collapsed.
+      expect(noticeBody, findsNothing);
       await tester.tap(notice);
       await _frames(tester);
+      expect(noticeBody, findsOneWidget);
       _shown(['Private background notice']);
       _hidden(['private tool args']);
       expect(f.chat.subagents, isNotEmpty);
@@ -937,7 +1047,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'message metadata survives refresh and lazy eviction and manual detail resets on reopen',
     (tester) async {
       await surface(tester, const Size(900, 1300));
@@ -997,7 +1107,7 @@ void main() {
   );
 
   for (final flag in ['response_previewed', 'response_reused']) {
-    testWidgets(
+    liveTranscriptTestWidgets(
       'verbose preview preserves distinct reasoning pins and source order: $flag',
       (tester) async {
         await surface(tester);
@@ -1035,9 +1145,19 @@ void main() {
         _shown(['First reasoning']);
         _hidden(['Second reasoning']);
         expect(_inTranscript('Final preview'), findsOneWidget);
-        final firstY = tester.getTopLeft(disclosures.first).dy;
+        final firstReasoning = f.chat.items
+            .whereType<NgAssistantItem>()
+            .singleWhere((i) => i.reasoning == 'First reasoning');
+        final secondReasoning = f.chat.items
+            .whereType<NgAssistantItem>()
+            .singleWhere((i) => i.reasoning == 'Second reasoning');
+        final firstY = tester
+            .getTopLeft(find.byKey(ValueKey(firstReasoning.key)))
+            .dy;
         final toolY = tester.getTopLeft(_text('read_file').first).dy;
-        final secondY = tester.getTopLeft(disclosures.last).dy;
+        final secondY = tester
+            .getTopLeft(find.byKey(ValueKey(secondReasoning.key)))
+            .dy;
         expect(firstY, lessThan(toolY));
         expect(toolY, lessThan(secondY));
         _stopped(tester, f);
@@ -1046,7 +1166,7 @@ void main() {
   }
 
   for (final completedAway in [false, true]) {
-    testWidgets(
+    liveTranscriptTestWidgets(
       'manual detail choices survive updates and real lazy eviction, reset on reopen: completedAway=$completedAway',
       (tester) async {
         await surface(tester, const Size(900, 1300));
@@ -1091,7 +1211,12 @@ void main() {
         _shown(['Pinned tool arguments']);
         await _tapDisclosure(tester, Icons.psychology_outlined);
         _hidden(['Pinned reasoning']);
-        f.emit('reasoning.delta', {'text': ' updated'});
+        // An authoritative snapshot updates the same reasoning run after a
+        // tool boundary; a delta there intentionally creates a distinct pin.
+        f.emit('reasoning.available', {
+          'text': 'Pinned reasoning updated',
+          'verbose': true,
+        });
         f.emit('tool.update', {
           'name': 'terminal',
           'tool_id': 'pin-tool',
@@ -1130,8 +1255,16 @@ void main() {
           reason:
               'delegation moved to the non-lazy dock and must retain its manual choice',
         );
-        scroll.jumpTo(scroll.position.maxScrollExtent);
-        await _frames(tester);
+        // Separate source-local cells update the lazy extent as they rebuild.
+        for (
+          var i = 0;
+          i < 12 &&
+              _inTranscript('Pinned reasoning updated').evaluate().isEmpty;
+          i++
+        ) {
+          scroll.jumpTo(scroll.position.maxScrollExtent);
+          await _frames(tester);
+        }
         _shown(['Pinned reasoning updated', 'Pinned tool arguments']);
         await _tapDisclosure(tester, Icons.psychology_outlined);
         _hidden(['Pinned reasoning updated']);
@@ -1145,8 +1278,15 @@ void main() {
         if (completedAway) await f.complete(tester, 'Completed while away');
         await f.reopen(tester);
         final back = tester.widget<ListView>(_transcript()).controller!;
-        back.jumpTo(back.position.maxScrollExtent);
-        await _frames(tester);
+        for (
+          var i = 0;
+          i < 12 &&
+              _inTranscript('Pinned reasoning updated').evaluate().isEmpty;
+          i++
+        ) {
+          back.jumpTo(back.position.maxScrollExtent);
+          await _frames(tester);
+        }
         // NextGen verbose defaults to expanded; a manual close is visit-local.
         _shown(['Pinned reasoning updated']);
         _hidden(['Pinned tool arguments']);
@@ -1160,7 +1300,7 @@ void main() {
     );
   }
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'quiet to verbose reopen reveals retained details without resending',
     (tester) async {
       await surface(tester);
@@ -1216,7 +1356,7 @@ void main() {
     },
   );
 
-  testWidgets(
+  liveTranscriptTestWidgets(
     'retained received output remains distinguishable from unconfirmed saved history',
     (tester) async {
       await surface(tester);

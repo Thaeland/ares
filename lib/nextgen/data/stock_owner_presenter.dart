@@ -56,7 +56,14 @@ class _NgStockPresenter {
 
     projected.addAll(
       controller._itemsFrom(
-        canonical,
+        // A canonical partial row is an explicit presentation veto. Keep the
+        // raw owner/history fact, but do not publish it as a saved reply (or
+        // export it) merely because verbose rendering can show diagnostics.
+        canonical
+            .where(
+              (row) => row['role'] != 'assistant' || row['partial'] != true,
+            )
+            .toList(),
         keyFor: (row, prefix) => keyFor(row, prefix, 'canonical'),
       ),
     );
@@ -153,7 +160,7 @@ class _NgStockPresenter {
               NgTool(
                 id: activity.toolId ?? activity.identity,
                 name: activity.name,
-                running: !activity.isTerminal,
+                running: !activity.isTerminal && groupOutcome == null,
                 detail: activity.detail,
                 durationSeconds: activity.durationSeconds,
                 failed: activity.isFailed,
