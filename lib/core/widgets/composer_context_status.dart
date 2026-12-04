@@ -353,9 +353,9 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
     final expanded =
         _expanded ??
         (widget.layout.visible('context-usage') && !widget.compact);
-    final bar = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
+    final bar = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MergeSemantics(
           child: Semantics(
@@ -371,50 +371,47 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
                 child: Container(
                   key: const ValueKey('composer-context-meter'),
                   color: Colors.transparent,
-                  constraints: const BoxConstraints(minHeight: 34),
+                  constraints: const BoxConstraints(minHeight: 48),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  child: Row(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Flexible(
-                        flex: 2,
-                        child: Text(
-                          l10n.composer_status_context,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: widget.compact ? 40 : 72,
-                          ),
-                          child: ExcludeSemantics(
-                            child: ContextUsageBar(
-                              value: percent == null ? 0 : percent / 100,
-                              color: meterColor,
-                              backgroundColor:
-                                  colorScheme.surfaceContainerHighest,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.composer_status_context,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Text(
+                            percentText,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(color: percentColor),
+                          ),
+                          const SizedBox(width: 4),
+                          ExcludeSemantics(
+                            child: Icon(
+                              expanded ? Icons.expand_less : Icons.expand_more,
+                              size: 16,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        percentText,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(color: percentColor),
-                      ),
+                      const SizedBox(height: 8),
                       ExcludeSemantics(
-                        child: Icon(
-                          expanded ? Icons.expand_less : Icons.expand_more,
-                          size: 16,
+                        child: ContextUsageBar(
+                          value: percent == null ? 0 : percent / 100,
+                          color: meterColor,
+                          backgroundColor: colorScheme.surfaceContainerHighest,
                         ),
                       ),
                     ],
@@ -424,8 +421,12 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
             ),
           ),
         ),
-        ...chips,
-        if (widget.showMenu) _menu(l10n),
+        if (chips.isNotEmpty || widget.showMenu)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [...chips, if (widget.showMenu) _menu(l10n)],
+          ),
       ],
     );
     return ConstrainedBox(
@@ -435,7 +436,14 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [bar, if (showBreakdown && expanded) _breakdown(l10n)],
+          children: [
+            bar,
+            if (showBreakdown && expanded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: _breakdown(l10n),
+              ),
+          ],
         ),
       ),
     );
