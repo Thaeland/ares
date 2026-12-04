@@ -45,6 +45,7 @@ import '../../core/history/rewind_submit.dart'
         stripRejectedDeepTruncate;
 import '../../core/composer/regenerate.dart';
 import 'history_rows.dart';
+import 'rest_reply_retention.dart';
 import 'nextgen_gateway.dart';
 import 'session_control.dart';
 import 'slash_exec.dart';
@@ -759,7 +760,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     // ignore: prefer_initializing_formals
   }) : _workingDirectory = workingDirectory,
        _imageEpoch = ConnectionMutationBarrier.capture(gateway.connection.id),
-       storedId = sessionId,
+       _storedId = sessionId,
        draftKey = sessionId ?? ComposerDraftStore.newLocalKey(),
        attachmentService = attachmentService ?? AttachmentDraftService() {
     _initialText = initialText;
@@ -889,6 +890,27 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   final NextGenGateway gateway;
   late final GatewayChatClient? _restChat = gateway.createRestChatClient();
+  NgRestReplyRetention<NgItem> _restRetention = NgRestReplyRetention();
+  String? _restRetentionSession;
+  int _restGeneration = 0;
+  int _restHistoryRead = 0;
+  List<NgItem> _restInFlight = [];
+
+  void _ensureRestRetentionScope() {
+    if (_restRetentionSession == storedId) return;
+    final replaced = _restRetentionSession != null;
+    _restRetentionSession = storedId;
+    _restRetention = NgRestReplyRetention();
+    _restInFlight = [];
+    _restGeneration++;
+    _restHistoryRead++;
+    if (replaced && running) {
+      _restChat?.abort();
+      _sendingLocal = null;
+      _finishTurn(failed: true);
+    }
+  }
+
   @override
   final String draftKey;
 
@@ -960,8 +982,14 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   final AttachmentDraftService attachmentService;
 
   /// The stored session id (`/api/sessions`), null until the first send.
+  String? _storedId;
   @override
-  String? storedId;
+  String? get storedId => _storedId;
+  set storedId(String? value) {
+    if (_storedId == value) return;
+    _storedId = value;
+    if (gateway.isRestOnly) _ensureRestRetentionScope();
+  }
 
   /// The live session id on the current socket.
   String? runtimeId;
@@ -1326,8 +1354,16 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     historyError = null;
     _changed();
     try {
+      if (gateway.isRestOnly) _ensureRestRetentionScope();
+      final read = ++_restHistoryRead;
       final messages = await _fetchRows(id, limit: ngHistoryPage);
-      if (_disposed) return;
+      if (_disposed ||
+          (gateway.isRestOnly &&
+              (!draftOwnerCurrent ||
+                  storedId != id ||
+                  read != _restHistoryRead))) {
+        return;
+      }
       _setRows(messages, ngHistoryPage);
       // A page of hidden or tool-only rows shows nothing: reach back a few
       // pages for something to show rather than an empty chat.
@@ -1606,8 +1642,16 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (retainedStockOwnerActive) return _refreshStockHistory();
     final id = storedId;
     if (id == null || _disposed) return;
+    if (gateway.isRestOnly) _ensureRestRetentionScope();
+    final read = ++_restHistoryRead;
     final messages = await _fetchRows(id, limit: ngHistoryPage);
-    if (_disposed) return;
+    if (_disposed ||
+        (gateway.isRestOnly &&
+            (!draftOwnerCurrent ||
+                storedId != id ||
+                read != _restHistoryRead))) {
+      return;
+    }
     _setRows(messages, ngHistoryPage);
     _changedNow();
   }
@@ -1629,9 +1673,37 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     _rowIds
       ..clear()
       ..addAll(rows.map((r) => r['id']?.toString()));
-    items
-      ..clear()
-      ..addAll(_itemsFrom(rows, keyFor: _durableRowKeyFor()));
+    if (gateway.isRestOnly) {
+      if (!draftOwnerCurrent) return;
+      _ensureRestRetentionScope();
+      final shown = _restRetention.reconcile(rows);
+      final keyFor = _durableRowKeyFor();
+      final projected = <NgItem>[];
+      final canonical = <Map<String, dynamic>>[];
+      void flush() {
+        projected.addAll(_itemsFrom(canonical, keyFor: keyFor));
+        canonical.clear();
+      }
+
+      for (final row in shown) {
+        final received = _restRetention.received(row);
+        if (received == null) {
+          canonical.add(row);
+        } else {
+          flush();
+          projected.add(received);
+        }
+      }
+      flush();
+      items
+        ..clear()
+        ..addAll(projected)
+        ..addAll(_restInFlight);
+    } else {
+      items
+        ..clear()
+        ..addAll(_itemsFrom(rows, keyFor: _durableRowKeyFor()));
+    }
   }
 
   String Function(Map<String, dynamic> row, String prefix) _durableRowKeyFor() {
@@ -1685,8 +1757,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       final offset = _rowIds.length + _olderShift;
       final guardLength = _rowIds.length;
       final guardShift = _olderShift;
+      final restSession = _restRetentionSession;
       final page = await _fetchRows(id, limit: ngHistoryPage, offset: offset);
-      if (_disposed) return;
+      if (_disposed ||
+          (gateway.isRestOnly &&
+              (!draftOwnerCurrent ||
+                  storedId != id ||
+                  _restRetentionSession != restSession))) {
+        return;
+      }
       kanban.observeHistoryRows(page);
       // Adoption or a window rebuild during the fetch moved the accounting
       // this page's offset was computed from. Applying it would double-count
@@ -1714,6 +1793,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       if (fresh.isNotEmpty) {
         _rowIds.insertAll(0, fresh.map((r) => r['id']?.toString()));
         items.insertAll(0, _itemsFrom(fresh, keyFor: _durableRowKeyFor()));
+        if (gateway.isRestOnly) _restRetention.prepend(fresh);
       }
     } catch (_) {
       // Scrolling to the top again retries.
@@ -3833,6 +3913,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       created = true;
     }
     final sessionId = storedId!;
+    _ensureRestRetentionScope();
+    final generation = ++_restGeneration;
+    bool ownsTurn() =>
+        draftOwnerCurrent &&
+        storedId == sessionId &&
+        generation == _restGeneration;
+    final retention = _restRetention;
+    final admission = retention.admit();
+    final before = List<Map<String, dynamic>>.of(retention.rows);
 
     String? imageDataUrl;
     for (final draft in attachments) {
@@ -3840,6 +3929,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         try {
           imageDataUrl = await attachmentService.readDataUrl(draft);
         } catch (e) {
+          if (!ownsTurn()) return false;
           running = false;
           error = _clean(e);
           item?.pending = false;
@@ -3851,6 +3941,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       }
     }
 
+    if (!ownsTurn()) return false;
     final history = <Map<String, dynamic>>[];
     for (final entry in items) {
       if (identical(entry, item)) break;
@@ -3864,11 +3955,16 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     item?.pending = false;
     var reply = _openReply()..quietVisible = false;
     final turnReplies = <NgAssistantItem>[reply];
+    final inFlight = <NgItem>[?item, reply];
+    _restInFlight = inFlight;
+    var settled = false;
+    bool acceptsCallback() => ownsTurn() && !settled;
     NgAssistantItem nextReplySegment() {
       reply.open = false;
       final next = NgAssistantItem(_key('a'))..quietVisible = false;
       items.add(next);
       turnReplies.add(next);
+      inFlight.add(next);
       reply = next;
       return next;
     }
@@ -3885,24 +3981,24 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         history: history,
         imageDataUrl: imageDataUrl,
         onToken: (token) {
-          if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (!acceptsCallback()) return;
           if (reply.tools.isNotEmpty) nextReplySegment();
           reply.text += token;
           _changed();
         },
         onReasoning: (chunk) {
-          if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (!acceptsCallback()) return;
           reply.reasoning += chunk;
           _changed();
         },
         onStatus: (payload) {
-          if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (!acceptsCallback()) return;
           final text = payload['text']?.toString().trim();
           status = text == null || text.isEmpty ? null : text;
           _changed();
         },
         onToolProgress: (progress) {
-          if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (!acceptsCallback()) return;
           final toolId =
               (progress['tool_id'] ??
                       progress['toolCallId'] ??
@@ -3957,7 +4053,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           _changed();
         },
         onDone: () {
-          if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (!acceptsCallback()) return;
+          settled = true;
           if (held != null) {
             queued.remove(held);
             if (identical(_sendingLocal, held)) _sendingLocal = null;
@@ -3966,14 +4063,44 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           // text/tool segments remain available in verbose mode.
           for (final segment in turnReplies) {
             segment.quietVisible =
-                identical(segment, reply) && segment.text.trim().isNotEmpty;
+                identical(segment, reply) &&
+                buildConversationDisplayItems(
+                  messages: [
+                    {
+                      'role': 'assistant',
+                      'content': segment.text,
+                      '_chat_response_complete': true,
+                    },
+                  ],
+                  received: true,
+                ).isNotEmpty;
             if (segment.isEmpty) items.remove(segment);
           }
+          // These are source-local received envelopes, not durable receipts.
+          // The client supplies finality but no canonical response ID.
+          final received = <Map<String, dynamic>, NgItem>{};
+          if (item != null) {
+            received[{'role': 'user', 'content': item.sentText ?? item.text}] =
+                item;
+          }
+          for (final segment in turnReplies) {
+            if (segment.isEmpty) continue;
+            received[{
+                  'role': 'assistant',
+                  'content': segment.text,
+                  if (segment.quietVisible) '_chat_response_complete': true,
+                }] =
+                segment;
+          }
+          retention.complete(admission, before, received);
+          _restInFlight = [];
           _finishTurn();
           _changedNow();
         },
         onError: (err) {
-          if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (!acceptsCallback()) return;
+          settled = true;
+          _restInFlight = [];
           error = ngL.send_failed(err);
           for (final segment in turnReplies) {
             segment.quietVisible = false;
@@ -4002,6 +4129,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   Future<void> stop({bool parkLocalQueue = true}) async {
     if (parkLocalQueue && queued.isNotEmpty) setLocalQueuePaused(true);
     if (gateway.isRestOnly) {
+      _restGeneration++;
+      _restInFlight = [];
       await _restChat?.cancelActiveMessage();
       // Cancellation mutes the stream's terminal callbacks. Its uncertain
       // held row stays parked, but must no longer monopolize dispatch.
@@ -5081,6 +5210,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     _disposed = true;
     if (_stockSubscription case final token?) _stockChat?.unsubscribe(token);
     _stockSubscription = null;
+    _restGeneration++;
+    _restInFlight = [];
+    _restRetention = NgRestReplyRetention();
     gateway.releaseRestChatClient(_restChat);
     gateway.unregisterChat(this);
     SystemSleepGate.instance.removeListener(_onSleepGate);

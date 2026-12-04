@@ -5,6 +5,8 @@ import 'chat_conversation_projection.dart';
 /// retain the local transcript until an exact authoritative response ID matches.
 class RestChatReplyRetention {
   final int? admissionFloor;
+  final Set<int> _admissionIds;
+  final Set<Map<String, dynamic>> _admissionRows;
   List<Map<String, dynamic>>? _completedRows;
   int? _completedReplyId;
 
@@ -16,7 +18,9 @@ class RestChatReplyRetention {
                final id = _id(row)!;
                return id > floor ? id : floor;
              })
-           : null;
+           : null,
+       _admissionIds = history.map(_id).whereType<int>().toSet(),
+       _admissionRows = Set<Map<String, dynamic>>.identity()..addAll(history);
 
   static int? _id(Map<String, dynamic> row) =>
       int.tryParse(row['id']?.toString() ?? '');
@@ -59,10 +63,23 @@ class RestChatReplyRetention {
     // Older pages can be prepended by identity without replacing the streamed
     // tail. Unknown-floor histories are deliberately not text-deduplicated.
     final ids = retained.map(_id).whereType<int>().toList()..sort();
-    return [
+    // Retaining the received tail must not freeze already identified history.
+    // Canonical corrections/metadata for the same durable source row win; this
+    // is identity-based prefix refresh, not adoption of an unrelated new reply.
+    final canonicalById = {
+      for (final row in canonical)
+        if (_admissionIds.contains(_id(row))) _id(row)!: row,
+    };
+    final reconciled = <Map<String, dynamic>>[
       if (ids.isNotEmpty)
         ...canonical.where((row) => _id(row) != null && _id(row)! < ids.first),
-      ...retained,
+      for (final row in retained)
+        _admissionRows.contains(row) ? canonicalById[_id(row)] ?? row : row,
     ];
+    _admissionRows
+      ..addAll(canonicalById.values)
+      ..retainAll(reconciled);
+    _completedRows = reconciled;
+    return reconciled;
   }
 }
