@@ -3,20 +3,20 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
 import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
-import 'package:hermes_android/core/services/turn_notification_service.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
+import 'support/fake_voice_recorder.dart';
+import 'support/ng_migration_d2_chat.dart';
+import 'support/ng_migration_d2_chat_chat.dart';
 
 const _session = Session(
   id: 'listed-tip',
@@ -35,145 +35,113 @@ const _session = Session(
 
 http.Response _saved(String id, bool archived) => http.Response(
   jsonEncode({
-    'session': {'id': id, 'archived': archived},
+    'session': {'id': id, 'archived': archived, 'pinned': false},
   }),
   200,
   headers: {'content-type': 'application/json'},
 );
 
-/// Real ApiClient transport fixture: no fake mutation methods or user writes.
 class _ArchiveHttp {
   _ArchiveHttp({this.id = 'listed-tip', this.archived = false});
-
   final String id;
   bool archived;
-  List<Map<String, dynamic>> messages = [];
   int reads = 0;
   final writes = <http.Request>[];
   Future<http.Response> Function(http.Request)? patch;
   Future<http.Response> Function(int)? read;
-
   late final client = ApiClient(
     baseUrl: 'https://fixture:8642',
     pathPrefix: '/mobile',
     apiKey: 'test-key',
     httpClient: MockClient((request) async {
-      expect(request.headers['authorization'], 'Bearer test-key');
+      expectSync(request.headers['authorization'], 'Bearer test-key');
       if (request.url.path.endsWith('/messages')) {
-        expect(request.method, 'GET');
-        return http.Response(jsonEncode({'data': messages}), 200);
+        return http.Response('{"data":[]}', 200);
       }
-      expect(
+      expectSync(
         request.url.toString(),
         'https://fixture:8642/mobile/api/sessions/${Uri.encodeComponent(id)}',
       );
       if (request.method == 'GET') {
         reads++;
-        if (read != null) return read!(reads);
-        return _saved(id, archived);
+        return read == null ? _saved(id, archived) : read!(reads);
       }
-      expect(request.method, 'PATCH');
-      expect(request.headers['content-type'], 'application/json');
+      expectSync(request.method, 'PATCH');
+      expectSync(request.headers['content-type'], 'application/json');
       writes.add(request);
       if (patch != null) return patch!(request);
       final payload = jsonDecode(request.body) as Map<String, dynamic>;
-      expect(payload.keys, ['archived']);
       archived = payload['archived'] as bool;
+      expectSync(payload, {
+        'archived': archived,
+        if (archived) 'pinned': false,
+      });
       return _saved(id, archived);
     }),
   );
 }
 
-class _HydrationController extends GatewayTurnApplicationController {
-  _HydrationController(this.pendingStore);
-
-  final NormalGatewayPendingStore pendingStore;
-  NormalGatewayApplicationSession? session;
-
-  @override
-  NormalGatewayApplicationSession normalSessionFor(
-    SavedConnection connection, {
-    NormalGatewayPromptSubmit? submit,
-    NormalGatewaySteer? steer,
-    NormalGatewayResume? resume,
-    NormalGatewayHistory? history,
-    TurnNotificationService? notifications,
-  }) => session ??= NormalGatewayApplicationSession(
-    connection: connection,
-    scope: 'archive-hydration',
-    pendingStore: pendingStore,
-    submit: submit,
-    steer: steer,
-    resume: ({required localSessionId, required storedSessionId}) async =>
-        const ResumedGatewaySession(
-          runtimeSessionId: 'running-fixture',
-          running: true,
-        ),
-    history: history,
-    notifications: notifications,
-  );
-
-  @override
-  Future<void> close() async {
-    await session?.close();
-    await super.close();
-  }
+class _Fixture {
+  _Fixture(this.gateway, this.chat);
+  final NgD2ChatGateway gateway;
+  final NgChatController chat;
+  late NgSessionsModel sessions;
 }
 
-Future<void> _mount(
+Future<_Fixture> _mount(
   WidgetTester tester,
   _ArchiveHttp server, {
-  Session session = _session,
-  Future<void> Function(String, bool)? changed,
-  TestRemotePromptSubmit? submit,
-  TestDesktopConnectionHook? connectionHook,
-  NormalGatewayResume? resume,
-  GatewayTurnApplicationController? controller,
-  Future<bool> Function(String, bool)? archiver,
+  bool draft = false,
+  bool open = true,
+  Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)? rpc,
 }) async {
+  final gateway = NgD2ChatGateway(
+    connection: ngD2ChatConnection('archive-test'),
+    mutations: server.client,
+  )..rpc = rpc;
+  final chat = NgChatController(
+    gateway,
+    sessionId: draft ? null : server.id,
+    title: _session.title,
+  );
+  final f = _Fixture(gateway, chat);
+  if (open && !draft) await chat.open();
+  NgSessionsModel? model;
   await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'archive-test',
-          label: 'Test',
-          host: 'fixture',
-          port: 8642,
-          apiKey: 'test-key',
-        ),
-        session: session,
-        testApiClient: server.client,
-        testStoredSessionKey: (_) => server.id,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        onArchiveChanged: changed,
-        sessionArchiver: archiver,
-        testRemotePromptSubmit: submit,
-        testDesktopConnectionHook: connectionHook,
-        testNormalResume: resume,
-        turnApplicationController: controller,
+    await ngMigrationD2App(
+      gateway,
+      Builder(
+        builder: (context) {
+          f.sessions = model ??= (NgSessionsModel(NgScope.of(context))
+            ..sessions = [_session]);
+          return NgChatView(
+            chat: chat,
+            sessions: f.sessions,
+            voiceComposerAdapter: FakeVoiceComposerAdapter(),
+            voiceRecorder: FakeRecorder(),
+          );
+        },
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    f.sessions.dispose();
+    chat.dispose();
+    gateway.dispose();
+    server.client.close();
+  });
+  await pumpD2Chat(tester);
+  return f;
 }
 
-// The Chat actions menu by its key: the composer's Status menu is another
-// PopupMenuButton<String> on this screen.
+Finder _menuFinder() => find.byKey(const ValueKey('ng-chat-actions-menu'));
 PopupMenuButton<String> _menu(WidgetTester tester) =>
-    tester.widget<PopupMenuButton<String>>(
-      find.byKey(const ValueKey('chat-actions-menu')),
-    );
-
-Future<void> _openMenu(WidgetTester tester, {bool busy = false}) async {
-  await tester.tap(find.byTooltip('Chat actions'));
-  if (busy) {
-    await tester.pump();
-    await tester.pump(kThemeAnimationDuration);
-  } else {
-    await tester.pumpAndSettle();
-  }
+    tester.widget<PopupMenuButton<String>>(_menuFinder());
+Future<void> _openMenu(WidgetTester tester) async {
+  expect(find.byType(PopupMenuItem<String>), findsNothing);
+  await tester.tap(_menuFinder());
+  await pumpD2Chat(tester);
 }
 
 PopupMenuItem<String> _item(WidgetTester tester, String label) =>
@@ -183,13 +151,19 @@ PopupMenuItem<String> _item(WidgetTester tester, String label) =>
         matching: find.byType(PopupMenuItem<String>),
       ),
     );
-
 Future<void> _choose(WidgetTester tester, String label) async {
   await _openMenu(tester);
   await tester.tap(find.text(label));
-  await tester.pump();
-  await tester.pump(kThemeAnimationDuration);
-  await tester.pump();
+  await pumpD2Chat(tester);
+}
+
+Future<void> _dismissMenu(WidgetTester tester, [String? label]) async {
+  final child = label == null
+      ? find.byType(PopupMenuItem<String>).first
+      : find.text(label);
+  Navigator.of(tester.element(child)).pop();
+  await pumpD2Chat(tester);
+  expect(find.byType(PopupMenuItem<String>), findsNothing);
 }
 
 void main() {
@@ -197,196 +171,214 @@ void main() {
 
   for (final pendingTurn in [false, true]) {
     testWidgets(
-      'cold archive waits for receipt hydration (pending: $pendingTurn)',
+      'cold archive waits for session hydration (running: $pendingTurn)',
       (tester) async {
-        final marker = const NormalGatewayPendingMarker(
-          scope: 'archive-hydration',
-          localSessionId: 'mobile-alias',
-          storedSessionId: 'listed-tip',
-          turnId: 'persisted-running-turn',
-          rowFloor: 2,
-          phase: 'emitted',
-          createdAt: 1,
-          updatedAt: 1,
-        );
-        SharedPreferences.setMockInitialValues({
-          'verbose_mode': false,
-          NormalGatewayPendingStore.preferenceKey: jsonEncode([
-            if (pendingTurn) marker.toJson(),
-          ]),
+        final hydration = Completer<Map<String, dynamic>>();
+        addTearDown(() {
+          if (!hydration.isCompleted) {
+            hydration.complete({
+              'session_id': 'rt-listed-tip',
+              'running': pendingTurn,
+            });
+          }
         });
-        final preferences = await SharedPreferences.getInstance();
-        final hydration = Completer<SharedPreferences>();
-        final controller = _HydrationController(
-          NormalGatewayPendingStore(preferences: () => hydration.future),
-        );
-        controller.setLifecycle(
-          background: false,
-          backgroundWorkEnabled: false,
-        );
-        addTearDown(controller.close);
         final server = _ArchiveHttp();
-        await _mount(
+        final f = await _mount(
           tester,
           server,
-          controller: controller,
-          submit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {},
+          open: false,
+          rpc: (method, params) async =>
+              method == 'session.resume' ? hydration.future : {},
         );
-        final staleMenu = _menu(tester);
+        final stale = _menu(tester);
+        // Capture an actual menu callback, then finish its popup route before
+        // delivering the delayed selection. A second menu tap must be a new
+        // interaction, not a tap through an existing modal barrier.
         await _openMenu(tester);
-        expect(_item(tester, 'Archive chat').enabled, isFalse);
-        staleMenu.onSelected!('archive');
-        await tester.pump();
-        expect(server.writes, isEmpty);
-        Navigator.of(tester.element(find.text('Archive chat'))).pop();
-        await tester.pumpAndSettle();
-
-        hydration.complete(preferences);
-        await tester.pump();
-        await tester.pump(kThemeAnimationDuration);
-        await controller.session!.ready;
+        await _dismissMenu(tester);
+        final opening = f.chat.open();
+        await pumpD2Chat(tester);
+        stale.onSelected!('archive');
+        await pumpD2Chat(tester);
+        expect(
+          server.writes,
+          isEmpty,
+          reason: 'unknown resumed turn cannot admit archive',
+        );
+        hydration.complete({
+          'session_id': 'rt-listed-tip',
+          'running': pendingTurn,
+        });
+        await opening;
+        await pumpD2Chat(tester);
         if (pendingTurn) {
-          expect(find.byTooltip('Chat actions'), findsNothing);
-          staleMenu.onSelected!('archive');
-          await tester.pump();
+          stale.onSelected!('archive');
+          await pumpD2Chat(tester);
           expect(server.writes, isEmpty);
-          expect(controller.session!.hasActiveTurn, isTrue);
+          expect(f.chat.running, isTrue);
         } else {
-          await _openMenu(tester);
-          expect(_item(tester, 'Archive chat').enabled, isTrue);
+          await _choose(tester, 'Archive chat');
+          expect(server.writes, hasLength(1));
         }
-        await tester.pumpWidget(const SizedBox());
-        await controller.close();
-        expect(tester.takeException(), isNull);
       },
     );
   }
 
-  for (final storedId in ['listed-tip', 'durable-id']) {
+  testWidgets(
+    'a persisted unresolved receipt fences cold archive even before a live turn is known',
+    (tester) async {
+      final marker = NormalGatewayPendingMarker(
+        scope: ngD2ReceiptScope(ngD2ChatConnection('archive-test')),
+        localSessionId: 'mobile-alias',
+        storedSessionId: 'listed-tip',
+        turnId: 'persisted-running-turn',
+        rowFloor: 2,
+        phase: 'emitted',
+        createdAt: 1,
+        updatedAt: 1,
+      );
+      SharedPreferences.setMockInitialValues({
+        'verbose_mode': false,
+        NormalGatewayPendingStore.preferenceKey: jsonEncode([marker.toJson()]),
+      });
+      expect(
+        await NormalGatewayPendingStore().load(marker.scope),
+        hasLength(1),
+      );
+      final server = _ArchiveHttp();
+      await _mount(tester, server, open: false);
+      _menu(tester).onSelected!('archive');
+      await pumpD2Chat(tester);
+      expect(
+        server.writes,
+        isEmpty,
+        reason:
+            'unreconciled persisted ownership must not be bypassed on upgrade',
+      );
+    },
+  );
+
+  for (final storedId in ['listed-tip', 'durable-id', 'chat/# one']) {
     testWidgets('archive/unarchive verifies exact stored target $storedId', (
       tester,
     ) async {
       final server = _ArchiveHttp(id: storedId);
       final readback = Completer<http.Response>();
-      final changes = <(String, bool)>[];
-      server.read = (count) async => count == 2
-          ? await readback.future
-          : _saved(storedId, server.archived);
-      await _mount(
-        tester,
-        server,
-        changed: (id, archived) async {
-          changes.add((id, archived));
-        },
+      addTearDown(() {
+        if (!readback.isCompleted) readback.complete(_saved(server.id, true));
+      });
+      server.read = (_) => readback.future;
+      final f = await _mount(tester, server);
+      await tester.enterText(
+        find.byKey(const ValueKey('ng-composer-field')),
+        'Unsent composer draft',
       );
-      expect(server.reads, 1, reason: 'reopen reads current stored metadata');
-      await tester.enterText(find.byType(TextField), 'Unsent composer draft');
-      final staleMenu = _menu(tester);
+      final stale = _menu(tester);
       await _choose(tester, 'Archive chat');
       expect(server.writes, hasLength(1));
-      expect(jsonDecode(server.writes.single.body), {'archived': true});
-      expect(server.reads, 2);
-      expect(changes, isEmpty, reason: 'PATCH alone is not confirmation');
+      expect(jsonDecode(server.writes.single.body), {
+        'archived': true,
+        'pinned': false,
+      });
+      expect(server.reads, 1);
       expect(
-        find.byKey(const ValueKey('chat-archive-progress')),
-        findsOneWidget,
+        find.text('Chat archived'),
+        findsNothing,
+        reason: 'PATCH alone is not confirmation',
       );
-
-      // A queued/stale popup callback cannot duplicate or conflict with a save.
-      staleMenu.onSelected!('archive');
-      staleMenu.onSelected!('unarchive');
-      staleMenu.onSelected!('rename');
-      await tester.pump();
-      expect(server.writes, hasLength(1));
-      expect(find.byType(AlertDialog), findsNothing);
-      await _openMenu(tester, busy: true);
-      expect(_item(tester, 'Archive chat').enabled, isFalse);
-      expect(_item(tester, 'Rename').enabled, isFalse);
-      Navigator.of(tester.element(find.text('Archive chat'))).pop();
-      await tester.pump(kThemeAnimationDuration);
-
+      expect(f.sessions.sessions, isNotEmpty);
+      stale.onSelected!('archive');
+      await pumpD2Chat(tester);
+      expect(server.writes, hasLength(1), reason: 'archive is single flight');
       readback.complete(_saved(storedId, true));
-      await tester.pumpAndSettle();
-      expect(changes, [(storedId, true)]);
+      await pumpD2Chat(tester);
+      expect(find.text('Chat archived'), findsOneWidget);
       expect(find.text('Unsent composer draft'), findsOneWidget);
-      expect(find.byKey(const ValueKey('chat-archive-progress')), findsNothing);
+      server.read = (_) async => _saved(storedId, server.archived);
       await _choose(tester, 'Unarchive chat');
-      await tester.pumpAndSettle();
       expect(server.writes.map((r) => jsonDecode(r.body)), [
-        {'archived': true},
+        {'archived': true, 'pinned': false},
         {'archived': false},
       ]);
-      expect(server.reads, 3);
-      expect(changes, [(storedId, true), (storedId, false)]);
+      expect(server.reads, 2);
       await _openMenu(tester);
       expect(_item(tester, 'Archive chat').enabled, isTrue);
-      await tester.pumpWidget(const SizedBox());
-      expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'archive readback owns the title and blocks a concurrent rename',
+    (tester) async {
+      final server = _ArchiveHttp();
+      final readback = Completer<http.Response>();
+      addTearDown(() {
+        if (!readback.isCompleted) readback.complete(_saved(server.id, true));
+      });
+      server.read = (_) => readback.future;
+      await _mount(tester, server);
+      final title = tester.widget<GestureDetector>(
+        find
+            .ancestor(
+              of: find.text('Original title'),
+              matching: find.byType(GestureDetector),
+            )
+            .first,
+      );
+      await _choose(tester, 'Archive chat');
+      expect(server.writes, hasLength(1));
+      title.onTap!();
+      await pumpD2Chat(tester);
+      expect(
+        find.byType(AlertDialog),
+        findsNothing,
+        reason: 'rename must not compete with an unconfirmed archive',
+      );
+      expect(server.writes, hasLength(1));
+      readback.complete(_saved(server.id, true));
+      await pumpD2Chat(tester);
+      expect(find.text('Chat archived'), findsOneWidget);
+    },
+  );
 
   testWidgets('reopen trusts current server flag instead of stale navigation', (
     tester,
   ) async {
     final server = _ArchiveHttp(archived: true);
     await _mount(tester, server);
-    await _choose(tester, 'Unarchive chat');
-    await tester.pumpAndSettle();
-    expect(jsonDecode(server.writes.single.body), {'archived': false});
-    await tester.pumpWidget(const SizedBox());
-    final reopened = _ArchiveHttp(archived: false);
-    await _mount(tester, reopened, session: _session.withArchived(true));
     await _openMenu(tester);
-    expect(_item(tester, 'Archive chat').enabled, isTrue);
-    expect(find.text('Unarchive chat'), findsNothing);
-    expect(reopened.reads, 1);
-    expect(reopened.writes, isEmpty);
-    await tester.pumpWidget(const SizedBox());
+    expect(find.text('Unarchive chat'), findsOneWidget);
+    expect(
+      server.reads,
+      1,
+      reason: 'current metadata must be read on reopening',
+    );
+    await _dismissMenu(tester, 'Unarchive chat');
+    await _choose(tester, 'Unarchive chat');
+    expect(jsonDecode(server.writes.single.body), {'archived': false});
   });
 
   testWidgets(
-    'failed read-back keeps state and Retry repeats the same intent',
+    'failed read-back keeps state and a deliberate retry repeats the intent',
     (tester) async {
       final server = _ArchiveHttp();
-      final changes = <bool>[];
-      server.patch = (request) async {
-        expect(jsonDecode(request.body), {'archived': true});
+      server.patch = (_) async {
         if (server.writes.length > 1) server.archived = true;
         return _saved(server.id, true);
       };
-      await _mount(
-        tester,
-        server,
-        changed: (_, value) async {
-          changes.add(value);
-        },
-      );
+      final f = await _mount(tester, server);
       await _choose(tester, 'Archive chat');
-      await tester.pumpAndSettle();
-      expect(changes, isEmpty);
       expect(
         find.textContaining('Could not update chat archive:'),
         findsOneWidget,
       );
-      expect(server.reads, 2);
-      await _openMenu(tester);
-      expect(_item(tester, 'Archive chat').enabled, isTrue);
-      Navigator.of(tester.element(find.text('Archive chat'))).pop();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
+      expect(f.sessions.sessions, hasLength(1));
+      expect(server.reads, 1);
+      await _choose(tester, 'Archive chat');
       expect(server.writes, hasLength(2));
-      expect(server.reads, 3);
-      expect(changes, [true]);
+      expect(server.reads, 2);
+      expect(f.sessions.sessions, isEmpty);
       await _openMenu(tester);
       expect(_item(tester, 'Unarchive chat').enabled, isTrue);
-      await tester.pumpWidget(const SizedBox());
     },
   );
 
@@ -395,92 +387,84 @@ void main() {
   ) async {
     final server = _ArchiveHttp();
     final oldRead = Completer<http.Response>();
+    addTearDown(() {
+      if (!oldRead.isCompleted) oldRead.complete(_saved(server.id, false));
+    });
     server.read = (count) async =>
-        count == 1 ? await oldRead.future : _saved(server.id, server.archived);
+        count == 1 ? oldRead.future : _saved(server.id, server.archived);
     await _mount(tester, server);
+    expect(
+      server.reads,
+      1,
+      reason: 'the view must start its metadata read on mount',
+    );
     await _choose(tester, 'Archive chat');
-    await tester.pumpAndSettle();
     oldRead.complete(_saved(server.id, false));
-    await tester.pumpAndSettle();
+    await pumpD2Chat(tester);
     await _openMenu(tester);
     expect(_item(tester, 'Unarchive chat').enabled, isTrue);
     expect(server.writes, hasLength(1));
-    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('success waits for asynchronous owner reconciliation', (
-    tester,
-  ) async {
-    final server = _ArchiveHttp(id: 'stored-owner', archived: true);
-    final reconcile = Completer<void>();
-    final changes = <(String, bool)>[];
-    await _mount(
-      tester,
-      server,
-      changed: (id, archived) {
-        changes.add((id, archived));
-        return reconcile.future;
-      },
-    );
-    await _choose(tester, 'Unarchive chat');
-    expect(server.reads, 2);
-    expect(changes, [('stored-owner', false)]);
-    expect(find.text('Chat unarchived'), findsNothing);
-    expect(find.byKey(const ValueKey('chat-archive-progress')), findsOneWidget);
-    reconcile.complete();
-    await tester.pumpAndSettle();
-    expect(find.text('Chat unarchived'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
+  testWidgets(
+    'success reconciles the actual sidebar only after confirmed readback',
+    (tester) async {
+      final server = _ArchiveHttp();
+      final readback = Completer<http.Response>();
+      addTearDown(() {
+        if (!readback.isCompleted) readback.complete(_saved(server.id, true));
+      });
+      server.read = (_) => readback.future;
+      final f = await _mount(tester, server);
+      var removals = 0;
+      f.sessions.addListener(() {
+        if (f.sessions.sessions.isEmpty) removals++;
+      });
+      await _choose(tester, 'Archive chat');
+      expect(f.sessions.sessions.single.id, server.id);
+      expect(removals, 0);
+      expect(find.text('Chat archived'), findsNothing);
+      readback.complete(_saved(server.id, true));
+      await pumpD2Chat(tester);
+      expect(f.sessions.sessions, isEmpty);
+      expect(removals, 1);
+      expect(find.text('Chat archived'), findsOneWidget);
+    },
+  );
 
   testWidgets('pending archive completion is silent after route disposal', (
     tester,
   ) async {
     final server = _ArchiveHttp();
     final patch = Completer<http.Response>();
-    final changes = <bool>[];
+    addTearDown(() {
+      if (!patch.isCompleted) patch.complete(_saved(server.id, true));
+    });
     server.patch = (_) => patch.future;
-    await _mount(
-      tester,
-      server,
-      changed: (_, value) async {
-        changes.add(value);
-      },
-    );
+    final f = await _mount(tester, server);
     await _choose(tester, 'Archive chat');
     expect(server.writes, hasLength(1));
-    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const SizedBox.shrink());
     server.archived = true;
     patch.complete(_saved(server.id, true));
-    await tester.pumpAndSettle();
-    expect(changes, isEmpty);
+    await pumpD2Chat(tester);
+    expect(f.sessions.sessions, hasLength(1));
+    expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('unsaved local draft cannot archive or issue a PATCH', (
     tester,
   ) async {
-    final draft = Session(
-      id: _session.id,
-      title: 'Unsaved draft',
-      model: 'test-model',
-      source: 'mobile',
-      messageCount: 0,
-      isActive: false,
-      preview: '',
-      startedAt: 1,
-      isLocalDraft: true,
-    );
     final server = _ArchiveHttp();
-    await _mount(tester, server, session: draft);
-    final staleMenu = _menu(tester);
+    await _mount(tester, server, draft: true);
+    final stale = _menu(tester);
     await _openMenu(tester);
-    expect(_item(tester, 'Archive chat').enabled, isFalse);
-    staleMenu.onSelected!('archive');
-    await tester.pump();
+    expect(find.text('Archive chat'), findsNothing);
+    stale.onSelected!('archive');
+    await pumpD2Chat(tester);
     expect(server.writes, isEmpty);
     expect(server.reads, 0);
-    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('rename ownership disables archive before its PATCH starts', (
@@ -489,89 +473,69 @@ void main() {
     final server = _ArchiveHttp();
     await _mount(tester, server);
     final menu = _menu(tester);
-    menu.onSelected!('rename');
+    await tester.tap(find.text('Original title'));
     menu.onSelected!('archive');
-    await tester.pump();
-    await tester.pump(kThemeAnimationDuration);
-    await tester.pumpAndSettle();
+    await pumpD2Chat(tester);
     expect(find.text('Rename chat'), findsOneWidget);
     expect(server.writes, isEmpty);
     await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    await _openMenu(tester);
-    expect(_item(tester, 'Archive chat').enabled, isTrue);
-    await tester.pumpWidget(const SizedBox());
+    await pumpD2RenameDismissal(tester);
+    await _choose(tester, 'Archive chat');
+    expect(server.writes, hasLength(1));
   });
 
-  testWidgets('send, streaming and reattach reject stale archive callbacks', (
-    tester,
-  ) async {
-    final server = _ArchiveHttp();
-    final connectionHook = TestDesktopConnectionHook();
-    final submission = Completer<void>();
-    final resumeGate = Completer<ResumedGatewaySession>();
-    final controller = GatewayTurnApplicationController();
-    controller.setLifecycle(background: false, backgroundWorkEnabled: false);
-    addTearDown(controller.close);
-    await _mount(
-      tester,
-      server,
-      controller: controller,
-      connectionHook: connectionHook,
-      submit:
-          ({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) {
-            onSent();
-
-            return submission.future;
-          },
-      resume: ({required localSessionId, required storedSessionId}) =>
-          resumeGate.future,
-    );
-    final staleMenu = _menu(tester);
-    connectionHook.handler!(DesktopConnectionState.connected);
-    await tester.pump();
-    await tester.enterText(find.byType(TextField), 'Fixture prompt only');
-    await tester.tap(find.byTooltip('Send'));
-    await tester.pump();
-    expect(
-      find.byTooltip('Chat actions'),
-      findsNothing,
-      reason: 'a running streamed reply owns the chat',
-    );
-    staleMenu.onSelected!('archive');
-    await tester.pump();
-    expect(server.writes, isEmpty);
-    connectionHook.handler!(DesktopConnectionState.reconnecting);
-    submission.completeError(
-      JsonRpcError('prompt.submit', 'Desktop gateway connection closed'),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    connectionHook.handler!(DesktopConnectionState.connected);
-    await tester.pump();
-    staleMenu.onSelected!('archive');
-    await tester.pump();
-    expect(server.writes, isEmpty);
-    await _openMenu(tester, busy: true);
-    expect(_item(tester, 'Archive chat').enabled, isFalse);
-    await tester.pumpWidget(const SizedBox());
-    server.messages = [
-      {'id': 1, 'role': 'user', 'content': 'Fixture prompt only'},
-      {'id': 2, 'role': 'assistant', 'content': 'Fixture completed reply'},
-    ];
-    resumeGate.complete(
-      const ResumedGatewaySession(
-        runtimeSessionId: 'fixture-runtime',
-        running: false,
-        status: 'completed',
-      ),
-    );
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
+  for (final phase in ['sending', 'streaming', 'reattaching']) {
+    testWidgets('$phase rejects stale archive callbacks', (tester) async {
+      final submit = Completer<Map<String, dynamic>>();
+      final resume = Completer<Map<String, dynamic>>();
+      addTearDown(() {
+        if (!submit.isCompleted) submit.complete({'status': 'started'});
+        if (!resume.isCompleted) {
+          resume.complete({'session_id': 'rt-listed-tip', 'running': false});
+        }
+      });
+      var reattach = false;
+      final server = _ArchiveHttp();
+      final f = await _mount(
+        tester,
+        server,
+        rpc: (method, params) async {
+          if (method == 'prompt.submit') return submit.future;
+          if (method == 'session.resume') {
+            return reattach
+                ? resume.future
+                : {'session_id': 'rt-listed-tip', 'running': false};
+          }
+          return {};
+        },
+      );
+      final stale = _menu(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('ng-composer-field')),
+        'Fixture prompt only',
+      );
+      await tapD2ChatSend(tester);
+      await pumpD2Chat(tester);
+      expect(
+        f.gateway.calls.where((c) => c.method == 'prompt.submit'),
+        hasLength(1),
+      );
+      if (phase != 'sending') {
+        submit.complete({'status': 'started'});
+        f.gateway.event('message.start', 'rt-listed-tip');
+        f.gateway.event('message.delta', 'rt-listed-tip', {'text': 'Partial'});
+      }
+      if (phase == 'reattaching') {
+        reattach = true;
+        unawaited(f.chat.open());
+      }
+      await pumpD2Chat(tester);
+      stale.onSelected!('archive');
+      await pumpD2Chat(tester);
+      expect(server.writes, isEmpty);
+      if (!submit.isCompleted) submit.complete({'status': 'started'});
+      resume.complete({'session_id': 'rt-listed-tip', 'running': false});
+      await pumpD2Chat(tester);
+    });
+  }
 }

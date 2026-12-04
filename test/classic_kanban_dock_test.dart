@@ -1,47 +1,22 @@
-// Kanban cards above the Classic composer (scope row KDK): the same rows,
-// live status and tap-to-open as the NextGen dock. A fake gateway and a fake
-// Kanban transport; no live gateway.
+// Former Classic contracts exercised through the actual NextGen dock and RPC boundary.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/screens/kanban_board_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/kanban_dock.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/completed_stock_turn.dart';
+import 'package:hermes_android/core/services/remote_workspace.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'support/ng_migration_d2_chat_chat.dart';
 import 'support/fake_kanban_source.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/kanban_board_fixture.dart';
 
-final _connection = SavedConnection(
-  id: 'classic-kanban',
-  label: 'Fixture',
-  host: 'fixture.invalid',
-  port: 8642,
-  apiKey: 'fixture',
-);
-
-Session _session(String id) => Session(
-  id: id,
-  title: 'Kanban',
-  model: 'fixture',
-  source: 'desktop',
-  messageCount: 0,
-  isActive: false,
-  preview: '',
-  startedAt: 1,
-);
+final _connection = ngD2ChatConnection('ng-kanban');
 
 final _en = lookupAppLocalizations(const Locale('en'));
 
@@ -65,87 +40,85 @@ class _Remote {
   List<Map<String, dynamic>> history = [];
   int submissions = 0;
 
-  Future<void> submit({
-    required String sessionId,
-    required String text,
-    required StreamCallback onEvent,
-    required void Function() onSent,
-  }) async {
-    submissions++;
-    onSent();
-    for (final card in cards) {
-      onEvent(
-        StreamEvent(
-          type: 'tool.start',
-          data: {
-            'tool_id': card['tool_id'],
-            'name': 'kanban_create',
-            'args': card['args'],
-          },
-        ),
-      );
-      onEvent(StreamEvent(type: 'tool.complete', data: card));
-    }
-    onEvent(
-      StreamEvent(type: 'message.complete', data: const {'text': 'Done.'}),
-    );
-  }
+  late NgD2ChatGateway gateway;
 }
 
 Future<void> _open(
   WidgetTester tester, {
   required String session,
   required _Remote remote,
-  required GatewayTurnApplicationController controller,
-  TestChatKanban? kanban,
+  FakeKanbanSource? source,
+  RemoteWorkspaceOwner? owner,
   double textScale = 1,
   bool live = true,
 }) async {
-  const picker = MethodChannel('plugins.flutter.io/image_picker');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(picker, (_) async => null);
-  addTearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, null),
+  final history = NgD2HistoryClient()..rows = remote.history;
+  final gateway = NgD2ChatGateway(
+    connection: _connection,
+    historyClient: history,
   );
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
+  remote.gateway = gateway;
+  gateway.rpc = (method, params) async {
+    if (method == 'session.resume') {
+      return {'session_id': 'rt-$session', 'running': false};
+    }
+    if (method == 'prompt.submit') {
+      expectSync(params['session_id'], 'rt-$session');
+      expectSync(params['text'], 'Put that on the board.');
+      remote.submissions++;
+      gateway.event('message.start', 'rt-$session');
+      for (final card in remote.cards) {
+        gateway.event('tool.start', 'rt-$session', {
+          'tool_id': card['tool_id'],
+          'name': 'kanban_create',
+          'args': card['args'],
+        });
+        gateway.event('tool.complete', 'rt-$session', card);
+      }
+      gateway.event('message.complete', 'rt-$session', {'text': 'Done.'});
+      return {'status': 'started'};
+    }
+    return {};
+  };
+  final chat = NgChatController(gateway, sessionId: session, title: 'Kanban');
+  if (source != null) chat.debugKanbanSource = () => source;
+  if (owner != null) chat.debugKanbanOwner = owner;
+  if (live) {
+    addTearDown(() {
+      chat.dispose();
+      gateway.dispose();
+    });
+    await chat.open();
+  } else {
+    // Real REST-only owner has no dashboard capability. Saved rows still
+    // project into the dock without fabricating a live board transport.
+    chat.dispose();
+    gateway.dispose();
+    final rest = NextGenGateway(
+      SavedConnection(
+        id: _connection.id,
+        label: 'REST',
+        host: 'fixture.invalid',
+        port: 8642,
+        apiKey: 'fixture-key',
       ),
-      home: ChatScreen(
-        key: ValueKey('chat-$session'),
-        connection: _connection,
-        session: _session(session),
-        turnApplicationController: controller,
-        testApiClient: ApiClient(
-          baseUrl: _connection.baseUrl,
-          apiKey: 'fixture',
-          httpClient: MockClient(
-            (_) async => http.Response(
-              jsonEncode({'data': remote.history}),
-              200,
-              headers: {'content-type': 'application/json; charset=utf-8'},
-            ),
-          ),
-        ),
-        testRemotePromptSubmit: live ? completedStockTurn(remote.submit) : null,
-        testStoredSessionKey: (_) => session,
-        testKanban: kanban,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+      restHttpClient: history,
+    );
+    final restChat = NgChatController(rest, sessionId: session);
+    addTearDown(() {
+      restChat.dispose();
+      rest.dispose();
+    });
+    await restChat.open();
+    await mountD2Chat(tester, restChat, scale: textScale);
+    return;
+  }
+  await mountD2Chat(tester, chat, scale: textScale);
 }
 
 Future<void> _send(WidgetTester tester, String text) async {
-  await tester.enterText(find.byKey(const Key('chat-message-composer')), text);
+  await tester.enterText(find.byKey(const ValueKey('ng-composer-field')), text);
+  await tester.pump();
   await tester.tap(find.byTooltip('Send'));
   await tester.pumpAndSettle();
 }
@@ -166,8 +139,8 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-const _dock = ValueKey('classic-kanban-dock');
-const _toggle = ValueKey('classic-kanban-dock-toggle');
+const _dock = ValueKey('ng-dock');
+const _toggle = ValueKey('ng-dock-kanban');
 Finder _row(String id) => find.byKey(ValueKey('kanban-dock-card-$id'));
 String _meta(WidgetTester tester, String id) =>
     tester.widget<Text>(find.byKey(ValueKey('kanban-dock-meta-$id'))).data!;
@@ -186,16 +159,8 @@ void main() {
         kanbanCreateEvent(toolId: 'call-1', taskId: 't_1', status: 'todo'),
       ],
     );
-    final controller = GatewayTurnApplicationController();
-    addTearDown(controller.close);
-    await _open(
-      tester,
-      session: 'chat-a',
-      remote: remote,
-      controller: controller,
-      kanban: TestChatKanban(source: () => source),
-    );
-    expect(find.byKey(_dock), findsNothing);
+    await _open(tester, session: 'chat-a', remote: remote, source: source);
+    expect(find.byKey(_toggle), findsNothing);
     expect(source.watching, isEmpty);
 
     source.put('default', _task('t_1', status: 'todo'));
@@ -203,18 +168,11 @@ void main() {
     expect(remote.submissions, 1);
     expect(find.byKey(_dock), findsOneWidget);
     expect(find.text(_en.ng_dock_kanban(1)), findsOneWidget);
-    // In the composer's own strip, above the editor.
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('chat-input-bar')),
-        matching: find.byKey(_dock),
-      ),
-      findsOneWidget,
-    );
+    // NextGen places this same live status strip above its composer.
     expect(
       tester.getRect(find.byKey(_dock)).bottom,
       lessThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('chat-composer-pill'))).top,
+        tester.getRect(find.byKey(const ValueKey('ng-composer-field'))).top,
       ),
     );
 
@@ -257,14 +215,12 @@ void main() {
         ...kanbanCreateRows(toolId: 'c1', taskId: 't_1', id: 2),
         {'id': 4, 'role': 'assistant', 'content': 'Done.'},
       ];
-    final controller = GatewayTurnApplicationController();
-    addTearDown(controller.close);
     await _open(
       tester,
       session: 'chat-a',
       remote: remote,
-      controller: controller,
-      kanban: TestChatKanban(source: () => source, owner: owner),
+      source: source,
+      owner: owner,
     );
     await tester.tap(find.byKey(_toggle));
     await tester.pumpAndSettle();
@@ -296,14 +252,12 @@ void main() {
     final board = KanbanBoardFixture(tasks: [_task('t_1', status: 'running')]);
     final owner = makeKanbanOwner(board.client, connectionId: _connection.id);
     final remote = _Remote();
-    final controller = GatewayTurnApplicationController();
-    addTearDown(controller.close);
     await _open(
       tester,
       session: 'chat-a',
       remote: remote,
-      controller: controller,
-      kanban: TestChatKanban(source: () => source, owner: owner),
+      source: source,
+      owner: owner,
     );
     // Found by provenance alone: no tool call of this chat is on screen.
     expect(find.text(_en.ng_dock_kanban(1)), findsOneWidget);
@@ -316,7 +270,7 @@ void main() {
     );
     expect(screen.initialCardId, 't_1');
     expect(screen.onClose, isNotNull);
-    final composer = find.byKey(const Key('chat-message-composer'));
+    final composer = find.byKey(const ValueKey('ng-composer-field'));
     expect(composer.hitTestable(), findsOneWidget);
     final pane = tester.getRect(find.byKey(const ValueKey('kanban-pane')));
     expect(pane.right, 1280);
@@ -346,15 +300,7 @@ void main() {
     final sourceB = FakeKanbanSource()
       ..put('default', _task('t_a', title: 'Card of chat A'));
     final remote = _Remote();
-    final controller = GatewayTurnApplicationController();
-    addTearDown(controller.close);
-    await _open(
-      tester,
-      session: 'chat-a',
-      remote: remote,
-      controller: controller,
-      kanban: TestChatKanban(source: () => sourceA),
-    );
+    await _open(tester, session: 'chat-a', remote: remote, source: sourceA);
     expect(find.text(_en.ng_dock_kanban(1)), findsOneWidget);
     expect(sourceA.watching, {'default'});
 
@@ -366,20 +312,14 @@ void main() {
       {'id': 11, 'task_id': 't_a2', 'kind': 'created'},
     ]);
     await tester.pump();
-    await _open(
-      tester,
-      session: 'chat-b',
-      remote: remote,
-      controller: controller,
-      kanban: TestChatKanban(source: () => sourceB),
-    );
+    await _open(tester, session: 'chat-b', remote: remote, source: sourceB);
     expect(sourceA.closed, isTrue);
     expect(sourceA.watching, isEmpty);
-    expect(find.byKey(_dock), findsNothing);
+    expect(find.byKey(_toggle), findsNothing);
 
     hold.complete();
     await tester.pumpAndSettle();
-    expect(find.byKey(_dock), findsNothing);
+    expect(find.byKey(_toggle), findsNothing);
     expect(find.text('Card of chat A'), findsNothing);
     expect(sourceB.requests, contains('board:default'));
     expect(tester.takeException(), isNull);
@@ -412,15 +352,7 @@ void main() {
         ),
         {'id': 6, 'role': 'assistant', 'content': 'Both are on the board.'},
       ];
-    final controller = GatewayTurnApplicationController();
-    addTearDown(controller.close);
-    await _open(
-      tester,
-      session: 'chat-a',
-      remote: remote,
-      controller: controller,
-      kanban: TestChatKanban(source: () => source),
-    );
+    await _open(tester, session: 'chat-a', remote: remote, source: source);
     expect(remote.submissions, 0);
     expect(
       find.text('${_en.ng_dock_kanban(2)} · ${_en.ng_dock_kanban_done(1)}'),
@@ -431,13 +363,13 @@ void main() {
     expect(_meta(tester, 't_1'), 'Running · @builder');
     expect(_meta(tester, 't_2'), 'Done · @builder');
 
-    final tokens = HermesTokens.of(tester.element(find.byKey(_dock)));
+    final tokens = NgColors.of(tester.element(find.byKey(_dock)));
     Color? ink(String id) => tester
         .widget<Text>(find.byKey(ValueKey('kanban-dock-title-$id')))
         .style
         ?.color;
-    expect(ink('t_1'), tokens.onSurface);
-    expect(ink('t_2'), tokens.muted, reason: 'a finished card is dimmed');
+    expect(ink('t_1'), tokens.text);
+    expect(ink('t_2'), tokens.text3, reason: 'a finished card is dimmed');
     expect(find.byKey(const ValueKey('kanban-dock-dismiss-t_1')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('kanban-dock-dismiss-t_2')));
     await tester.pumpAndSettle();
@@ -459,20 +391,17 @@ void main() {
         ...kanbanCreateRows(toolId: 'c1', taskId: 't_1', id: 2),
         {'id': 4, 'role': 'assistant', 'content': 'Done.'},
       ];
-    final controller = GatewayTurnApplicationController();
-    addTearDown(controller.close);
     // An API-server connection: no dashboard, so no board transport at all.
-    await _open(
-      tester,
-      session: 'chat-a',
-      remote: remote,
-      controller: controller,
-      live: false,
-    );
+    await _open(tester, session: 'chat-a', remote: remote, live: false);
     expect(find.text(_en.ng_dock_kanban(1)), findsOneWidget);
     await tester.tap(find.byKey(_toggle));
     await tester.pumpAndSettle();
     expect(_meta(tester, 't_1'), 'Ready · @builder');
+    expect(
+      find.byKey(const ValueKey('kanban-dock-reason')),
+      findsOneWidget,
+      reason: 'a REST-only card must explain why its board cannot open',
+    );
     expect(
       tester
           .widget<Text>(find.byKey(const ValueKey('kanban-dock-reason')))
@@ -515,14 +444,11 @@ void main() {
         );
       }
       final remote = _Remote();
-      final controller = GatewayTurnApplicationController();
-      addTearDown(controller.close);
       await _open(
         tester,
         session: 'chat-a',
         remote: remote,
-        controller: controller,
-        kanban: TestChatKanban(source: () => source),
+        source: source,
         textScale: 2,
       );
       await tester.ensureVisible(find.byKey(_toggle));
@@ -532,7 +458,7 @@ void main() {
       expect(_row('t_1'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      final field = find.byKey(const Key('chat-message-composer'));
+      final field = find.byKey(const ValueKey('ng-composer-field'));
       tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
       await tester.pumpAndSettle();
       await tester.enterText(field, 'typed with the cards open');

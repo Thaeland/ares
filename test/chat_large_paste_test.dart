@@ -5,23 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/attachment_draft.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/widgets/voice_composer_controls.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/widgets/attachment_draft_tile.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/completed_stock_turn.dart';
 import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
+import 'support/fake_voice_recorder.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
+import 'support/ng_migration_d2_chat_chat.dart';
 
-const _composer = Key('chat-message-composer');
+const _composer = ValueKey('ng-composer-field');
 final _longText = 'pasted line\r\n' * 251;
 
 class _PasteFiles extends AttachmentDraftService {
@@ -29,6 +31,7 @@ class _PasteFiles extends AttachmentDraftService {
   Completer<void>? removeGate;
   bool fail = false;
   final texts = <String, String>{};
+  final drafts = <String, AttachmentDraft>{};
   final removed = <String>[];
   int calls = 0;
 
@@ -52,6 +55,7 @@ class _PasteFiles extends AttachmentDraftService {
       mediaType: 'text/plain',
       kind: AttachmentDraftKind.genericFile,
     );
+    drafts[draft.name] = draft;
     validateRemoteDrafts([...existingDrafts, draft]);
     return draft;
   }
@@ -67,72 +71,81 @@ class _PasteFiles extends AttachmentDraftService {
   }
 }
 
+typedef _Upload =
+    Future<AttachmentUploadReceipt> Function({
+      required AttachmentDraft draft,
+      required String dataUrl,
+    });
+typedef _Submit = Future<void> Function(String text);
+
+NgD2ChatGateway _owner() =>
+    NgD2ChatGateway(connection: ngD2ChatConnection('paste-test'));
+
 Future<void> _pumpChat(
   WidgetTester tester,
   _PasteFiles files, {
   bool remote = true,
   String? initialText,
-  TestRemoteAttachmentUpload? upload,
-  TestRemotePromptSubmit? submit,
-  GatewayTurnApplicationController? controller,
+  _Upload? upload,
+  _Submit? submit,
+  NgD2ChatGateway? controller,
   FakeVoiceComposerAdapter? voice,
 }) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'paste-test',
-          label: 'Fixture',
-          host: 'fixture.invalid',
-          port: 8642,
-          apiKey: 'fixture',
-        ),
-        session: const Session(
-          id: 'paste-session',
-          title: 'Paste chat',
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        initialComposerText: initialText,
-        turnApplicationController: controller,
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture',
-          httpClient: MockClient(
+  final gateway = remote
+      ? (controller ?? _owner())
+      : NextGenGateway(
+          SavedConnection(
+            id: 'paste-test',
+            label: 'REST',
+            host: 'fixture.invalid',
+            port: 8642,
+            apiKey: 'fixture',
+          ),
+          restHttpClient: MockClient(
             (_) async => http.Response('{"data":[]}', 200),
           ),
-        ),
-        testVoiceComposerAdapter: voice ?? FakeVoiceComposerAdapter(),
-        testAttachmentDraftService: files,
-        testRemotePromptSubmit: remote
-            ? completedStockTurn(
-                submit ??
-                    ({
-                      required sessionId,
-                      required text,
-                      required onEvent,
-                      required onSent,
-                    }) async {
-                      onSent();
-                    },
+        );
+  if (gateway is NgD2ChatGateway) {
+    gateway.rpc = (method, params) async {
+      if (method == 'session.resume') {
+        return {'session_id': 'rt-paste-session', 'running': false};
+      }
+      if (method == 'file.attach') {
+        expect(params['session_id'], 'rt-paste-session');
+        final draft = files.drafts[params['name']]!;
+        final receipt = upload == null
+            ? AttachmentUploadReceipt(
+                refText: '@file:/attachments/${draft.name}',
               )
-            : null,
-        testRemoteAttachmentUpload:
-            upload ??
-            ({required draft, required dataUrl}) async =>
-                AttachmentUploadReceipt(
-                  refText: '@file:/attachments/${draft.name}',
-                ),
-      ),
-    ),
+            : await upload(draft: draft, dataUrl: params['data_url'] as String);
+        return {'attached': true, 'ref_text': receipt.refText};
+      }
+      if (method == 'prompt.submit') {
+        expect(params['session_id'], 'rt-paste-session');
+        if (submit != null) await submit(params['text'] as String);
+        gateway.event('message.start', 'rt-paste-session');
+        gateway.event('message.complete', 'rt-paste-session', {
+          'text': 'Done.',
+        });
+        return {'status': 'started'};
+      }
+      return {};
+    };
+  }
+  final chat = NgChatController(
+    gateway,
+    sessionId: 'paste-session',
+    title: 'Paste chat',
+    attachmentService: files,
+    initialText: initialText,
   );
-  await pumpChatUpdates(tester);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    chat.dispose();
+    if (controller == null) gateway.dispose();
+  });
+  await chat.open();
+  await mountD2Chat(tester, chat, voice: voice);
 }
 
 TextEditingController _controller(WidgetTester tester) =>
@@ -149,7 +162,7 @@ Future<void> _paste(WidgetTester tester, String text) async {
 
 Future<String?> _savedDraft(WidgetTester tester) async {
   final observer =
-      tester.state(find.byType(ChatScreen)) as WidgetsBindingObserver;
+      tester.state(find.byType(NgChatView)) as WidgetsBindingObserver;
   observer.didChangeAppLifecycleState(AppLifecycleState.paused);
   final saved = await ComposerDraftStore.read(
     connectionId: 'paste-test',
@@ -161,32 +174,40 @@ Future<String?> _savedDraft(WidgetTester tester) async {
 
 Future<NavigatorState> _pushSibling(
   WidgetTester tester,
-  GatewayTurnApplicationController owner,
+  NgD2ChatGateway owner,
 ) async {
-  final original = tester.widget<ChatScreen>(find.byType(ChatScreen));
-  final navigator = Navigator.of(tester.element(find.byType(ChatScreen)));
+  final context = tester.element(find.byType(NgChatView));
+  final navigator = Navigator.of(context);
+  final scope = NgScope.of(context);
+  final chat = NgChatController(
+    owner,
+    sessionId: 'paste-session',
+    title: 'Paste chat',
+    attachmentService: _PasteFiles(),
+  )..runtimeId = 'rt-paste-session';
+  addTearDown(chat.dispose);
   unawaited(
     navigator.push<void>(
       MaterialPageRoute(
-        builder: (_) => ChatScreen(
-          connection: original.connection,
-          session: original.session,
-          turnApplicationController: owner,
-          testApiClient: ApiClient(
-            baseUrl: 'http://fixture.invalid',
-            apiKey: 'fixture',
-            httpClient: MockClient(
-              (_) async => http.Response('{"data":[]}', 200),
-            ),
+        builder: (_) => NgScope(
+          connManager: scope.connManager,
+          gateway: owner,
+          connections: scope.connections,
+          switchTo: scope.switchTo,
+          addGateway: scope.addGateway,
+          signOut: scope.signOut,
+          reload: scope.reload,
+          signInAgain: scope.signInAgain,
+          child: NgChatView(
+            chat: chat,
+            voiceComposerAdapter: FakeVoiceComposerAdapter(),
+            voiceRecorder: FakeRecorder(),
           ),
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-          testRemotePromptSubmit: original.testRemotePromptSubmit,
-          testAttachmentDraftService: _PasteFiles(),
         ),
       ),
     ),
   );
-  await pumpChatUpdates(tester);
+  await pumpD2Chat(tester);
   return navigator;
 }
 
@@ -234,29 +255,22 @@ void main() {
             refText: '@file:/server/paste-7.txt',
           );
         },
-        submit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              operations.add(text);
-            },
+        submit: (text) async {
+          operations.add(text);
+        },
       );
       _controller(tester).selection = const TextSelection.collapsed(offset: 8);
       await _paste(tester, _longText);
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       expect(files.texts.values.single, _longText);
       expect(find.text('paste.txt'), findsOneWidget);
       expect(_controller(tester).text, 'Explain  please');
       expect(operations, isEmpty);
       await tester.tap(find.byTooltip('Send'));
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       expect(operations, [
         'upload:paste.txt',
-        'Explain  please\n\n@file:/server/paste-7.txt',
+        '@file:/server/paste-7.txt\n\nExplain  please',
       ]);
       expect(await _savedDraft(tester), isNull);
     },
@@ -268,10 +282,10 @@ void main() {
     final files = _PasteFiles();
     await _pumpChat(tester, files);
     await _paste(tester, 'x' * 3000);
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     expect(files.calls, 0);
     expect(_controller(tester).text, 'x' * 3000);
-    expect(find.byType(AttachmentDraftTile), findsNothing);
+    expect(find.byType(InputChip), findsNothing);
   });
 
   testWidgets('repeated large pastes become separate removable attachments', (
@@ -280,16 +294,23 @@ void main() {
     final files = _PasteFiles();
     await _pumpChat(tester, files);
     await _paste(tester, _longText);
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     await _paste(tester, 'other line\n' * 300);
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     expect(find.text('paste.txt'), findsOneWidget);
     expect(find.text('paste-2.txt'), findsOneWidget);
     expect(_controller(tester).text, isEmpty);
-    await tester.tap(find.byTooltip('Remove attachment').first);
-    await pumpChatUpdates(tester);
+    tester.widget<InputChip>(find.byType(InputChip).first).onDeleted!();
+    await pumpD2Chat(tester);
     expect(find.text('paste.txt'), findsNothing);
-    expect((await _savedDraft(tester))!, isNot(contains(_longText)));
+    final saved = await _savedDraft(tester);
+    expect(
+      saved,
+      isNotNull,
+      reason: 'the remaining unsent paste must survive restart',
+    );
+    expect(saved, isNot(contains(_longText)));
+    expect(saved, contains('other line\n' * 300));
     expect(files.removed, contains('paste-1'));
   });
 
@@ -299,15 +320,10 @@ void main() {
       final files = _PasteFiles()..fail = true;
       await _pumpChat(tester, files, initialText: 'Notes: ');
       await _paste(tester, _longText);
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       expect(_controller(tester).text, 'Notes: $_longText');
-      expect(find.byType(AttachmentDraftTile), findsNothing);
-      expect(
-        find.text(
-          'Could not attach the paste. The text was kept in the message.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(InputChip), findsNothing);
+      expect(find.textContaining('test write failed'), findsOneWidget);
       expect(await _savedDraft(tester), 'Notes: $_longText');
     },
   );
@@ -317,24 +333,28 @@ void main() {
       tester,
     ) async {
       final files = _PasteFiles()..gate = Completer<void>();
-      await _pumpChat(tester, files);
+      await _pumpChat(tester, files, initialText: 'Before paste');
       final oldSend = tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded),
+          )
           .onPressed!;
       await _paste(tester, _longText);
-      expect(_controller(tester).text, _longText);
+      expect(_controller(tester).text, 'Before paste$_longText');
       expect(
         tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded),
+            )
             .onPressed,
         isNull,
       );
       oldSend();
       await tester.enterText(find.byKey(_composer).last, newer);
       files.gate!.complete();
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       expect(_controller(tester).text, newer);
-      expect(find.byType(AttachmentDraftTile), findsNothing);
+      expect(find.byType(InputChip), findsNothing);
       expect(files.removed, ['paste-1']);
       expect(await _savedDraft(tester) ?? '', newer);
     });
@@ -362,7 +382,7 @@ void main() {
       final files = _PasteFiles();
       await _pumpChat(tester, files, initialText: 'Explain this');
       await _paste(tester, _longText);
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       await tester.enterText(
         find.byKey(_composer).last,
         'Keep this instruction',
@@ -371,7 +391,7 @@ void main() {
       await tester.pump();
       await _pumpChat(tester, _PasteFiles());
       expect(_controller(tester).text, 'Keep this instruction\n\n$_longText');
-      expect(find.byType(AttachmentDraftTile), findsNothing);
+      expect(find.byType(InputChip), findsNothing);
     },
   );
 
@@ -391,7 +411,7 @@ void main() {
           selection: TextSelection.collapsed(offset: 7 + _longText.length),
         ),
       );
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       expect(files.texts.values.single, _longText);
       expect(_controller(tester).text, 'Before  after');
       expect(find.text('paste.txt'), findsOneWidget);
@@ -407,9 +427,9 @@ void main() {
     await tester.enterText(find.byKey(_composer).last, 'Intermediate edit');
     await tester.enterText(find.byKey(_composer).last, _longText);
     files.gate!.complete();
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     expect(_controller(tester).text, _longText);
-    expect(find.byType(AttachmentDraftTile), findsNothing);
+    expect(find.byType(InputChip), findsNothing);
     expect(files.removed, ['paste-1']);
   });
 
@@ -424,20 +444,14 @@ void main() {
       upload: ({required draft, required dataUrl}) async {
         throw StateError('test upload failed');
       },
-      submit:
-          ({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            submits++;
-          },
+      submit: (text) async {
+        submits++;
+      },
     );
     await _paste(tester, _longText);
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     await tester.tap(find.byTooltip('Send'));
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     expect(submits, 0);
     expect(files.removed, isEmpty);
     expect(find.text('paste.txt'), findsOneWidget);
@@ -458,18 +472,12 @@ void main() {
       tester,
       files,
       upload: ({required draft, required dataUrl}) => upload.future,
-      submit:
-          ({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            submits++;
-          },
+      submit: (text) async {
+        submits++;
+      },
     );
     await _paste(tester, _longText);
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     await tester.tap(find.byTooltip('Send'));
     await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -485,39 +493,39 @@ void main() {
 
   for (final instruction in ['', 'Explain this']) {
     testWidgets(
-      'detached pre-wire rejection recovers paste with instruction length ${instruction.length}',
+      'detached explicit admission rejection recovers paste with instruction length ${instruction.length}',
       (tester) async {
-        final owner = GatewayTurnApplicationController();
-        addTearDown(owner.close);
+        final owner = _owner();
+        addTearDown(owner.dispose);
         final gate = Completer<void>();
         var attempts = 0;
         await _pumpChat(
           tester,
           _PasteFiles(),
           controller: owner,
-          submit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) {
-                attempts++;
-                return gate.future;
-              },
+          submit: (text) {
+            attempts++;
+            return gate.future;
+          },
         );
         if (instruction.isNotEmpty) {
           await tester.enterText(find.byKey(_composer).last, instruction);
         }
         await _paste(tester, _longText);
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         await tester.tap(find.byTooltip('Send'));
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         expect(attempts, 1);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
-        gate.completeError(StateError('rejected before wire emission'));
-        await pumpChatUpdates(tester);
+        gate.completeError(
+          JsonRpcError(
+            'prompt.submit',
+            'rejected before admission',
+            reason: 'rejected',
+          ),
+        );
+        await pumpD2Chat(tester);
         final expected = [
           instruction,
           _longText,
@@ -531,35 +539,27 @@ void main() {
         );
         await _pumpChat(tester, _PasteFiles(), controller: owner);
         expect(_controller(tester).text, expected);
-        expect(find.byType(AttachmentDraftTile), findsNothing);
+        expect(find.byType(InputChip), findsNothing);
         expect(attempts, 1);
       },
     );
   }
 
   testWidgets(
-    'mounted pre-wire rejection restores paste inline without a duplicate attachment',
+    'mounted explicit admission rejection restores paste inline without a duplicate attachment',
     (tester) async {
       final gate = Completer<void>();
-      await _pumpChat(
-        tester,
-        _PasteFiles(),
-        submit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) => gate.future,
-      );
+      await _pumpChat(tester, _PasteFiles(), submit: (text) => gate.future);
       await _paste(tester, _longText);
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       await tester.tap(find.byTooltip('Send'));
-      await pumpChatUpdates(tester);
-      gate.completeError(StateError('not emitted'));
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
+      gate.completeError(
+        JsonRpcError('prompt.submit', 'not admitted', reason: 'rejected'),
+      );
+      await pumpD2Chat(tester);
       expect(_controller(tester).text, _longText);
-      expect(find.byType(AttachmentDraftTile), findsNothing);
+      expect(find.byType(InputChip), findsNothing);
       expect(await _savedDraft(tester), _longText);
     },
   );
@@ -568,8 +568,8 @@ void main() {
     testWidgets(
       'held removal cannot reclaim a sibling writer (clear=${newer.isEmpty})',
       (tester) async {
-        final owner = GatewayTurnApplicationController();
-        addTearDown(owner.close);
+        final owner = _owner();
+        addTearDown(owner.dispose);
         final files = _PasteFiles();
         await _pumpChat(
           tester,
@@ -578,24 +578,22 @@ void main() {
           initialText: 'Old route instructions',
         );
         await _paste(tester, _longText);
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         files.removeGate = Completer<void>();
-        tester
-            .widget<AttachmentDraftTile>(find.byType(AttachmentDraftTile))
-            .onRemove();
+        tester.widget<InputChip>(find.byType(InputChip)).onDeleted!();
         await tester.pump();
         final navigator = await _pushSibling(tester, owner);
-        expect(find.byType(ChatScreen, skipOffstage: false), findsNWidgets(2));
+        expect(find.byType(NgChatView, skipOffstage: false), findsNWidgets(2));
         await tester.enterText(
           find.byKey(_composer).last,
           'Intermediate sibling edit',
         );
         await tester.enterText(find.byKey(_composer).last, newer);
         files.removeGate!.complete();
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         expect(_controller(tester).text, newer);
         navigator.pop();
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
         expect(
@@ -619,28 +617,26 @@ void main() {
     final files = _PasteFiles()..gate = Completer<void>();
     await _pumpChat(tester, files, voice: voice);
     final staleStart = tester
-        .widget<VoiceComposerStartButton>(find.byType(VoiceComposerStartButton))
-        .onPressed;
+        .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.mic_none))
+        .onPressed!;
     await _paste(tester, _longText);
     expect(
       tester
-          .widget<VoiceComposerStartButton>(
-            find.byType(VoiceComposerStartButton),
-          )
-          .enabled,
-      isFalse,
+          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.mic_none))
+          .onPressed,
+      isNull,
     );
     staleStart();
     await tester.pump();
     expect(voice.listenCount, 0);
     files.gate!.complete();
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     expect(_controller(tester).text, '');
     expect(find.text('paste.txt'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Start voice input'));
+    await tester.tap(find.byTooltip('Dictate'));
     await tester.pump();
     await tester.tap(find.byKey(VoiceComposerIndicator.cancelKey));
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     expect(_controller(tester).text, '');
     expect(find.text('paste.txt'), findsOneWidget);
   });
@@ -649,31 +645,27 @@ void main() {
     testWidgets(
       'detached rejection cannot resurrect paste over a newer draft (clear=${newer.isEmpty})',
       (tester) async {
-        final owner = GatewayTurnApplicationController();
-        addTearDown(owner.close);
+        final owner = _owner();
+        addTearDown(owner.dispose);
         final gate = Completer<void>();
         await _pumpChat(
           tester,
           _PasteFiles(),
           controller: owner,
-          submit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) => gate.future,
+          submit: (text) => gate.future,
         );
         await _paste(tester, _longText);
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         await tester.tap(find.byTooltip('Send'));
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         await tester.enterText(find.byKey(_composer).last, 'Intermediate edit');
         await tester.enterText(find.byKey(_composer).last, newer);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
-        gate.completeError(StateError('not emitted'));
-        await pumpChatUpdates(tester);
+        gate.completeError(
+          JsonRpcError('prompt.submit', 'not admitted', reason: 'rejected'),
+        );
+        await pumpD2Chat(tester);
         expect(
           await ComposerDraftStore.read(
                 connectionId: 'paste-test',
@@ -688,39 +680,35 @@ void main() {
     );
 
     testWidgets(
-      'pre-wire rejection respects a still-mounted sibling writer (clear=${newer.isEmpty})',
+      'explicit admission rejection respects a still-mounted sibling writer (clear=${newer.isEmpty})',
       (tester) async {
-        final owner = GatewayTurnApplicationController();
-        addTearDown(owner.close);
+        final owner = _owner();
+        addTearDown(owner.dispose);
         final gate = Completer<void>();
         await _pumpChat(
           tester,
           _PasteFiles(),
           controller: owner,
-          submit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) => gate.future,
+          submit: (text) => gate.future,
         );
         await _paste(tester, _longText);
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         await tester.tap(find.byTooltip('Send'));
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         final navigator = await _pushSibling(tester, owner);
-        expect(find.byType(ChatScreen, skipOffstage: false), findsNWidgets(2));
+        expect(find.byType(NgChatView, skipOffstage: false), findsNWidgets(2));
         await tester.enterText(
           find.byKey(_composer).last,
           'Intermediate sibling edit',
         );
         await tester.enterText(find.byKey(_composer).last, newer);
-        gate.completeError(StateError('not emitted'));
-        await pumpChatUpdates(tester);
+        gate.completeError(
+          JsonRpcError('prompt.submit', 'not admitted', reason: 'rejected'),
+        );
+        await pumpD2Chat(tester);
         expect(_controller(tester).text, newer);
         navigator.pop();
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
         expect(
@@ -736,37 +724,30 @@ void main() {
   }
 
   testWidgets(
-    'post-wire failure never restores or automatically resubmits a paste',
+    'lost acknowledgement after dispatch never restores or automatically resubmits a paste',
     (tester) async {
       final gate = Completer<void>();
       var submits = 0;
       await _pumpChat(
         tester,
         _PasteFiles(),
-        submit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) {
-              submits++;
-              onSent();
-              return gate.future;
-            },
+        submit: (text) {
+          submits++;
+          return gate.future;
+        },
       );
       await _paste(tester, _longText);
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
       gate.completeError(StateError('socket closed after send'));
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       expect(submits, 1);
       expect(_controller(tester).text, '');
-      expect(find.byType(AttachmentDraftTile), findsNothing);
+      expect(find.byType(InputChip), findsNothing);
       expect(await _savedDraft(tester), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
-      await pumpChatUpdates(tester);
+      await pumpD2Chat(tester);
       expect(submits, 1);
     },
   );
@@ -777,7 +758,7 @@ void main() {
       (tester) async {
         await _pumpChat(tester, _PasteFiles());
         await _paste(tester, whitespace);
-        await pumpChatUpdates(tester);
+        await pumpD2Chat(tester);
         expect(find.text('paste.txt'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
@@ -810,7 +791,7 @@ void main() {
     final rest = _PasteFiles();
     await _pumpChat(tester, rest, remote: false);
     await _paste(tester, _longText);
-    await pumpChatUpdates(tester);
+    await pumpD2Chat(tester);
     expect(rest.calls, 0);
     expect(_controller(tester).text, _longText);
     await tester.pumpWidget(const SizedBox.shrink());

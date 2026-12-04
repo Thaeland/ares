@@ -4,39 +4,287 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
 import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/widgets/background_report_card.dart';
-import 'package:hermes_android/core/widgets/chat_activity_bar.dart';
-import 'package:hermes_android/core/widgets/gateway_activity_card.dart';
-import 'package:hermes_android/core/widgets/gateway_insight_card.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/services/verbose_mode_preference.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
+import 'support/fake_voice_recorder.dart';
+import 'support/ng_migration_d2_chat.dart';
+import 'support/ng_migration_d2_chat_chat.dart';
 import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
-// Exercise the real route, the application-owned stock reducer, and the real
-// GatewayChatClient SSE parser. The fixture never turns RPC completion into a
-// lifecycle terminal: each test supplies owned turn.end or post-ACK resume.
+Map<String, dynamic> _row(
+  int id,
+  String role,
+  String content, {
+  Map<String, dynamic> extra = const {},
+}) => {'id': id, 'role': role, 'content': content, ...extra};
+Map<String, dynamic> _reportRow(int id) => _row(
+  id,
+  'assistant',
+  'Internal report body',
+  extra: {
+    'display_kind': 'async_delegation_complete',
+    'display_metadata': {'display_text': 'Internal report preview'},
+  },
+);
+Finder _text(String text) => find.textContaining(text, findRichText: true);
+Finder _transcript() => find.byKey(const ValueKey('ng-transcript'));
+Finder _inTranscript(String text) =>
+    find.descendant(of: _transcript(), matching: _text(text));
+Future<void> _frames(WidgetTester tester) => pumpD2Chat(tester);
+Future<void> _verbose(bool value) =>
+    VerboseModePreferenceStore.setEnabled(value);
+
+/// Check rendered prose, including rich spans, rather than treating controller
+/// content (which must retain hidden details) as proof of visible content.
+void _shown(List<String> text) {
+  for (final value in text) {
+    expect(_inTranscript(value), findsWidgets, reason: value);
+  }
+}
+
+void _hidden(List<String> text) {
+  for (final value in text) {
+    expect(_inTranscript(value), findsNothing, reason: value);
+  }
+}
+
+void _quiet() {
+  expect(
+    find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('ng-verbose-meta-'),
+    ),
+    findsNothing,
+  );
+}
+
+void _stopped(WidgetTester tester, _Fixture f) {
+  expect(f.chat.running, isFalse);
+  expect(
+    find.descendant(
+      of: _transcript(),
+      matching: find.byType(CircularProgressIndicator),
+    ),
+    findsNothing,
+  );
+}
+
+void _notice(_Fixture f, String text) {
+  expect(f.chat.error, contains(text));
+  expect(_text(text), findsWidgets);
+  expect(f.chat.running, isFalse, reason: 'terminal failure must not spin');
+}
+
+Future<void> _refresh(WidgetTester tester, _Fixture f) async {
+  final reads = f.history.historyReads;
+  await f.chat.reloadTranscript();
+  await _frames(tester);
+  expect(
+    f.history.historyReads,
+    greaterThan(reads),
+    reason: 'actual HTTP refresh must run',
+  );
+}
+
+Future<void> _tapDisclosure(
+  WidgetTester tester,
+  IconData icon, {
+  int index = 0,
+}) async {
+  final hit = find
+      .ancestor(of: find.byIcon(icon).at(index), matching: find.byType(InkWell))
+      .first;
+  await tester.ensureVisible(hit);
+  await tester.tap(hit);
+  await _frames(tester);
+}
+
+class _Fixture {
+  _Fixture({bool sse = false})
+    : history = sse ? _SseClient() : NgD2HistoryClient() {
+    gateway = sse
+        ? NextGenGateway(
+            SavedConnection(
+              id: 'verbose-rest',
+              label: 'REST',
+              host: 'fixture.invalid',
+              port: 8642,
+              apiKey: 'fixture-key',
+            ),
+            restHttpClient: history,
+          )
+        : NgD2ChatGateway(
+            connection: ngD2ChatConnection('verbose-stock'),
+            historyClient: history,
+          );
+    if (gateway is NgD2ChatGateway) {
+      stock.rpc = (method, params) async {
+        if (method == 'session.resume') {
+          resumeReads++;
+          return resumeResult;
+        }
+        if (method == 'prompt.submit') {
+          expectSync(params['session_id'], 'rt-stored-chat');
+          expectSync(params['text'], isA<String>());
+          final call = Completer<Map<String, dynamic>>();
+          pending.add(call);
+          turn = 'wire-turn-${pending.length}';
+          if (autoStart) emit('message.start', {});
+          return call.future;
+        }
+        return {};
+      };
+    }
+    chat = NgChatController(
+      gateway,
+      sessionId: 'stored-chat',
+      title: 'Fixture chat',
+    );
+  }
+  final NgD2HistoryClient history;
+  late final NextGenGateway gateway;
+  late final NgChatController chat;
+  final navigator = GlobalKey<NavigatorState>();
+  final pending = <Completer<Map<String, dynamic>>>[];
+  String turn = '';
+  bool autoStart = true;
+  int resumeReads = 0;
+  Map<String, dynamic> resumeResult = {
+    'session_id': 'rt-stored-chat',
+    'running': true,
+  };
+  NgD2ChatGateway get stock => gateway as NgD2ChatGateway;
+  _SseClient get client => history as _SseClient;
+  int get submissions =>
+      gateway.isRestOnly ? client.submissions : pending.length;
+  Widget screen() => NgChatView(
+    chat: chat,
+    voiceComposerAdapter: FakeVoiceComposerAdapter(),
+    voiceRecorder: FakeRecorder(),
+  );
+  Future<void> open(WidgetTester tester) async {
+    addTearDown(() async {
+      for (final call in pending) {
+        if (!call.isCompleted) call.complete({'status': 'started'});
+      }
+      if (gateway.isRestOnly) {
+        await tester.runAsync(client.closeBody);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      chat.dispose();
+      gateway.dispose();
+      await tester.pump(const Duration(seconds: 1));
+    });
+    final initialRunning = resumeResult['running'];
+    resumeResult['running'] = false;
+    await chat.open();
+    resumeResult['running'] = initialRunning;
+    final wrapped = await ngMigrationD2App(
+      gateway,
+      Navigator(
+        key: navigator,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: TextButton(
+              onPressed: () => navigator.currentState!.push(
+                MaterialPageRoute<void>(builder: (_) => screen()),
+              ),
+              child: const Text('Open fixture chat'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(wrapped);
+    await tester.tap(find.text('Open fixture chat'));
+    await _frames(tester);
+  }
+
+  Future<void> leave(WidgetTester tester) async {
+    final visit = ModalRoute.of(tester.element(find.byType(NgChatView)))!;
+    navigator.currentState!.removeRoute(visit);
+    await _frames(tester);
+    expect(find.byType(NgChatView), findsNothing);
+  }
+
+  Future<void> reopen(WidgetTester tester) async {
+    await tester.tap(find.text('Open fixture chat'));
+    await _frames(tester);
+    expect(chat.storedId, 'stored-chat');
+  }
+
+  Future<void> send(WidgetTester tester, [String prompt = 'Question']) async {
+    final before = submissions;
+    await tester.enterText(
+      find.byKey(const ValueKey('ng-composer-field')),
+      prompt,
+    );
+    await tapD2ChatSend(tester);
+    await _frames(tester);
+    expect(
+      submissions,
+      before + 1,
+      reason: 'real composer must issue exactly one request',
+    );
+  }
+
+  void emit(String type, Map<String, dynamic> data) =>
+      stock.event(type, 'rt-stored-chat', data, turn);
+  void global(String type, Map<String, dynamic> data, {String? turn}) =>
+      stock.event(type, 'rt-stored-chat', data, turn);
+  void ack() {
+    if (!pending.last.isCompleted) pending.last.complete({'status': 'started'});
+  }
+
+  Future<void> complete(WidgetTester tester, String text) async {
+    emit('message.complete', {'text': text});
+    emit('turn.end', {'status': 'completed'});
+    ack();
+    await _frames(tester);
+    _stopped(tester, this);
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 40 && chat.running; i++) {
+      await tester.runAsync(() async {});
+      await tester.pump();
+    }
+    expect(chat.running, isFalse, reason: 'actual SSE consumer must settle');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
+    verboseModeEnabled.value = false;
     mockChatImageRecovery();
   });
+  // All short transcripts fit, so absence never accidentally passes due to
+  // lazy-list eviction. Explicit eviction tests use their own smaller surface.
+  Future<void> surface(
+    WidgetTester tester, [
+    Size size = const Size(1000, 2400),
+  ]) async {
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
 
   testWidgets('quiet saved history is users plus final replies, not a trace', (
     tester,
   ) async {
-    final f = _StockFixture();
-    _cleanup(tester, f);
+    await surface(tester);
+    final f = _Fixture();
     f.history.rows = [
       _row(1, 'user', 'Saved question'),
       _row(
@@ -71,56 +319,55 @@ void main() {
       _reportRow(5),
     ];
     await f.open(tester);
-    expect(_bubbles(tester), ['Saved question', 'Saved final']);
-    _expectQuiet(tester);
-    expect(find.textContaining('private-model-metadata'), findsNothing);
-    expect(find.textContaining('Saved tool output'), findsNothing);
-    expect(find.byType(ChatActivityBar), findsNothing);
-  });
-
-  testWidgets('cold-open stock interrupted history stays quiet, not deleted', (
-    tester,
-  ) async {
-    final stock =
-        jsonDecode(
-              File(
-                'test/fixtures/normal_gateway_interrupted_stock.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
-    final rows = (stock['history'] as List)
-        .map((row) => Map<String, dynamic>.from(row as Map))
-        .toList();
-    final partial = rows.last['content'] as String;
-    expect(rows.last.containsKey('status'), isFalse);
-    expect(rows.last.containsKey('_chat_response_complete'), isFalse);
-    final f = _StockFixture();
-    _cleanup(tester, f);
-    f.history.rows = rows;
-    await f.open(tester);
-    expect(_bubbles(tester), ['Prompt']);
-    expect(f.chat.snapshot.historyRows.last['content'], partial);
-    expect(find.byType(ChatActivityBar), findsNothing);
-    _expectQuiet(tester);
-    await f.leave(tester);
-    await _verbose(true);
-    await f.reopen(tester);
-    expect(_bubbles(tester), ['Prompt', partial]);
-    // The taller composer and last-reply action row push this heading into
-    // the viewport's build cache at this fixture size; the assertion is about
-    // the section existing, not about it being on screen.
-    expect(find.text('Saved history', skipOffstage: false), findsOneWidget);
-    expect(find.byType(ChatActivityBar), findsNothing);
-    expect(f.submissions, 0);
+    _shown(['Saved question', 'Saved final']);
+    _hidden([
+      'I will inspect',
+      'Saved tool output',
+      'Saved reasoning detail',
+      'Internal report body',
+      'Internal report preview',
+      'private-model-metadata',
+    ]);
+    _quiet();
+    _stopped(tester, f);
+    expect(f.history.historyReads, 1);
   });
 
   testWidgets(
-    'quiet saved finals keep source order across commentary and tools',
+    'cold-open interrupted stock history stays quiet without deleting raw content',
     (tester) async {
-      await _largeSurface(tester);
-      final f = _StockFixture();
-      _cleanup(tester, f);
-      f.history.rows = [
+      await surface(tester);
+      final stock =
+          jsonDecode(
+                File(
+                  'test/fixtures/normal_gateway_interrupted_stock.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      final rows = (stock['history'] as List)
+          .map((r) => Map<String, dynamic>.from(r as Map))
+          .toList();
+      final partial = rows.last['content'] as String;
+      final f = _Fixture()..history.rows = rows;
+      await f.open(tester);
+      _shown(['Prompt']);
+      _hidden([partial]);
+      expect(f.history.rows.last['content'], partial);
+      await f.leave(tester);
+      await _verbose(true);
+      await f.reopen(tester);
+      _shown(['Prompt', partial]);
+      _stopped(tester, f);
+      expect(f.submissions, 0);
+    },
+  );
+
+  testWidgets('quiet saved finals preserve order across commentary and tools', (
+    tester,
+  ) async {
+    await surface(tester);
+    final f = _Fixture()
+      ..history.rows = [
         _row(1, 'user', 'Saved question'),
         _row(2, 'assistant', 'First final', extra: {'completed': true}),
         _row(3, 'assistant', 'Unconfirmed commentary'),
@@ -128,43 +375,37 @@ void main() {
         _row(5, 'assistant', 'Second final', extra: {'finish_reason': 'stop'}),
         _row(6, 'assistant', 'Unconfirmed tail'),
       ];
-      await f.open(tester);
-      expect(_bubbles(tester), [
-        'Saved question',
-        'First final',
-        'Second final',
-      ]);
-      _expectQuiet(tester);
-      expect(f.submissions, 0);
-    },
-  );
+    await f.open(tester);
+    _shown(['Saved question', 'First final', 'Second final']);
+    _hidden(['Unconfirmed commentary', 'Tool result', 'Unconfirmed tail']);
+    expect(
+      tester.getTopLeft(_inTranscript('First final').first).dy,
+      lessThan(tester.getTopLeft(_inTranscript('Second final').first).dy),
+    );
+    expect(f.submissions, 0);
+    _quiet();
+  });
 
   for (final verbose in [false, true]) {
     testWidgets(
-      'one bottom activity bar follows current work: verbose=$verbose',
+      'current work and detail follow live reasoning/tools/subagents: verbose=$verbose',
       (tester) async {
+        await surface(tester);
         await _verbose(verbose);
-        final f = _StockFixture();
-        _cleanup(tester, f);
-        await _largeSurface(tester);
+        final f = _Fixture();
         await f.open(tester);
         await f.send(tester);
-        _expectActivity(tester, 'Hermes is responding…');
-
+        expect(f.chat.running, isTrue);
         f.emit('reasoning.delta', {
           'text': 'Hidden reasoning body',
           'verbose': true,
         });
         await _frames(tester);
-        _expectActivity(tester, 'Reasoning');
         if (verbose) {
-          expect(find.byType(GatewayReasoningCard), findsOneWidget);
-          expect(_expanded(tester, _tile(GatewayReasoningCard)), isFalse);
-          expect(find.text('Hidden reasoning body'), findsNothing);
+          _shown(['Hidden reasoning body']);
         } else {
-          _expectQuiet(tester);
+          _hidden(['Hidden reasoning body']);
         }
-
         f.emit('tool.start', {
           'name': 'terminal',
           'tool_id': 't1',
@@ -172,49 +413,37 @@ void main() {
         });
         f.emit('tool.start', {'name': 'read_file', 'tool_id': 't2'});
         await _frames(tester);
-        _expectActivity(tester, 'Using Read file…');
-        if (verbose) {
-          expect(_expanded(tester, _tile(GatewayActivityCard)), isFalse);
-          expect(find.text('Read file: Running'), findsOneWidget);
-          expect(find.text('Terminal: Running'), findsNothing);
-        }
+        expect(
+          f.chat.items
+              .whereType<NgAssistantItem>()
+              .expand((r) => r.tools)
+              .where((t) => t.running)
+              .map((t) => t.id),
+          ['t1', 't2'],
+        );
+        expect(_text('read_file'), findsWidgets);
         f.emit('tool.complete', {'name': 'read_file', 'tool_id': 't2'});
         await _frames(tester);
-        _expectActivity(
-          tester,
-          'Using Terminal: Running the regression tests…',
-        );
+        expect(_text('Running the regression tests'), findsWidgets);
         f.emit('tool.progress', {
           'name': 'terminal',
           'tool_id': 't1',
           'preview': 'Checking the Android build',
         });
         await _frames(tester);
-        _expectActivity(tester, 'Using Terminal: Checking the Android build…');
+        expect(_text('Checking the Android build'), findsWidgets);
         f.emit('tool.complete', {'name': 'terminal', 'tool_id': 't1'});
-        await _frames(tester);
-        _expectActivity(tester, 'Hermes is responding…');
         f.emit('reasoning.delta', {'text': 'Reasoning resumes'});
-        f.emit('tool.complete', {'name': 'terminal', 'tool_id': 't1'});
-        await _frames(tester);
-        _expectActivity(tester, 'Reasoning');
         f.emit('subagent.start', {
           'subagent_id': 'child',
           'goal': 'Inspect child',
         });
         await _frames(tester);
-        _expectActivity(tester, 'Delegated task: Inspect child');
-        if (verbose) {
-          expect(_expanded(tester, _tile(GatewaySubagentCard)), isFalse);
-          expect(find.text('Inspect child'), findsNothing);
-        }
+        expect(_text('Inspect child'), findsWidgets);
         f.emit('subagent.complete', {
           'subagent_id': 'child',
           'status': 'completed',
         });
-        await _frames(tester);
-        _expectActivity(tester, 'Hermes is responding…');
-
         f.emit('message.delta', {'text': 'Active commentary'});
         f.emit('message.interim', {
           'text': 'Active commentary',
@@ -222,34 +451,28 @@ void main() {
         });
         f.emit('message.delta', {'text': 'Partial draft'});
         await _frames(tester);
-        _expectActivity(tester, 'Hermes is responding…');
         if (!verbose) {
-          expect(_bubbles(tester), ['Question']);
-          _expectQuiet(tester);
+          _hidden(['Active commentary', 'Partial draft']);
+          _quiet();
         }
         await f.complete(tester, 'Final answer');
-        expect(find.byType(ChatActivityBar), findsNothing);
-        if (!verbose) expect(_bubbles(tester), ['Question', 'Final answer']);
-        f.globalEvent('subagent.update', {
-          'subagent_id': 'child',
-          'goal': 'Late child preview',
-        });
-        f.globalEvent('subagent.complete', {
+        _shown(['Question', 'Final answer']);
+        f.global('subagent.complete', {
           'subagent_id': 'child',
           'status': 'completed',
         });
         await _frames(tester);
-        expect(find.byType(ChatActivityBar), findsNothing);
+        _stopped(tester, f);
         expect(f.submissions, 1);
       },
     );
 
     testWidgets(
-      'parent settlement ignores still-running and late children: verbose=$verbose',
+      'parent settlement ignores running and late children: verbose=$verbose',
       (tester) async {
+        await surface(tester);
         await _verbose(verbose);
-        final f = _StockFixture();
-        _cleanup(tester, f);
+        final f = _Fixture();
         await f.open(tester);
         await f.send(tester);
         f.emit('subagent.start', {
@@ -257,37 +480,28 @@ void main() {
           'goal': 'Slow child',
         });
         await _frames(tester);
-        _expectActivity(tester, 'Delegated task: Slow child');
+        expect(f.chat.subagents, isNotEmpty);
         await f.complete(tester, 'Parent done');
-        expect(find.byType(ChatActivityBar), findsNothing);
-        f.globalEvent('subagent.start', {
+        f.global('subagent.start', {
           'subagent_id': 'late-child',
           'goal': 'Late observer',
         });
-        f.globalEvent('subagent.complete', {
+        f.global('subagent.complete', {
           'subagent_id': 'child',
           'status': 'completed',
         });
         await _frames(tester);
-        expect(find.byType(ChatActivityBar), findsNothing);
-        expect(f.chat.snapshot.hasActiveTurn, isFalse);
+        _stopped(tester, f);
         await f.send(tester, 'Next question');
-        _expectActivity(tester, 'Hermes is responding…');
-        f.globalEvent('subagent.update', {
+        f.global('subagent.update', {
           'subagent_id': 'late-child',
           'goal': 'Previous parent observer',
         });
-        await _frames(tester);
-        _expectActivity(tester, 'Hermes is responding…');
         f.emit('tool.start', {'name': 'read_file', 'tool_id': 'next-tool'});
-        f.globalEvent('subagent.complete', {
-          'subagent_id': 'late-child',
-          'status': 'completed',
-        });
         await _frames(tester);
-        _expectActivity(tester, 'Using Read file…');
+        expect(f.chat.running, isTrue);
+        expect(_text('read_file'), findsWidgets);
         await f.complete(tester, 'Next final');
-        expect(find.byType(ChatActivityBar), findsNothing);
         expect(f.submissions, 2);
       },
     );
@@ -295,51 +509,42 @@ void main() {
     testWidgets(
       'leave, fail, reopen retains a non-spinning error: verbose=$verbose',
       (tester) async {
+        await surface(tester);
         await _verbose(verbose);
-        final f = _StockFixture();
-        _cleanup(tester, f);
+        final f = _Fixture();
         await f.open(tester);
         await f.send(tester);
         f.emit('message.delta', {'text': 'Interrupted received partial'});
-        await _frames(tester);
         await f.leave(tester);
-        expect(find.byType(ChatScreen), findsNothing);
-        f.emit('turn.error', {'error': 'Retained gateway failure'});
+        f.emit('turn.error', {
+          'error': 'Retained gateway failure',
+          'message': 'Retained gateway failure',
+        });
         f.ack();
         await _frames(tester);
-        expect(f.chat.snapshot.phase, NormalGatewayTurnPhase.failed);
         expect(find.byType(SnackBar), findsNothing);
         await f.reopen(tester);
-        _expectNotice(tester, 'Retained gateway failure');
-        expect(
-          find.byType(SnackBar),
-          findsNothing,
-          reason:
-              'reattachment must not require the missed foreground transition',
-        );
-        if (!verbose) expect(_bubbles(tester), ['Question']);
+        _notice(f, 'Retained gateway failure');
+        if (!verbose) _hidden(['Interrupted received partial']);
         expect(f.submissions, 1);
       },
     );
-  }
 
-  for (final verbose in [false, true]) {
     for (final io in ['held', 'rejected']) {
       testWidgets(
-        'owned failure revokes prose and stops spinning before $io WAL: verbose=$verbose',
+        'owned failure revokes prose before $io durable receipt: verbose=$verbose',
         (tester) async {
+          await surface(tester);
           await _verbose(verbose);
-          await _largeSurface(tester);
           final original = SharedPreferencesStorePlatform.instance;
           final platform = _TerminalReceiptPlatform(await original.getAll());
           SharedPreferencesStorePlatform.instance = platform;
-          addTearDown(() => SharedPreferencesStorePlatform.instance = original);
-          final f = _StockFixture();
-          _cleanup(tester, f);
           addTearDown(() {
             platform.reject = false;
             if (!platform.release.isCompleted) platform.release.complete();
+            SharedPreferencesStorePlatform.instance = original;
           });
+          final f = _Fixture();
           await f.open(tester);
           await f.send(tester, 'Prior question');
           await f.complete(tester, 'Prior successful final');
@@ -347,52 +552,45 @@ void main() {
           f.emit('message.delta', {'text': 'Revoked current reply'});
           f.emit('message.complete', {'text': 'Revoked current reply'});
           await _frames(tester);
-          expect(_bubbles(tester), contains('Revoked current reply'));
+          _shown(['Revoked current reply']);
           platform
             ..armed = true
             ..hold = io == 'held'
             ..reject = io == 'rejected';
-          f.emit('turn.error', {'error': 'Authoritative current failure'});
+          f.emit('turn.error', {
+            'message': 'Authoritative current failure',
+            'error': 'Authoritative current failure',
+          });
           f.ack();
           await _frames(tester);
-          expect(platform.entered.isCompleted, isTrue);
+          _notice(f, 'Authoritative current failure');
+          if (!verbose) {
+            _hidden(['Revoked current reply']);
+            _shown(['Prior successful final', 'Failing question']);
+          }
+          unawaited(f.chat.send('Must remain fenced until receipt is durable'));
+          await _frames(tester);
+          expect(
+            f.submissions,
+            2,
+            reason: 'failed receipt persistence must not admit a new turn',
+          );
+          expect(
+            platform.entered.isCompleted,
+            isTrue,
+            reason:
+                'terminal receipt must be durably fenced, including across a cold restart',
+          );
           if (io == 'rejected') {
             expect(platform.attempts, greaterThanOrEqualTo(2));
           }
-          expect(f.chat.snapshot.hasActiveTurn, isTrue);
-          expect(f.chat.reserve(), isNull);
-          expect(
-            f.chat.snapshot.responseFailure,
-            'Authoritative current failure',
-          );
-          _expectNotice(tester, 'Authoritative current failure');
-          if (!verbose) {
-            expect(_bubbles(tester), [
-              'Prior question',
-              'Prior successful final',
-              'Failing question',
-            ]);
-            _expectQuiet(tester);
-          }
-          // Reattach before the tombstone is durable. The error is snapshot
-          // state, not a missed foreground-only snackbar transition.
           await f.leave(tester);
           await f.reopen(tester);
-          _expectNotice(tester, 'Authoritative current failure');
-          expect(f.chat.snapshot.hasActiveTurn, isTrue);
-          if (!verbose) {
-            expect(_bubbles(tester), isNot(contains('Revoked current reply')));
-            expect(_bubbles(tester), contains('Prior successful final'));
-          }
+          _notice(f, 'Authoritative current failure');
+          if (!verbose) _hidden(['Revoked current reply']);
           platform.reject = false;
-          if (!platform.release.isCompleted) platform.release.complete();
-          f.chat.requestRecovery();
+          platform.release.complete();
           await _frames(tester);
-          expect(f.chat.snapshot.phase, NormalGatewayTurnPhase.failed);
-          _expectNotice(tester, 'Authoritative current failure');
-          if (!verbose) {
-            expect(_bubbles(tester), isNot(contains('Revoked current reply')));
-          }
           expect(f.submissions, 2);
         },
       );
@@ -400,10 +598,10 @@ void main() {
   }
 
   testWidgets(
-    'quiet active reattachment uses the stored alias without resending',
+    'quiet active reattachment retains stored owner without resending',
     (tester) async {
-      final f = _StockFixture();
-      _cleanup(tester, f);
+      await surface(tester);
+      final f = _Fixture();
       await f.open(tester);
       await f.send(tester);
       f.emit('message.delta', {'text': 'Hidden live prose'});
@@ -412,78 +610,79 @@ void main() {
       final owner = f.chat;
       await f.leave(tester);
       await f.reopen(tester);
-      expect(f.normal.findChat('stored-chat'), same(owner));
-      expect(_bubbles(tester), ['Question']);
-      _expectActivity(tester, 'Using Terminal…');
-      _expectQuiet(tester);
-      expect(f.submissions, 1);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat,
+        same(owner),
+      );
+      expect(f.chat.storedId, 'stored-chat');
+      expect(f.gateway.storedIdFor('rt-stored-chat'), 'stored-chat');
+      expect(f.chat.running, isTrue);
+      _hidden(['Hidden live prose']);
+      _shown(['Question']);
+      expect(_text('terminal'), findsWidgets);
       await f.complete(tester, 'Done after reattachment');
-      expect(_bubbles(tester), ['Question', 'Done after reattachment']);
+      _shown(['Done after reattachment']);
+      expect(f.submissions, 1);
     },
   );
 
   testWidgets(
-    'message.complete is a reply receipt, not RPC/lifecycle settlement',
+    'message.complete is a reply receipt, not RPC or lifecycle settlement',
     (tester) async {
-      final f = _StockFixture();
-      _cleanup(tester, f);
+      await surface(tester);
+      final f = _Fixture();
       await f.open(tester);
       await f.send(tester);
       f.emit('message.delta', {'text': 'Answer'});
       f.emit('message.complete', {'text': 'Answer'});
       await _frames(tester);
-      expect(_bubbles(tester), ['Question', 'Answer']);
-      expect(f.chat.snapshot.hasActiveTurn, isTrue);
+      _shown(['Question', 'Answer']);
+      expect(
+        f.chat.running,
+        isTrue,
+        reason: 'receipt alone must not release active turn ownership',
+      );
       f.ack();
       await _frames(tester);
-      expect(f.resumeReads, greaterThan(0));
-      expect(f.chat.snapshot.hasActiveTurn, isTrue);
-      _expectActivity(tester, 'Hermes is responding…');
+      expect(f.chat.running, isTrue);
       f.history.rows = [
         _row(1, 'user', 'Question'),
         _row(2, 'assistant', 'Saved answer', extra: {'status': 'completed'}),
       ];
-      f.resumeResult = const ResumedGatewaySession(
-        runtimeSessionId: 'runtime',
-        running: false,
-        status: 'completed',
-      );
-      f.chat.requestRecovery();
+      f.resumeResult = {
+        'session_id': 'rt-stored-chat',
+        'running': false,
+        'status': 'completed',
+      };
+      await f.chat.open();
       await _frames(tester);
-      expect(f.chat.snapshot.hasActiveTurn, isFalse);
-      expect(find.byType(ChatActivityBar), findsNothing);
-      // RC preserves C and R as separate sources; neither text nor row floor
-      // establishes that these independently observed answers are one row.
-      expect(_bubbles(tester), [
-        'Question',
-        'Saved answer',
-        'Question',
-        'Answer',
-      ]);
-      _expectQuiet(tester);
+      _stopped(tester, f);
+      _shown(['Saved answer', 'Answer']);
+      expect(f.submissions, 1);
     },
   );
 
-  testWidgets('owned successful turn.end promotes final deltas once', (
-    tester,
-  ) async {
-    final f = _StockFixture();
-    _cleanup(tester, f);
-    await f.open(tester);
-    await f.send(tester);
-    f.emit('message.delta', {'text': 'Final deltas'});
-    await _frames(tester);
-    expect(_bubbles(tester), ['Question']);
-    f.emit('turn.end', {'status': 'completed'});
-    f.ack();
-    await _frames(tester);
-    expect(_bubbles(tester), ['Question', 'Final deltas']);
-    expect(find.byType(ChatActivityBar), findsNothing);
-    await f.leave(tester);
-    await f.reopen(tester);
-    expect(_bubbles(tester), ['Question', 'Final deltas']);
-    expect(f.submissions, 1);
-  });
+  testWidgets(
+    'owned successful turn.end promotes final deltas once and survives reopen',
+    (tester) async {
+      await surface(tester);
+      final f = _Fixture();
+      await f.open(tester);
+      await f.send(tester);
+      f.emit('message.delta', {'text': 'Final deltas'});
+      await _frames(tester);
+      _hidden(['Final deltas']);
+      f.emit('turn.end', {'status': 'completed'});
+      f.ack();
+      await _frames(tester);
+      expect(_inTranscript('Final deltas'), findsOneWidget);
+      _stopped(tester, f);
+      await f.leave(tester);
+      await f.reopen(tester);
+      expect(_inTranscript('Final deltas'), findsOneWidget);
+      expect(f.submissions, 1);
+    },
+  );
 
   for (final flag in [
     'response_previewed',
@@ -493,22 +692,16 @@ void main() {
     testWidgets('quiet $flag selects only the final preview once', (
       tester,
     ) async {
-      final f = _StockFixture();
-      _cleanup(tester, f);
+      await surface(tester);
+      final f = _Fixture();
       await f.open(tester);
       await f.send(tester);
-      f.emit('message.delta', {'text': 'Unselected commentary'});
-      f.emit('message.interim', {
-        'text': 'Unselected commentary',
-        'already_streamed': true,
-      });
-      f.emit('message.delta', {'text': 'Selected final preview'});
-      f.emit('message.interim', {
-        'text': 'Selected final preview',
-        'already_streamed': true,
-      });
+      for (final text in ['Unselected commentary', 'Selected final preview']) {
+        f.emit('message.delta', {'text': text});
+        f.emit('message.interim', {'text': text, 'already_streamed': true});
+      }
       await _frames(tester);
-      expect(_bubbles(tester), ['Question']);
+      _hidden(['Unselected commentary', 'Selected final preview']);
       f.emit('message.complete', {
         'text': 'Selected final preview',
         flag: true,
@@ -516,11 +709,12 @@ void main() {
       f.emit('turn.end', {'status': 'completed'});
       f.ack();
       await _frames(tester);
-      expect(_bubbles(tester), ['Question', 'Selected final preview']);
-      expect(find.byType(ChatActivityBar), findsNothing);
+      _hidden(['Unselected commentary']);
+      expect(_inTranscript('Selected final preview'), findsOneWidget);
       await f.leave(tester);
       await f.reopen(tester);
-      expect(_bubbles(tester), ['Question', 'Selected final preview']);
+      _hidden(['Unselected commentary']);
+      expect(_inTranscript('Selected final preview'), findsOneWidget);
     });
   }
 
@@ -528,8 +722,8 @@ void main() {
     testWidgets('quiet $status completion never promotes partial prose', (
       tester,
     ) async {
-      final f = _StockFixture();
-      _cleanup(tester, f);
+      await surface(tester);
+      final f = _Fixture();
       await f.open(tester);
       await f.send(tester);
       f.emit('message.delta', {'text': 'Incomplete answer'});
@@ -537,20 +731,18 @@ void main() {
         'text': 'Incomplete answer',
         'status': status,
       });
-      f.resumeResult = ResumedGatewaySession(
-        runtimeSessionId: 'runtime',
-        running: false,
-        status: status == 'unknown' ? 'idle' : status,
-        inflight: status == 'unknown'
-            ? null
-            : {'status': status, 'error': 'Terminal $status'},
-      );
+      f.resumeResult = {
+        'session_id': 'rt-stored-chat',
+        'running': false,
+        'status': status == 'unknown' ? 'idle' : status,
+        if (status != 'unknown')
+          'inflight': {'status': status, 'error': 'Terminal $status'},
+      };
       f.ack();
       await _frames(tester);
-      expect(_bubbles(tester), ['Question']);
-      expect(f.chat.snapshot.hasActiveTurn, isFalse);
-      _expectNotice(
-        tester,
+      _hidden(['Incomplete answer']);
+      _notice(
+        f,
         status == 'unknown' ? 'could not be confirmed' : 'Terminal $status',
       );
     });
@@ -558,13 +750,10 @@ void main() {
 
   for (final unknownFloor in [false, true]) {
     testWidgets(
-      'idle recovery and next turn cannot revive interrupted C/R: unknownFloor=$unknownFloor',
+      'idle recovery and next turn cannot revive interrupted content: unknownFloor=$unknownFloor',
       (tester) async {
-        // Keep both source-local histories mounted so hiding an old partial
-        // cannot be mistaken for ordinary lazy-list eviction at the new end.
-        await _largeSurface(tester);
-        final f = _StockFixture();
-        _cleanup(tester, f);
+        await surface(tester);
+        final f = _Fixture();
         f.history.rows = [
           _row(10, 'user', 'Older question'),
           _row(
@@ -577,41 +766,28 @@ void main() {
         f.history.fail = unknownFloor;
         await f.open(tester);
         await f.send(tester);
-        expect(f.chat.snapshot.rowFloor, unknownFloor ? isNull : 11);
         f.emit('message.delta', {'text': 'Interrupted received prose'});
         f.history.fail = false;
         f.history.rows = [
-          _row(10, 'user', 'Older question'),
-          _row(
-            11,
-            'assistant',
-            'Older confirmed answer',
-            extra: {'completed': true},
-          ),
+          ...f.history.rows,
           _row(12, 'user', 'Question'),
           _row(13, 'assistant', 'Interrupted saved prose'),
         ];
-        f.resumeResult = const ResumedGatewaySession(
-          runtimeSessionId: 'runtime',
-          running: false,
-          status: 'idle',
-        );
+        f.resumeResult = {
+          'session_id': 'rt-stored-chat',
+          'running': false,
+          'status': 'idle',
+        };
         f.ack();
+        await f.chat.open();
         await _frames(tester);
-        expect(f.chat.snapshot.phase, NormalGatewayTurnPhase.reconciledUnknown);
-        _expectNoInterruptedProse(tester);
-        expect(_bubbles(tester), contains('Older confirmed answer'));
-        _expectNotice(tester, 'could not be confirmed');
+        _hidden(['Interrupted received prose', 'Interrupted saved prose']);
+        _shown(['Older confirmed answer']);
+        _notice(f, 'could not be confirmed');
         await f.leave(tester);
         await f.reopen(tester);
-        _expectNoInterruptedProse(tester);
-        _expectNotice(tester, 'could not be confirmed');
-        f.resumeResult = const ResumedGatewaySession(
-          runtimeSessionId: 'runtime',
-          running: true,
-        );
+        _hidden(['Interrupted received prose', 'Interrupted saved prose']);
         await f.send(tester, 'Next question');
-        _expectNoInterruptedProse(tester);
         f.history.rows = [
           ...f.history.rows,
           _row(14, 'user', 'Next question'),
@@ -623,12 +799,11 @@ void main() {
           ),
         ];
         await f.complete(tester, 'Next final');
-        _expectNoInterruptedProse(tester);
-        expect(_bubbles(tester), contains('Next final'));
-        expect(_bubbles(tester), contains('Older confirmed answer'));
+        _hidden(['Interrupted received prose', 'Interrupted saved prose']);
+        _shown(['Next final', 'Older confirmed answer']);
         await f.leave(tester);
         await f.reopen(tester);
-        _expectNoInterruptedProse(tester);
+        _hidden(['Interrupted received prose', 'Interrupted saved prose']);
         expect(f.submissions, 2);
       },
     );
@@ -639,8 +814,8 @@ void main() {
       testWidgets(
         'successful A $terminal cannot complete B: identified=$identified',
         (tester) async {
-          final f = _StockFixture();
-          _cleanup(tester, f);
+          await surface(tester);
+          final f = _Fixture();
           await f.open(tester);
           await f.send(tester);
           final a = f.turn;
@@ -648,62 +823,73 @@ void main() {
           f.autoStart = false;
           await f.send(tester, 'B question');
           final b = f.turn;
-          f.globalEvent(terminal, {
+          f.global(terminal, {
             'status': 'completed',
             'text': 'Late A final',
           }, turn: identified ? a : null);
           f.ack();
           await _frames(tester);
-          expect(f.chat.snapshot.hasActiveTurn, isTrue);
-          expect(_bubbles(tester), ['Question', 'A final', 'B question']);
-          _expectActivity(tester, 'Hermes is responding…');
-          f.globalEvent('message.start', {}, turn: b);
-          f.globalEvent('message.delta', {'text': 'B final'}, turn: b);
-          f.globalEvent('turn.end', {'status': 'completed'}, turn: b);
+          expect(f.chat.running, isTrue);
+          _hidden(['Late A final']);
+          _shown(['Question', 'A final', 'B question']);
+          f.global('message.start', {}, turn: b);
+          f.global('message.delta', {'text': 'B final'}, turn: b);
+          f.global('turn.end', {'status': 'completed'}, turn: b);
           await _frames(tester);
-          expect(_bubbles(tester), [
-            'Question',
-            'A final',
-            'B question',
-            'B final',
-          ]);
-          expect(find.byType(ChatActivityBar), findsNothing);
+          _shown(['B final']);
+          _stopped(tester, f);
         },
       );
     }
   }
 
   testWidgets(
-    'verbose detail, reports, notices and metadata start actually collapsed',
+    'verbose exposes saved details while private tool bodies still require a gesture',
     (tester) async {
+      await surface(tester);
       await _verbose(true);
-      await _largeSurface(tester);
-      final f = _StockFixture();
-      _cleanup(tester, f);
-      f.history.rows = [
-        _row(1, 'user', 'Saved question'),
-        _row(
-          2,
-          'assistant',
-          'Saved answer',
-          extra: {
-            '_gateway_reasoning': 'Sidecar reasoning body',
-            '_gateway_reasoning_verbose': true,
-            'model': 'metadata-model',
-          },
-        ),
-        _reportRow(3),
-      ];
+      final f = _Fixture()
+        ..history.rows = [
+          _row(1, 'user', 'Saved question'),
+          _row(
+            2,
+            'assistant',
+            'Saved answer',
+            extra: {
+              '_gateway_reasoning': 'Sidecar reasoning body',
+              '_gateway_reasoning_verbose': true,
+              'model': 'metadata-model',
+            },
+          ),
+          _reportRow(3),
+        ];
       await f.open(tester);
-      expect(find.text('Saved history', skipOffstage: false), findsOneWidget);
-      expect(find.byType(BackgroundReportCard), findsOneWidget);
-      expect(find.byType(GatewayReasoningCard), findsOneWidget);
-      for (final element in find.byType(ExpansionTile).evaluate()) {
-        expect(_expanded(tester, find.byWidget(element.widget)), isFalse);
-      }
-      expect(find.textContaining('role: assistant'), findsNothing);
-      expect(find.text('Sidecar reasoning body'), findsNothing);
-      expect(find.text('Internal report body'), findsNothing);
+      // A stored sidecar must survive the migration just as live reasoning does.
+      expect(
+        f.chat.items
+            .whereType<NgAssistantItem>()
+            .map((r) => r.reasoning)
+            .join(),
+        contains('Sidecar reasoning body'),
+      );
+      _shown([
+        'Sidecar reasoning body',
+        'Saved answer',
+        'Internal report body',
+      ]);
+      final report = find
+          .ancestor(
+            of: find.text('Background task finished'),
+            matching: find.byType(InkWell),
+          )
+          .first;
+      await tester.tap(report);
+      await _frames(tester);
+      _hidden(['Internal report body']);
+      expect(_text('Internal report preview'), findsWidgets);
+      await tester.tap(report);
+      await _frames(tester);
+      _shown(['Internal report body']);
       await f.send(tester);
       f.emit('reasoning.delta', {
         'text': 'Live reasoning body',
@@ -712,78 +898,99 @@ void main() {
       f.emit('tool.start', {
         'name': 'read_file',
         'tool_id': 'live',
-        'arguments': 'private tool args',
+        'args_text': 'private tool args',
       });
       f.emit('subagent.start', {
         'subagent_id': 'child',
         'goal': 'Private delegated goal',
       });
-      f.globalEvent('background.complete', {
+      f.global('background.complete', {
         'text': 'Private background notice',
         'task_id': 'background',
       });
       await _frames(tester);
-      expect(find.byType(GatewayActivityCard), findsOneWidget);
-      expect(find.byType(GatewaySubagentCard), findsOneWidget);
-      expect(find.byType(GatewayNoticeCard), findsOneWidget);
-      for (final element in find.byType(ExpansionTile).evaluate()) {
-        expect(_expanded(tester, find.byWidget(element.widget)), isFalse);
-      }
-      expect(find.text('Live reasoning body'), findsNothing);
-      expect(find.text('Private delegated goal'), findsNothing);
-      expect(find.text('Private background notice'), findsNothing);
-      expect(find.textContaining('private tool args'), findsNothing);
-      _expectActivity(tester, 'Delegated task: Private delegated goal');
+      _shown(['Live reasoning body', 'Private background notice']);
+      final notice = find
+          .descendant(
+            of: find.byKey(const ValueKey('ng-command-card')),
+            matching: find.byType(InkWell),
+          )
+          .first;
+      await tester.tap(notice);
+      await _frames(tester);
+      _hidden(['Private background notice']);
+      await tester.tap(notice);
+      await _frames(tester);
+      _shown(['Private background notice']);
+      _hidden(['private tool args']);
+      expect(f.chat.subagents, isNotEmpty);
+      final tool = find
+          .ancestor(
+            of: find.text('read_file').last,
+            matching: find.byType(InkWell),
+          )
+          .first;
+      await tester.tap(tool);
+      await _frames(tester);
+      _shown(['private tool args']);
       await f.complete(tester, 'Done');
     },
   );
 
   testWidgets(
-    'message metadata pins survive refresh and lazy eviction, reset on reopen',
+    'message metadata survives refresh and lazy eviction and manual detail resets on reopen',
     (tester) async {
+      await surface(tester, const Size(900, 1300));
       await _verbose(true);
-      await tester.binding.setSurfaceSize(const Size(900, 1300));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final f = _StockFixture();
-      _cleanup(tester, f);
-      f.history.rows = [
-        _row(1, 'user', 'Saved question'),
-        _row(2, 'assistant', 'Saved answer', extra: {'model': 'first-model'}),
-      ];
+      final f = _Fixture()
+        ..history.rows = [
+          _row(1, 'user', 'Saved question'),
+          _row(
+            2,
+            'assistant',
+            'Saved answer',
+            extra: {'reasoning': 'Saved reasoning', 'model': 'first-model'},
+          ),
+        ];
       await f.open(tester);
-      Finder metadata() => find.descendant(
-        of: find.byWidgetPredicate(
-          (w) => w is MessageBubble && w.content == 'Saved answer',
-        ),
-        matching: find.byKey(const ValueKey('message-metadata')),
-      );
-      expect(_expanded(tester, metadata()), isFalse);
-      expect(find.text('model: first-model'), findsNothing);
-      await _tapTile(tester, metadata());
-      expect(_expanded(tester, metadata()), isTrue);
-      expect(find.text('model: first-model'), findsOneWidget);
+      _shown(['Saved reasoning']);
+      await _tapDisclosure(tester, Icons.psychology_outlined);
+      _hidden(['Saved reasoning']);
       f.history.rows = [
         _row(1, 'user', 'Saved question'),
-        _row(2, 'assistant', 'Saved answer', extra: {'model': 'updated-model'}),
+        _row(
+          2,
+          'assistant',
+          'Saved answer',
+          extra: {'reasoning': 'Saved reasoning', 'model': 'updated-model'},
+        ),
       ];
-      final reads = f.history.historyReads;
-      await _refresh(tester);
-      expect(f.history.historyReads, greaterThan(reads));
-      expect(_expanded(tester, metadata()), isTrue);
-      expect(find.text('model: updated-model'), findsOneWidget);
-      final state = tester.state(metadata());
+      await _refresh(tester, f);
+      _hidden(['Saved reasoning']);
+      // Original model/role provenance was inspectable; retaining only a token
+      // count would not preserve the metadata contract.
+      expect(_text('updated-model'), findsWidgets);
+      await _tapDisclosure(tester, Icons.psychology_outlined);
+      _shown(['Saved reasoning']);
+      final before = tester.element(_inTranscript('Saved reasoning').first);
       await f.send(tester);
       f.emit('message.delta', {'text': 'Receipt paragraph.\n\n' * 180});
       await _frames(tester);
-      await _toEnd(tester);
-      expect(state.mounted, isFalse);
-      await _toStart(tester);
-      expect(_expanded(tester, metadata()), isTrue);
+      final scroll = tester.widget<ListView>(_transcript()).controller!;
+      scroll.jumpTo(0);
+      await _frames(tester);
+      expect(before.mounted, isFalse);
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await _frames(tester);
+      _shown(['Saved reasoning']);
+      await _tapDisclosure(tester, Icons.psychology_outlined);
+      _hidden(['Saved reasoning']);
       await f.leave(tester);
       await f.reopen(tester);
-      await _toStart(tester);
-      expect(_expanded(tester, metadata()), isFalse);
-      expect(find.text('model: updated-model'), findsNothing);
+      final reopenedScroll = tester.widget<ListView>(_transcript()).controller!;
+      reopenedScroll.jumpTo(reopenedScroll.position.maxScrollExtent);
+      await _frames(tester);
+      _shown(['Saved reasoning']);
       expect(f.submissions, 1);
       await f.complete(tester, 'Done');
     },
@@ -791,12 +998,11 @@ void main() {
 
   for (final flag in ['response_previewed', 'response_reused']) {
     testWidgets(
-      'verbose preview keeps distinct reasoning pins across scope transfer: $flag',
+      'verbose preview preserves distinct reasoning pins and source order: $flag',
       (tester) async {
+        await surface(tester);
         await _verbose(true);
-        await _largeSurface(tester);
-        final f = _StockFixture();
-        _cleanup(tester, f);
+        final f = _Fixture();
         await f.open(tester);
         await f.send(tester);
         f.emit('reasoning.delta', {'text': 'First reasoning', 'verbose': true});
@@ -811,66 +1017,41 @@ void main() {
           'verbose': true,
         });
         await _frames(tester);
-        expect(find.byType(GatewayReasoningCard), findsNWidgets(2));
-        final beforeKeys = tester
-            .widgetList<GatewayReasoningCard>(find.byType(GatewayReasoningCard))
-            .map((card) => card.key)
-            .toList();
-        final first = _tile(GatewayReasoningCard).first;
-        final second = _tile(GatewayReasoningCard).last;
-        expect(_expanded(tester, first), isFalse);
-        expect(_expanded(tester, second), isFalse);
-        await _tapTile(tester, first);
-        // An actual open-close gesture pins the second card closed; defaults
-        // alone cannot prove independent manual state survived completion.
-        await _tapTile(tester, second);
-        await _tapTile(tester, second);
-        expect(_expanded(tester, first), isTrue);
-        expect(_expanded(tester, second), isFalse);
+        final disclosures = find.byIcon(Icons.psychology_outlined);
+        expect(
+          disclosures,
+          findsNWidgets(2),
+          reason: 'two source-local reasoning segments need independent pins',
+        );
+        await _tapDisclosure(tester, Icons.psychology_outlined, index: 1);
+        _shown(['First reasoning']);
+        _hidden(['Second reasoning']);
+        final keys = f.chat.items.map((i) => i.key).toList();
         f.emit('message.complete', {'text': 'Final preview', flag: true});
         f.emit('turn.end', {'status': 'completed'});
         f.ack();
         await _frames(tester);
-        expect(
-          tester
-              .widgetList<GatewayReasoningCard>(
-                find.byType(GatewayReasoningCard),
-              )
-              .map((card) => card.key)
-              .toList(),
-          beforeKeys,
-        );
-        expect(_expanded(tester, first), isTrue);
-        expect(_expanded(tester, second), isFalse);
-        expect(find.text('First reasoning'), findsOneWidget);
-        expect(find.text('Second reasoning'), findsNothing);
-        expect(
-          _bubbles(tester).where((s) => s == 'Final preview'),
-          hasLength(1),
-        );
-        expect(find.byType(ChatActivityBar), findsNothing);
-        final firstY = tester
-            .getTopLeft(find.byType(GatewayReasoningCard).first)
-            .dy;
-        final toolY = tester.getTopLeft(find.byType(GatewayActivityCard)).dy;
-        final secondY = tester
-            .getTopLeft(find.byType(GatewayReasoningCard).last)
-            .dy;
+        expect(f.chat.items.map((i) => i.key), keys);
+        _shown(['First reasoning']);
+        _hidden(['Second reasoning']);
+        expect(_inTranscript('Final preview'), findsOneWidget);
+        final firstY = tester.getTopLeft(disclosures.first).dy;
+        final toolY = tester.getTopLeft(_text('read_file').first).dy;
+        final secondY = tester.getTopLeft(disclosures.last).dy;
         expect(firstY, lessThan(toolY));
         expect(toolY, lessThan(secondY));
+        _stopped(tester, f);
       },
     );
   }
 
   for (final completedAway in [false, true]) {
     testWidgets(
-      'verbose manual pins survive updates and lazy eviction, reset on reopen: completedAway=$completedAway',
+      'manual detail choices survive updates and real lazy eviction, reset on reopen: completedAway=$completedAway',
       (tester) async {
+        await surface(tester, const Size(900, 1300));
         await _verbose(true);
-        await tester.binding.setSurfaceSize(const Size(900, 1300));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final f = _StockFixture();
-        _cleanup(tester, f);
+        final f = _Fixture();
         await f.open(tester);
         await f.send(tester);
         f.emit('reasoning.delta', {
@@ -880,25 +1061,36 @@ void main() {
         f.emit('tool.start', {
           'name': 'terminal',
           'tool_id': 'pin-tool',
-          'arguments': 'Pinned tool arguments',
+          'args_text': 'Pinned tool arguments',
+        });
+        f.emit('tool.complete', {
+          'name': 'terminal',
+          'tool_id': 'pin-tool',
+          'result_text': 'Tool output',
         });
         f.emit('subagent.start', {
           'subagent_id': 'pin-child',
           'goal': 'Pinned child goal',
         });
         await _frames(tester);
-        for (final type in [
-          GatewayReasoningCard,
-          GatewayActivityCard,
-          GatewaySubagentCard,
-        ]) {
-          await tester.ensureVisible(_tile(type).first);
-          expect(_expanded(tester, _tile(type).first), isFalse);
-          await _tapTile(tester, _tile(type).first);
-          expect(_expanded(tester, _tile(type).first), isTrue);
-        }
-        final reasoningState = tester.state(find.byType(GatewayReasoningCard));
-        final toolState = tester.state(find.byType(GatewayActivityCard));
+        _shown(['Pinned reasoning']);
+        await tester.tap(find.byKey(const ValueKey('ng-dock-subagents')));
+        await _frames(tester);
+        expect(
+          find.byKey(const ValueKey('ng-subagent-pin-child')),
+          findsOneWidget,
+        );
+        final toolHit = find
+            .ancestor(
+              of: find.text('terminal').last,
+              matching: find.byType(InkWell),
+            )
+            .first;
+        await tester.tap(toolHit);
+        await _frames(tester);
+        _shown(['Pinned tool arguments']);
+        await _tapDisclosure(tester, Icons.psychology_outlined);
+        _hidden(['Pinned reasoning']);
         f.emit('reasoning.delta', {'text': ' updated'});
         f.emit('tool.update', {
           'name': 'terminal',
@@ -910,115 +1102,144 @@ void main() {
           'goal': 'Updated child goal',
         });
         await _frames(tester);
-        for (final type in [
-          GatewayReasoningCard,
-          GatewayActivityCard,
-          GatewaySubagentCard,
-        ]) {
-          await tester.ensureVisible(_tile(type).first);
-          expect(_expanded(tester, _tile(type).first), isTrue);
-        }
-        // Long prose pushes the earlier cards outside the sliver cache. Verify
-        // actual State disposal, not just an off-screen hit test.
+        _hidden(['Pinned reasoning']);
+        _shown(['Pinned tool arguments']);
+        expect(f.chat.subagents.single.goal, 'Updated child goal');
+        expect(
+          find.byKey(const ValueKey('ng-subagent-pin-child')),
+          findsOneWidget,
+        );
+        await _tapDisclosure(tester, Icons.psychology_outlined);
+        _shown(['Pinned reasoning updated']);
+        final priorElement = tester.element(
+          _inTranscript('Pinned reasoning updated').first,
+        );
+        // Complete this block and start another long turn, so the reasoning row
+        // actually leaves the cache instead of merely scrolling inside a row.
+        await f.complete(tester, 'First final');
+        await f.send(tester, 'Long next question');
         f.emit('message.delta', {'text': 'Long receipt line.\n\n' * 180});
         await _frames(tester);
-        await _toEnd(tester);
-        expect(reasoningState.mounted, isFalse);
-        expect(toolState.mounted, isFalse);
-        await _toStart(tester);
-        expect(
-          find.byType(GatewaySubagentCard),
-          findsNothing,
-          reason: 'delegation must really leave the lazy-list cache',
-        );
-        for (final type in [GatewayReasoningCard, GatewayActivityCard]) {
-          await tester.ensureVisible(_tile(type).first);
-          expect(_expanded(tester, _tile(type).first), isTrue);
-        }
-        await _toEnd(tester);
-        await tester.ensureVisible(_tile(GatewaySubagentCard));
-        expect(_expanded(tester, _tile(GatewaySubagentCard)), isTrue);
-        // Pin all closed, then update: a closed manual choice is just as durable.
-        for (final type in [GatewaySubagentCard]) {
-          await _tapTile(tester, _tile(type).first);
-        }
-        await _toStart(tester);
-        for (final type in [GatewayReasoningCard, GatewayActivityCard]) {
-          await tester.ensureVisible(_tile(type).first);
-          await _tapTile(tester, _tile(type).first);
-          expect(_expanded(tester, _tile(type).first), isFalse);
-        }
-        f.emit('tool.start', {'name': 'read_file', 'tool_id': 'another-tool'});
-        f.emit('reasoning.delta', {'text': 'More reasoning after prose'});
+        final scroll = tester.widget<ListView>(_transcript()).controller!;
+        scroll.jumpTo(0);
         await _frames(tester);
-        await _toStart(tester);
-        expect(_expanded(tester, _tile(GatewayReasoningCard).first), isFalse);
-        expect(_expanded(tester, _tile(GatewayActivityCard).first), isFalse);
-        // Leave with a genuinely open pin so reset is not a vacuous assertion.
-        await _tapTile(tester, _tile(GatewayReasoningCard).first);
-        expect(_expanded(tester, _tile(GatewayReasoningCard).first), isTrue);
-        await _tapTile(tester, _tile(GatewayActivityCard).first);
-        expect(_expanded(tester, _tile(GatewayActivityCard).first), isTrue);
-        await _toEnd(tester);
-        await _tapTile(tester, _tile(GatewaySubagentCard));
-        expect(_expanded(tester, _tile(GatewaySubagentCard)), isTrue);
+        expect(priorElement.mounted, isFalse);
+        expect(
+          find.byKey(const ValueKey('ng-subagent-pin-child')),
+          findsOneWidget,
+          reason:
+              'delegation moved to the non-lazy dock and must retain its manual choice',
+        );
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await _frames(tester);
+        _shown(['Pinned reasoning updated', 'Pinned tool arguments']);
+        await _tapDisclosure(tester, Icons.psychology_outlined);
+        _hidden(['Pinned reasoning updated']);
+        await tester.tap(find.byKey(const ValueKey('ng-dock-subagents')));
+        await _frames(tester);
+        expect(
+          find.byKey(const ValueKey('ng-subagent-pin-child')),
+          findsNothing,
+        );
         await f.leave(tester);
         if (completedAway) await f.complete(tester, 'Completed while away');
         await f.reopen(tester);
-        await _toStart(tester);
-        expect(_expanded(tester, _tile(GatewayReasoningCard).first), isFalse);
-        expect(_expanded(tester, _tile(GatewayActivityCard).first), isFalse);
-        await _toEnd(tester);
-        expect(_expanded(tester, _tile(GatewaySubagentCard)), isFalse);
-        expect(f.submissions, 1);
+        final back = tester.widget<ListView>(_transcript()).controller!;
+        back.jumpTo(back.position.maxScrollExtent);
+        await _frames(tester);
+        // NextGen verbose defaults to expanded; a manual close is visit-local.
+        _shown(['Pinned reasoning updated']);
+        _hidden(['Pinned tool arguments']);
+        expect(
+          find.byKey(const ValueKey('ng-subagent-pin-child')),
+          findsNothing,
+        );
+        expect(f.submissions, 2);
         if (!completedAway) await f.complete(tester, 'Done');
       },
     );
   }
 
   testWidgets(
-    'quiet to verbose reopen reveals retained details without a resend',
+    'quiet to verbose reopen reveals retained details without resending',
     (tester) async {
-      await _largeSurface(tester);
-      final f = _StockFixture();
-      _cleanup(tester, f);
+      await surface(tester);
+      final f = _Fixture();
       await f.open(tester);
       await f.send(tester);
       f.emit('reasoning.delta', {
         'text': 'Retained quiet reasoning',
         'verbose': true,
       });
-      f.emit('tool.start', {'name': 'terminal', 'tool_id': 'retained-tool'});
+      f.emit('tool.start', {
+        'name': 'terminal',
+        'tool_id': 'retained-tool',
+        'args_text': 'Retained tool args',
+      });
       f.emit('subagent.start', {
         'subagent_id': 'child',
         'goal': 'Retained quiet child',
       });
-      f.globalEvent('background.complete', {
+      f.global('background.complete', {
         'text': 'Retained quiet notice',
         'task_id': 'quiet-notice',
       });
       await _frames(tester);
-      _expectQuiet(tester);
+      _hidden([
+        'Retained quiet reasoning',
+        'Retained tool args',
+        'Retained quiet notice',
+      ]);
+      _quiet();
       await f.leave(tester);
       await _verbose(true);
       await f.reopen(tester);
-      expect(find.byType(GatewayReasoningCard), findsOneWidget);
-      expect(find.byType(GatewayActivityCard), findsOneWidget);
-      expect(find.byType(GatewaySubagentCard), findsOneWidget);
-      expect(find.byType(GatewayNoticeCard), findsOneWidget);
+      _shown(['Retained quiet reasoning']);
+      expect(_text('terminal'), findsWidgets);
+      expect(f.chat.subagents, isNotEmpty);
       expect(
-        find.text('Received output — match to saved history unconfirmed'),
-        findsNothing,
+        f.chat.items.whereType<NgCommandItem>().map((i) => i.output).join(),
+        contains('Retained quiet notice'),
       );
-      expect(find.text('Received · match unconfirmed'), findsWidgets);
-      expect(find.text('Retained quiet reasoning'), findsNothing);
-      await _tapTile(tester, _tile(GatewayReasoningCard));
-      expect(find.text('Retained quiet reasoning'), findsOneWidget);
       expect(f.submissions, 1);
       await f.complete(tester, 'Retained final');
-      await tester.tap(find.byTooltip('Chat actions').hitTestable());
+      await f.leave(tester);
+      await _verbose(false);
+      await f.reopen(tester);
+      _shown(['Question', 'Retained final']);
+      _hidden([
+        'Retained quiet reasoning',
+        'Retained tool args',
+        'Retained quiet notice',
+      ]);
+      _quiet();
+    },
+  );
+
+  testWidgets(
+    'retained received output remains distinguishable from unconfirmed saved history',
+    (tester) async {
+      await surface(tester);
+      await _verbose(true);
+      final f = _Fixture();
+      await f.open(tester);
+      await f.send(tester);
+      await f.complete(tester, 'Received answer');
+      f.history.rows = [
+        _row(1, 'user', 'Question'),
+        _row(
+          2,
+          'assistant',
+          'Different saved answer',
+          extra: {'status': 'completed'},
+        ),
+      ];
+      await _refresh(tester, f);
+      _shown(['Received answer', 'Different saved answer']);
+      expect(_text('Received · match unconfirmed'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('ng-chat-actions-menu')));
       await _frames(tester);
-      await tester.tap(find.text('About received output').hitTestable());
+      await tester.tap(find.text('About received output'));
       await _frames(tester);
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
@@ -1027,11 +1248,7 @@ void main() {
       );
       await tester.tap(find.widgetWithText(TextButton, 'Close'));
       await _frames(tester);
-      await f.leave(tester);
-      await _verbose(false);
-      await f.reopen(tester);
-      expect(_bubbles(tester), ['Question', 'Retained final']);
-      _expectQuiet(tester);
+      expect(f.submissions, 1);
     },
   );
 
@@ -1039,77 +1256,70 @@ void main() {
     testWidgets(
       'SSE activity follows reasoning, tool previews and status: verbose=$verbose',
       (tester) async {
+        await surface(tester);
         await _verbose(verbose);
-        await _largeSurface(tester);
-        final f = _SseFixture();
-        _cleanup(tester, f);
+        final f = _Fixture(sse: true);
         await f.open(tester);
         await f.send(tester);
         f.client.fragment(
           'data: {"choices":[{"delta":{"reasoning_content":"Private reasoning body"}}]}\r\n\r\n',
         );
         await _frames(tester);
-        _expectActivity(tester, 'Reasoning');
-        expect(find.text('Private reasoning body'), findsNothing);
         if (verbose) {
-          expect(_expanded(tester, _tile(GatewayReasoningCard)), isFalse);
+          _shown(['Private reasoning body']);
         } else {
-          _expectQuiet(tester);
-          expect(_bubbles(tester), ['Question']);
+          _hidden(['Private reasoning body']);
+          _quiet();
         }
+        expect(f.chat.running, isTrue);
         f.client.fragment(
           'event: hermes.tool.progress\ndata: {"tool":"web_search","toolCallId":"sse-work","label":"Searching the documentation","status":"running"}\n\n',
         );
         await _frames(tester);
-        _expectActivity(
-          tester,
-          'Using Web search: Searching the documentation…',
-        );
+        expect(_text('Searching the documentation'), findsWidgets);
         f.client.fragment(
           'event: hermes.tool.progress\r\ndata: {"tool":"web_search","toolCallId":"sse-work","status":"completed"}\r\n\r\n',
         );
         await _frames(tester);
-        _expectActivity(tester, 'Hermes is responding…');
+        expect(
+          f.chat.items
+              .whereType<NgAssistantItem>()
+              .expand((r) => r.tools)
+              .where((t) => t.running),
+          isEmpty,
+        );
         f.client.fragment(
           'event: hermes.status\ndata: {"kind":"compacting","text":"Compacting conversation context…"}\n\n',
         );
         await _frames(tester);
-        _expectActivity(tester, 'Compacting conversation context…');
+        expect(_text('Compacting conversation context…'), findsWidgets);
         f.client.fragment(
           'data: {"choices":[{"delta":{"reasoning_content":"More private reasoning"}}]}\n\n',
         );
-        await _frames(tester);
-        _expectActivity(tester, 'Reasoning');
         f.client.fragment(
           'data: {"choices":[{"delta":{"content":"Completed answer"}}]}\n\n',
         );
         await _frames(tester);
-        _expectActivity(tester, 'Hermes is responding…');
-        if (!verbose) {
-          _expectQuiet(tester);
-          expect(_bubbles(tester), ['Question']);
-        }
+        if (!verbose) _hidden(['Completed answer', 'More private reasoning']);
         f.client.fragment(
           'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
         );
         await f.client.closeBody();
         await _frames(tester);
         await f.settle(tester);
-        expect(find.byType(ChatActivityBar), findsNothing);
-        expect(_bubbles(tester), ['Question', 'Completed answer']);
-        expect(f.client.submissions, 1);
-        if (!verbose) _expectQuiet(tester);
+        _shown(['Question', 'Completed answer']);
+        _stopped(tester, f);
+        expect(f.submissions, 1);
       },
     );
   }
 
   testWidgets(
-    'verbose SSE retains text-tool-text order through stale success and refresh',
+    'verbose SSE retains text-tool-text source order through stale success and refresh',
     (tester) async {
+      await surface(tester);
       await _verbose(true);
-      await _largeSurface(tester);
-      final f = _SseFixture();
-      _cleanup(tester, f);
+      final f = _Fixture(sse: true);
       await f.open(tester);
       await f.send(tester);
       f.client.fragment(
@@ -1119,8 +1329,6 @@ void main() {
         'event: hermes.tool.progress\r\ndata: {"name":"terminal","tool_id":"ordered-tool","status":"running"}\r\n\r\n',
       );
       await _frames(tester);
-      expect(_expanded(tester, _tile(GatewayActivityCard)), isFalse);
-      _expectActivity(tester, 'Using Terminal…');
       f.client.fragment(
         'event: hermes.tool.progress\ndata: {"name":"terminal","tool_id":"ordered-tool","status":"completed"}\n\n',
       );
@@ -1133,39 +1341,26 @@ void main() {
       await f.client.closeBody();
       await _frames(tester);
       await f.settle(tester);
-      void expectOrder() {
-        expect(_bubbles(tester), ['Question', 'Before tool', 'After tool']);
-        expect(find.byType(GatewayActivityCard), findsOneWidget);
-        final before = tester
-            .getTopLeft(
-              find.byWidgetPredicate(
-                (w) => w is MessageBubble && w.content == 'Before tool',
-              ),
-            )
-            .dy;
-        final tool = tester.getTopLeft(find.byType(GatewayActivityCard)).dy;
-        final after = tester
-            .getTopLeft(
-              find.byWidgetPredicate(
-                (w) => w is MessageBubble && w.content == 'After tool',
-              ),
-            )
-            .dy;
+      void order() {
+        _shown(['Question', 'Before tool', 'After tool']);
+        final before = tester.getTopLeft(_inTranscript('Before tool').first).dy;
+        expect(
+          _text('terminal'),
+          findsWidgets,
+          reason:
+              'the completed SSE tool must remain in the ordered transcript',
+        );
+        final tool = tester.getTopLeft(_text('terminal').first).dy;
+        final after = tester.getTopLeft(_inTranscript('After tool').first).dy;
         expect(before, lessThan(tool));
         expect(tool, lessThan(after));
-        expect(find.byType(ChatActivityBar), findsNothing);
+        _stopped(tester, f);
       }
 
-      expectOrder();
-      expect(_expanded(tester, _tile(GatewayActivityCard)), isFalse);
-      await _tapTile(tester, _tile(GatewayActivityCard));
-      expect(_expanded(tester, _tile(GatewayActivityCard)), isTrue);
-      final readsBefore = f.client.historyReads;
-      await _refresh(tester);
-      expect(f.client.historyReads, greaterThan(readsBefore));
-      expectOrder();
-      expect(_expanded(tester, _tile(GatewayActivityCard)), isTrue);
-      expect(f.client.submissions, 1);
+      order();
+      await _refresh(tester, f);
+      order();
+      expect(f.submissions, 1);
     },
   );
 
@@ -1178,16 +1373,16 @@ void main() {
     testWidgets('quiet REST/SSE partial + $failure never yields a final reply', (
       tester,
     ) async {
-      final f = _SseFixture();
-      _cleanup(tester, f);
+      await surface(tester);
+      final f = _Fixture(sse: true);
       await f.open(tester);
       await f.send(tester);
       f.client.fragment(
         'data: {"choices":[{"delta":{"content":"Incomplete SSE answer"}}]}\r\n\r\n',
       );
       await _frames(tester);
-      expect(_bubbles(tester), ['Question']);
-      _expectActivity(tester, 'Hermes is responding…');
+      _hidden(['Incomplete SSE answer']);
+      expect(f.chat.running, isTrue);
       switch (failure) {
         case 'named error':
           f.client.fragment(
@@ -1207,18 +1402,12 @@ void main() {
       await f.client.closeBody();
       await _frames(tester);
       await f.settle(tester);
-      expect(
-        tester
-            .widgetList<MessageBubble>(find.byType(MessageBubble))
-            .where((b) => !b.isUser),
-        isEmpty,
-        reason: 'partial prose plus error/EOF must not become a final reply',
-      );
-      _expectNotice(
-        tester,
+      _hidden(['Incomplete SSE answer']);
+      _notice(
+        f,
         failure.contains('error') ? 'SSE failed visibly' : 'Stream ended',
       );
-      expect(f.client.submissions, 1);
+      expect(f.submissions, 1);
     });
   }
 
@@ -1235,31 +1424,26 @@ void main() {
     testWidgets(
       'successful SSE survives $outcome history and a rejected later send',
       (tester) async {
-        final f = _SseFixture();
-        _cleanup(tester, f);
+        await surface(tester);
+        final f = _Fixture(sse: true);
         final previous = [
           _row(1, 'user', 'Older question'),
           _row(2, 'assistant', 'Older answer', extra: {'status': 'completed'}),
         ];
-        f.client.rows = previous;
+        f.history.rows = previous;
         await f.open(tester);
         await f.send(tester);
         f.client.fragment(
           'event: hermes.tool.progress\r\ndata: {"name":"terminal","tool_id":"sse-tool","status":"running"}\r\n\r\n',
         );
-        await _frames(tester);
-        _expectActivity(tester, 'Using Terminal…');
         f.client.fragment(
           'data: {"choices":[{"delta":{"content":"Retained SSE final"}}]}\n\n',
         );
         await _frames(tester);
-        expect(_bubbles(tester), [
-          'Older question',
-          'Older answer',
-          'Question',
-        ]);
-        f.client.fail = outcome == 'failed';
-        f.client.rows = switch (outcome) {
+        _shown(['Older question', 'Older answer', 'Question']);
+        _hidden(['Retained SSE final']);
+        f.history.fail = outcome == 'failed';
+        f.history.rows = switch (outcome) {
           'empty' => [],
           'user-only' => [...previous, _row(3, 'user', 'Question')],
           'untyped' => [
@@ -1290,8 +1474,6 @@ void main() {
           'typed-unrelated' => [
             ...previous,
             _row(3, 'user', 'Unrelated question'),
-            // Even identical prose and explicit success are not a durable-ID
-            // match for the ID-less response emitted by actual SSE.
             _row(
               4,
               'assistant',
@@ -1307,391 +1489,31 @@ void main() {
         await f.client.closeBody();
         await _frames(tester);
         await f.settle(tester);
-        final expected = [
+        _shown([
           'Older question',
           'Older answer',
           'Question',
           'Retained SSE final',
-        ];
-        expect(_bubbles(tester), expected);
-        expect(find.byType(ChatActivityBar), findsNothing);
+        ]);
+        expect(_inTranscript('Retained SSE final'), findsOneWidget);
+        _stopped(tester, f);
         f.client.rejectSubmissions = true;
         await f.send(tester, 'Rejected later prompt');
         await f.settle(tester);
-        expect(_bubbles(tester), expected);
-        _expectNotice(tester, 'Rejected next send');
-        f.client.fail = false;
-        final readsBefore = f.client.historyReads;
-        await _refresh(tester);
-        expect(
-          f.client.historyReads,
-          greaterThan(readsBefore),
-          reason: 'a missed popup tap must not make retention falsely pass',
-        );
-        expect(_bubbles(tester), expected);
-        expect(f.client.submissions, 2);
-        _expectQuiet(tester);
+        _shown(['Older question', 'Older answer', 'Retained SSE final']);
+        _notice(f, 'Rejected next send');
+        f.history.fail = false;
+        await _refresh(tester, f);
+        _shown(['Older question', 'Older answer', 'Retained SSE final']);
+        _hidden([
+          'Delayed prior untyped prose',
+          'Delayed prior partial',
+          'Delayed prior commentary',
+        ]);
+        expect(_inTranscript('Retained SSE final'), findsOneWidget);
+        expect(f.submissions, 2);
+        _quiet();
       },
-    );
-  }
-}
-
-Future<void> _verbose(bool value) async {
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setBool('verbose_mode', value);
-}
-
-Future<void> _largeSurface(WidgetTester tester) async {
-  await tester.binding.setSurfaceSize(const Size(1000, 2400));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-}
-
-Future<void> _frames(WidgetTester tester) async {
-  for (var i = 0; i < 6; i++) {
-    await tester.pump(const Duration(milliseconds: 60));
-  }
-  // StreamSubscription.cancel can finish in the root zone. Drain both zones
-  // before asserting SSE completion/error callbacks.
-  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  await tester.pump();
-}
-
-// Assert on the built widget list, not on on-screen visibility: the chat
-// keeps cache-area children (the row above the fold) in the tree.
-List<String> _bubbles(WidgetTester tester) => tester
-    .widgetList<MessageBubble>(find.byType(MessageBubble, skipOffstage: false))
-    .map((bubble) => bubble.content)
-    .toList();
-
-void _expectQuiet(WidgetTester tester) {
-  for (final type in [
-    GatewayActivityCard,
-    GatewayReasoningCard,
-    GatewaySubagentCard,
-    GatewayNoticeCard,
-    BackgroundReportCard,
-  ]) {
-    expect(find.byType(type), findsNothing);
-  }
-  for (final label in [
-    'Saved history',
-    'Received output — match to saved history unconfirmed',
-    'Message details',
-    'Local prompt context',
-    'Received · match unconfirmed',
-  ]) {
-    expect(find.textContaining(label), findsNothing);
-  }
-  expect(find.byKey(const ValueKey('message-metadata')), findsNothing);
-  expect(
-    tester
-        .widgetList<MessageBubble>(find.byType(MessageBubble))
-        .every((b) => !b.verbose),
-    isTrue,
-  );
-}
-
-void _expectActivity(WidgetTester tester, String text) {
-  final finder = find.byType(ChatActivityBar);
-  expect(finder, findsOneWidget);
-  final bar = tester.widget<ChatActivityBar>(finder);
-  expect(bar.isTerminalNotice, isFalse);
-  expect(bar.text, text);
-  expect(find.byKey(const ValueKey('chat-current-activity')), findsOneWidget);
-  expect(
-    find.ancestor(of: finder, matching: find.byType(ListView)),
-    findsNothing,
-    reason: 'activity belongs below the transcript, never in its lazy list',
-  );
-  expect(
-    find.ancestor(
-      of: finder,
-      matching: find.byKey(const Key('chat-input-bar')),
-    ),
-    findsOneWidget,
-  );
-  expect(
-    find.descendant(
-      of: finder,
-      matching: find.byType(CircularProgressIndicator),
-    ),
-    findsOneWidget,
-  );
-}
-
-void _expectNotice(WidgetTester tester, String text) {
-  final finder = find.byType(ChatActivityBar);
-  expect(finder, findsOneWidget);
-  expect(tester.widget<ChatActivityBar>(finder).isTerminalNotice, isTrue);
-  expect(tester.widget<ChatActivityBar>(finder).text, contains(text));
-  expect(find.byKey(const ValueKey('chat-current-activity')), findsNothing);
-  expect(find.byKey(const ValueKey('chat-turn-notice')), findsOneWidget);
-  expect(
-    find.descendant(
-      of: finder,
-      matching: find.byType(CircularProgressIndicator),
-    ),
-    findsNothing,
-  );
-}
-
-void _expectNoInterruptedProse(WidgetTester tester) {
-  expect(_bubbles(tester), isNot(contains('Interrupted received prose')));
-  expect(_bubbles(tester), isNot(contains('Interrupted saved prose')));
-}
-
-Finder _tile(Type type) => find.descendant(
-  of: find.byType(type),
-  matching: find.byType(ExpansionTile),
-);
-
-bool _expanded(WidgetTester tester, Finder tile) => tester
-    .widget<Expansible>(
-      find.descendant(of: tile, matching: find.byType(Expansible)).first,
-    )
-    .controller
-    .isExpanded;
-
-Future<void> _tapTile(WidgetTester tester, Finder tile) async {
-  await tester.ensureVisible(tile);
-  final title = find
-      .descendant(of: tile, matching: find.byType(ListTile))
-      .first;
-  await tester.tap(title.hitTestable());
-  await _frames(tester);
-}
-
-ScrollController _listController(WidgetTester tester) =>
-    tester.widget<ListView>(find.byType(ListView).first).controller!;
-
-Future<void> _toStart(WidgetTester tester) async {
-  _listController(tester).jumpTo(0);
-  await _frames(tester);
-}
-
-Future<void> _toEnd(WidgetTester tester) async {
-  for (var i = 0; i < 4; i++) {
-    final controller = _listController(tester);
-    controller.jumpTo(controller.position.maxScrollExtent);
-    await _frames(tester);
-  }
-}
-
-Future<void> _refresh(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Chat actions').hitTestable());
-  await _frames(tester);
-  await tester.tap(find.text('Refresh').hitTestable());
-  await _frames(tester);
-}
-
-void _cleanup(WidgetTester tester, _ChatFixture fixture) {
-  addTearDown(() async {
-    await tester.pumpWidget(const SizedBox.shrink());
-    await fixture.close();
-    await tester.pump();
-  });
-}
-
-Map<String, dynamic> _row(
-  int id,
-  String role,
-  String content, {
-  Map<String, dynamic> extra = const {},
-}) => {'id': id, 'role': role, 'content': content, ...extra};
-
-Map<String, dynamic> _reportRow(int id) => _row(
-  id,
-  'assistant',
-  'Internal report body',
-  extra: {
-    'display_kind': 'async_delegation_complete',
-    'display_metadata': {'display_text': 'Internal report preview'},
-  },
-);
-
-abstract class _ChatFixture {
-  final controller = GatewayTurnApplicationController();
-  final navigator = GlobalKey<NavigatorState>();
-  final connection = SavedConnection(
-    id: 'rc-verbose-fixture',
-    label: 'Fixture',
-    host: 'fixture.invalid',
-    port: 8642,
-    apiKey: 'fixture-key',
-  );
-  String nextId = 'local-chat';
-  http.Client get httpClient;
-  TestRemotePromptSubmit? get remoteSubmit => null;
-  NormalGatewayResume? get resume => null;
-
-  Widget screen() => ChatScreen(
-    connection: connection,
-    session: Session(
-      id: nextId,
-      title: 'Fixture chat',
-      model: 'fixture',
-      source: 'test',
-      messageCount: 0,
-      isActive: false,
-      preview: '',
-      startedAt: 1,
-    ),
-    turnApplicationController: controller,
-    testApiClient: ApiClient(
-      baseUrl: connection.baseUrl,
-      apiKey: 'fixture-key',
-      httpClient: httpClient,
-    ),
-    testRemotePromptSubmit: remoteSubmit,
-    testNormalResume: resume,
-    testStoredSessionKey: (_) => 'stored-chat',
-    testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-  );
-
-  Future<void> open(WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: navigator,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).push<void>(MaterialPageRoute(builder: (_) => screen())),
-              child: const Text('Open fixture chat'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Open fixture chat'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await _frames(tester);
-  }
-
-  Future<void> leave(WidgetTester tester) async {
-    navigator.currentState!.pop();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await _frames(tester);
-    expect(find.byType(ChatScreen), findsNothing);
-  }
-
-  Future<void> reopen(WidgetTester tester) async {
-    nextId = 'stored-chat';
-    await tester.tap(find.text('Open fixture chat'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await _frames(tester);
-  }
-
-  Future<void> send(WidgetTester tester, [String prompt = 'Question']) async {
-    await tester.enterText(find.byType(TextField), prompt);
-    await tester.tap(find.byTooltip('Send').hitTestable());
-    await _frames(tester);
-  }
-
-  Future<void> close() => controller.close();
-}
-
-class _StockFixture extends _ChatFixture {
-  final history = _HistoryClient();
-  final calls = <_StockCall>[];
-  bool autoStart = true;
-  int resumeReads = 0;
-  ResumedGatewaySession resumeResult = const ResumedGatewaySession(
-    runtimeSessionId: 'runtime',
-    running: true,
-  );
-  int get submissions => calls.length;
-  String get turn => calls.last.turn;
-  NormalGatewayApplicationSession get normal =>
-      controller.normalSessionFor(connection);
-  NormalGatewayChatOwner get chat => normal.findChat('local-chat')!;
-  @override
-  http.Client get httpClient => history;
-  @override
-  NormalGatewayResume get resume =>
-      ({required localSessionId, required storedSessionId}) async {
-        resumeReads++;
-        return resumeResult;
-      };
-  @override
-  TestRemotePromptSubmit get remoteSubmit =>
-      ({required sessionId, required text, required onEvent, required onSent}) {
-        final call = _StockCall('wire-turn-${calls.length + 1}', onEvent);
-        calls.add(call);
-        onSent();
-        if (autoStart) {
-          onEvent(
-            StreamEvent(
-              type: 'message.start',
-              data: const {},
-              turnId: call.turn,
-            ),
-          );
-        }
-        return call.rpc.future;
-      };
-
-  @override
-  Future<void> send(WidgetTester tester, [String prompt = 'Question']) async {
-    final before = submissions;
-    await super.send(tester, prompt);
-    expect(submissions, before + 1, reason: 'the real composer must submit');
-    expect(chat.snapshot.wireEmitted, isTrue);
-  }
-
-  void emit(String type, Map<String, dynamic> data) =>
-      calls.last.onEvent(StreamEvent(type: type, data: data, turnId: turn));
-  void globalEvent(String type, Map<String, dynamic> data, {String? turn}) =>
-      normal.receiveEvent(
-        'local-chat',
-        StreamEvent(type: type, data: data, turnId: turn),
-      );
-  void ack() {
-    if (!calls.last.rpc.isCompleted) calls.last.rpc.complete();
-  }
-
-  Future<void> complete(WidgetTester tester, String text) async {
-    emit('message.complete', {'text': text});
-    emit('turn.end', {'status': 'completed'});
-    ack();
-    await _frames(tester);
-    expect(chat.snapshot.phase, NormalGatewayTurnPhase.completed);
-  }
-
-  @override
-  Future<void> close() async {
-    for (final call in calls) {
-      if (!call.rpc.isCompleted) call.rpc.complete();
-    }
-    await super.close();
-  }
-}
-
-class _StockCall {
-  _StockCall(this.turn, this.onEvent);
-  final String turn;
-  final StreamCallback onEvent;
-  final rpc = Completer<void>();
-}
-
-class _HistoryClient extends http.BaseClient {
-  List<Map<String, dynamic>> rows = [];
-  bool fail = false;
-  int historyReads = 0;
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final messages = request.url.path.endsWith('/messages');
-    if (messages) historyReads++;
-    return http.StreamedResponse(
-      Stream.value(utf8.encode(jsonEncode({'data': messages ? rows : []}))),
-      messages && fail ? 500 : 200,
-      headers: {'content-type': 'application/json'},
     );
   }
 }
@@ -1722,47 +1544,23 @@ class _TerminalReceiptPlatform extends InMemorySharedPreferencesStore {
   }
 }
 
-class _SseFixture extends _ChatFixture {
-  final client = _SseClient();
-  Future<void> settle(WidgetTester tester) async {
-    // Raw controller.close() is not decoder/timeout subscription settlement.
-    // Alternate the real cleanup zone and widget zone until the actual consumer
-    // has received its terminal callback; advancing fake time cannot join it.
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(() async {});
-      await tester.pump();
-      final bars = tester.widgetList<ChatActivityBar>(
-        find.byType(ChatActivityBar),
-      );
-      if (bars.isEmpty || bars.every((bar) => bar.isTerminalNotice)) return;
-    }
-    fail('SSE terminal callback did not cross the transformed body boundary');
-  }
-
-  @override
-  http.Client get httpClient => client;
-  @override
-  Future<void> send(WidgetTester tester, [String prompt = 'Question']) async {
-    final before = client.submissions;
-    await super.send(tester, prompt);
-    expect(client.submissions, before + 1);
-  }
-
-  @override
-  Future<void> close() async {
-    await client.closeBody();
-    await super.close();
-  }
-}
-
-class _SseClient extends _HistoryClient {
+class _SseClient extends NgD2HistoryClient {
   StreamController<List<int>>? body;
   bool rejectSubmissions = false;
   int submissions = 0;
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    expectSync(request.headers['authorization'], 'Bearer fixture-key');
     if (request.method != 'POST') return super.send(request);
-    expect(request.url.path, endsWith('/v1/chat/completions'));
+    expectSync(request.url.path, endsWith('/v1/chat/completions'));
+    final bodyJson =
+        jsonDecode((request as http.Request).body) as Map<String, dynamic>;
+    expectSync(request.headers['x-hermes-session-id'], 'stored-chat');
+    expectSync(bodyJson['stream'], isTrue);
+    expectSync(
+      (bodyJson['messages'] as List).last,
+      containsPair('role', 'user'),
+    );
     submissions++;
     if (rejectSubmissions) {
       return http.StreamedResponse(
