@@ -115,7 +115,6 @@ class NextGenGateway extends ChangeNotifier {
         connection,
         httpClient: restHttpClient,
       );
-      _restChat = GatewayChatClient(_restApi!);
     }
     _searchHttpClient = restHttpClient;
     _draftAccount = ConnectionMutationBarrier.capture(connection.id);
@@ -252,14 +251,26 @@ class NextGenGateway extends ChangeNotifier {
   /// Assignable so tests can serve history pages.
   late DashboardApiClient api;
   ApiClient? _restApi;
-  GatewayChatClient? _restChat;
+  final Set<GatewayChatClient> _restChats = {};
 
   /// Active session/history API client: direct REST API client for legacy
   /// REST-only connections, otherwise [api] (dashboard-backed).
   ApiClient get sessionApi => _restApi ?? api;
 
-  /// Direct SSE streaming chat client for legacy REST-only connections.
-  GatewayChatClient? get restChat => _restChat;
+  /// One cancellation owner per pane; account-level sharing cancels siblings.
+  GatewayChatClient? createRestChatClient() {
+    final restApi = _restApi;
+    if (restApi == null || _disposed) return null;
+    final client = GatewayChatClient(restApi);
+    _restChats.add(client);
+    return client;
+  }
+
+  void releaseRestChatClient(GatewayChatClient? client) {
+    if (client == null) return;
+    _restChats.remove(client);
+    client.abort();
+  }
 
   late final DashboardSessionWrites writes;
 
@@ -1063,7 +1074,10 @@ class NextGenGateway extends ChangeNotifier {
     _requests.close();
     _reconnected.close();
     _withdrawn.close();
-    _restChat?.abort();
+    for (final client in _restChats) {
+      client.abort();
+    }
+    _restChats.clear();
     _restApi?.close();
     if (releasing == null) {
       api.close();

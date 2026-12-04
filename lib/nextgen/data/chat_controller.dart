@@ -777,6 +777,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   }
 
   final NextGenGateway gateway;
+  late final GatewayChatClient? _restChat = gateway.createRestChatClient();
   @override
   final String draftKey;
 
@@ -3353,7 +3354,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     VoidCallback? onFailure,
     NgQueued? held,
   }) async {
-    final restChat = gateway.restChat;
+    final restChat = _restChat;
     if (restChat == null || _disposed) {
       running = false;
       error = ngL.ng_release_gateway_not_connected;
@@ -3477,7 +3478,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   Future<void> stop({bool parkLocalQueue = true}) async {
     if (parkLocalQueue && queued.isNotEmpty) setLocalQueuePaused(true);
     if (gateway.isRestOnly) {
-      await gateway.restChat?.cancelActiveMessage();
+      await _restChat?.cancelActiveMessage();
       // Cancellation mutes the stream's terminal callbacks. Its uncertain
       // held row stays parked, but must no longer monopolize dispatch.
       _sendingLocal = null;
@@ -4542,6 +4543,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _heldOwners.remove(_heldOwnerKey);
     }
     _disposed = true;
+    gateway.releaseRestChatClient(_restChat);
     gateway.unregisterChat(this);
     SystemSleepGate.instance.removeListener(_onSleepGate);
     SystemSleepGate.instance.releaseReconcile(this);
