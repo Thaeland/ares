@@ -120,6 +120,7 @@ class NgStockOwnerAdapter {
     Future<void> Function()? beforeLegacy,
     Future<void> Function(Object?, String)? onReceipt,
     void Function()? onAccepted,
+    bool Function()? maySend,
   }) =>
       ({
         required String sessionId,
@@ -136,6 +137,7 @@ class NgStockOwnerAdapter {
         beforeLegacy: beforeLegacy,
         onReceipt: onReceipt,
         onAccepted: onAccepted,
+        extraMaySend: maySend,
       );
   final Set<String> _uncertainCreates = {};
   bool _closed = false;
@@ -323,6 +325,7 @@ class NgStockOwnerAdapter {
     Future<void> Function()? beforeLegacy,
     Future<void> Function(Object?, String)? onReceipt,
     void Function()? onAccepted,
+    bool Function()? extraMaySend,
   }) async {
     final admitted = session.findChat(sessionId);
     final turn = admitted?.snapshot.turnId;
@@ -330,10 +333,12 @@ class NgStockOwnerAdapter {
         _current &&
         turn != null &&
         session.findChat(sessionId)?.snapshot.turnId == turn &&
-        admitted!.snapshot.hasActiveTurn;
+        admitted!.snapshot.hasActiveTurn &&
+        (extraMaySend?.call() ?? true);
     if (!maySend()) throw StateError('Prompt admission is no longer owned.');
     final binding = await _binding(sessionId);
     _check(binding.socket);
+    if (!maySend()) throw StateError('Prompt admission is no longer owned.');
     await binding.socket.submitPrompt(
       text,
       sessionId: binding.runtime,

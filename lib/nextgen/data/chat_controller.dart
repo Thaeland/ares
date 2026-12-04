@@ -3483,13 +3483,40 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       if (stockChat != null) {
         _stockPresenter.adoptUser(stockChat.snapshot.turnId, item);
         final ack = Completer<Map<String, dynamic>>();
-        final ownedSubmit = _stock.preparedSubmit(
+        bool samePreparedOwner() {
+          if (!gateway.draftAccountCurrent ||
+              (fleetTarget != null && !fleetTarget.isCurrent)) {
+            return false;
+          }
+          if (attempt == null) return true;
+          final stored = stockChat.storedSessionId;
+          if (stored == null ||
+              !ConnectionMutationBarrier.isCurrent(
+                gateway.connection.id,
+                _imageEpoch,
+              ) ||
+              !identical(gateway.socket, socket) ||
+              gateway.socket?.socketEpoch != epoch ||
+              _stock.runtimeFor(stockChat) != live) {
+            return false;
+          }
+          final currentTarget = PreparedImageTarget(
+            gateway.connection,
+            stored,
+            gateway.sessionAuthority
+                ? PreparedImageTransport.nextgenCanonical
+                : PreparedImageTransport.nextgenPending,
+          );
+          return currentTarget.key == target?.key;
+        }
+        final baseSubmit = _stock.preparedSubmit(
           submissionId: wireSubmissionId,
           params: {
             ...promptParams,
             if (explicitImages.isNotEmpty) 'attachments': explicitImages,
           },
           beforeLegacy: attempt?.beforeLegacy,
+          maySend: samePreparedOwner,
           onAccepted: () {
             final from = promptParams['truncate_before_row_id'];
             if (promptParams['confirm_truncate'] == true && from is int) {
@@ -3500,13 +3527,39 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             }
           },
           onReceipt: (receipt, session) async {
-            if (attempt != null) await attempt.receipt(receipt, session);
-            final result = receipt is Map
-                ? Map<String, dynamic>.from(receipt)
-                : <String, dynamic>{};
-            if (!ack.isCompleted) ack.complete(result);
+            try {
+              if (attempt != null) await attempt.receipt(receipt, session);
+              final result = receipt is Map
+                  ? Map<String, dynamic>.from(receipt)
+                  : <String, dynamic>{};
+              if (!ack.isCompleted) ack.complete(result);
+            } catch (e, stack) {
+              if (!ack.isCompleted) ack.completeError(e, stack);
+              rethrow;
+            }
           },
         );
+        Future<void> ownedSubmit({
+          required String sessionId,
+          required String text,
+          required StreamCallback onEvent,
+          required void Function() onSent,
+        }) async {
+          try {
+            await baseSubmit(
+              sessionId: sessionId,
+              text: text,
+              onEvent: onEvent,
+              onSent: onSent,
+            );
+          } catch (e, stack) {
+            // submitPrepared retains emitted turns for recovery instead of
+            // rethrowing; surface any pre-ACK error to send() so unverified
+            // receipts or failed RPCs never report admission success.
+            if (!ack.isCompleted) ack.completeError(e, stack);
+            rethrow;
+          }
+        }
         // The application owns the terminal future after route detachment;
         // send() resolves at admission ACK, never at turn completion.
         unawaited(
@@ -3528,13 +3581,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
                   'hidden': hidden,
                 },
                 submit: ownedSubmit,
-                maySubmit: () =>
-                    gateway.draftAccountCurrent &&
-                    (fleetTarget == null || fleetTarget.isCurrent),
+                maySubmit: samePreparedOwner,
               )
               .then(
                 (_) {
-                  if (!ack.isCompleted) ack.complete(<String, dynamic>{});
+                  if (!ack.isCompleted) {
+                    ack.completeError(
+                      StateError('Prompt admission did not complete.'),
+                    );
+                  }
                 },
                 onError: (Object e, StackTrace stack) {
                   if (!ack.isCompleted) ack.completeError(e, stack);
@@ -3594,8 +3649,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       } else {
         error = _clean(e);
       }
-      running = false;
-      turnStartedAt = null;
+      running = stockChat?.snapshot.hasActiveTurn ?? false;
+      if (!running) turnStartedAt = null;
       _changed();
       return false;
     } finally {

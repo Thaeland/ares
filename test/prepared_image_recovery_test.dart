@@ -1,11 +1,13 @@
 import 'dart:async';
-
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/attachment_draft.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
+import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
 import 'package:hermes_android/core/services/prepared_image_store.dart';
 
 import 'package:hermes_android/core/widgets/prepared_image_recovery.dart';
@@ -15,7 +17,7 @@ import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/strict_nextgen_gateway.dart';
+import 'support/strict_authority_gateway.dart';
 
 class _Paths extends PathProviderPlatform {
   _Paths(this.root);
@@ -35,46 +37,157 @@ final fixture = SavedConnection(
   gatewayProfile: 'fixture',
 );
 
-class _Gateway extends NextGenGateway {
-  _Gateway(this.canonical) : super(fixture);
+/// Real loopback HTTP/WS peer exercising actual `NextGenGateway` and
+/// `WsClient.submitPrompt` (with ticket subprotocol auth and strict authority
+/// contract checks on canonical sockets).
+class _LoopbackGateway {
+  _LoopbackGateway._(this._server, this.canonical);
+  final HttpServer _server;
   final bool canonical;
-  @override
-  bool get sessionAuthority => canonical;
+  final _sockets = <WebSocket>[];
   final calls = <Map<String, dynamic>>[];
   bool ack = false;
+  bool serverRunning = false;
   int uploads = 0;
+  String? upgradeQuery;
+  String? upgradeProtocols;
+  bool _closed = false;
+  late final NextGenGateway gateway;
 
-  /// On an authority gateway the call goes through the client's guard and
-  /// the strict contract check, as the real socket does.
+  SavedConnection get connection => SavedConnection(
+    id: 'fixture',
+    label: 'fixture',
+    host: '127.0.0.1',
+    port: _server.port,
+    apiKey: 'synthetic-secret',
+    dashboardPortOverride: _server.port,
+    dashboardProxied: true,
+    gatewayProfile: 'fixture',
+  );
+
+  static Future<_LoopbackGateway> start({required bool canonical}) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final peer = _LoopbackGateway._(server, canonical);
+    server.listen(peer._handle);
+    peer.gateway = NextGenGateway(peer.connection)..start();
+    await peer.gateway.connected();
+    return peer;
+  }
+
+  Future<void> _handle(HttpRequest request) async {
+    if (request.uri.path == '/api/auth/ws-ticket') {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('{"ticket":"fixture"}');
+      await request.response.close();
+      return;
+    }
+    if (request.uri.path.endsWith('/messages')) {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'data': <Object>[]}));
+      await request.response.close();
+      return;
+    }
+    if (!WebSocketTransformer.isUpgradeRequest(request)) {
+      request.response.statusCode = 404;
+      await request.response.close();
+      return;
+    }
+    upgradeQuery = request.uri.query;
+    upgradeProtocols = request.headers.value('sec-websocket-protocol');
+    final socket = await WebSocketTransformer.upgrade(request);
+    _sockets.add(socket);
+    socket.add(
+      jsonEncode({
+        'jsonrpc': '2.0',
+        'method': 'event',
+        'params': {
+          'type': 'gateway.ready',
+          'payload': {
+            'replay_epoch': 'fixture-epoch',
+            if (canonical) 'session_authority': true,
+          },
+        },
+      }),
+    );
+    socket.listen((raw) async {
+      if (_closed) return;
+      final frame = jsonDecode(raw as String) as Map;
+      final method = frame['method'];
+      if (method is! String) return;
+      if (canonical) {
+        final refused = strictAuthorityFrame(frame);
+        if (refused != null) {
+          if (socket.readyState == WebSocket.open) socket.add(refused);
+          return;
+        }
+      }
+      final params = Map<String, dynamic>.from(frame['params'] as Map? ?? {});
+      final Map<String, dynamic> result;
+      if (method == 'gateway.ping') {
+        result = {'pong': true};
+      } else if (method == 'client.capabilities') {
+        result = {'client_activity': false};
+      } else if (method == 'session.resume') {
+        result = {
+          'session_id': 'rt',
+          'stored_session_id': params['session_id'] ?? 'stored',
+          'running': serverRunning,
+          'status': serverRunning ? 'running' : 'idle',
+        };
+      } else if (method == 'image.attach_bytes') {
+        result = {
+          'attached': true,
+          'path': '/fixture/${++uploads}',
+          'mime': 'image/png',
+        };
+      } else if (method == 'prompt.submit') {
+        calls.add(Map<String, dynamic>.from(params));
+        result = {
+          'submission_id': ack ? params['submission_id'] : 'wrong',
+          'session_id': params['session_id'],
+          'status': 'queued',
+        };
+      } else {
+        if (socket.readyState == WebSocket.open) {
+          socket.add(
+            jsonEncode({
+              'jsonrpc': '2.0',
+              'id': frame['id'],
+              'error': {'code': -32601, 'message': 'unexpected method $method'},
+            }),
+          );
+        }
+        return;
+      }
+      if (socket.readyState == WebSocket.open) {
+        socket.add(
+          jsonEncode({'jsonrpc': '2.0', 'id': frame['id'], 'result': result}),
+        );
+      }
+    });
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    gateway.dispose();
+    for (final socket in _sockets) {
+      await socket.close();
+    }
+    await _server.close(force: true);
+  }
+}
+
+class _GatedPending extends NormalGatewayPendingStore {
+  final entered = Completer<void>();
+  final release = Completer<void>();
   @override
-  Future<Map<String, dynamic>> call(
-    String method,
-    Map<String, dynamic> params, {
-    Duration timeout = const Duration(seconds: 30),
-  }) => sessionAuthority
-      ? strictCall(this, method, params, _answer)
-      : _answer(method, params);
-
-  Future<Map<String, dynamic>> _answer(
-    String method,
-    Map<String, dynamic> params,
-  ) async {
-    if (method == 'image.attach_bytes') {
-      return {
-        'attached': true,
-        'path': '/fixture/${++uploads}',
-        'mime': 'image/png',
-      };
+  Future<void> put(NormalGatewayPendingMarker marker) async {
+    if (marker.phase == 'write_ahead') {
+      if (!entered.isCompleted) entered.complete();
+      await release.future;
     }
-    if (method == 'prompt.submit') {
-      calls.add(Map.of(params));
-      return {
-        'submission_id': ack ? params['submission_id'] : 'wrong',
-        'session_id': params['session_id'],
-        'status': 'queued',
-      };
-    }
-    throw StateError('unexpected method $method');
+    await super.put(marker);
   }
 }
 
@@ -430,12 +543,17 @@ void main() {
     test(
       'NextGen sends retained identity and correct image transport (canonical=$canonical)',
       () async {
-        final g = _Gateway(canonical);
-        final chat = NgChatController(g, sessionId: 'stored')..runtimeId = 'rt';
-        addTearDown(() {
+        final oldHttp = HttpOverrides.current;
+        HttpOverrides.global = null;
+        final g = await _LoopbackGateway.start(canonical: canonical);
+        final chat = NgChatController(g.gateway, sessionId: 'stored');
+        addTearDown(() async {
           chat.dispose();
-          g.dispose();
+          await g.close();
+          HttpOverrides.global = oldHttp;
         });
+        expect(g.upgradeQuery, isEmpty);
+        expect(g.upgradeProtocols, contains('hermes-gateway-ticket.fixture'));
         final original = await image('a', [1, 2, 3]);
         final sent = await chat.send(
           'caption',
@@ -453,6 +571,10 @@ void main() {
         expect(removed, isNull);
         final copies = (await store.restore(entry, () => true))!;
         expect(g.calls, hasLength(1));
+        for (var i = 0; i < 200 && chat.running; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(chat.running, isFalse);
         await chat.retryLast();
         expect(g.calls, hasLength(1));
         g.ack = true;
@@ -481,6 +603,95 @@ void main() {
       },
     );
   }
+  test(
+    'NextGen fences prepared image send on mutation during WAL and blocks replay while emitted turn is active',
+    () async {
+      final oldHttp = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = oldHttp);
+
+      // Part 1: account mutation during WAL-before-emission prevents wire write.
+      final gated = _GatedPending();
+      final fenced = await _LoopbackGateway.start(canonical: true);
+      fenced.gateway.stockOwner(pendingStore: gated);
+      final fencedChat = NgChatController(fenced.gateway, sessionId: 'stored');
+      addTearDown(() async {
+        if (!gated.release.isCompleted) gated.release.complete();
+        fencedChat.dispose();
+        await fenced.close();
+      });
+      final firstImg = await image('fenced', [7, 8, 9]);
+      final sending = fencedChat.send(
+        'caption',
+        composerImageText: ' caption ',
+        attachments: [firstImg],
+      );
+      await gated.entered.future;
+      expect(fenced.calls, isEmpty);
+      final lease = ConnectionMutationBarrier.begin([fenced.connection.id]);
+      lease.release();
+      gated.release.complete();
+      expect(await sending, isFalse);
+      expect(fenced.calls, isEmpty);
+
+      // Part 2: unverified receipt after wire write retains WAL and blocks
+      // automatic or manual replay while the server still reports running.
+      final live = await _LoopbackGateway.start(canonical: true);
+      final liveChat = NgChatController(live.gateway, sessionId: 'stored');
+      addTearDown(() async {
+        liveChat.dispose();
+        await live.close();
+      });
+      final secondImg = await image('uncertain', [4, 5, 6]);
+      live.serverRunning = true;
+      expect(
+        await liveChat.send(
+          'caption',
+          composerImageText: ' caption ',
+          attachments: [secondImg],
+        ),
+        isFalse,
+      );
+      expect(live.calls, hasLength(1));
+      expect(liveChat.running, isTrue);
+      final pending = await live.gateway.stockOwner().session.pendingStore.load(
+        live.gateway.stockOwner().session.scope,
+      );
+      expect(pending, hasLength(1));
+      expect(pending.single.phase, 'emitted');
+      final entry = (await store.list(liveChat.imageTarget!)).single;
+      final copies = (await store.restore(entry, () => true))!;
+      expect(
+        await liveChat.send(
+          'caption',
+          composerImageText: entry.text,
+          attachments: copies,
+        ),
+        isFalse,
+      );
+      expect(live.calls, hasLength(1));
+      live.serverRunning = false;
+      live.gateway.stockOwner().session.findChat('stored')!.requestRecovery();
+      for (var i = 0; i < 200 && liveChat.running; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(liveChat.running, isFalse);
+      expect(live.calls, hasLength(1));
+      live.ack = true;
+      expect(
+        await liveChat.send(
+          'caption',
+          composerImageText: entry.text,
+          attachments: copies,
+        ),
+        isTrue,
+      );
+      expect(live.uploads, 1);
+      expect(live.calls, hasLength(2));
+      expect(live.calls[1], live.calls[0]);
+      expect(await store.list(liveChat.imageTarget!), isEmpty);
+    },
+  );
   testWidgets(
     'gesture restore refuses edit-then-clear while disk read is held',
     (tester) async {
