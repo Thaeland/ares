@@ -1,23 +1,15 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/chat_pins.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/local_chat_pin_store.dart';
 import 'package:hermes_android/core/services/session_search_preferences.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/inert_turn_application_session.dart';
+import 'support/ng_migration_d2_workspace_browser.dart';
 
 const _now = 1750000000.0;
 
@@ -56,13 +48,6 @@ ApiClient _api(Future<http.Response> Function(http.Request) handler) {
     httpClient: client,
   );
 }
-
-MaterialApp _app(Widget child) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  theme: hermesTheme(Brightness.dark),
-  home: child,
-);
 
 /// Server-side state shared with "Hermes Desktop": the `pinned` column.
 class _Host {
@@ -125,7 +110,11 @@ class _Host {
       final page = offset == null || offset == '0'
           ? rows.values.toList()
           : <Map<String, dynamic>>[];
-      return _json({'data': page, 'has_more': false});
+      return workspacePage(page);
+    }
+    if (path.endsWith('/mutation-snapshot')) {
+      // This fixture models the older dashboard's exact bare PATCH contract.
+      return workspaceJson({'detail': 'Not Found'}, 404);
     }
     if (path.startsWith('/api/sessions/')) {
       final id = Uri.decodeComponent(request.url.pathSegments.last);
@@ -339,291 +328,185 @@ void main() {
     });
   });
 
+  testWidgets('NextGen orders server pins and fences a held pre-unpin read', (
+    tester,
+  ) async {
+    final host = _Host()
+      ..add('recent', 'Recent chat')
+      ..add('old', 'Older chat', activity: _now - 86400 * 20, pinned: true);
+    final held = workspaceHeld();
+    var hold = false;
+    final fixture = await WorkspaceFixture.create(
+      tester,
+      handle: (r) {
+        if (hold && r.url.path.endsWith('/api/sessions')) {
+          hold = false;
+          return held.future;
+        }
+        return host.handle(r);
+      },
+      connection: _connection(),
+    );
+    await fixture.sidebar(tester);
+    expect(
+      tester.getTopLeft(find.text('Older chat')).dy,
+      lessThan(tester.getTopLeft(find.text('Recent chat')).dy),
+    );
+    // The equivalent NextGen non-All filter must not let a pin bypass it.
+    await tester.tap(find.text('Running').first);
+    await workspaceFrames(tester);
+    expect(find.text('Older chat'), findsNothing);
+    await tester.tap(find.text('All').first);
+    await workspaceFrames(tester);
+    final stale = [
+      for (final row in host.rows.values) Map<String, dynamic>.of(row),
+    ];
+    hold = true;
+    final pending = fixture.model.refresh();
+    await workspaceFrames(tester);
+    await workspaceMenu(tester, 'Older chat', 'Unpin');
+    expect(host.rows['old']!['pinned'], isFalse);
+    expect(
+      fixture.model.sessions.singleWhere((s) => s.id == 'old').pinned,
+      isFalse,
+    );
+    // Observe every publication, including the old read before a trailing read.
+    final published = <bool>[];
+    fixture.model.addListener(
+      () => published.add(
+        fixture.model.sessions.firstWhere((s) => s.id == 'old').pinned,
+      ),
+    );
+    held.complete(workspacePage(stale));
+    await workspaceFrames(tester);
+    await pending;
+    expect(
+      published,
+      everyElement(isFalse),
+      reason: 'a confirmed unpin must never flash back',
+    );
+    host.rows['recent']!['pinned'] = true;
+    await fixture.model.refresh();
+    await workspaceFrames(tester);
+    expect(
+      fixture.model.sessions.singleWhere((s) => s.id == 'recent').pinned,
+      isTrue,
+    );
+    await workspaceMenu(tester, 'Recent chat', 'Unpin');
+    await workspaceMenu(tester, 'Older chat', 'Pin');
+    expect(host.requests.where((r) => r.startsWith('PATCH')), [
+      'PATCH /api/sessions/old {"pinned":false}',
+      'PATCH /api/sessions/recent {"pinned":false}',
+      'PATCH /api/sessions/old {"pinned":true}',
+    ]);
+  });
+
   testWidgets(
-    'Workspace Chats shows server pins first and writes the shared flag',
+    'NextGen unknown pin state uses device storage without a server write',
     (tester) async {
-      final now = DateTime.fromMillisecondsSinceEpoch((_now * 1000).toInt());
-      final server = <String, bool>{'old': true, 'recent': false};
-      WorkspaceSessionsData data() => WorkspaceSessionsData(
-        sessions: [
-          _session('recent', 'Recent chat', pinned: server['recent']!),
-          _session(
-            'old',
-            'Older chat',
-            activity: _now - 86400 * 20,
-            pinned: server['old']!,
-          ),
-        ],
+      final host = _Host()
+        ..add('old', 'Old host chat')
+        ..add('quick', 'Quick chat', pinned: true);
+      host.rows['old']!.remove('pinned');
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: host.handle,
+        connection: _connection(),
       );
-      final writes = <(String, bool)>[];
-      Completer<WorkspaceSessionsData>? held;
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: WorkspaceSessionsScreen(
-              key: key,
-              title: 'Chats',
-              view: WorkspaceSessionView.all,
-              embedded: true,
-              now: now,
-              load: () {
-                final snapshot = data();
-                return held?.future ?? Future.value(snapshot);
-              },
-              onOpenSession: (_) {},
-              onPin: (session, pinned) async {
-                writes.add((session.id, pinned));
-                server[session.id] = pinned;
-                return pinned;
-              },
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Pinned on Hermes Desktop: it leads the date groups here too.
-      expect(find.text('Pinned'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text('Older chat')).dy,
-        lessThan(tester.getTopLeft(find.text('Recent chat')).dy),
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Recent'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Older chat'),
-        findsNothing,
-        reason: 'pins must not bypass the active filter',
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-      await tester.pumpAndSettle();
-
-      // A list read already in flight cannot undo a confirmed unpin.
-      held = Completer();
-      final staleRead = data();
-      unawaited(key.currentState!.refresh());
-      await tester.pump();
-      Future<void> menu(String title, String action) async {
-        await tester.tap(
-          find.descendant(
-            of: find.ancestor(
-              of: find.text(title),
-              matching: find.byType(HermesCard),
-            ),
-            matching: find.byType(PopupMenuButton<String>),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(action).last);
-        await tester.pumpAndSettle();
-      }
-
-      await menu('Older chat', 'Unpin chat');
-      expect(writes, [('old', false)]);
-      expect(find.text('Pinned'), findsNothing);
-      held.complete(staleRead);
-      held = null;
-      await tester.pumpAndSettle();
-      expect(find.text('Pinned'), findsNothing);
-
-      // A later read adopts a pin set elsewhere (another device).
-      server['recent'] = true;
-      await key.currentState!.refresh();
-      await tester.pumpAndSettle();
-      expect(find.text('Pinned'), findsOneWidget);
-      await menu('Recent chat', 'Unpin chat');
-      await menu('Older chat', 'Pin chat');
-      expect(writes, [('old', false), ('recent', false), ('old', true)]);
-      expect(
-        tester.getTopLeft(find.text('Older chat')).dy,
-        lessThan(tester.getTopLeft(find.text('Recent chat')).dy),
-      );
+      await fixture.sidebar(tester);
+      await workspaceMenu(tester, 'Old host chat', 'Pin');
+      expect(fixture.model.isPinnedLocally('old'), isTrue);
+      expect(host.requests.where((r) => r.startsWith('PATCH')), isEmpty);
+      await workspaceMenu(tester, 'Quick chat', 'Unpin');
+      expect(host.rows['quick']!['pinned'], isFalse);
+      expect(host.requests.where((r) => r.startsWith('PATCH')), [
+        'PATCH /api/sessions/quick {"pinned":false}',
+      ]);
     },
   );
 
-  testWidgets('Workspace Chats offers Pin only where the server reports pins', (
+  testWidgets(
+    'NextGen failed server pin keeps content and Retry repeats the intent',
+    (tester) async {
+      final host = _Host()..add('a', 'Chat A');
+      var attempts = 0;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        connection: _connection(),
+        handle: (r) async {
+          if (r.method == 'PATCH' && ++attempts == 1) {
+            return workspaceJson({'error': 'offline'}, 503);
+          }
+          return host.handle(r);
+        },
+      );
+      await fixture.sidebar(tester);
+      await workspaceMenu(tester, 'Chat A', 'Pin');
+      expect(find.text('Chat A'), findsOneWidget);
+      expect(fixture.model.sessions.single.pinned, isFalse);
+      expect(attempts, 1);
+      expect(find.textContaining('offline'), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      await workspaceFrames(tester);
+      expect(attempts, 2);
+      expect(host.rows['a']!['pinned'], isTrue);
+    },
+  );
+
+  testWidgets('NextGen pins and unpins the shared flag across reopen', (
     tester,
   ) async {
-    final now = DateTime.fromMillisecondsSinceEpoch((_now * 1000).toInt());
-    final writes = <(String, bool)>[];
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            now: now,
-            load: () async => WorkspaceSessionsData(
-              sessions: [
-                // An older gateway's row: no `pinned` key at all.
-                Session.fromJson({
-                  'id': 'old-host',
-                  'title': 'Old host chat',
-                  'model': 'test',
-                  'source': 'gateway',
-                  'message_count': 1,
-                  'started_at': _now,
-                  'last_active': _now,
-                }),
-                // Pinned on the server, archived only by this device's
-                // Quick Chat deadline: still a live server row.
-                _session('quick', 'Quick chat', pinned: true),
-              ],
-              archivedQuickChatIds: const {'quick'},
-            ),
-            onOpenSession: (_) {},
-            onArchive: (_, archived) async => archived,
-            onPin: (session, pinned) async {
-              writes.add((session.id, pinned));
-              return pinned;
-            },
-          ),
-        ),
-      ),
+    final host = _Host()
+      ..add('recent', 'Recent chat')
+      ..add('old', 'Older chat', activity: _now - 100);
+    final fixture = await WorkspaceFixture.create(
+      tester,
+      handle: host.handle,
+      connection: _connection(),
     );
-    await tester.pumpAndSettle();
-    Future<void> openMenu(String title) async {
-      await tester.tap(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text(title),
-            matching: find.byType(HermesCard),
-          ),
-          matching: find.byType(PopupMenuButton<String>),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await openMenu('Old host chat');
-    expect(find.text('Archive chat'), findsOneWidget);
-    expect(find.text('Pin chat'), findsNothing);
-    await tester.tapAt(Offset.zero);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Pinned'), findsOneWidget);
-    await openMenu('Quick chat');
-    await tester.tap(find.text('Unpin chat').last);
-    await tester.pumpAndSettle();
-    expect(writes, [('quick', false)]);
-    expect(find.text('Pinned'), findsNothing);
+    await fixture.sidebar(tester);
+    expect(
+      tester.getTopLeft(find.text('Recent chat')).dy,
+      lessThan(tester.getTopLeft(find.text('Older chat')).dy),
+    );
+    await workspaceMenu(tester, 'Older chat', 'Pin');
+    expect(host.rows['old']!['pinned'], isTrue);
+    expect(
+      host.requests,
+      containsAllInOrder([
+        'PATCH /api/sessions/old {"pinned":true}',
+        'GET /api/sessions/old',
+      ]),
+    );
+    await tester.pumpWidget(const SizedBox());
+    final reopened = await WorkspaceFixture.create(
+      tester,
+      handle: host.handle,
+      connection: _connection(),
+    );
+    await reopened.sidebar(tester);
+    expect(
+      tester.getTopLeft(find.text('Older chat')).dy,
+      lessThan(tester.getTopLeft(find.text('Recent chat')).dy),
+    );
+    expect(
+      await LocalChatPinStore(
+        await SharedPreferences.getInstance(),
+        connectionId: _connection().id,
+      ).load(),
+      isEmpty,
+    );
+    await workspaceMenu(tester, 'Older chat', 'Unpin');
+    expect(host.rows['old']!['pinned'], isFalse);
+    expect(
+      tester.getTopLeft(find.text('Recent chat')).dy,
+      lessThan(tester.getTopLeft(find.text('Older chat')).dy),
+    );
   });
 
-  testWidgets('a failed server pin keeps the row and offers Retry', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            load: () async =>
-                WorkspaceSessionsData(sessions: [_session('a', 'Chat A')]),
-            onOpenSession: (_) {},
-            onPin: (_, _) async => throw Exception('offline'),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(PopupMenuButton<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pin chat').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Pinned'), findsNothing);
-    expect(find.textContaining('Could not update chat pin'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
-  });
-
-  group('legacy Chats screen', () {
-    late GatewayTurnApplicationController controller;
-    final connection = SavedConnection(
-      id: 'legacy',
-      label: 'Local Gateway',
-      host: 'fixture.test',
-      port: 8642,
-      apiKey: 'test-key',
-    );
-    setUp(() {
-      controller = GatewayTurnApplicationController(
-        sessionFactory: (_) => InertTurnApplicationSession(),
-      );
-    });
-    tearDown(() => controller.close());
-
-    Widget screen(_Host host) => _app(
-      SessionListScreen(
-        connection: connection,
-        turnApplicationController: controller,
-        testHttpClient: MockClient(host.handle),
-        testSessionPageSize: 2,
-      ),
-    );
-
-    Future<void> menu(WidgetTester tester, String title, String action) async {
-      await tester.tap(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text(title),
-            matching: find.byType(ListTile),
-          ),
-          matching: find.byType(PopupMenuButton<String>),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(action).last);
-      await tester.pumpAndSettle();
-    }
-
-    double top(WidgetTester tester, String title) =>
-        tester.getTopLeft(find.text(title)).dy;
-
-    testWidgets('pins and unpins through the shared server flag', (
-      tester,
-    ) async {
-      final host = _Host()
-        ..add('recent', 'Recent chat')
-        ..add('old', 'Older chat', activity: _now - 100);
-      await tester.pumpWidget(screen(host));
-      await tester.pumpAndSettle();
-      expect(top(tester, 'Recent chat'), lessThan(top(tester, 'Older chat')));
-
-      await menu(tester, 'Older chat', 'Pin chat');
-      expect(host.rows['old']!['pinned'], isTrue);
-      expect(
-        host.requests,
-        containsAllInOrder([
-          'PATCH /api/sessions/old {"pinned":true}',
-          'GET /api/sessions/old',
-        ]),
-      );
-      expect(top(tester, 'Older chat'), lessThan(top(tester, 'Recent chat')));
-
-      // Reopening reads the pin back from the server, not the device.
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(screen(host));
-      await tester.pumpAndSettle();
-      expect(top(tester, 'Older chat'), lessThan(top(tester, 'Recent chat')));
-      expect(
-        await LocalChatPinStore(
-          await SharedPreferences.getInstance(),
-          connectionId: connection.id,
-        ).load(),
-        isEmpty,
-      );
-
-      await menu(tester, 'Older chat', 'Unpin chat');
-      expect(host.rows['old']!['pinned'], isFalse);
-      expect(top(tester, 'Recent chat'), lessThan(top(tester, 'Older chat')));
-    });
-
-    testWidgets('server search hits take their pin from the listed row', (
-      tester,
-    ) async {
+  testWidgets(
+    'NextGen search inherits listed pins and keeps unknown hits local',
+    (tester) async {
       final host = _Host()
         ..add('recent', 'Recent chat')
         ..add('old', 'Older chat', activity: _now - 100, pinned: true);
@@ -631,82 +514,129 @@ void main() {
         ...host.rows['recent']!,
         'id': 'far',
         'title': 'Far older chat',
-        'pinned': true,
       };
-      final preferences = await SessionSearchPreferences.open();
-      await preferences.saveMode(
-        connectionIdentity: sessionSearchIdentity(connection),
+      final prefs = await SessionSearchPreferences.open();
+      await prefs.saveMode(
+        connectionIdentity: sessionSearchIdentity(_connection()),
         mode: SessionSearchMode.server,
       );
-      await tester.pumpWidget(screen(host));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(SearchBar), 'older');
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pumpAndSettle();
-      expect(
-        host.requests.where((r) => r.contains('/api/sessions/search')),
-        isNotEmpty,
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: host.handle,
+        connection: _connection(),
       );
-
-      // Listed as pinned: the hit shows it and offers Unpin, not a no-op Pin.
-      await menu(tester, 'Older chat', 'Unpin chat');
+      await fixture.sidebar(tester);
+      await tester.enterText(workspaceSearch(), 'older');
+      await workspaceFrames(tester);
+      expect(
+        fixture.model.sessions.singleWhere((s) => s.id == 'old').pinKnown,
+        isTrue,
+      );
+      expect(
+        fixture.model.sessions.singleWhere((s) => s.id == 'far').pinKnown,
+        isFalse,
+      );
+      expect(fixture.model.excerpts['old'], 'match');
+      await workspaceMenu(tester, 'Older chat', 'Unpin');
       expect(host.rows['old']!['pinned'], isFalse);
+      final before = host.requests.where((r) => r.startsWith('PATCH')).length;
+      await workspaceMenu(tester, 'Far older chat', 'Pin');
+      expect(fixture.model.isPinnedLocally('far'), isTrue);
+      expect(host.requests.where((r) => r.startsWith('PATCH')).length, before);
+    },
+  );
 
-      // Not listed: its pin state is unknown, so it offers neither action.
-      await tester.tap(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text('Far older chat'),
-            matching: find.byType(ListTile),
-          ),
-          matching: find.byType(PopupMenuButton<String>),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Rename'), findsOneWidget);
-      expect(find.text('Pin chat'), findsNothing);
-      expect(find.text('Unpin chat'), findsNothing);
-    });
-
-    testWidgets('a pin made on Hermes Desktop appears on refresh', (
+  testWidgets('NextGen refresh adopts a pin made on Desktop without writing', (
+    tester,
+  ) async {
+    final host = _Host()
+      ..add('recent', 'Recent chat')
+      ..add('old', 'Older chat', activity: _now - 100);
+    final fixture = await WorkspaceFixture.create(
       tester,
-    ) async {
-      final host = _Host()
-        ..add('recent', 'Recent chat')
-        ..add('old', 'Older chat', activity: _now - 100, pinned: true);
-      await tester.pumpWidget(screen(host));
-      await tester.pumpAndSettle();
-      expect(top(tester, 'Older chat'), lessThan(top(tester, 'Recent chat')));
-      expect(
-        host.requests.where((request) => request.startsWith('PATCH')),
-        isEmpty,
-      );
-    });
+      handle: host.handle,
+      connection: _connection(),
+    );
+    await fixture.sidebar(tester);
+    host.rows['old']!['pinned'] = true;
+    await fixture.model.refresh();
+    await workspaceFrames(tester);
+    expect(
+      tester.getTopLeft(find.text('Older chat')).dy,
+      lessThan(tester.getTopLeft(find.text('Recent chat')).dy),
+    );
+    expect(host.requests.where((r) => r.startsWith('PATCH')), isEmpty);
+  });
 
-    testWidgets('device pins from older releases move to the server', (
+  testWidgets('NextGen migrates older device pins to the supported server', (
+    tester,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await LocalChatPinStore(
+      prefs,
+      connectionId: _connection().id,
+    ).setPinned('old', pinned: true);
+    final host = _Host()
+      ..add('recent', 'Recent chat')
+      ..add('old', 'Older chat', activity: _now - 100);
+    final fixture = await WorkspaceFixture.create(
       tester,
-    ) async {
-      final prefs = await SharedPreferences.getInstance();
-      await LocalChatPinStore(
-        prefs,
-        connectionId: connection.id,
-      ).setPinned('old', pinned: true);
-      final host = _Host()
-        ..add('recent', 'Recent chat')
-        ..add('old', 'Older chat', activity: _now - 100);
-      await tester.pumpWidget(screen(host));
-      await tester.pumpAndSettle();
-
-      expect(host.rows['old']!['pinned'], isTrue);
-      expect(
-        host.requests,
-        contains('PATCH /api/sessions/old {"pinned":true}'),
+      handle: host.handle,
+      connection: _connection(),
+    );
+    await fixture.sidebar(tester);
+    expect(host.rows['old']!['pinned'], isTrue);
+    expect(host.requests, contains('PATCH /api/sessions/old {"pinned":true}'));
+    expect(
+      await LocalChatPinStore(prefs, connectionId: _connection().id).load(),
+      isEmpty,
+    );
+    expect(
+      tester.getTopLeft(find.text('Older chat')).dy,
+      lessThan(tester.getTopLeft(find.text('Recent chat')).dy),
+    );
+  });
+  testWidgets('NextGen pinned chats cannot bypass the recent-date filter', (
+    tester,
+  ) async {
+    final host = _Host()
+      ..add(
+        'recent',
+        'Recent chat',
+        activity: DateTime.now().millisecondsSinceEpoch / 1000,
+      )
+      ..add(
+        'old',
+        'Older chat',
+        activity: DateTime.now().millisecondsSinceEpoch / 1000 - 86400 * 20,
+        pinned: true,
       );
-      expect(
-        await LocalChatPinStore(prefs, connectionId: connection.id).load(),
-        isEmpty,
-      );
-      expect(top(tester, 'Older chat'), lessThan(top(tester, 'Recent chat')));
-    });
+    final fixture = await WorkspaceFixture.create(
+      tester,
+      handle: host.handle,
+      connection: _connection(),
+    );
+    await fixture.sidebar(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Recent'));
+    await workspaceFrames(tester);
+    expect(find.text('Older chat'), findsNothing);
+    expect(find.text('Recent chat'), findsOneWidget);
+    expect(host.requests.where((r) => r.startsWith('PATCH')), isEmpty);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await workspaceFrames(tester);
+    expect(find.text('Older chat'), findsOneWidget);
+    expect(
+      fixture.model.sessions.singleWhere((s) => s.id == 'old').pinned,
+      isTrue,
+    );
   });
 }
+
+SavedConnection _connection() => SavedConnection(
+  id: 'legacy',
+  label: 'Gateway',
+  host: 'fixture.test',
+  port: 8642,
+  apiKey: 'test-key',
+  dashboardProxied: true,
+);

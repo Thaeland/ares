@@ -1,447 +1,312 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/quick_chat_store.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/core/widgets/home_pane.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 
-final _now = DateTime(2026, 10, 23, 12);
-Session _chat({bool archived = false}) => Session(
-  id: 'stored-chat',
-  title: 'A conversation worth keeping',
-  model: 'test-model',
-  source: 'cli',
-  messageCount: 23,
-  isActive: false,
-  preview: 'The original preview',
-  startedAt: _now.millisecondsSinceEpoch / 1000 - 100,
-  lastActive: _now.millisecondsSinceEpoch / 1000 - 10,
-  pinned: true,
-  lineageRootId: 'root-chat',
-  archived: archived,
-);
+import 'support/ng_migration_d2_workspace_browser.dart';
 
-WorkspaceSessionsData _data({bool archived = false}) => WorkspaceSessionsData(
-  sessions: [_chat(archived: archived)],
-  archivedSessions: archived ? [_chat(archived: true)] : const [],
-  projectLabels: const {'stored-chat': 'A project'},
-);
-
-Widget _app(Widget child) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  theme: hermesTheme(Brightness.dark),
-  home: child,
-);
-
-// Bounded pumps must not drive held network futures through their timeouts.
-Future<void> _tick(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 350));
-  await tester.pump(const Duration(milliseconds: 350));
-}
-
-Future<void> _choose(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip('Chat actions').last);
-  await _tick(tester);
-  await tester.tap(find.text(label));
-  await _tick(tester);
+class _ArchiveHost {
+  bool archived = false;
+  bool pinned = true;
+  final writes = <Map<String, dynamic>>[];
+  int readBacks = 0;
+  Future<http.Response>? heldWrite;
+  bool failWrite = false;
+  Map<String, dynamic> row() => {
+    ...workspaceRow(
+      'stored-chat',
+      'A conversation worth keeping',
+      archived: archived,
+      pinned: pinned,
+    ),
+    'source': 'cli',
+    'model': 'test-model',
+    'message_count': 23,
+    'preview': 'The original preview',
+    '_lineage_root_id': 'root-chat',
+  };
+  Future<http.Response> handle(http.Request request) async {
+    expectSync(request.url.host, 'desktop.invalid');
+    expectSync(request.url.path, startsWith('/hermes/api/'));
+    expectSync(request.headers['x-hermes-session-token'], 'workspace-token');
+    expectSync(request.headers['authorization'], isNull);
+    if (request.url.path.endsWith('/config')) return workspaceJson({});
+    if (request.url.path.endsWith('/mutation-snapshot')) {
+      return workspaceJson({'detail': 'Not Found'}, 404);
+    }
+    if (request.method == 'PATCH') {
+      expectSync(request.url.path, '/hermes/api/sessions/stored-chat');
+      writes.add(Map<String, dynamic>.from(jsonDecode(request.body) as Map));
+      if (failWrite) return workspaceJson({'error': 'Gateway offline'}, 503);
+      if (writes.last['archived'] case final bool value) archived = value;
+      if (writes.last['pinned'] case final bool value) pinned = value;
+      if (heldWrite != null) return heldWrite!;
+      return workspaceJson({'session': row()});
+    }
+    if (request.url.path.endsWith('/sessions/stored-chat')) {
+      readBacks++;
+      return workspaceJson({'session': row()});
+    }
+    final offset = request.url.queryParameters['offset'] ?? '0';
+    final archiveRead = request.url.queryParameters['archived'] == 'only';
+    return workspacePage(
+      offset == '0' && (!archiveRead || archived) ? [row()] : [],
+    );
+  }
 }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('Workspace archive/unarchive fences old progress and final reads', (
-    tester,
-  ) async {
-    final key = GlobalKey<WorkspaceSessionsScreenState>();
-    final oldRead = Completer<WorkspaceSessionsData>();
-    late void Function(WorkspaceSessionsData) oldProgress;
-    final archive = Completer<bool>();
-    final restore = Completer<bool>();
-    final writes = <(String, bool)>[];
-    final opened = <Session>[];
-    var loads = 0;
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: WorkspaceSessionsScreen(
-            key: key,
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            now: _now,
-            load: () async => _data(),
-            loadProgressively: (emit) {
-              if (++loads == 1) {
-                oldProgress = emit;
-                emit(_data());
-                return oldRead.future;
-              }
-              // A later physical read may reflect an archive from another device.
-              return Future.value(_data(archived: true));
-            },
-            onOpenSession: opened.add,
-            onRename: (session, title) async => title,
-            onPromote: (_) async => 'Destination',
-            onArchive: (session, archived) {
-              writes.add((session.id, archived));
-              return archived ? archive.future : restore.future;
-            },
-          ),
-        ),
-      ),
-    );
-    await _tick(tester);
-    await _choose(tester, 'Archive chat');
-    expect(writes, [('stored-chat', true)]);
-    expect(find.text(_chat().title), findsOneWidget);
-    final menu = tester.widget<PopupMenuButton<String>>(
-      find.byType(PopupMenuButton<String>).last,
-    );
-    // Duplicate dispatch while the first save is held cannot start another.
-    menu.onSelected!('archive');
-    await _tick(tester);
-    expect(writes.length, 1);
-    archive.complete(true);
-    await _tick(tester);
-    expect(find.text(_chat().title), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-    await _tick(tester);
-    expect(find.text(_chat().title), findsOneWidget);
-    oldProgress(_data());
-    await _tick(tester);
-    oldRead.complete(_data());
-    await _tick(tester);
-    expect(find.text(_chat().title), findsOneWidget);
-    await tester.tap(find.byType(HermesCard));
-    expect(opened.single.archived, isTrue);
-    expect(opened.single.preview, _chat().preview);
-    expect(opened.single.messageCount, 23);
-    // Archiving clears the server pin, as Hermes Desktop does; the older
-    // pinned reads above cannot restore it.
-    expect(opened.single.pinned, isFalse);
-    expect(opened.single.lineageRootId, 'root-chat');
-    await _choose(tester, 'Unarchive chat');
-    expect(writes.last, ('stored-chat', false));
-    restore.complete(false);
-    await _tick(tester);
-    expect(find.text(_chat().title), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-    await _tick(tester);
-    expect(find.text(_chat().title), findsOneWidget);
-    await key.currentState!.refresh();
-    await _tick(tester);
-    expect(loads, 2);
-    expect(find.text(_chat().title), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-    await _tick(tester);
-    expect(find.text(_chat().title), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
-    'failed archive keeps the row and Retry repeats the same intent',
+    'NextGen archive and restore fence old rows and preserve content identity',
     (tester) async {
-      final attempts = <bool>[];
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: WorkspaceSessionsScreen(
-              title: 'Unassigned chats',
-              view: WorkspaceSessionView.unassigned,
-              now: _now,
-              load: () async => _data(),
-              onOpenSession: (_) {},
-              onArchive: (_, archived) async {
-                attempts.add(archived);
-                if (attempts.length == 1) throw StateError('Gateway offline');
-                return archived;
-              },
-            ),
-          ),
-        ),
+      final host = _ArchiveHost();
+      final old = workspaceHeld();
+      var holdRead = false;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: (r) {
+          if (holdRead &&
+              r.method == 'GET' &&
+              r.url.path.endsWith('/api/sessions') &&
+              r.url.queryParameters['archived'] != 'only') {
+            holdRead = false;
+            return old.future;
+          }
+          return host.handle(r);
+        },
       );
-      await _tick(tester);
-      await _choose(tester, 'Archive chat');
-      expect(find.text(_chat().title), findsOneWidget);
-      expect(find.text(_chat().preview), findsOneWidget);
-      expect(find.textContaining('Gateway offline'), findsOneWidget);
-      expect(attempts, [true]);
-      await tester.tap(find.text('Retry'));
-      await _tick(tester);
-      expect(attempts, [true, true]);
-      expect(find.text(_chat().title), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets('disposing a list during archive does not emit after teardown', (
-    tester,
-  ) async {
-    final pending = Completer<bool>();
-    var attempts = 0;
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            load: () async => _data(),
-            onOpenSession: (_) {},
-            onArchive: (_, archived) {
-              attempts++;
-              return pending.future;
-            },
-          ),
-        ),
-      ),
-    );
-    await _tick(tester);
-    await _choose(tester, 'Archive chat');
-    expect(attempts, 1);
-    await tester.pumpWidget(const SizedBox());
-    pending.complete(true);
-    await _tick(tester);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-    'Home reconciles explicit archive and rejects its held old scan',
-    (tester) async {
-      final key = GlobalKey<HomePaneState>();
-      final oldRead = Completer<List<Session>>();
-      late void Function(List<Session>?) oldProgress;
-      await tester.pumpWidget(
-        _app(
-          Scaffold(
-            body: HomePane(
-              key: key,
-              clock: () => _now,
-              attention: const {'stored-chat': 'Approval requested'},
-              running: const {'stored-chat'},
-              loadSessions: () async => [_chat()],
-              loadProgressiveSessions: (emit) {
-                oldProgress = emit;
-                return oldRead.future;
-              },
-            ),
-          ),
-        ),
+      await fixture.sidebar(tester);
+      final stale = Map<String, dynamic>.of(host.row());
+      holdRead = true;
+      final pending = fixture.model.refresh();
+      await workspaceFrames(tester);
+      await workspaceMenu(tester, 'A conversation worth keeping', 'Archive');
+      expect(host.writes, [
+        {'archived': true, 'pinned': false},
+      ]);
+      expect(host.readBacks, 1);
+      expect(find.text('A conversation worth keeping'), findsNothing);
+      expect(fixture.model.unreadCount, 0);
+      old.complete(workspacePage([stale]));
+      await workspaceFrames(tester);
+      await pending;
+      expect(fixture.model.sessions, isEmpty);
+      await fixture.mount(
+        tester,
+        NgArchivedPage(onOpenSession: fixture.opened.add),
       );
-      await _tick(tester);
-      key.currentState!.reconcileArchive(_chat(), true);
-      oldRead.complete([_chat()]);
-      await _tick(tester);
-      expect(find.text(_chat().title), findsNothing);
-      oldProgress([_chat()]);
-      await _tick(tester);
-      expect(find.text(_chat().title), findsNothing);
-      key.currentState!.reconcileArchive(_chat(), false);
-      await _tick(tester);
-      expect(find.text(_chat().title), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'Chats Archived restores an expired Quick Chat and clears its local archive',
-    (tester) async {
-      final preferences = await SharedPreferences.getInstance();
-      final store = QuickChatStore(preferences, connectionId: 'quick-restore');
-      await store.record('stored-chat', expiresAt: DateTime(2000));
-      final requests = <http.Request>[];
-      final row = {
-        'id': 'stored-chat',
-        'title': _chat().title,
-        'source': 'cli',
-        'message_count': 2,
-        'started_at': DateTime.now().millisecondsSinceEpoch / 1000 - 30,
-        'archived': false,
-      };
-      final active = MockClient((request) async {
-        requests.add(request);
-        if (request.method == 'PATCH') {
-          expect(jsonDecode(request.body), {'archived': false});
-          return http.Response(jsonEncode({'session': row}), 200);
-        }
-        if (request.url.path.endsWith('/stored-chat')) {
-          return http.Response(jsonEncode({'session': row}), 200);
-        }
-        return http.Response(
-          jsonEncode({
-            'data': (request.url.queryParameters['offset'] ?? '0') == '0'
-                ? [row]
-                : [],
-            'has_more': false,
-          }),
-          200,
-        );
-      });
-      final archives = MockClient(
-        (_) async => http.Response('{"sessions":[],"total":0}', 200),
-      );
-      tester.view.physicalSize = const Size(650, 1300);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _app(
-          WorkspaceScreen(
-            connection: SavedConnection(
-              id: 'quick-restore',
-              label: 'Test',
-              host: 'example.invalid',
-              port: 8642,
-              apiKey: 'fixture-token',
-              dashboardProxied: true,
-            ),
-            testSessionsHttpClient: active,
-            testArchivedSessionsHttpClient: archives,
-            turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-          ),
-        ),
-      );
-      await _tick(tester);
-      await tester.tap(find.text('More').last);
-      await _tick(tester);
-      expect(find.text('Archived quick chats'), findsNothing);
-      await tester.tap(find.text('Chats').last);
-      await _tick(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await _tick(tester);
-      expect(find.text(_chat().title), findsOneWidget);
-      await _choose(tester, 'Unarchive chat');
-      expect(requests.where((request) => request.method == 'PATCH').length, 1);
-      expect(find.text(_chat().title), findsNothing);
-      final reopened = QuickChatStore(
-        preferences,
-        connectionId: 'quick-restore',
-      );
-      expect(
-        (await reopened.load()).statusFor('stored-chat', DateTime.now()),
-        QuickChatStatus.promoted,
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-      await _tick(tester);
-      expect(find.text(_chat().title), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'real Workspace wiring archives, reads back and restores a chat',
-    (tester) async {
-      var archived = false;
-      var pinned = true;
-      var readBacks = 0;
-      final writes = <bool>[];
-      final bodies = <Map>[];
-      final chat = _chat();
-      Map<String, Object?> row() => {
-        'id': chat.id,
-        'title': chat.title,
-        'model': chat.model,
-        'source': chat.source,
-        'message_count': chat.messageCount,
-        'preview': chat.preview,
-        'started_at': chat.startedAt,
-        'last_active': chat.lastActive,
-        'pinned': pinned,
-        'archived': archived,
-        '_lineage_root_id': chat.lineageRootId,
-      };
-      final activeClient = MockClient((request) async {
-        expect(request.headers['authorization'], 'Bearer fixture-token');
-        if (request.method == 'PATCH') {
-          expect(request.url.path, '/mobile/api/sessions/stored-chat');
-          final body = jsonDecode(request.body) as Map;
-          bodies.add(body);
-          archived = body['archived'] as bool;
-          if (body['pinned'] case final bool value) pinned = value;
-          writes.add(archived);
-          return http.Response(jsonEncode({'session': row()}), 200);
-        }
-        if (request.url.path == '/mobile/api/sessions/stored-chat') {
-          readBacks++;
-          return http.Response(jsonEncode({'session': row()}), 200);
-        }
-        expect(request.url.path, '/mobile/api/sessions');
-        final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
-        return http.Response(
-          jsonEncode({
-            // Stock repeats archived pins in the otherwise active list.
-            'data': offset == 0 ? [row()] : [],
-            'has_more': false,
-          }),
-          200,
-        );
-      });
-      final archiveClient = MockClient(
-        (request) async => http.Response(
-          jsonEncode({
-            'sessions': archived ? [row()] : [],
-            'total': archived ? 1 : 0,
-          }),
-          200,
-        ),
-      );
-      tester.view.physicalSize = const Size(650, 1300);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _app(
-          WorkspaceScreen(
-            connection: SavedConnection(
-              id: 'archive-integration',
-              label: 'Test',
-              host: 'example.invalid',
-              port: 8642,
-              apiKey: 'fixture-token',
-              gatewayPrefix: '/mobile',
-              dashboardProxied: true,
-            ),
-            testSessionsHttpClient: activeClient,
-            testArchivedSessionsHttpClient: archiveClient,
-            turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-          ),
-        ),
-      );
-      await _tick(tester);
-      await tester.tap(find.text('Chats').last);
-      await _tick(tester);
-      await _choose(tester, 'Archive chat');
-      expect(writes, [true]);
-      expect(readBacks, 1);
-      expect(find.text(chat.title), findsNothing);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await _tick(tester);
-      expect(find.text(chat.title), findsOneWidget);
-      await _choose(tester, 'Unarchive chat');
-      expect(writes, [true, false]);
-      // Archive clears the shared pin in the same PATCH, like Hermes Desktop.
-      expect(bodies, [
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+      await tester.tap(find.text('A conversation worth keeping'));
+      final opened = fixture.opened.single;
+      expect(opened.archived, isTrue);
+      expect(opened.pinned, isFalse);
+      expect(opened.messageCount, 23);
+      expect(opened.preview, 'The original preview');
+      expect(opened.model, 'test-model');
+      expect(opened.lineageRootId, 'root-chat');
+      await tester.tap(find.text('Restore'));
+      await workspaceFrames(tester);
+      expect(host.writes, [
         {'archived': true, 'pinned': false},
         {'archived': false},
       ]);
-      expect(pinned, isFalse);
-      expect(readBacks, 2);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-      await _tick(tester);
-      expect(find.text(chat.title), findsOneWidget);
-      expect(find.text(chat.preview), findsOneWidget);
+      expect(host.readBacks, 2);
+      expect(find.text('A conversation worth keeping'), findsNothing);
+      await fixture.sidebar(tester);
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+      expect(fixture.model.sessions.single.preview, 'The original preview');
+      expect(fixture.model.sessions.single.pinned, isFalse);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'NextGen archive deduplicates another dispatch while confirmation is held',
+    (tester) async {
+      final host = _ArchiveHost();
+      final held = workspaceHeld();
+      host.heldWrite = held.future;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: host.handle,
+      );
+      await fixture.sidebar(tester);
+      await workspaceMenu(tester, 'A conversation worth keeping', 'Archive');
+      expect(host.writes, hasLength(1));
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+      await workspaceMenu(tester, 'A conversation worth keeping', 'Archive');
+      expect(
+        host.writes,
+        hasLength(1),
+        reason: 'a held intent owns the row until its verified acknowledgement',
+      );
+      held.complete(workspaceJson({'session': host.row()}));
+      await workspaceFrames(tester);
+      expect(find.text('A conversation worth keeping'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'NextGen failed archive preserves row content and Retry repeats the same intent',
+    (tester) async {
+      final host = _ArchiveHost()..failWrite = true;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: host.handle,
+      );
+      await fixture.sidebar(tester);
+      await workspaceMenu(tester, 'A conversation worth keeping', 'Archive');
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+      expect(fixture.model.sessions.single.preview, 'The original preview');
+      expect(find.textContaining('Gateway offline'), findsOneWidget);
+      expect(host.writes, [
+        {'archived': true, 'pinned': false},
+      ]);
+      host.failWrite = false;
+      await tester.tap(find.text('Retry'));
+      await workspaceFrames(tester);
+      expect(host.writes, [
+        {'archived': true, 'pinned': false},
+        {'archived': true, 'pinned': false},
+      ]);
+      expect(find.text('A conversation worth keeping'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'NextGen disposal during an archive cannot publish into the departed list',
+    (tester) async {
+      final host = _ArchiveHost();
+      final held = workspaceHeld();
+      host.heldWrite = held.future;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: host.handle,
+      );
+      await fixture.sidebar(tester);
+      await workspaceMenu(tester, 'A conversation worth keeping', 'Archive');
+      expect(host.writes, hasLength(1));
+      var publications = 0;
+      fixture.model.addListener(() => publications++);
+      await tester.pumpWidget(const SizedBox());
+      held.complete(workspaceJson({'session': host.row()}));
+      await workspaceFrames(tester);
+      expect(publications, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'NextGen shared Home/sidebar attention rejects the pre-archive scan',
+    (tester) async {
+      final host = _ArchiveHost();
+      final held = workspaceHeld();
+      var hold = false;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: (r) {
+          if (hold && r.url.path.endsWith('/api/sessions')) {
+            hold = false;
+            return held.future;
+          }
+          return host.handle(r);
+        },
+      );
+      await fixture.sidebar(tester);
+      final before = Map<String, dynamic>.of(host.row());
+      hold = true;
+      final pending = fixture.model.refresh();
+      await workspaceFrames(tester);
+      await workspaceMenu(tester, 'A conversation worth keeping', 'Archive');
+      final published = <List<String>>[];
+      fixture.model.addListener(
+        () => published.add(fixture.model.sessions.map((s) => s.id).toList()),
+      );
+      held.complete(workspacePage([before]));
+      await workspaceFrames(tester);
+      await pending;
+      expect(published, everyElement(isEmpty));
+      expect(fixture.model.unreadCount, 0);
+      expect(find.text('A conversation worth keeping'), findsNothing);
+      // A later genuine external restore must not be masked permanently.
+      host.archived = false;
+      await fixture.model.refresh();
+      await workspaceFrames(tester);
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+      expect(fixture.model.sessions.single.archived, isFalse);
+    },
+  );
+
+  testWidgets(
+    'NextGen Archived restores an expired Quick Chat and clears its local archive',
+    (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      final store = QuickChatStore(prefs, connectionId: 'quick-restore');
+      await store.record('stored-chat', expiresAt: DateTime(2000));
+      final host = _ArchiveHost()..pinned = false;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        connection: workspaceConnection(id: 'quick-restore'),
+        handle: host.handle,
+      );
+      await fixture.sidebar(tester);
+      await fixture.mount(
+        tester,
+        NgArchivedPage(onOpenSession: fixture.opened.add),
+      );
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+      await tester.tap(find.text('Restore'));
+      await workspaceFrames(tester);
+      expect(host.writes, [
+        {'archived': false},
+      ]);
+      expect(
+        (await QuickChatStore(
+          prefs,
+          connectionId: 'quick-restore',
+        ).load()).statusFor('stored-chat', DateTime.now()),
+        QuickChatStatus.promoted,
+      );
+      await fixture.sidebar(tester);
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'NextGen later reads respect external archives even when the server repeats pinned rows',
+    (tester) async {
+      final host = _ArchiveHost();
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: host.handle,
+      );
+      await fixture.sidebar(tester);
+      host.archived = true;
+      await fixture.model.refresh();
+      await workspaceFrames(tester);
+      expect(
+        find.text('A conversation worth keeping'),
+        findsNothing,
+        reason:
+            'the server can backfill archived pins in an otherwise active page',
+      );
+      await fixture.mount(
+        tester,
+        NgArchivedPage(onOpenSession: fixture.opened.add),
+      );
+      expect(find.text('A conversation worth keeping'), findsOneWidget);
+      expect(host.writes, isEmpty);
+      await tester.tap(find.text('Restore'));
+      await workspaceFrames(tester);
+      expect(host.writes, [
+        {'archived': false},
+      ]);
     },
   );
 }

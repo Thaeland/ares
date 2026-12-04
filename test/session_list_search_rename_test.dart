@@ -1,31 +1,17 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/session_search_preferences.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/inert_turn_application_session.dart';
+import 'support/ng_migration_d2_workspace_browser.dart';
 
 Map<String, dynamic> _row(String title) => {
-  'id': 'chat-id',
-  'title': title,
+  ...workspaceRow('chat-id', title, source: 'api_server'),
   'model': 'list-model',
-  'source': 'api_server',
-  'message_count': 2,
   'preview': 'List preview',
-  'started_at': 1,
-  'last_active': 1,
 };
-
 Map<String, dynamic> _hit(String title, String snippet) => {
   ..._row(title),
   'model': 'search-model',
@@ -37,204 +23,195 @@ Map<String, dynamic> _hit(String title, String snippet) => {
   '_lineage_root_id': 'lineage-root',
 };
 
-http.Response _searchResponse(String title, String snippet) => http.Response(
-  jsonEncode({
-    'results': [
-      _hit(title, snippet),
-      {..._hit('Unrelated hit', 'Other excerpt'), 'id': 'other-id'},
-    ],
-  }),
-  200,
-);
-
-MaterialApp _app(Widget child) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  theme: hermesTheme(Brightness.dark),
-  home: child,
-);
-
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
   for (final mode in [SessionSearchMode.server, SessionSearchMode.ai]) {
-    testWidgets(
-      '${mode.name} search renames current hits and fences a delayed old response',
-      (tester) async {
-        final connection = SavedConnection(
-          id: 'search-rename-${mode.name}',
-          label: 'Search connection',
-          host: 'fixture',
-          port: 8642,
-          apiKey: 'test-key',
-          gatewayPrefix: '/mobile',
-          dashboardPrefix: '/dashboard',
-          dashboardProxied: true,
-        );
-        final identity = sessionSearchIdentity(connection);
-        final preferences = await SessionSearchPreferences.open();
-        await preferences.saveMode(connectionIdentity: identity, mode: mode);
-        await preferences.saveAiModel(
-          connectionIdentity: identity,
-          selection: const AiSearchModel(
-            provider: 'test-provider',
-            model: 'test-small-model',
-          ),
-        );
-
-        const query = 'find telescope discussions';
-        const rewrittenQuery = 'telescope optics';
-        var savedTitle = 'Original title';
-        var searchRequests = 0;
-        var rewriteRequests = 0;
-        final writes = <http.Request>[];
-        final delayedSearch = Completer<http.Response>();
-        final client = MockClient((request) async {
-          if (request.url.path == '/dashboard/api/sessions/search') {
-            searchRequests++;
-            expectSync(
-              request.url.queryParameters['q'],
-              mode == SessionSearchMode.ai ? rewrittenQuery : query,
-            );
-            if (searchRequests == 2) return delayedSearch.future;
-            return _searchResponse(savedTitle, 'Initial matching excerpt');
-          }
-          if (request.url.path == '/mobile/v1/search/rewrite') {
-            rewriteRequests++;
-            expectSync(jsonDecode(request.body), {
-              'query': query,
-              'provider': 'test-provider',
-              'model': 'test-small-model',
-            });
-            return http.Response(jsonEncode({'query': rewrittenQuery}), 200);
-          }
-          if (request.method == 'PATCH') {
-            writes.add(request);
-            expectSync(request.url.path, '/mobile/api/sessions/chat-id');
-            expectSync(jsonDecode(request.body), {'title': 'Requested title'});
-            // The saved title, not the requested text or sparse response row,
-            // must be merged into the rich search hit.
-            savedTitle = 'Authoritative saved title';
-            return http.Response(
-              jsonEncode({
-                'session': {'id': 'chat-id', 'title': savedTitle},
-              }),
-              200,
-            );
-          }
-          if (request.url.path == '/mobile/health') {
-            return http.Response('{"status":"ok"}', 200);
-          }
-          if (request.url.path == '/mobile/api/sessions') {
-            return http.Response(
-              jsonEncode({
-                'data': [_row(savedTitle)],
-                'has_more': false,
-              }),
-              200,
-            );
-          }
-          fail('Unexpected request: ${request.method} ${request.url}');
-        });
-        final controller = GatewayTurnApplicationController(
-          sessionFactory: (_) => InertTurnApplicationSession(),
-        );
-        addTearDown(controller.close);
-        await tester.pumpWidget(
-          _app(
-            SessionListScreen(
-              connection: connection,
-              turnApplicationController: controller,
-              testHttpClient: client,
+    for (final richMetadata in [false, true]) {
+      testWidgets(
+        'NextGen ${mode.name} rename ${richMetadata ? 'preserves rich hit metadata' : 'fences delayed titles and accepts later external edits'}',
+        (tester) async {
+          final connection = SavedConnection(
+            id: 'search-rename-${mode.name}',
+            label: 'Search connection',
+            host: 'fixture',
+            port: 8642,
+            apiKey: 'test-key',
+            gatewayPrefix: '/mobile',
+            desktopGatewayUrl: 'https://desktop.invalid:9443/dashboard',
+            dashboardProxied: true,
+            deploymentToken: 'search-token',
+          );
+          final prefs = await SessionSearchPreferences.open();
+          final identity = sessionSearchIdentity(connection);
+          await prefs.saveMode(connectionIdentity: identity, mode: mode);
+          await prefs.saveAiModel(
+            connectionIdentity: identity,
+            selection: const AiSearchModel(
+              provider: 'test-provider',
+              model: 'test-small-model',
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(SearchBar), query);
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.pumpAndSettle();
-        expect(searchRequests, 1);
-        expect(find.text('Original title'), findsOneWidget);
-        expect(find.text('Initial matching excerpt'), findsOneWidget);
-
-        final row = find.ancestor(
-          of: find.text('Original title'),
-          matching: find.byType(ListTile),
-        );
-        await tester.tap(
-          find.descendant(of: row, matching: find.byTooltip('Chat actions')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Rename'));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextFormField), 'Requested title');
-
-        // Start a second search before the save and hold its old snapshot.
-        final pendingRefresh = tester
-            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-            .onRefresh();
-        await tester.pump();
-        expect(searchRequests, 2);
-        await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump();
-        expect(writes, hasLength(1));
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.text('Authoritative saved title'), findsOneWidget);
-        expect(find.text('Original title'), findsNothing);
-        expect(find.text('Requested title'), findsNothing);
-        expect(find.text('Initial matching excerpt'), findsOneWidget);
-        expect(find.text('Unrelated hit'), findsOneWidget);
-        expect(find.textContaining('search-model'), findsNWidgets(2));
-        expect(find.textContaining('list-model'), findsNothing);
-
-        delayedSearch.complete(
-          _searchResponse('Original title', 'Delayed matching excerpt'),
-        );
-        await pendingRefresh;
-        await tester.pumpAndSettle();
-
-        expect(find.text('Authoritative saved title'), findsOneWidget);
-        expect(find.text('Original title'), findsNothing);
-        expect(find.text('Delayed matching excerpt'), findsOneWidget);
-        expect(find.text('Initial matching excerpt'), findsNothing);
-        expect(find.text('Other excerpt'), findsOneWidget);
-        expect(find.textContaining('search-model'), findsNWidgets(2));
-        expect(searchRequests, 2);
-        final searchBar = tester.widget<SearchBar>(find.byType(SearchBar));
-        expect(searchBar.controller!.text, query);
-        expect(
-          searchBar.hintText,
-          mode == SessionSearchMode.ai
-              ? 'Ask AI to find a conversation'
-              : 'Search all message content',
-        );
-        if (mode == SessionSearchMode.ai) {
-          expect(rewriteRequests, 2);
-          expect(find.textContaining(rewrittenQuery), findsOneWidget);
-        } else {
-          expect(rewriteRequests, 0);
-        }
-
-        // Do not turn the fence into a permanent local title override: a
-        // search started after the save may see a newer edit on another device.
-        savedTitle = 'Newer title from another device';
-        await tester
-            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-            .onRefresh();
-        await tester.pumpAndSettle();
-        expect(searchRequests, 3);
-        expect(find.text('Newer title from another device'), findsOneWidget);
-        expect(find.text('Authoritative saved title'), findsNothing);
-        expect(
-          tester.widget<SearchBar>(find.byType(SearchBar)).controller!.text,
-          query,
-        );
-        expect(writes, hasLength(1));
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox());
-      },
-    );
+          );
+          const query = 'find telescope discussions';
+          const rewritten = 'telescope optics';
+          var title = 'Original title';
+          var searches = 0;
+          var rewrites = 0;
+          var writes = 0;
+          final delayed = workspaceHeld();
+          final fixture = await WorkspaceFixture.create(
+            tester,
+            connection: connection,
+            handle: (request) async {
+              if (request.url.path == '/mobile/v1/search/rewrite') {
+                rewrites++;
+                expectSync(request.headers['authorization'], 'Bearer test-key');
+                expectSync(jsonDecode(request.body), {
+                  'query': query,
+                  'provider': 'test-provider',
+                  'model': 'test-small-model',
+                });
+                return workspaceJson({'query': rewritten});
+              }
+              expectSync(request.url.host, 'desktop.invalid');
+              expectSync(
+                request.headers['x-hermes-session-token'],
+                'search-token',
+              );
+              expectSync(request.headers['authorization'], isNull);
+              if (request.url.path.endsWith('/sessions/search')) {
+                searches++;
+                expectSync(request.url.path, '/dashboard/api/sessions/search');
+                expectSync(
+                  request.url.queryParameters['q'],
+                  mode == SessionSearchMode.ai ? rewritten : query,
+                );
+                if (searches == 2) return delayed.future;
+                return workspaceJson({
+                  'results': [
+                    _hit(title, 'Initial matching excerpt'),
+                    {
+                      ..._hit('Unrelated hit', 'Other excerpt'),
+                      'id': 'other-id',
+                    },
+                  ],
+                });
+              }
+              if (request.url.path.endsWith('/mutation-snapshot')) {
+                expectSync(
+                  request.url.path,
+                  '/dashboard/api/sessions/chat-id/mutation-snapshot',
+                );
+                return workspaceJson({'detail': 'Not Found'}, 404);
+              }
+              if (request.method == 'PATCH') {
+                writes++;
+                expectSync(request.url.path, '/dashboard/api/sessions/chat-id');
+                expectSync(jsonDecode(request.body), {
+                  'title': 'Requested title',
+                });
+                title = 'Authoritative saved title';
+                return workspaceJson({
+                  'session': {'id': 'chat-id', 'title': title},
+                });
+              }
+              if (request.url.path.endsWith('/sessions/chat-id')) {
+                return workspaceJson({
+                  'session': {'id': 'chat-id', 'title': title},
+                });
+              }
+              if (request.url.path.endsWith('/config')) {
+                return workspaceJson({});
+              }
+              expectSync(request.url.path, '/dashboard/api/sessions');
+              return workspacePage([_row(title)]);
+            },
+          );
+          await fixture.sidebar(tester);
+          await tester.enterText(workspaceSearch(), query);
+          await workspaceFrames(tester);
+          expect(searches, 1);
+          expect(find.text('Original title'), findsOneWidget);
+          expect(find.text('Initial matching excerpt'), findsOneWidget);
+          await workspaceMenu(tester, 'Original title', 'Rename');
+          final input = find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          );
+          await tester.enterText(input, 'Requested title');
+          final pending = fixture.model.refresh();
+          await workspaceFrames(tester);
+          expect(searches, 2);
+          await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+          await workspaceFrames(tester);
+          expect(writes, 1);
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.text('Authoritative saved title'), findsOneWidget);
+          expect(find.text('Requested title'), findsNothing);
+          expect(find.text('Original title'), findsNothing);
+          expect(find.text('Initial matching excerpt'), findsOneWidget);
+          expect(find.text('Unrelated hit'), findsOneWidget);
+          if (richMetadata) {
+            final saved = fixture.model.sessions.singleWhere(
+              (s) => s.id == 'chat-id',
+            );
+            expect(saved.model, 'search-model');
+            expect(saved.messageCount, 9);
+            expect(saved.preview, 'Search preview');
+            expect(saved.pinned, isTrue);
+            expect(saved.lineageRootId, 'lineage-root');
+          }
+          final publishedTitles = <String>[];
+          final publishedExcerpts = <String?>[];
+          fixture.model.addListener(() {
+            final row = fixture.model.sessions
+                .where((s) => s.id == 'chat-id')
+                .firstOrNull;
+            if (row != null) publishedTitles.add(row.title);
+            publishedExcerpts.add(fixture.model.excerpts['chat-id']);
+          });
+          delayed.complete(
+            workspaceJson({
+              'results': [
+                _hit('Original title', 'Delayed matching excerpt'),
+                {..._hit('Unrelated hit', 'Other excerpt'), 'id': 'other-id'},
+              ],
+            }),
+          );
+          await workspaceFrames(tester);
+          await pending;
+          expect(publishedTitles, isNot(contains('Original title')));
+          expect(publishedExcerpts, contains('Delayed matching excerpt'));
+          expect(find.text('Other excerpt'), findsOneWidget);
+          expect(fixture.model.query, query);
+          expect(fixture.model.searchAccess.mode, mode);
+          expect(
+            find.byTooltip(
+              mode == SessionSearchMode.ai
+                  ? 'Search mode: AI + full-text'
+                  : 'Search mode: Full-text (gateway)',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            tester.widget<TextField>(workspaceSearch()).controller!.text,
+            query,
+          );
+          expect(rewrites, mode == SessionSearchMode.ai ? searches : 0);
+          if (mode == SessionSearchMode.ai) {
+            expect(fixture.model.rewrittenQuery, rewritten);
+            expect(find.byKey(const Key('ng-ai-searched-for')), findsOneWidget);
+          }
+          title = 'Newer title from another device';
+          final before = searches;
+          await fixture.model.refresh();
+          await workspaceFrames(tester);
+          expect(searches, before + 1);
+          expect(find.text(title), findsOneWidget);
+          expect(find.text('Authoritative saved title'), findsNothing);
+          expect(writes, 1);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   }
 }

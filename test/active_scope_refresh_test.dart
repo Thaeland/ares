@@ -2,292 +2,260 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/activity_feed.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/crons_pane.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/unassigned_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'browser_refresh_authority_test.dart' as fixture;
+import 'support/ng_migration_d2_workspace_browser.dart';
 
-Future<void> _pumpWorkspace(
-  WidgetTester tester, {
-  required http.Client active,
-  required http.Client dashboard,
-  required List<Map<String, String>> titleSnapshots,
-  WorkspaceSessionScreenBuilder? sessionBuilder,
-}) async {
-  tester.view.physicalSize = const Size(600, 1400);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: WorkspaceScreen(
-        connection: SavedConnection(
-          id: 'active-authority',
-          label: 'Test',
-          host: 'fixture',
-          port: 8642,
-          apiKey: 'fixture-key',
-          dashboardProxied: true,
+Future<void> _rootBrowser(WidgetTester tester, String target) async {
+  tester
+      .state<ScaffoldState>(
+        find.byWidgetPredicate(
+          (w) => w is Scaffold && w.drawer is NgSessionsSidebar,
         ),
-        testSessionsHttpClient: active,
-        testDashboardHttpClient: dashboard,
-        sessionScreenBuilder: sessionBuilder,
-        turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-        activityFeedLoader: (_, titles) async {
-          titleSnapshots.add(Map.of(titles));
-          return const ActivityFeed(
-            groups: [],
-            blockedCount: 0,
-            runningCount: 0,
-          );
-        },
-      ),
-    ),
-  );
-  await fixture.frames(tester);
-}
-
-Future<void> _select(WidgetTester tester, String tab) async {
-  await tester.tap(find.text(tab).last);
-  await fixture.frames(tester);
-  // Crons opens on Upcoming schedules (#259); these cases drive the run
-  // history browser, so select History once the destination is built.
-  if (tab == 'Crons') {
-    await tester.tap(find.byKey(kCronsHistoryChipKey));
-    await fixture.frames(tester);
+      )
+      .openDrawer();
+  await workspaceFrames(tester);
+  if (target == 'Crons') {
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Crons'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Crons'));
+    await workspaceFrames(tester);
+  } else if (target == 'Search') {
+    final model = tester
+        .widget<NgSessionsSidebar>(find.byType(NgSessionsSidebar))
+        .model;
+    // This is a server-refresh contract, not a local-only search exercise.
+    // Grant only this real browser/account's persisted server-search access.
+    await model.searchAccess.setServer(true);
+    await workspaceFrames(tester);
+    expect(model.searchAccess.value, isTrue);
+    await tester.enterText(workspaceSearch(), 'Original');
+    await workspaceFrames(tester);
+  } else if (target == 'Unassigned') {
+    await tester.tap(find.text('More').first);
+    await workspaceFrames(tester);
+    await tester.tap(find.byKey(const Key('ng-more-unassigned')));
+    await workspaceFrames(tester);
   }
 }
 
-Future<void> _filter(WidgetTester tester, String filter) async {
-  await tester.tap(find.widgetWithText(ChoiceChip, filter));
-  await fixture.frames(tester);
+Future<void> _manualRefresh(WidgetTester tester, String target) async {
+  if (target == 'Unassigned') {
+    await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
+  } else {
+    // Invoke the real refresh operation and await its completion. A short
+    // overscroll on this tall fixture can finish without arming the indicator.
+    final sidebar = find.byType(NgSessionsSidebar);
+    await tester
+        .widget<RefreshIndicator>(
+          find.descendant(of: sidebar, matching: find.byType(RefreshIndicator)),
+        )
+        .onRefresh();
+  }
+  await workspaceFrames(tester);
 }
 
-Future<void> _refresh(WidgetTester tester) => tester
-    .widget<RefreshIndicator>(find.byType(RefreshIndicator).last)
-    .onRefresh();
+Finder _browserRowText(String title, String target) => target == 'Unassigned'
+    ? find.descendant(
+        of: find.byType(NgUnassignedPage),
+        matching: find.text(title),
+      )
+    : workspaceRowText(title);
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
 
   for (final target in ['Chats', 'Crons', 'Search', 'Unassigned']) {
-    testWidgets('$target manual refresh and chat return own fresh active I/O', (
-      tester,
-    ) async {
-      final old = Completer<http.Response>();
-      addTearDown(() {
-        if (!old.isCompleted) old.complete(fixture.page([]));
-      });
-      var holdOld = false;
-      var oldEntered = false;
-      var previews = 0;
-      var rows = [
-        fixture.row('human', 'Original human'),
-        fixture.row('cron', 'Original cron', source: 'cron'),
-      ];
-      final captured = List.of(rows);
-      await _pumpWorkspace(
-        tester,
-        titleSnapshots: [],
-        active: MockClient((request) async {
-          if (request.url.queryParameters['limit'] == '5') {
-            previews++;
-            return fixture.page(rows);
-          }
-          if (request.url.queryParameters['offset'] != '0') {
-            return fixture.page([]);
-          }
-          if (holdOld) {
-            holdOld = false;
-            oldEntered = true;
-            return old.future;
-          }
-          return fixture.page(rows);
-        }),
-        dashboard: MockClient((_) async => fixture.archives([], 0)),
-        sessionBuilder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Test conversation')),
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () {
-                rows = [
-                  ...rows,
-                  fixture.row(
-                    'after-chat',
-                    'Persisted inside chat',
-                    source: target == 'Crons' ? 'cron' : 'gateway',
-                  ),
-                ];
-                Navigator.of(context).pop();
-              },
-              child: const Text('Persist and return'),
-            ),
-          ),
-        ),
-      );
-      Future<void>? oldRefresh;
-      if (target == 'Crons') {
-        await _select(tester, 'Crons');
-        await _select(tester, 'Chats');
-        holdOld = true;
-        oldRefresh = _refresh(tester);
-        await fixture.frames(tester);
-        await _select(tester, 'Crons');
-      } else {
-        holdOld = true;
-        await _select(tester, 'Crons');
-        await _select(tester, 'Chats');
-        if (target == 'Search') {
-          await tester.tap(find.byTooltip('Search all chats'));
-          await fixture.frames(tester);
-        } else if (target == 'Unassigned') {
-          await _select(tester, 'More');
-          await tester.tap(find.text('Unassigned chats'));
-          await fixture.frames(tester);
+    testWidgets(
+      'NextGen $target manual refresh and real chat return own fresh I/O',
+      (tester) async {
+        var reads = 0;
+        var historyReads = 0;
+        final rpcCalls = <String>[];
+        var rows = [
+          workspaceRow('human', 'Original human'),
+          workspaceRow('cron', 'Original cron', source: 'cron'),
+        ];
+        final fixture = await WorkspaceFixture.create(
+          tester,
+          handle: (r) async {
+            expectSync(r.headers['x-hermes-session-token'], 'workspace-token');
+            if (r.url.path.endsWith('/sessions/search')) {
+              reads++;
+              expectSync(r.url.queryParameters['q'], 'Original');
+              return workspaceJson({'results': rows});
+            }
+            if (r.url.path.endsWith('/sessions')) {
+              reads++;
+              return workspacePage(rows);
+            }
+            if (r.url.path.endsWith('/messages')) {
+              historyReads++;
+              return workspaceJson({
+                'messages': [
+                  {
+                    'id': 1,
+                    'role': 'user',
+                    'content': 'Persisted user question',
+                  },
+                  {
+                    'id': 2,
+                    'role': 'assistant',
+                    'content': 'Persisted assistant answer',
+                  },
+                ],
+              });
+            }
+            return workspaceJson({});
+          },
+          rpc: (method, params) async {
+            rpcCalls.add(method);
+            if (method == 'projects.tree') return {'projects': []};
+            if (method == 'session.resume') {
+              return {
+                'session_id': params['session_id'],
+                'running': false,
+                'open_requests': [],
+              };
+            }
+            return {};
+          },
+        );
+        await fixture.mount(tester, const NgMainPage());
+        await _rootBrowser(tester, target);
+        if (target != 'Unassigned') {
+          final model = tester
+              .widget<NgSessionsSidebar>(find.byType(NgSessionsSidebar))
+              .model;
+          expect(model.error, isNull, reason: workspaceModelDiagnostics(model));
+          expect(
+            model.sessions,
+            isNotEmpty,
+            reason: workspaceModelDiagnostics(model),
+          );
         }
-      }
-      expect(oldEntered, isTrue);
-      final before = previews;
-      rows = [
-        ...rows,
-        fixture.row(
-          'after-gesture',
-          'Persisted before manual refresh',
-          source: target == 'Crons' ? 'cron' : 'gateway',
-        ),
-      ];
-      final refreshed = _refresh(tester);
-      await fixture.frames(tester);
-      await refreshed;
-      expect(previews, before + 1);
-      expect(find.text('Persisted before manual refresh'), findsOneWidget);
-      await tester.tap(
-        find.text(target == 'Crons' ? 'Original cron' : 'Original human').last,
-      );
-      await fixture.frames(tester);
-      expect(find.text('Test conversation'), findsOneWidget);
-      await tester.tap(find.text('Persist and return'));
-      await fixture.frames(tester);
-      expect(previews, before + 2);
-      expect(find.text('Persisted inside chat'), findsOneWidget);
-      old.complete(fixture.page(captured));
-      await fixture.frames(tester);
-      await oldRefresh;
-      expect(find.text('Persisted inside chat'), findsOneWidget);
-      expect(find.text('Persisted before manual refresh'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-    });
+        final before = reads;
+        rows = [
+          ...rows,
+          workspaceRow(
+            'after-gesture',
+            'Original persisted before manual refresh',
+            source: target == 'Crons' ? 'cron' : 'gateway',
+          ),
+        ];
+        await _manualRefresh(tester, target);
+        expect(reads, greaterThan(before));
+        expect(
+          _browserRowText('Original persisted before manual refresh', target),
+          findsOneWidget,
+        );
+        final selected = _browserRowText(
+          target == 'Crons' ? 'Original cron' : 'Original human',
+          target,
+        );
+        expect(selected, findsOneWidget);
+        await tester.tap(selected);
+        await workspaceFrames(tester);
+        expect(find.byType(NgChatView), findsOneWidget);
+        expect(historyReads, 1);
+        expect(find.text('Persisted assistant answer'), findsOneWidget);
+        expect(rpcCalls.where((m) => m == 'session.resume'), hasLength(1));
+        expect(rpcCalls, isNot(contains('prompt.submit')));
+        rows = [
+          ...rows,
+          workspaceRow(
+            'after-chat',
+            'Original persisted inside chat',
+            source: target == 'Crons' ? 'cron' : 'gateway',
+          ),
+        ];
+        final beforeReturn = reads;
+        await _rootBrowser(tester, target);
+        expect(reads, greaterThan(beforeReturn));
+        expect(
+          _browserRowText('Original persisted inside chat', target),
+          findsOneWidget,
+        );
+        expect(
+          _browserRowText('Original persisted before manual refresh', target),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final target in ['Chats', 'Crons']) {
     for (final oldFirst in [true, false]) {
       for (final oldFails in [false, true]) {
         testWidgets(
-          '$target held physical refresh: oldFirst=$oldFirst oldFails=$oldFails',
+          'NextGen $target held physical refresh oldFirst=$oldFirst oldFails=$oldFails',
           (tester) async {
-            final old = Completer<http.Response>();
-            final fresh = Completer<http.Response>();
-            for (final held in [old, fresh]) {
-              addTearDown(() {
-                if (!held.isCompleted) held.complete(fixture.page([]));
-              });
-            }
-            var previews = 0;
-            var holdOld = false;
-            var holdFresh = false;
-            var oldEntered = false;
-            var freshEntered = false;
+            final old = workspaceHeld();
+            final fresh = workspaceHeld();
+            var reads = 0;
+            var hold = false;
+            final source = target == 'Crons' ? 'cron' : 'gateway';
             final original = [
-              fixture.row('human', 'Original human'),
-              fixture.row('cron', 'Original cron', source: 'cron'),
+              workspaceRow('human', 'Original human', source: source),
             ];
             final newRows = [
-              fixture.row('human', 'Fresh shared title'),
-              fixture.row('cron', 'Original cron', source: 'cron'),
-              fixture.row(
+              workspaceRow('human', 'Fresh shared title', source: source),
+              workspaceRow(
                 'new-row',
                 'Persisted after old physical read',
-                source: target == 'Crons' ? 'cron' : 'gateway',
+                source: source,
               ),
             ];
-            final titleSnapshots = <Map<String, String>>[];
-            await _pumpWorkspace(
+            final fixture = await WorkspaceFixture.create(
               tester,
-              titleSnapshots: titleSnapshots,
-              active: MockClient((request) async {
-                if (request.url.queryParameters['limit'] == '5') {
-                  previews++;
-                  // Only the held fresh full page contains the new row.
-                  return fixture.page(original);
-                }
-                if (request.url.queryParameters['offset'] != '0') {
-                  return fixture.page([]);
-                }
-                if (holdOld) {
-                  holdOld = false;
-                  oldEntered = true;
-                  return old.future;
-                }
-                if (holdFresh) {
-                  holdFresh = false;
-                  freshEntered = true;
-                  return fresh.future;
-                }
-                return fixture.page(original);
-              }),
-              dashboard: MockClient((_) async => fixture.archives([], 0)),
+              handle: (r) async {
+                if (r.url.path.endsWith('/config')) return workspaceJson({});
+                reads++;
+                if (!hold) return workspacePage(original);
+                return reads == 2 ? old.future : fresh.future;
+              },
             );
-            Future<void>? oldRefresh;
-            if (target == 'Chats') {
-              holdOld = true;
-              await _select(tester, 'Crons');
-              await _select(tester, 'Chats');
-            } else {
-              await _select(tester, 'Crons');
-              await _select(tester, 'Chats');
-              holdOld = true;
-              oldRefresh = _refresh(tester);
-              await fixture.frames(tester);
-              await _select(tester, 'Crons');
-            }
-            expect(oldEntered, isTrue);
-            final before = previews;
-            holdFresh = true;
+            await fixture.sidebar(tester, crons: target == 'Crons');
+            hold = true;
+            final oldRefresh = fixture.model.refresh();
+            await workspaceFrames(tester);
+            expect(reads, 2);
             var completed = false;
-            final refreshed = _refresh(tester).then((_) => completed = true);
-            await fixture.frames(tester);
-            expect(previews, before + 1);
-            expect(freshEntered, isTrue);
+            final refreshed = fixture.model.refresh().then(
+              (_) => completed = true,
+            );
+            await workspaceFrames(tester);
+            expect(
+              reads,
+              3,
+              reason:
+                  'manual refresh owns a new physical read, not an older read plus queued work',
+            );
             expect(completed, isFalse);
-
             void releaseOld() => old.complete(
               oldFails
-                  ? http.Response('old physical scan failed', 503)
-                  : fixture.page(original),
+                  ? workspaceJson({'error': 'old physical scan failed'}, 503)
+                  : workspacePage(original),
             );
             if (oldFirst) {
               releaseOld();
-              await fixture.frames(tester);
+              await workspaceFrames(tester);
               expect(completed, isFalse);
               expect(
                 find.text('Persisted after old physical read'),
                 findsNothing,
               );
             }
-            fresh.complete(fixture.page(newRows));
-            await fixture.frames(tester);
+            fresh.complete(workspacePage(newRows));
+            await workspaceFrames(tester);
             await refreshed;
             expect(completed, isTrue);
             expect(
@@ -296,205 +264,281 @@ void main() {
             );
             if (!oldFirst) {
               releaseOld();
-              await fixture.frames(tester);
+              await workspaceFrames(tester);
             }
             await oldRefresh;
+            expect(fixture.model.error, isNull);
+            expect(fixture.model.loading, isFalse);
+            expect(fixture.model.sessions.map((s) => (s.id, s.title)), [
+              ('human', 'Fresh shared title'),
+              ('new-row', 'Persisted after old physical read'),
+            ]);
+            // NgMainPage/Home and the sidebar consume this same model; reopening
+            // the drawer must retain the fresh shared titles and no old errors.
+            await fixture.sidebar(
+              tester,
+              crons: target == 'Crons',
+              refresh: false,
+            );
+            expect(find.text('Fresh shared title'), findsOneWidget);
             expect(
               find.text('Persisted after old physical read'),
               findsOneWidget,
             );
-            expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
-            expect(find.byType(LinearProgressIndicator), findsNothing);
-
-            await _select(tester, 'Activity');
-            expect(titleSnapshots, isNotEmpty);
-            expect(titleSnapshots.last['human'], 'Fresh shared title');
-            expect(
-              titleSnapshots.last['new-row'],
-              'Persisted after old physical read',
-            );
-            await _select(tester, target);
-            expect(
-              find.text('Persisted after old physical read'),
-              findsOneWidget,
-            );
-            await tester.pumpWidget(const SizedBox());
           },
         );
       }
     }
 
     testWidgets(
-      '$target active Retry recovers fully while archives stay held',
+      'NextGen $target active retry recovers while archive remains held',
       (tester) async {
-        final archive = Completer<http.Response>();
-        addTearDown(() {
-          if (!archive.isCompleted) archive.complete(fixture.archives([], 0));
-        });
+        final archive = workspaceHeld();
         var recovered = false;
-        var activeRequests = 0;
-        final rows = [
-          for (var index = 0; index < 7; index++)
-            fixture.row(
-              'recovered-$index',
-              'Recovered row $index',
-              source: target == 'Crons' ? 'cron' : 'gateway',
-            ),
-        ];
-        await fixture.pumpWorkspace(
+        var activeReads = 0;
+        final source = target == 'Crons' ? 'cron' : 'gateway';
+        final fixture = await WorkspaceFixture.create(
           tester,
-          active: MockClient((request) async {
-            activeRequests++;
-            if (!recovered) return http.Response('unavailable', 503);
-            return fixture.page(
-              request.url.queryParameters['offset'] == '0' ? rows : [],
-            );
-          }),
-          dashboard: MockClient((request) {
-            if (request.url.path.endsWith('/api/cron/jobs')) {
-              return Future.value(http.Response('[]', 200));
+          handle: (r) async {
+            if (r.url.path.endsWith('/config')) return workspaceJson({});
+            if (r.url.queryParameters['archived'] == 'only') {
+              return archive.future;
             }
-            return archive.future;
-          }),
+            activeReads++;
+            return recovered
+                ? workspacePage([
+                    for (var i = 0; i < 7; i++)
+                      workspaceRow(
+                        'recovered-$i',
+                        'Recovered row $i',
+                        source: source,
+                      ),
+                  ])
+                : workspaceJson({'error': 'active unavailable'}, 503);
+          },
         );
-        if (target == 'Crons') await _select(tester, 'Crons');
-        expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
-        final before = activeRequests;
+        await fixture.sidebar(tester, crons: target == 'Crons');
+        final sidebar = tester.widget<NgSessionsSidebar>(
+          find.byType(NgSessionsSidebar),
+        );
+        await fixture.mount(
+          tester,
+          Column(
+            children: [
+              Expanded(child: sidebar),
+              Expanded(
+                child: NgArchivedPage(onOpenSession: fixture.opened.add),
+              ),
+            ],
+          ),
+        );
+        expect(fixture.model.error, contains('active unavailable'));
+        final before = activeReads;
         recovered = true;
-        await tester.tap(find.widgetWithText(TextButton, 'Retry'));
-        await fixture.frames(tester);
-        expect(activeRequests, greaterThan(before));
-        expect(find.text('Recovered row 6'), findsOneWidget);
-        expect(find.byType(LinearProgressIndicator), findsNothing);
-        expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
-        archive.complete(http.Response('old archive failed', 503));
-        await fixture.frames(tester);
-        expect(find.text('Recovered row 6'), findsOneWidget);
-        expect(find.byType(LinearProgressIndicator), findsNothing);
-        expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
-        await _filter(tester, 'Archived');
-        expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
-        await tester.pumpWidget(const SizedBox());
+        final retry = find.descendant(
+          of: find.byType(NgSessionsSidebar),
+          matching: find.text('Retry'),
+        );
+        expect(
+          retry,
+          findsOneWidget,
+          reason:
+              'the active browser must offer Retry while archives remain held',
+        );
+        await tester.tap(retry);
+        await workspaceFrames(tester);
+        expect(activeReads, greaterThan(before));
+        expect(fixture.model.sessions.last.title, 'Recovered row 6');
+        expect(fixture.model.loading, isFalse);
+        expect(fixture.model.error, isNull);
+        archive.complete(workspaceJson({'error': 'old archive failed'}, 503));
+        await workspaceFrames(tester);
+        expect(fixture.model.sessions.last.title, 'Recovered row 6');
+        expect(fixture.model.error, isNull);
+        expect(find.textContaining('old archive failed'), findsOneWidget);
       },
     );
 
     for (final archivesFirst in [true, false]) {
       for (final oldFails in [false, true]) {
         testWidgets(
-          '$target overlapping scoped refreshes: archivesFirst=$archivesFirst oldFails=$oldFails',
+          'NextGen $target overlapping scopes archivesFirst=$archivesFirst oldFails=$oldFails',
           (tester) async {
-            final oldActive = Completer<http.Response>();
-            final oldArchive = Completer<http.Response>();
-            final freshActive = Completer<http.Response>();
-            final freshArchive = Completer<http.Response>();
-            for (final held in [
-              oldActive,
-              oldArchive,
-              freshActive,
-              freshArchive,
-            ]) {
-              addTearDown(() {
-                if (!held.isCompleted) held.complete(fixture.page([]));
-              });
-            }
-            var fullActiveRequests = 0;
-            var archiveRequests = 0;
+            final oldActive = workspaceHeld();
+            final oldArchive = workspaceHeld();
+            final freshActive = workspaceHeld();
+            final freshArchive = workspaceHeld();
+            var activeReads = 0;
+            var archiveReads = 0;
+            final source = target == 'Crons' ? 'cron' : 'gateway';
+            final fixture = await WorkspaceFixture.create(
+              tester,
+              handle: (r) async {
+                if (r.url.path.endsWith('/config')) return workspaceJson({});
+                if (r.url.queryParameters['archived'] == 'only') {
+                  if ((r.url.queryParameters['offset'] ?? '0') != '0') {
+                    return workspacePage([]);
+                  }
+                  return ++archiveReads == 1
+                      ? oldArchive.future
+                      : freshArchive.future;
+                }
+                return ++activeReads == 1
+                    ? oldActive.future
+                    : freshActive.future;
+              },
+            );
+            await fixture.sidebar(tester, crons: target == 'Crons');
+            final sidebar = tester.widget<NgSessionsSidebar>(
+              find.byType(NgSessionsSidebar),
+            );
+            await fixture.mount(
+              tester,
+              Column(
+                children: [
+                  Expanded(child: sidebar),
+                  Expanded(
+                    child: NgArchivedPage(onOpenSession: fixture.opened.add),
+                  ),
+                ],
+              ),
+            );
+            final activeRefresh = fixture.model.refresh();
+            await workspaceFrames(tester);
+            expect(activeReads, 2);
+            final archiveRefresh = tester
+                .widget<RefreshIndicator>(
+                  find.descendant(
+                    of: find.byType(NgArchivedPage),
+                    matching: find.byType(RefreshIndicator),
+                  ),
+                )
+                .onRefresh();
+            await workspaceFrames(tester);
+            expect(archiveReads, 2);
             final activeRows = [
-              for (var index = 0; index < 7; index++)
-                fixture.row(
-                  'active-$index',
-                  'Fresh active $index',
-                  source: target == 'Crons' ? 'cron' : 'gateway',
-                ),
+              for (var i = 0; i < 7; i++)
+                workspaceRow('active-$i', 'Fresh active $i', source: source),
             ];
             final archiveRows = [
-              for (var index = 0; index < 7; index++)
-                fixture.row(
-                  'archive-$index',
-                  'Fresh archive $index',
-                  source: target == 'Crons' ? 'cron' : 'gateway',
+              for (var i = 0; i < 7; i++)
+                workspaceRow(
+                  'archive-$i',
+                  'Fresh archive $i',
+                  source: source,
                   archived: true,
                 ),
             ];
-            await fixture.pumpWorkspace(
-              tester,
-              active: MockClient((request) async {
-                if (request.url.queryParameters['limit'] == '5' ||
-                    request.url.queryParameters['offset'] != '0') {
-                  return fixture.page([]);
-                }
-                fullActiveRequests++;
-                return fullActiveRequests == 1
-                    ? oldActive.future
-                    : freshActive.future;
-              }),
-              dashboard: MockClient((request) {
-                // The Crons destination also reads scheduled job definitions
-                // through this client (#259); only archive reads are counted.
-                if (request.url.path.endsWith('/api/cron/jobs')) {
-                  return Future.value(http.Response('[]', 200));
-                }
-                archiveRequests++;
-                return archiveRequests == 1
-                    ? oldArchive.future
-                    : freshArchive.future;
-              }),
-            );
-            if (target == 'Crons') await _select(tester, 'Crons');
-            final refreshedActive = _refresh(tester);
-            await fixture.frames(tester);
-            expect(fullActiveRequests, 2);
-            await _filter(tester, 'Archived');
-            final refreshedArchives = _refresh(tester);
-            await fixture.frames(tester);
-            expect(archiveRequests, 2);
-
             if (archivesFirst) {
-              freshArchive.complete(fixture.archives(archiveRows, 7));
-              await fixture.frames(tester);
-              await refreshedArchives;
+              freshArchive.complete(workspacePage(archiveRows));
+              await workspaceFrames(tester);
+              await archiveRefresh;
               expect(find.text('Fresh archive 6'), findsOneWidget);
-              expect(find.byType(LinearProgressIndicator), findsNothing);
-              freshActive.complete(fixture.page(activeRows));
+              expect(fixture.model.loading, isTrue);
+              freshActive.complete(workspacePage(activeRows));
             } else {
-              freshActive.complete(fixture.page(activeRows));
-              await fixture.frames(tester);
-              await refreshedActive;
-              await _filter(tester, 'All');
-              expect(find.text('Fresh active 6'), findsOneWidget);
-              expect(find.byType(LinearProgressIndicator), findsNothing);
-              freshArchive.complete(fixture.archives(archiveRows, 7));
+              freshActive.complete(workspacePage(activeRows));
+              await workspaceFrames(tester);
+              await activeRefresh;
+              expect(fixture.model.sessions.last.title, 'Fresh active 6');
+              expect(fixture.model.loading, isFalse);
+              freshArchive.complete(workspacePage(archiveRows));
             }
-            await fixture.frames(tester);
-            await Future.wait([refreshedActive, refreshedArchives]);
-            // The old aggregate now publishes progress, errors and its final
-            // result. Neither selected authority may borrow that old ownership.
+            await workspaceFrames(tester);
+            await Future.wait([activeRefresh, archiveRefresh]);
             oldArchive.complete(
               oldFails
-                  ? http.Response('old archive failed', 503)
-                  : fixture.archives([], 0),
+                  ? workspaceJson({'error': 'old archive failed'}, 503)
+                  : workspacePage([]),
             );
-            await fixture.frames(tester);
             oldActive.complete(
               oldFails
-                  ? http.Response('old active failed', 503)
-                  : fixture.page([]),
+                  ? workspaceJson({'error': 'old active failed'}, 503)
+                  : workspacePage([]),
             );
-            await fixture.frames(tester);
-            await _filter(tester, 'All');
-            expect(find.text('Fresh active 6'), findsOneWidget);
-            expect(find.text('Fresh archive 6'), findsNothing);
-            expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
-            expect(find.byType(LinearProgressIndicator), findsNothing);
-            await _filter(tester, 'Archived');
+            await workspaceFrames(tester);
+            expect(fixture.model.sessions.last.title, 'Fresh active 6');
+            expect(fixture.model.error, isNull);
+            expect(fixture.model.loading, isFalse);
             expect(find.text('Fresh archive 6'), findsOneWidget);
-            expect(find.text('Fresh active 6'), findsNothing);
-            expect(find.widgetWithText(TextButton, 'Retry'), findsNothing);
-            expect(find.byType(LinearProgressIndicator), findsNothing);
-            await tester.pumpWidget(const SizedBox());
+            expect(find.textContaining('old archive failed'), findsNothing);
           },
         );
       }
     }
   }
+
+  testWidgets('NextGen Unassigned manual refresh cannot join an older read', (
+    tester,
+  ) async {
+    final old = workspaceHeld();
+    final fresh = workspaceHeld();
+    var reads = 0;
+    final fixture = await WorkspaceFixture.create(
+      tester,
+      rpc: (method, params) async {
+        expectSync(method, 'projects.tree');
+        return {'projects': []};
+      },
+      handle: (_) => ++reads == 1 ? old.future : fresh.future,
+    );
+    await fixture.mount(
+      tester,
+      NgUnassignedPage(onOpenSession: fixture.opened.add),
+    );
+    await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
+    await workspaceFrames(tester);
+    expect(reads, 2);
+    fresh.complete(
+      workspacePage([workspaceRow('new', 'Persisted before manual refresh')]),
+    );
+    await workspaceFrames(tester);
+    expect(find.text('Persisted before manual refresh'), findsOneWidget);
+    old.complete(workspacePage([]));
+    await workspaceFrames(tester);
+    expect(find.text('Persisted before manual refresh'), findsOneWidget);
+    expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
+  });
+  testWidgets(
+    'NextGen local Search refresh owns a fresh active scan instead of cached rows',
+    (tester) async {
+      final old = workspaceHeld();
+      var reads = 0;
+      var hold = false;
+      final fixture = await WorkspaceFixture.create(
+        tester,
+        handle: (request) async {
+          if (request.url.path.endsWith('/config')) return workspaceJson({});
+          reads++;
+          if (hold && reads == 2) return old.future;
+          return workspacePage([
+            workspaceRow(
+              'human',
+              reads > 2 ? 'Original fresh title' : 'Original human',
+            ),
+          ]);
+        },
+      );
+      await fixture.sidebar(tester);
+      hold = true;
+      final pending = fixture.model.refresh();
+      await workspaceFrames(tester);
+      await tester.enterText(workspaceSearch(), 'Original');
+      await workspaceFrames(tester);
+      unawaited(fixture.model.refresh());
+      await workspaceFrames(tester);
+      expect(
+        reads,
+        3,
+        reason:
+            'a local query does not revoke the manual-refresh freshness contract',
+      );
+      expect(find.text('Original fresh title'), findsOneWidget);
+      old.complete(workspacePage([workspaceRow('human', 'Original human')]));
+      await workspaceFrames(tester);
+      await pending;
+      expect(find.text('Original fresh title'), findsOneWidget);
+      expect(find.text('Original human'), findsNothing);
+    },
+  );
 }
