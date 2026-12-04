@@ -10,6 +10,7 @@ import 'package:hermes_android/core/services/locale_preference.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/nextgen/nextgen_l10n.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
@@ -124,7 +125,7 @@ void main() {
       await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
       await tester.pumpAndSettle();
       unawaited(
-        Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
+        Navigator.of(tester.element(find.byType(NextGenHome))).push<void>(
           MaterialPageRoute(
             builder: (_) => SettingsScreen(
               connection: SavedConnection(
