@@ -102,12 +102,19 @@ void main([List<String> args = const []]) {
 /// The connection store must still finish migration and credential hydration
 /// before Home can access any saved connection.
 class StartupApp extends StatefulWidget {
-  const StartupApp({super.key, this.createConnectionManager});
+  const StartupApp({
+    super.key,
+    this.createConnectionManager,
+    this.testNextGenGatewayFactory,
+  });
 
   /// The production path uses [ConnectionManager.create]; tests can hold a
   /// real credential read pending without depending on the platform Keystore.
   final Future<ConnectionManager> Function(SharedPreferences)?
   createConnectionManager;
+
+  @visibleForTesting
+  final NextGenGateway Function(SavedConnection)? testNextGenGatewayFactory;
 
   @override
   State<StartupApp> createState() => _StartupAppState();
@@ -143,10 +150,10 @@ class _StartupAppState extends State<StartupApp> {
     await Future.wait<void>([
       () async {
         prefs = await SharedPreferences.getInstance();
+        await NextGenPreferences.migrateFromClassic(
+          prefs,
+        ).catchError((Object _) {});
         NextGenPreferences.load(prefs);
-        // Fresh installs start in NextGen; keep that (or an upgraded
-        // install's Classic) once connections are saved. A failed write
-        // only defers this to the next launch.
         await NextGenPreferences.pinInstallDefault(
           prefs,
         ).catchError((Object _) {});
@@ -202,6 +209,7 @@ class _StartupAppState extends State<StartupApp> {
           connManager: connManager,
           shareIntents: _shareIntents,
           launchIntents: _launchIntents,
+          testNextGenGatewayFactory: widget.testNextGenGatewayFactory,
         );
       }
       return _StartupRecoveryApp(
