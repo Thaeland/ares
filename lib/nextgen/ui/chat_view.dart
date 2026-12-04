@@ -1,6 +1,7 @@
 // The NextGen chat: Kyllene's transcript (markdown replies with collapsible
 // thinking and tool rows), status line, inline approval/question panel and the
 // pill composer (model chip, dictation, send/stop, steer or queue while busy).
+import '../../core/models/received_scope_outcome.dart';
 import 'dart:async';
 import 'dart:io';
 import '../../core/workspace/terminal_chat_link.dart';
@@ -286,12 +287,26 @@ class _NgChatViewState extends State<NgChatView>
     );
   }
 
+  String? _receivedOutcomeLabel(NgAssistantItem item) =>
+      switch (item.receivedOutcome) {
+        ReceivedLifecycleOutcome.completed => context.sharedL10n.turn_completed,
+        ReceivedLifecycleOutcome.failed => context.sharedL10n.turn_failed,
+        ReceivedLifecycleOutcome.unknown =>
+          context.sharedL10n.received_outcome_unknown,
+        null => null,
+      };
+
   Future<void> _exportTranscript() async {
     final buffer = StringBuffer();
     for (final item in chat.items) {
       if (item is NgUserItem && item.text.trim().isNotEmpty) {
         buffer.writeln('User:\n${item.text.trim()}\n');
       } else if (item is NgAssistantItem) {
+        if (item.receivedUnconfirmed) {
+          buffer.writeln(context.sharedL10n.received_output_heading);
+          final outcome = _receivedOutcomeLabel(item);
+          if (outcome != null) buffer.writeln(outcome);
+        }
         if (verboseModeEnabled.value && item.reasoning.trim().isNotEmpty) {
           buffer.writeln('Thinking:\n${item.reasoning.trim()}\n');
         }
@@ -4220,6 +4235,17 @@ class _NgChatViewState extends State<NgChatView>
       NgAssistantItem() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (item.receivedUnconfirmed && (!item.open || verbose))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                [
+                  _receivedOutcomeLabel(item),
+                  context.sharedL10n.received_output_badge,
+                ].whereType<String>().join(' · '),
+                style: NgType.caption.copyWith(color: c.text3),
+              ),
+            ),
           _AssistantBlock(
             item: item,
             density: density,

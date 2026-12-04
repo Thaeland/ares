@@ -1883,7 +1883,8 @@ class NormalGatewayChatOwner {
       );
     }
     if (!_submissionCurrent(generation)) return;
-    final stored = created?.storedSessionId ??
+    final stored =
+        created?.storedSessionId ??
         _session.client?.storedSessionKeyFor(localSessionId);
     if (stored == null) {
       throw StateError('No durable session binding before submit.');
@@ -1909,6 +1910,7 @@ class NormalGatewayChatOwner {
     Future<bool> Function()? beforeSend,
     void Function()? onAccepted,
     Map<String, Object?> promptParams = const {},
+    Map<String, Object?> localMetadata = const {},
   }) async {
     if (_redirect != null) {
       return _root.submitPrepared(
@@ -1925,6 +1927,7 @@ class NormalGatewayChatOwner {
         beforeSend: beforeSend,
         onAccepted: onAccepted,
         promptParams: promptParams,
+        localMetadata: localMetadata,
       );
     }
     if (!identical(_reservation, reservation) ||
@@ -1953,6 +1956,7 @@ class NormalGatewayChatOwner {
     _display.add({
       'role': 'user',
       'content': localContent,
+      'local_metadata': Map<String, Object?>.unmodifiable(localMetadata),
       AndroidPromptContext.localUserTextKey: true,
       '_normal_projection_id': const Uuid().v4(),
     });

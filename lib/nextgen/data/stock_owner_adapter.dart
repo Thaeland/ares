@@ -61,10 +61,16 @@ class NgStockOwnerAdapter {
   late final NormalGatewayApplicationSession session;
   late final StreamSubscription<StreamEvent> _events;
   final Map<String, _Binding> _bindings = {};
+  final Map<NormalGatewayChatOwner, Object> _historySubscriptions = {};
+  final Set<NormalGatewayChatOwner> _confirmationPending = {};
+  final Map<NormalGatewayChatOwner, String> _observedTerminal = {};
   final Map<String, Map<String, Object?>> _allocationParams = {};
 
   /// Presentation/configuration metadata only, never admission authority.
-  void configureAllocation(NormalGatewayChatOwner chat, Map<String, Object?> params) {
+  void configureAllocation(
+    NormalGatewayChatOwner chat,
+    Map<String, Object?> params,
+  ) {
     _check();
     if (chat.storedSessionId == null) {
       _allocationParams[chat.localSessionId] = Map.unmodifiable(params);
@@ -88,16 +94,23 @@ class NgStockOwnerAdapter {
     Future<void> Function()? beforeLegacy,
     Future<void> Function(Object?, String)? onReceipt,
     void Function()? onAccepted,
-  }) => ({
-    required String sessionId,
-    required String text,
-    required StreamCallback onEvent,
-    required void Function() onSent,
-  }) => _submit(
-    sessionId: sessionId, text: text, onEvent: onEvent, onSent: onSent,
-    submissionId: submissionId, params: params, beforeLegacy: beforeLegacy,
-    onReceipt: onReceipt, onAccepted: onAccepted,
-  );
+  }) =>
+      ({
+        required String sessionId,
+        required String text,
+        required StreamCallback onEvent,
+        required void Function() onSent,
+      }) => _submit(
+        sessionId: sessionId,
+        text: text,
+        onEvent: onEvent,
+        onSent: onSent,
+        submissionId: submissionId,
+        params: params,
+        beforeLegacy: beforeLegacy,
+        onReceipt: onReceipt,
+        onAccepted: onAccepted,
+      );
   final Set<String> _uncertainCreates = {};
   bool _closed = false;
   Future<void>? _closing;
@@ -125,13 +138,34 @@ class NgStockOwnerAdapter {
   }) async {
     await ready; // receipt restoration must win before any route can reserve
     _check();
-    return session.chatFor(
+    final chat = session.chatFor(
       localSessionId,
       storedSessionId: storedSessionId,
       title: title,
       workingDirectory: workingDirectory,
       lineageRootId: lineageRootId,
     );
+    _historySubscriptions.putIfAbsent(
+      chat,
+      () => chat.subscribe((snapshot) {
+        final terminal = snapshot.terminal;
+        if (terminal == null || _observedTerminal[chat] == terminal.turnId) {
+          return;
+        }
+        _observedTerminal[chat] = terminal.turnId;
+        if (_confirmationPending.remove(chat)) {
+          // Core settlement may start its own latest read after publishing the
+          // terminal snapshot. Start context next tick, so that older physical
+          // read cannot invalidate this multi-page confirmation fence.
+          scheduleMicrotask(() {
+            if (_current) {
+              unawaited(refreshHistory(chat).catchError((Object _) => false));
+            }
+          });
+        }
+      }),
+    );
+    return chat;
   }
 
   Future<WsClient> _connected() async {
@@ -161,7 +195,10 @@ class NgStockOwnerAdapter {
     // a session. Only a contract-level pre-handler refusal permits a retry.
     _uncertainCreates.add(localSessionId);
     try {
-      final cwd = workingDirectory?.trim();
+      final cwd =
+          (_allocationParams[localSessionId]?['cwd'] as String? ??
+                  workingDirectory)
+              ?.trim();
       final result = await gateway.call('session.create', {
         ...?_allocationParams[localSessionId],
         'source': gateway.sessionAuthority ? 'gui' : 'desktop',
@@ -293,17 +330,30 @@ class NgStockOwnerAdapter {
       throw StateError('History read does not belong to this stock owner.');
     }
     final read = chat.beginHistoryRead(stored);
-    final rows = await gateway.sessionApi.getMessages(stored, limit: 60, latest: true);
+    final rows = await gateway.sessionApi.getMessages(
+      stored,
+      limit: 60,
+      latest: true,
+    );
     _check();
     final context = List<Map<String, dynamic>>.of(rows);
     // Bounded receipt context, never another latest/admission observation.
     // Keep the offset-zero fence through every physical page.
     var page = rows;
-    for (var offset = 60; page.length == 60 && offset < 480; offset += 60) {
+    for (
+      var offset = 60;
+      page.length == 60 &&
+          offset < 480 &&
+          chat.persistedTurnContextKey(context) != null;
+      offset += 60
+    ) {
       if (!read.isCurrent) return false;
       try {
         page = await gateway.sessionApi.getMessages(
-          stored, limit: 60, offset: offset, latest: true,
+          stored,
+          limit: 60,
+          offset: offset,
+          latest: true,
         );
         _check();
         context.insertAll(0, page);
@@ -320,7 +370,10 @@ class NgStockOwnerAdapter {
     if (id == null) return;
     final stored = gateway.storedIdFor(id) ?? id;
     final chat = session.findChat(stored);
-    if (chat != null) session.receiveEvent(chat.localSessionId, event);
+    if (chat != null) {
+      if (event.data['persisted_turn'] is Map) _confirmationPending.add(chat);
+      session.receiveEvent(chat.localSessionId, event);
+    }
   }
 
   void _connectionChanged() {
@@ -338,7 +391,7 @@ class NgStockOwnerAdapter {
   }
 
   void setLifecycle({required bool background, bool? backgroundWorkEnabled}) {
-    _check();
+    if (!_current) return;
     session.setLifecycle(
       background: background,
       backgroundWorkEnabled: backgroundWorkEnabled,
@@ -350,6 +403,13 @@ class NgStockOwnerAdapter {
     _closed = true; // fence ingress/writes synchronously, before cancellation
     gateway.removeListener(_connectionChanged);
     ConnectionMutationBarrier.removeListener(_mutationChanged);
+    for (final entry in _historySubscriptions.entries) {
+      entry.key.unsubscribe(entry.value);
+    }
+    _historySubscriptions.clear();
+    _confirmationPending.clear();
+    _observedTerminal.clear();
+    _allocationParams.clear();
     final closingCore = session.close();
     _bindings.clear();
     return _closing = Future.wait<void>([

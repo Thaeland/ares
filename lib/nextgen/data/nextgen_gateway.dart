@@ -245,16 +245,27 @@ class NextGenGateway extends ChangeNotifier {
 
   NgStockOwnerAdapter? _stockOwner;
 
-  /// Opt-in until presentation/admission migration. Legacy REST controllers
-  /// keep their per-controller SSE cancellation owner, never this WS adapter.
+  bool _applicationBackground = false;
+
+  void setApplicationBackground(bool background) {
+    _applicationBackground = background;
+    _stockOwner?.setLifecycle(background: background || retainedInBackground);
+  }
+
+  /// Retained WS ownership; REST keeps its per-controller SSE client.
   NgStockOwnerAdapter stockOwner({
     NormalGatewayPendingStore? pendingStore,
     OperationalActivityStore? activityStore,
-  }) => _stockOwner ??= NgStockOwnerAdapter(
-    this,
-    pendingStore: pendingStore,
-    activityStore: activityStore,
-  );
+  }) {
+    return _stockOwner ??=
+        (NgStockOwnerAdapter(
+          this,
+          pendingStore: pendingStore,
+          activityStore: activityStore,
+        )..setLifecycle(
+          background: _applicationBackground || retainedInBackground,
+        ));
+  }
 
   final SavedConnection connection;
   final GatewayUrl url;
@@ -386,7 +397,14 @@ class NextGenGateway extends ChangeNotifier {
 
   /// True while [NextGenHome] retains this gateway in the background after the
   /// user switched to another server profile with active work still running.
-  bool retainedInBackground = false;
+  bool _retainedInBackground = false;
+  bool get retainedInBackground => _retainedInBackground;
+  set retainedInBackground(bool value) {
+    _retainedInBackground = value;
+    if (!_disposed) {
+      _stockOwner?.setLifecycle(background: _applicationBackground || value);
+    }
+  }
 
   /// Callback installed by [NextGenHome] while this gateway is parked so a
   /// retained chat finishing out of view still triggers background alerts and
@@ -422,7 +440,9 @@ class NextGenGateway extends ChangeNotifier {
 
   bool get isDisposed => _disposed;
 
-  bool get hasRunningChat => _trackedChats.any((c) => c.running);
+  bool get hasRunningChat =>
+      (_stockOwner?.session.hasActiveTurn ?? false) ||
+      _trackedChats.any((c) => c.running);
 
   bool get hasOpenWork =>
       hasRunningChat ||

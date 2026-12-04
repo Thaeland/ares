@@ -150,6 +150,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     _foreground =
         state == AppLifecycleState.resumed ||
         (!isWindowsPlatform && state == AppLifecycleState.inactive);
+    _gateway?.setApplicationBackground(!_foreground);
+    for (final entry in _retained.values) {
+      entry.gateway.setApplicationBackground(!_foreground);
+    }
     if (_foreground != wasForeground) {
       _lifecycleTurn++;
     }
@@ -695,6 +699,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       _evictOverflowSettledRetained();
     }
     final label = chat.title.isEmpty ? ngL.ng_hermes_replied : chat.title;
+    if (chat.retainedStockOwnerActive) return;
     if (_foreground) {
       TurnNotificationService.recordAttempt(
         'reply',

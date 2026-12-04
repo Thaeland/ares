@@ -398,6 +398,7 @@ class _NgMainPageState extends State<_NgMainContent>
     _foreground =
         state == AppLifecycleState.resumed ||
         (!isWindowsPlatform && state == AppLifecycleState.inactive);
+    NgScope.of(context).gateway.setApplicationBackground(!_foreground);
     final chat = _chat;
     if (!_foreground && wasForeground && chat != null) {
       // Out of sight: what arrives from now on is news when the user is back.
@@ -765,6 +766,7 @@ class _NgMainPageState extends State<_NgMainContent>
     }
     unawaited(_sessions?.refresh());
     final label = chat.title.isEmpty ? ngL.ng_hermes_replied : chat.title;
+    if (chat.retainedStockOwnerActive) return;
     if (_foreground) {
       TurnNotificationService.recordAttempt(
         'reply',

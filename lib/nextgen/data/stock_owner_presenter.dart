@@ -6,8 +6,18 @@ class _NgStockPresenter {
   final Map<String, NgItem> _cache = {};
   final Set<String> _shown = {};
   final List<Map<String, dynamic>> olderRows = [];
+  final Map<Object, NgUserItem> _submittedUsers = {};
   NgUserItem? _pendingUser;
   String? _pendingTurn;
+
+  int canonicalCount(NormalGatewayChatSnapshot state) => {
+    for (final row in [
+      ...olderRows,
+      ...state.historyPresentationRows,
+      ...state.historyRows,
+    ])
+      if (row['id'] is int) row['id'],
+  }.length;
 
   void adoptUser(String? turn, NgUserItem? item) {
     _pendingTurn = turn;
@@ -18,7 +28,9 @@ class _NgStockPresenter {
     final canonicalById = <int, Map<String, dynamic>>{};
     final anonymous = <Map<String, dynamic>>[];
     for (final row in [
-      ...olderRows, ...state.historyPresentationRows, ...state.historyRows,
+      ...olderRows,
+      ...state.historyPresentationRows,
+      ...state.historyRows,
     ]) {
       final id = row['id'];
       if (id is int) {
@@ -32,25 +44,37 @@ class _NgStockPresenter {
     final projected = <NgItem>[];
     final rowCounters = <String, int>{};
     String keyFor(Map<String, dynamic> row, String prefix, String source) {
-      final identity = row['_timeline_id'] ?? row['_normal_projection_id'] ??
-          row['id'] ?? identityHashCode(row);
+      final identity =
+          row['_timeline_id'] ??
+          row['_normal_projection_id'] ??
+          row['id'] ??
+          identityHashCode(row);
       final base = 'stock:$source:$identity:$prefix';
       final ordinal = rowCounters.update(base, (n) => n + 1, ifAbsent: () => 0);
       return '$base:$ordinal';
     }
 
-    projected.addAll(controller._itemsFrom(
-      canonical.where((row) => row['role'] != 'assistant' ||
-          isCompletedChatResponse(row)).toList(),
-      keyFor: (row, prefix) => keyFor(row, prefix, 'canonical'),
-    ));
+    projected.addAll(
+      controller._itemsFrom(
+        canonical
+            .where(
+              (row) => row['role'] != 'assistant' || row['partial'] != true,
+            )
+            .toList(),
+        keyFor: (row, prefix) => keyFor(row, prefix, 'canonical'),
+      ),
+    );
     final sections = buildNormalChatDisplaySections(
-      canonicalRows: const [], receivedRows: state.displayRows,
-      receivedTools: state.tools, receivedTimeline: state.timeline,
-      receivedOutcomes: state.receivedOutcomes, verbose: true,
+      canonicalRows: const [],
+      receivedRows: state.displayRows,
+      receivedTools: state.tools,
+      receivedTimeline: state.timeline,
+      receivedOutcomes: state.receivedOutcomes,
+      verbose: true,
     );
     final lastUserScope = state.displayRows
-        .where((row) => row['role'] == 'user').lastOrNull?['_normal_projection_id'];
+        .where((row) => row['role'] == 'user')
+        .lastOrNull?['_normal_projection_id'];
     for (final section in sections) {
       for (final value in section.items) {
         final identity = chatDisplayItemIdentity(value);
@@ -64,12 +88,19 @@ class _NgStockPresenter {
             if (value.containsKey('_display_content'))
               'display_content': value['_display_content'],
           };
-          final next = controller._itemsFrom([row], keyFor: (_, prefix) => '$key:$prefix');
+          final next = controller._itemsFrom([
+            row,
+          ], keyFor: (_, prefix) => '$key:$prefix');
           for (var item in next) {
-            if (item is NgUserItem && _pendingTurn == state.turnId &&
-                row['_normal_projection_id'] == lastUserScope && _pendingUser != null) {
-              item = _pendingUser!;
-              _cache['$key:u'] = item;
+            final scope = row['_normal_projection_id'];
+            if (item is NgUserItem && scope != null) {
+              if (_pendingTurn == state.turnId &&
+                  scope == lastUserScope &&
+                  _pendingUser != null) {
+                _submittedUsers[scope] = _pendingUser!;
+              }
+              item = _submittedUsers[scope] ?? item;
+              item.pending = !state.wireEmitted && state.hasActiveTurn;
             }
             if (item is NgAssistantItem) {
               item.open = state.hasActiveTurn && outcome == null;
@@ -79,17 +110,24 @@ class _NgStockPresenter {
             projected.add(item);
           }
         } else if (value is ChatReasoningItem) {
-          projected.add(NgAssistantItem(key, open: false)..reasoning = value.text
-            ..receivedOutcome = outcome?.outcome..receivedUnconfirmed = true);
+          projected.add(
+            NgAssistantItem(key, open: false)
+              ..reasoning = value.text
+              ..receivedOutcome = outcome?.outcome
+              ..receivedUnconfirmed = true,
+          );
         } else if (value is ChatToolActivityGroup) {
           final item = NgAssistantItem(key, open: false)
-            ..receivedOutcome = outcome?.outcome..receivedUnconfirmed = true;
+            ..receivedOutcome = outcome?.outcome
+            ..receivedUnconfirmed = true;
           for (final activity in value.activities) {
-            item.tools.add(NgTool(
-              id: activity.toolId ?? activity.identity,
-              name: activity.name,
-              running: !activity.isTerminal,
-            )..deliveredFiles = activity.deliveredFiles);
+            item.tools.add(
+              NgTool(
+                id: activity.toolId ?? activity.identity,
+                name: activity.name,
+                running: !activity.isTerminal,
+              )..deliveredFiles = activity.deliveredFiles,
+            );
           }
           projected.add(item);
         }
@@ -108,18 +146,29 @@ class _NgStockPresenter {
         old.timeSource = item.timeSource;
         old.receivedOutcome = item.receivedOutcome;
         old.receivedUnconfirmed = item.receivedUnconfirmed;
-        old.tools..clear()..addAll(item.tools);
+        old.tools
+          ..clear()
+          ..addAll(item.tools);
         stable.add(old);
       } else {
         _cache[item.key] = item;
         stable.add(item);
       }
     }
-    final extras = controller.items.where((item) => !_shown.contains(item.key) &&
-        !identical(item, _pendingUser)).toList();
-    _shown..clear()..addAll(stable.map((item) => item.key));
+    final extras = controller.items
+        .where(
+          (item) =>
+              !_shown.contains(item.key) && !identical(item, _pendingUser),
+        )
+        .toList();
+    _shown
+      ..clear()
+      ..addAll(stable.map((item) => item.key));
     _cache.removeWhere((key, _) => !_shown.contains(key));
-    controller.items..clear()..addAll(stable)..addAll(extras);
+    controller.items
+      ..clear()
+      ..addAll(stable)
+      ..addAll(extras);
     controller.kanban.observeHistoryRows(canonical);
   }
 }
