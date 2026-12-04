@@ -61,6 +61,43 @@ class NgStockOwnerAdapter {
   late final NormalGatewayApplicationSession session;
   late final StreamSubscription<StreamEvent> _events;
   final Map<String, _Binding> _bindings = {};
+  final Map<String, Map<String, Object?>> _allocationParams = {};
+
+  /// Presentation/configuration metadata only, never admission authority.
+  void configureAllocation(NormalGatewayChatOwner chat, Map<String, Object?> params) {
+    _check();
+    if (chat.storedSessionId == null) {
+      _allocationParams[chat.localSessionId] = Map.unmodifiable(params);
+    }
+  }
+
+  String? runtimeFor(NormalGatewayChatOwner chat) =>
+      _bindings[chat.storedSessionId]?.runtime;
+
+  Future<void> attach(NormalGatewayChatOwner chat) async {
+    final stored = chat.storedSessionId;
+    if (stored == null) return;
+    // Recovery is a retained-owner operation, including its generation check.
+    await _resume(localSessionId: chat.localSessionId, storedSessionId: stored);
+    chat.requestRecovery();
+  }
+
+  NormalGatewayPromptSubmit preparedSubmit({
+    required String submissionId,
+    required Map<String, Object?> params,
+    Future<void> Function()? beforeLegacy,
+    Future<void> Function(Object?, String)? onReceipt,
+    void Function()? onAccepted,
+  }) => ({
+    required String sessionId,
+    required String text,
+    required StreamCallback onEvent,
+    required void Function() onSent,
+  }) => _submit(
+    sessionId: sessionId, text: text, onEvent: onEvent, onSent: onSent,
+    submissionId: submissionId, params: params, beforeLegacy: beforeLegacy,
+    onReceipt: onReceipt, onAccepted: onAccepted,
+  );
   final Set<String> _uncertainCreates = {};
   bool _closed = false;
   Future<void>? _closing;
@@ -126,6 +163,7 @@ class NgStockOwnerAdapter {
     try {
       final cwd = workingDirectory?.trim();
       final result = await gateway.call('session.create', {
+        ...?_allocationParams[localSessionId],
         'source': gateway.sessionAuthority ? 'gui' : 'desktop',
         if (cwd != null && cwd.isNotEmpty) ...{
           'cwd': cwd,
@@ -173,6 +211,10 @@ class NgStockOwnerAdapter {
     return result; // core owns the post-await generation check and reduction
   }
 
+  Future<void> ensureRuntime(NormalGatewayChatOwner chat) async {
+    await _binding(chat.localSessionId);
+  }
+
   Future<_Binding> _binding(String local) async {
     _check();
     final chat = session.findChat(local);
@@ -194,6 +236,11 @@ class NgStockOwnerAdapter {
     required String text,
     required StreamCallback onEvent,
     required void Function() onSent,
+    String? submissionId,
+    Map<String, Object?> params = const {},
+    Future<void> Function()? beforeLegacy,
+    Future<void> Function(Object?, String)? onReceipt,
+    void Function()? onAccepted,
   }) async {
     final admitted = session.findChat(sessionId);
     final turn = admitted?.snapshot.turnId;
@@ -208,6 +255,11 @@ class NgStockOwnerAdapter {
     await binding.socket.submitPrompt(
       text,
       sessionId: binding.runtime,
+      submissionId: submissionId,
+      extraParams: params,
+      beforeLegacy: beforeLegacy,
+      onReceipt: onReceipt,
+      onAccepted: onAccepted,
       onSent: onSent, // WsClient calls at the actual channel write, not RPC ACK
       onEvent: (_) {}, // ONLY gateway.events feeds the core reducer below
       maySend: () => maySend() && identical(gateway.socket, binding.socket),
@@ -241,9 +293,25 @@ class NgStockOwnerAdapter {
       throw StateError('History read does not belong to this stock owner.');
     }
     final read = chat.beginHistoryRead(stored);
-    final rows = await _history(stored);
+    final rows = await gateway.sessionApi.getMessages(stored, limit: 60, latest: true);
     _check();
-    return chat.observeHistory(rows, read: read);
+    final context = List<Map<String, dynamic>>.of(rows);
+    // Bounded receipt context, never another latest/admission observation.
+    // Keep the offset-zero fence through every physical page.
+    var page = rows;
+    for (var offset = 60; page.length == 60 && offset < 480; offset += 60) {
+      if (!read.isCurrent) return false;
+      try {
+        page = await gateway.sessionApi.getMessages(
+          stored, limit: 60, offset: offset, latest: true,
+        );
+        _check();
+        context.insertAll(0, page);
+      } catch (_) {
+        break; // latest succeeded; incomplete context cannot confirm a receipt
+      }
+    }
+    return chat.observeHistory(rows, read: read, confirmedRows: context);
   }
 
   void _receive(StreamEvent event) {

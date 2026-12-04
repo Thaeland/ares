@@ -1,0 +1,125 @@
+part of 'chat_controller.dart';
+
+/// Humble presentation adapter. No history correspondence, admission, terminal
+/// reduction or text matching lives here. Only canonical rows keep row IDs.
+class _NgStockPresenter {
+  final Map<String, NgItem> _cache = {};
+  final Set<String> _shown = {};
+  final List<Map<String, dynamic>> olderRows = [];
+  NgUserItem? _pendingUser;
+  String? _pendingTurn;
+
+  void adoptUser(String? turn, NgUserItem? item) {
+    _pendingTurn = turn;
+    _pendingUser = item;
+  }
+
+  void present(NgChatController controller, NormalGatewayChatSnapshot state) {
+    final canonicalById = <int, Map<String, dynamic>>{};
+    final anonymous = <Map<String, dynamic>>[];
+    for (final row in [
+      ...olderRows, ...state.historyPresentationRows, ...state.historyRows,
+    ]) {
+      final id = row['id'];
+      if (id is int) {
+        canonicalById[id] = row;
+      } else if (state.historyRows.contains(row)) {
+        anonymous.add(row);
+      }
+    }
+    final ids = canonicalById.keys.toList()..sort();
+    final canonical = [for (final id in ids) canonicalById[id]!, ...anonymous];
+    final projected = <NgItem>[];
+    final rowCounters = <String, int>{};
+    String keyFor(Map<String, dynamic> row, String prefix, String source) {
+      final identity = row['_timeline_id'] ?? row['_normal_projection_id'] ??
+          row['id'] ?? identityHashCode(row);
+      final base = 'stock:$source:$identity:$prefix';
+      final ordinal = rowCounters.update(base, (n) => n + 1, ifAbsent: () => 0);
+      return '$base:$ordinal';
+    }
+
+    projected.addAll(controller._itemsFrom(
+      canonical.where((row) => row['role'] != 'assistant' ||
+          isCompletedChatResponse(row)).toList(),
+      keyFor: (row, prefix) => keyFor(row, prefix, 'canonical'),
+    ));
+    final sections = buildNormalChatDisplaySections(
+      canonicalRows: const [], receivedRows: state.displayRows,
+      receivedTools: state.tools, receivedTimeline: state.timeline,
+      receivedOutcomes: state.receivedOutcomes, verbose: true,
+    );
+    final lastUserScope = state.displayRows
+        .where((row) => row['role'] == 'user').lastOrNull?['_normal_projection_id'];
+    for (final section in sections) {
+      for (final value in section.items) {
+        final identity = chatDisplayItemIdentity(value);
+        final key = 'stock:received:$identity';
+        final outcome = section.outcomes[identity];
+        if (value is Map<String, dynamic>) {
+          final row = <String, dynamic>{
+            ...value,
+            // A received projection cannot acquire a canonical rewind target.
+            'id': null,
+            if (value.containsKey('_display_content'))
+              'display_content': value['_display_content'],
+          };
+          final next = controller._itemsFrom([row], keyFor: (_, prefix) => '$key:$prefix');
+          for (var item in next) {
+            if (item is NgUserItem && _pendingTurn == state.turnId &&
+                row['_normal_projection_id'] == lastUserScope && _pendingUser != null) {
+              item = _pendingUser!;
+              _cache['$key:u'] = item;
+            }
+            if (item is NgAssistantItem) {
+              item.open = state.hasActiveTurn && outcome == null;
+              item.receivedOutcome = outcome?.outcome;
+              item.receivedUnconfirmed = true;
+            }
+            projected.add(item);
+          }
+        } else if (value is ChatReasoningItem) {
+          projected.add(NgAssistantItem(key, open: false)..reasoning = value.text
+            ..receivedOutcome = outcome?.outcome..receivedUnconfirmed = true);
+        } else if (value is ChatToolActivityGroup) {
+          final item = NgAssistantItem(key, open: false)
+            ..receivedOutcome = outcome?.outcome..receivedUnconfirmed = true;
+          for (final activity in value.activities) {
+            item.tools.add(NgTool(
+              id: activity.toolId ?? activity.identity,
+              name: activity.name,
+              running: !activity.isTerminal,
+            )..deliveredFiles = activity.deliveredFiles);
+          }
+          projected.add(item);
+        }
+      }
+    }
+    // Preserve object identity for uncorrelated received scopes across later
+    // turns. Equal text in canonical history never adopts these objects.
+    final stable = <NgItem>[];
+    for (final item in projected) {
+      final old = _cache[item.key];
+      if (old is NgAssistantItem && item is NgAssistantItem) {
+        old.text = item.text;
+        old.reasoning = item.reasoning;
+        old.open = item.open;
+        old.time = item.time;
+        old.timeSource = item.timeSource;
+        old.receivedOutcome = item.receivedOutcome;
+        old.receivedUnconfirmed = item.receivedUnconfirmed;
+        old.tools..clear()..addAll(item.tools);
+        stable.add(old);
+      } else {
+        _cache[item.key] = item;
+        stable.add(item);
+      }
+    }
+    final extras = controller.items.where((item) => !_shown.contains(item.key) &&
+        !identical(item, _pendingUser)).toList();
+    _shown..clear()..addAll(stable.map((item) => item.key));
+    _cache.removeWhere((key, _) => !_shown.contains(key));
+    controller.items..clear()..addAll(stable)..addAll(extras);
+    controller.kanban.observeHistoryRows(canonical);
+  }
+}

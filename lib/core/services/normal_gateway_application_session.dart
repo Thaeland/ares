@@ -1855,6 +1855,43 @@ class NormalGatewayChatOwner {
         false;
   }
 
+  /// Bind a reserved preparation before attachment I/O. Allocation is still
+  /// owned here, using the same generation fence and empty-history evidence as
+  /// plain submissions. This grants no permission to emit a prompt.
+  Future<void> prepareSession(Object reservation) async {
+    if (_redirect != null) return _root.prepareSession(reservation);
+    if (!identical(_reservation, reservation) ||
+        phase != NormalGatewayTurnPhase.preparing) {
+      throw StateError('Submission reservation is no longer owned.');
+    }
+    await _ensurePreparedBinding(_generation);
+  }
+
+  Future<void> _ensurePreparedBinding(int generation) async {
+    if (storedSessionId != null) return;
+    final allocate = _session.allocate;
+    CreatedGatewaySession? created;
+    if (allocate != null) {
+      created = await allocate(
+        localSessionId: localSessionId,
+        workingDirectory: workingDirectory,
+      );
+    } else {
+      await _session.client!.ensureSession(
+        localSessionId,
+        workingDirectory: workingDirectory,
+      );
+    }
+    if (!_submissionCurrent(generation)) return;
+    final stored = created?.storedSessionId ??
+        _session.client?.storedSessionKeyFor(localSessionId);
+    if (stored == null) {
+      throw StateError('No durable session binding before submit.');
+    }
+    if (created?.hasEmptyHistory == true) _createdEmptySessionId = stored;
+    _session._bind(this, stored);
+  }
+
   /// The boundary at which a prepared submission leaves the route. Nothing
   /// below captures screen state; even a route disposed during write-ahead
   /// cannot drop callbacks, clear activity or close the client.
@@ -1938,35 +1975,7 @@ class NormalGatewayChatOwner {
       if (storedSessionId == null && knownStoredSessionId != null) {
         _session._bind(this, knownStoredSessionId);
       }
-      if (storedSessionId == null) {
-        final allocate = _session.allocate;
-        CreatedGatewaySession? created;
-        if (allocate != null) {
-          created = await allocate(
-            localSessionId: localSessionId,
-            workingDirectory: workingDirectory,
-          );
-        } else {
-          await _session.client!.ensureSession(
-            localSessionId,
-            workingDirectory: workingDirectory,
-          );
-        }
-        if (!_submissionCurrent(generation)) return;
-        if (maySubmit?.call() == false) {
-          throw StateError('Voice admission revoked');
-        }
-        final stored =
-            created?.storedSessionId ??
-            _session.client?.storedSessionKeyFor(localSessionId);
-        if (stored == null) {
-          throw StateError('No durable session binding before submit.');
-        }
-        if (created?.hasEmptyHistory == true) {
-          _createdEmptySessionId = stored;
-        }
-        _session._bind(this, stored);
-      }
+      await _ensurePreparedBinding(generation);
       if (!_submissionCurrent(generation)) return;
       if (maySubmit?.call() == false) {
         throw StateError('Voice admission revoked');
