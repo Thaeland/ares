@@ -3877,6 +3877,29 @@ class _NgChatViewState extends State<NgChatView>
     );
   }
 
+  /// REST cannot replace a durable turn. As in Classic, an explicit retry
+  /// of its completed reply asks again without consuming the current draft.
+  Future<void> _regenerateResponse(NgAssistantItem reply) async {
+    final owner = chat;
+    if (owner.running || !owner.items.contains(reply)) return;
+    if (!owner.gateway.isRestOnly || reply.open || reply.receivedUnconfirmed) {
+      return _retry();
+    }
+    final prompt = owner.items
+        .takeWhile((item) => !identical(item, reply))
+        .whereType<NgUserItem>()
+        .where((item) => !item.steered)
+        .lastOrNull;
+    if (prompt == null || prompt.pending) return;
+    if (prompt.failure != null || prompt.recoverInComposer) return _retry();
+    await owner.send(
+      prompt.sentText ?? prompt.text,
+      display: prompt.sentText == null ? null : prompt.text,
+      attachments: prompt.attachments,
+      composerImageText: prompt.composerImageText,
+    );
+  }
+
   /// Retry, the way Desktop retries (see [NgChatController.retryLast]).
   /// When an accepted turn has no durable row to replace, nothing is sent:
   /// the prompt comes back to an empty composer so the person can send it
@@ -4254,7 +4277,7 @@ class _NgChatViewState extends State<NgChatView>
             filesIdentity: (NgScope.of(context).gateway, chat.storedId),
             last: i == items.length - 1,
             onRetry: i == items.length - 1 && !chat.running
-                ? () => unawaited(_retry())
+                ? () => unawaited(_regenerateResponse(item))
                 : null,
             readAloud: _readAloud,
             readHtml: _readWidgetHtml,

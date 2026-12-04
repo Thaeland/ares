@@ -127,6 +127,52 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   final internalFixtures = internalBackgroundMessageFixtures();
+  for (final durableRow in [true, false]) {
+    testWidgets(
+      'REST completed-reply retry appends explicitly and keeps the draft '
+      'durableRow=$durableRow',
+      (tester) async {
+        final history = _History();
+        if (!durableRow) {
+          for (final row in history.rows) {
+            row.remove('id');
+          }
+        }
+        final rig = await _Rig.open(tester, history);
+        await tester.enterText(_composer, 'A newer unsent draft');
+        await tester.ensureVisible(find.byTooltip('Retry'));
+        await tester.tap(find.byTooltip('Retry'));
+        await pumpNgMigrationA(tester);
+
+        expect(history.submits, 1);
+        expect(
+          history.submittedTexts.single,
+          '$_quote${AndroidPromptContext.suffix}',
+        );
+        expect(_draft(tester), 'A newer unsent draft');
+        expect(
+          rig.chat.items.whereType<NgUserItem>().where(
+            (item) => item.text == _quote,
+          ),
+          hasLength(2),
+          reason: 'REST repeats explicitly; it cannot truncate the saved turn.',
+        );
+        final submit = history.requests.singleWhere(
+          (request) => request.method == 'POST',
+        );
+        final payload = jsonDecode(submit.body) as Map;
+        expect(payload, isNot(contains('confirm_truncate')));
+        expect(payload, isNot(contains('truncate_before_row_id')));
+        expect(history.rows.last['content'], 'Ordinary answer');
+        expect(
+          history.requests.every((request) => request.url.port == 8642),
+          isTrue,
+          reason:
+              'REST-only regeneration must not probe a dashboard transport.',
+        );
+      },
+    );
+  }
   for (final verbose in [false, true]) {
     testWidgets(
       'cron setup preserves real follow-up edit/retry verbose=$verbose',

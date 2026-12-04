@@ -1,0 +1,134 @@
+{
+  "base_commit": "4094023808587952c02df6cc9e3aa94b5ab4926e",
+  "base": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-nextgen-local-candidate/build/combined-verification/rest-regenerate-base-comparison.jsonl",
+    "sha256": "dca4adc1b22b758c12d472a0d16ede4197f71fde3fd24d959faa879fed9d0c19",
+    "counts": {
+      "error": 139,
+      "success": 47
+    },
+    "hidden": 12,
+    "skipped": 0,
+    "error_events": 139,
+    "terminal": {
+      "success": false,
+      "type": "done",
+      "time": 69323
+    }
+  },
+  "repair": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-ng-rest-regenerate/build/rest-regenerate-repair/combined.jsonl",
+    "sha256": "29aa1d7b8204f33aaa6bdc2da1eb35cd44dd628e2b9220751b037fef4a5edeee",
+    "counts": {
+      "success": 62,
+      "error": 126
+    },
+    "hidden": 12,
+    "skipped": 0,
+    "error_events": 126,
+    "terminal": {
+      "success": false,
+      "type": "done",
+      "time": 61656
+    }
+  },
+  "recovered": [
+    [
+      "chat_background_report_test.dart",
+      "cron setup preserves real follow-up edit/retry verbose=false"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "cron setup preserves real follow-up edit/retry verbose=true"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged auto_continue retains human edit/retry verbose=false"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged auto_continue retains human edit/retry verbose=true"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged delegation_single retains human edit/retry verbose=false"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged delegation_single retains human edit/retry verbose=true"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged cron_mirror retains human edit/retry verbose=false"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged cron_mirror retains human edit/retry verbose=true"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged webhook_mirror retains human edit/retry verbose=false"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged webhook_mirror retains human edit/retry verbose=true"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged late_lsp_diagnostics retains human edit/retry verbose=false"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "merged late_lsp_diagnostics retains human edit/retry verbose=true"
+    ],
+    [
+      "classic_bubble_regenerate_test.dart",
+      "NextGen REST: saved-reply ask-again appends exactly one turn and keeps the newer draft"
+    ]
+  ],
+  "new_failed_previously_passing": [],
+  "new_nonpassing_names": [],
+  "added_green_tests": [
+    [
+      "chat_background_report_test.dart",
+      "REST completed-reply retry appends explicitly and keeps the draft durableRow=true"
+    ],
+    [
+      "chat_background_report_test.dart",
+      "REST completed-reply retry appends explicitly and keeps the draft durableRow=false"
+    ]
+  ],
+  "source_sha256": {
+    "lib/nextgen/ui/chat_view.dart": "f42eac212e4cf14451c334c1e651c651a046aa9526ac603e62e9fb4790c2005b",
+    "test/chat_background_report_test.dart": "76d3dfd0560f27218328a2d07b272c5d20cadc0e597ae440912abf8d3fa3d88b"
+  },
+  "status": "Narrow REST regeneration repair; broad parity remains RED; not APK-ready",
+  "final_mutation_red": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-ng-rest-regenerate/build/rest-regenerate-repair/final-test-bytes-mutation-red.jsonl",
+    "sha256": "7be4b71124f15807010f6c5186e1c8a1032fc40aa602f48ade671492c42c2696",
+    "counts": {
+      "error": 2
+    },
+    "hidden": 1,
+    "skipped": 0,
+    "terminal": {
+      "success": false,
+      "type": "done",
+      "time": 4073
+    }
+  },
+  "final_green": {
+    "report": "/Volumes/Storage/Hermes/workspace/ares-ng-rest-regenerate/build/rest-regenerate-repair/final-green.jsonl",
+    "sha256": "a5af2807091aaadfc809d0aed6dffb9c3af594a63aa4fbbd029a238dcb14c1bd",
+    "counts": {
+      "success": 4
+    },
+    "hidden": 1,
+    "skipped": 0,
+    "terminal": {
+      "success": true,
+      "type": "done",
+      "time": 3769
+    }
+  }
+}
