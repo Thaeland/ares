@@ -1,0 +1,788 @@
+// Maintainable Android JNI wrapper around verified upstream llama.cpp APIs.
+//
+// Design invariants:
+// - Standard UTF-8 bytes passed via jbyteArray (never ART Modified UTF-8 NewStringUTF)
+//   so 4-byte supplementary Unicode (emoji, CJK extensions) never crashes CheckJNI.
+// - Explicit context-budget accounting: never silently truncates system/messages/tools.
+// - Thread-safe lifecycle + atomic lock-free cancellation wired into llama.cpp's
+//   ggml abort_callback (aborts mid-prefill and mid-decode on CPU NEON).
+// - Real upstream GGUF Jinja chat templates (common_chat_templates_apply) with
+//   non-thinking mode support where the model template supports enable_thinking.
+
+#include <android/log.h>
+#include <jni.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "chat.h"
+#include "common.h"
+#include "json.h"
+#include "llama.h"
+#include "sampling.h"
+
+#define LOG_TAG "AresLlamaJNI"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+
+namespace {
+
+std::string jbytes_to_string(JNIEnv * env, jbyteArray arr) {
+    if (arr == nullptr) {
+        return {};
+    }
+    const jsize len = env->GetArrayLength(arr);
+    if (len <= 0) {
+        return {};
+    }
+    std::string out(static_cast<size_t>(len), '\0');
+    env->GetByteArrayRegion(arr, 0, len, reinterpret_cast<jbyte *>(out.data()));
+    return out;
+}
+
+jbyteArray string_to_jbytes(JNIEnv * env, const std::string & s) {
+    const jsize len = static_cast<jsize>(s.size());
+    jbyteArray arr = env->NewByteArray(len);
+    if (arr != nullptr && len > 0) {
+        env->SetByteArrayRegion(arr, 0, len, reinterpret_cast<const jbyte *>(s.data()));
+    }
+    return arr;
+}
+
+// Compute the length of the longest valid complete UTF-8 prefix of `buf`,
+// leaving any trailing incomplete multi-byte sequence for subsequent BPE tokens.
+// Any truly invalid lead/continuation byte is skipped safely with replacement.
+size_t valid_utf8_prefix_len(const std::string & buf, bool flush_incomplete) {
+    const unsigned char * p = reinterpret_cast<const unsigned char *>(buf.data());
+    const size_t n = buf.size();
+    size_t i = 0;
+    while (i < n) {
+        const unsigned char c = p[i];
+        size_t need = 0;
+        if (c < 0x80) {
+            need = 1;
+        } else if ((c & 0xE0) == 0xC0) {
+            need = 2;
+        } else if ((c & 0xF0) == 0xE0) {
+            need = 3;
+        } else if ((c & 0xF8) == 0xF0) {
+            need = 4;
+        } else {
+            // Invalid byte: stop before it unless flushing.
+            if (flush_incomplete) {
+                i += 1;
+                continue;
+            }
+            break;
+        }
+
+        if (i + need > n) {
+            // Incomplete sequence at tail: hold for next token unless flushing.
+            break;
+        }
+        bool cont_ok = true;
+        for (size_t k = 1; k < need; ++k) {
+            if ((p[i + k] & 0xC0) != 0x80) {
+                cont_ok = false;
+                break;
+            }
+        }
+        if (!cont_ok) {
+            if (flush_incomplete) {
+                i += 1;
+                continue;
+            }
+            break;
+        }
+        i += need;
+    }
+    return i;
+}
+
+// Sanitize invalid UTF-8 bytes into U+FFFD so emitted JSON is always valid UTF-8.
+std::string sanitize_utf8(const std::string & s) {
+    std::string out;
+    out.reserve(s.size());
+    const unsigned char * p = reinterpret_cast<const unsigned char *>(s.data());
+    const size_t n = s.size();
+    size_t i = 0;
+    while (i < n) {
+        const unsigned char c = p[i];
+        size_t need = 0;
+        if (c < 0x80) {
+            need = 1;
+        } else if ((c & 0xE0) == 0xC0 && c >= 0xC2) {
+            need = 2;
+        } else if ((c & 0xF0) == 0xE0) {
+            need = 3;
+        } else if ((c & 0xF8) == 0xF0 && c <= 0xF4) {
+            need = 4;
+        } else {
+            out.append("\xEF\xBF\xBD");
+            i += 1;
+            continue;
+        }
+        if (i + need > n) {
+            out.append("\xEF\xBF\xBD");
+            break;
+        }
+        bool ok = true;
+        for (size_t k = 1; k < need; ++k) {
+            if ((p[i + k] & 0xC0) != 0x80) {
+                ok = false;
+                break;
+            }
+        }
+        if (ok) {
+            out.append(reinterpret_cast<const char *>(p + i), need);
+            i += need;
+        } else {
+            out.append("\xEF\xBF\xBD");
+            i += 1;
+        }
+    }
+    return out;
+}
+
+void android_llama_log_cb(enum ggml_log_level level, const char * text, void * /*user_data*/) {
+    if (text == nullptr) {
+        return;
+    }
+    if (level >= GGML_LOG_LEVEL_ERROR) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "%s", text);
+    } else if (level == GGML_LOG_LEVEL_WARN) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "%s", text);
+    }
+}
+
+struct ActiveGeneration {
+    common_sampler * sampler = nullptr;
+    int32_t cur_pos = 0;
+    int32_t prompt_tokens = 0;
+    int32_t completion_tokens = 0;
+    int32_t max_tokens = 128;
+    int32_t n_ctx = 0;
+    bool finished = false;
+    std::string pending_utf8;
+    std::string generated_tail;
+    std::vector<std::string> stop_strings;
+    std::chrono::steady_clock::time_point t_start;
+    std::chrono::steady_clock::time_point t_prefill_done;
+
+    void reset() {
+        if (sampler != nullptr) {
+            common_sampler_free(sampler);
+            sampler = nullptr;
+        }
+        cur_pos = 0;
+        prompt_tokens = 0;
+        completion_tokens = 0;
+        max_tokens = 128;
+        n_ctx = 0;
+        finished = true;
+        pending_utf8.clear();
+        generated_tail.clear();
+        stop_strings.clear();
+    }
+
+    ~ActiveGeneration() {
+        reset();
+    }
+};
+
+struct EngineState {
+    std::mutex lifecycle_mu;
+    std::condition_variable gen_done_cv;
+
+    bool backend_initialized = false;
+    llama_model * model = nullptr;
+    llama_context * ctx = nullptr;
+    common_batch batch;
+    common_chat_templates_ptr templates;
+
+    std::string model_path;
+    int32_t n_ctx = 0;
+    int32_t n_batch = 0;
+    int32_t n_threads = 2;
+    int64_t load_ms = 0;
+
+    std::atomic<bool> generating{false};
+    std::atomic<bool> cancel_requested{false};
+    ActiveGeneration active;
+
+    static bool abort_cb(void * data) {
+        auto * self = static_cast<EngineState *>(data);
+        return self != nullptr && self->cancel_requested.load(std::memory_order_acquire);
+    }
+
+    void ensure_backend_locked() {
+        if (!backend_initialized) {
+            llama_log_set(android_llama_log_cb, nullptr);
+            llama_backend_init();
+            backend_initialized = true;
+            LOGI("llama_backend_init complete");
+        }
+    }
+
+    void unload_locked(std::unique_lock<std::mutex> & lk) {
+        if (generating.load(std::memory_order_acquire)) {
+            cancel_requested.store(true, std::memory_order_release);
+            gen_done_cv.wait(lk, [this]() { return !generating.load(std::memory_order_acquire); });
+        }
+        active.reset();
+        templates.reset();
+        batch = common_batch();
+        if (ctx != nullptr) {
+            llama_free(ctx);
+            ctx = nullptr;
+        }
+        if (model != nullptr) {
+            llama_model_free(model);
+            model = nullptr;
+        }
+        model_path.clear();
+        n_ctx = 0;
+        n_batch = 0;
+        load_ms = 0;
+        cancel_requested.store(false, std::memory_order_release);
+    }
+
+    common_json build_info_locked() const {
+        common_json obj = common_json::object();
+        obj["ok"] = true;
+        obj["loaded"] = (model != nullptr && ctx != nullptr);
+        obj["generating"] = generating.load(std::memory_order_acquire);
+        obj["backend"] = "llama.cpp-cpu-neon-jni";
+        obj["n_threads"] = n_threads;
+        obj["n_ctx"] = n_ctx;
+        obj["n_batch"] = n_batch;
+        obj["load_ms"] = load_ms;
+        if (model != nullptr && ctx != nullptr) {
+            char desc[256] = {0};
+            llama_model_desc(model, desc, sizeof(desc));
+            const llama_vocab * vocab = llama_model_get_vocab(model);
+            obj["model_path"] = model_path;
+            obj["model_desc"] = std::string(desc);
+            obj["n_ctx_train"] = llama_model_n_ctx_train(model);
+            obj["n_params"] = static_cast<uint64_t>(llama_model_n_params(model));
+            obj["model_size_bytes"] = static_cast<uint64_t>(llama_model_size(model));
+            obj["vocab_size"] = vocab != nullptr ? llama_vocab_n_tokens(vocab) : 0;
+            obj["has_explicit_chat_template"] =
+                templates != nullptr && common_chat_templates_was_explicit(templates.get());
+            obj["supports_enable_thinking"] =
+                templates != nullptr && common_chat_templates_support_enable_thinking(templates.get());
+            obj["system_info"] = std::string(llama_print_system_info());
+        }
+        return obj;
+    }
+
+    common_chat_params apply_template_locked(
+        const std::string & messages_json,
+        bool enable_thinking
+    ) const {
+        common_json parsed = common_json::parse(messages_json);
+        std::vector<common_chat_msg> msgs = common_chat_msgs_parse_oaicompat(parsed);
+        common_chat_templates_inputs inputs;
+        inputs.messages = std::move(msgs);
+        inputs.use_jinja = true;
+        inputs.add_generation_prompt = true;
+        inputs.enable_thinking = enable_thinking;
+        inputs.reasoning_format =
+            enable_thinking ? COMMON_REASONING_FORMAT_DEEPSEEK : COMMON_REASONING_FORMAT_NONE;
+        return common_chat_templates_apply(templates.get(), inputs);
+    }
+};
+
+EngineState & engine() {
+    static EngineState instance;
+    return instance;
+}
+
+std::string json_error(const std::string & code, const std::string & message) {
+    common_json obj = common_json::object();
+    obj["ok"] = false;
+    obj["error_code"] = code;
+    obj["error"] = sanitize_utf8(message);
+    return obj.dump_safe();
+}
+
+}  // namespace
+
+extern "C" {
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeInit(JNIEnv * env, jclass /*clazz*/) {
+    auto & st = engine();
+    std::lock_guard<std::mutex> lk(st.lifecycle_mu);
+    st.ensure_backend_locked();
+    common_json obj = common_json::object();
+    obj["ok"] = true;
+    obj["system_info"] = std::string(llama_print_system_info());
+    return string_to_jbytes(env, obj.dump_safe());
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
+    JNIEnv * env,
+    jclass /*clazz*/,
+    jbyteArray j_model_path,
+    jint n_ctx,
+    jint n_batch,
+    jint n_threads
+) {
+    const std::string path = jbytes_to_string(env, j_model_path);
+    if (path.empty()) {
+        return string_to_jbytes(env, json_error("invalid_args", "model_path is empty"));
+    }
+
+    auto & st = engine();
+    std::unique_lock<std::mutex> lk(st.lifecycle_mu);
+    st.ensure_backend_locked();
+
+    // Unload any previously loaded model cleanly first.
+    st.unload_locked(lk);
+
+    const int32_t safe_ctx = std::max<int32_t>(512, std::min<int32_t>(n_ctx, 32768));
+    const int32_t safe_batch = std::max<int32_t>(64, std::min<int32_t>(n_batch, safe_ctx));
+    const int32_t safe_threads = std::max<int32_t>(1, std::min<int32_t>(n_threads, 4));
+
+    const auto t0 = std::chrono::steady_clock::now();
+
+    llama_model_params mparams = llama_model_default_params();
+    mparams.n_gpu_layers = 0;  // CPU NEON only
+
+    llama_model * mdl = llama_model_load_from_file(path.c_str(), mparams);
+    if (mdl == nullptr) {
+        return string_to_jbytes(env, json_error("load_failed", "llama_model_load_from_file failed for " + path));
+    }
+
+    llama_context_params cparams = llama_context_default_params();
+    cparams.n_ctx = static_cast<uint32_t>(safe_ctx);
+    cparams.n_batch = static_cast<uint32_t>(safe_batch);
+    cparams.n_ubatch = static_cast<uint32_t>(safe_batch);
+    cparams.n_seq_max = 1;
+    cparams.n_threads = safe_threads;
+    cparams.n_threads_batch = safe_threads;
+    cparams.offload_kqv = false;
+    cparams.abort_callback = EngineState::abort_cb;
+    cparams.abort_callback_data = &st;
+
+    llama_context * ctx = llama_init_from_model(mdl, cparams);
+    if (ctx == nullptr) {
+        llama_model_free(mdl);
+        return string_to_jbytes(env, json_error("context_init_failed", "llama_init_from_model failed"));
+    }
+
+    common_chat_templates_ptr tmpls = common_chat_templates_init(mdl, "");
+    if (tmpls == nullptr) {
+        llama_free(ctx);
+        llama_model_free(mdl);
+        return string_to_jbytes(env, json_error("template_init_failed", "common_chat_templates_init failed"));
+    }
+
+    const auto t1 = std::chrono::steady_clock::now();
+    st.model = mdl;
+    st.ctx = ctx;
+    st.batch = common_batch(ctx);
+    st.templates = std::move(tmpls);
+    st.model_path = path;
+    st.n_ctx = static_cast<int32_t>(llama_n_ctx(ctx));
+    st.n_batch = safe_batch;
+    st.n_threads = safe_threads;
+    st.load_ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+
+    LOGI("Loaded model %s (n_ctx=%d, n_batch=%d, n_threads=%d, load_ms=%lld)",
+         path.c_str(), st.n_ctx, st.n_batch, st.n_threads, static_cast<long long>(st.load_ms));
+
+    return string_to_jbytes(env, st.build_info_locked().dump_safe());
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeModelInfo(JNIEnv * env, jclass /*clazz*/) {
+    auto & st = engine();
+    std::lock_guard<std::mutex> lk(st.lifecycle_mu);
+    return string_to_jbytes(env, st.build_info_locked().dump_safe());
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeFormatChat(
+    JNIEnv * env,
+    jclass /*clazz*/,
+    jbyteArray j_messages_json,
+    jboolean enable_thinking
+) {
+    const std::string messages_json = jbytes_to_string(env, j_messages_json);
+    auto & st = engine();
+    std::lock_guard<std::mutex> lk(st.lifecycle_mu);
+    if (st.model == nullptr || st.ctx == nullptr || st.templates == nullptr) {
+        return string_to_jbytes(env, json_error("not_loaded", "Model is not loaded"));
+    }
+    try {
+        auto chat_params = st.apply_template_locked(messages_json, enable_thinking == JNI_TRUE);
+        const std::string rendered = chat_params.prompt.str();
+        const llama_vocab * vocab = llama_model_get_vocab(st.model);
+        const auto tokens = common_tokenize(vocab, rendered, /*add_special*/ true, /*parse_special*/ true);
+        common_json obj = common_json::object();
+        obj["ok"] = true;
+        obj["rendered_prompt"] = sanitize_utf8(rendered);
+        obj["prompt_tokens"] = static_cast<int32_t>(tokens.size());
+        obj["n_ctx"] = st.n_ctx;
+        obj["supports_enable_thinking"] = common_chat_templates_support_enable_thinking(st.templates.get());
+        obj["enable_thinking"] = (enable_thinking == JNI_TRUE);
+        return string_to_jbytes(env, obj.dump_safe());
+    } catch (const std::exception & exc) {
+        return string_to_jbytes(env, json_error("template_error", exc.what()));
+    }
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
+    JNIEnv * env,
+    jclass /*clazz*/,
+    jbyteArray j_messages_json,
+    jint max_tokens,
+    jint output_reserve,
+    jfloat temperature,
+    jfloat top_p,
+    jboolean enable_thinking,
+    jint seed,
+    jbyteArray j_stops_json
+) {
+    const std::string messages_json = jbytes_to_string(env, j_messages_json);
+    const std::string stops_json = jbytes_to_string(env, j_stops_json);
+
+    auto & st = engine();
+
+    // Non-blocking atomic claim so overlapping calls fail fast with "busy".
+    bool expected = false;
+    if (!st.generating.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return string_to_jbytes(env, json_error("busy", "Another generation is already in progress"));
+    }
+
+    auto release_generation_claim = [&st]() {
+        st.active.reset();
+        st.generating.store(false, std::memory_order_release);
+        st.gen_done_cv.notify_all();
+    };
+
+    try {
+        std::string rendered_prompt;
+        std::vector<llama_token> prompt_tokens;
+        std::vector<std::string> all_stops;
+        int32_t n_ctx = 0;
+        int32_t n_batch = 0;
+        bool supports_thinking = false;
+
+        {
+            std::lock_guard<std::mutex> lk(st.lifecycle_mu);
+            if (st.model == nullptr || st.ctx == nullptr || st.templates == nullptr) {
+                release_generation_claim();
+                return string_to_jbytes(env, json_error("not_loaded", "Model is not loaded"));
+            }
+
+            st.cancel_requested.store(false, std::memory_order_release);
+            st.active.reset();
+            st.active.t_start = std::chrono::steady_clock::now();
+
+            auto chat_params = st.apply_template_locked(messages_json, enable_thinking == JNI_TRUE);
+            rendered_prompt = chat_params.prompt.str();
+            all_stops = chat_params.additional_stops;
+            supports_thinking = common_chat_templates_support_enable_thinking(st.templates.get());
+
+            if (!stops_json.empty()) {
+                common_json parsed_stops = common_json::parse(stops_json);
+                if (parsed_stops.is_array()) {
+                    for (size_t i = 0; i < parsed_stops.size(); ++i) {
+                        std::string s = parsed_stops[i].get<std::string>();
+                        if (!s.empty()) {
+                            all_stops.push_back(std::move(s));
+                        }
+                    }
+                }
+            }
+
+            const llama_vocab * vocab = llama_model_get_vocab(st.model);
+            prompt_tokens = common_tokenize(vocab, rendered_prompt, /*add_special*/ true, /*parse_special*/ true);
+            n_ctx = st.n_ctx;
+            n_batch = st.n_batch;
+
+            const int32_t n_prompt = static_cast<int32_t>(prompt_tokens.size());
+            const int32_t req_max = std::max<int32_t>(1, max_tokens);
+            const int32_t reserve = std::max<int32_t>(1, std::min<int32_t>(output_reserve > 0 ? output_reserve : req_max, n_ctx));
+
+            // Strict context budget check: NEVER silently truncate system prompt/messages/tools.
+            if (n_prompt == 0) {
+                release_generation_claim();
+                return string_to_jbytes(env, json_error("empty_prompt", "Rendered prompt produced 0 tokens"));
+            }
+            if (n_prompt + reserve > n_ctx) {
+                release_generation_claim();
+                common_json err = common_json::object();
+                err["ok"] = false;
+                err["error_code"] = "context_length_exceeded";
+                err["error"] = "Rendered prompt plus output reserve exceeds configured context window (no silent truncation)";
+                err["prompt_tokens"] = n_prompt;
+                err["output_reserve"] = reserve;
+                err["n_ctx"] = n_ctx;
+                return string_to_jbytes(env, err.dump_safe());
+            }
+
+            const int32_t effective_max = std::min<int32_t>(req_max, n_ctx - n_prompt);
+
+            // Reset KV cache cleanly for this completion request.
+            llama_memory_clear(llama_get_memory(st.ctx), true);
+
+            // Configure sampler.
+            common_params_sampling sparams;
+            sparams.temp = temperature;
+            sparams.top_p = top_p;
+            sparams.seed = (seed < 0) ? LLAMA_DEFAULT_SEED : static_cast<uint32_t>(seed);
+
+            st.active.sampler = common_sampler_init(st.model, sparams);
+            if (st.active.sampler == nullptr) {
+                release_generation_claim();
+                return string_to_jbytes(env, json_error("sampler_init_failed", "common_sampler_init failed"));
+            }
+
+            // Prefill prompt in chunks of n_batch, honoring cancel_requested between and inside batches.
+            for (int32_t i = 0; i < n_prompt; i += n_batch) {
+                if (st.cancel_requested.load(std::memory_order_acquire)) {
+                    release_generation_claim();
+                    common_json obj = common_json::object();
+                    obj["ok"] = false;
+                    obj["error_code"] = "cancelled";
+                    obj["cancelled"] = true;
+                    obj["prompt_tokens"] = n_prompt;
+                    obj["n_ctx"] = n_ctx;
+                    return string_to_jbytes(env, obj.dump_safe());
+                }
+                const int32_t cur = std::min<int32_t>(n_prompt - i, n_batch);
+                st.batch.clear();
+                for (int32_t j = 0; j < cur; ++j) {
+                    const bool want_logits = (i + j == n_prompt - 1);
+                    st.batch.add(prompt_tokens[static_cast<size_t>(i + j)], i + j, 0, want_logits);
+                }
+                const int rc = llama_process(st.ctx, LLAMA_PROCESS_TYPE_DECODE, st.batch.get());
+                if (rc != 0) {
+                    const bool was_cancelled = st.cancel_requested.load(std::memory_order_acquire);
+                    release_generation_claim();
+                    if (was_cancelled) {
+                        common_json obj = common_json::object();
+                        obj["ok"] = false;
+                        obj["error_code"] = "cancelled";
+                        obj["cancelled"] = true;
+                        obj["prompt_tokens"] = n_prompt;
+                        obj["n_ctx"] = n_ctx;
+                        return string_to_jbytes(env, obj.dump_safe());
+                    }
+                    return string_to_jbytes(env, json_error("prefill_failed", "llama_process failed during prefill with code " + std::to_string(rc)));
+                }
+            }
+
+            st.active.cur_pos = n_prompt;
+            st.active.prompt_tokens = n_prompt;
+            st.active.completion_tokens = 0;
+            st.active.max_tokens = effective_max;
+            st.active.n_ctx = n_ctx;
+            st.active.finished = false;
+            st.active.stop_strings = std::move(all_stops);
+            st.active.t_prefill_done = std::chrono::steady_clock::now();
+
+            const int64_t prefill_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                st.active.t_prefill_done - st.active.t_start).count();
+
+            common_json ok = common_json::object();
+            ok["ok"] = true;
+            ok["prompt_tokens"] = n_prompt;
+            ok["n_ctx"] = n_ctx;
+            ok["output_reserve"] = reserve;
+            ok["effective_max_tokens"] = effective_max;
+            ok["prefill_ms"] = prefill_ms;
+            ok["rendered_prompt_chars"] = static_cast<int32_t>(rendered_prompt.size());
+            ok["supports_enable_thinking"] = supports_thinking;
+            ok["enable_thinking"] = (enable_thinking == JNI_TRUE);
+            return string_to_jbytes(env, ok.dump_safe());
+        }
+    } catch (const std::exception & exc) {
+        release_generation_claim();
+        return string_to_jbytes(env, json_error("begin_failed", exc.what()));
+    }
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, jclass /*clazz*/) {
+    auto & st = engine();
+    if (!st.generating.load(std::memory_order_acquire)) {
+        return string_to_jbytes(env, json_error("not_generating", "No active generation"));
+    }
+
+    std::lock_guard<std::mutex> lk(st.lifecycle_mu);
+    if (st.model == nullptr || st.ctx == nullptr || st.active.sampler == nullptr) {
+        return string_to_jbytes(env, json_error("not_loaded", "Model context unavailable"));
+    }
+
+    auto make_step_json = [&](const std::string & text, bool done, const std::string & finish_reason, bool cancelled) {
+        const auto now = std::chrono::steady_clock::now();
+        const int64_t total_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - st.active.t_start).count();
+        const int64_t decode_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - st.active.t_prefill_done).count();
+        common_json obj = common_json::object();
+        obj["ok"] = true;
+        obj["text"] = sanitize_utf8(text);
+        obj["done"] = done;
+        obj["finish_reason"] = finish_reason;
+        obj["cancelled"] = cancelled;
+        obj["prompt_tokens"] = st.active.prompt_tokens;
+        obj["completion_tokens"] = st.active.completion_tokens;
+        obj["decode_ms"] = decode_ms;
+        obj["total_ms"] = total_ms;
+        return obj.dump_safe();
+    };
+
+    if (st.active.finished) {
+        return string_to_jbytes(env, make_step_json("", true, "stop", false));
+    }
+
+    if (st.cancel_requested.load(std::memory_order_acquire)) {
+        st.active.finished = true;
+        std::string tail = std::move(st.active.pending_utf8);
+        st.active.pending_utf8.clear();
+        return string_to_jbytes(env, make_step_json(tail, true, "cancelled", true));
+    }
+
+    if (st.active.completion_tokens >= st.active.max_tokens || st.active.cur_pos >= st.active.n_ctx) {
+        st.active.finished = true;
+        std::string tail = std::move(st.active.pending_utf8);
+        st.active.pending_utf8.clear();
+        return string_to_jbytes(env, make_step_json(tail, true, "length", false));
+    }
+
+    const llama_vocab * vocab = llama_model_get_vocab(st.model);
+
+    // Sample up to 4 tokens in one JNI call only when buffering incomplete multi-byte UTF-8;
+    // normally emits 1 token per call for responsive streaming and fast cancellation.
+    for (int sub = 0; sub < 4; ++sub) {
+        if (st.cancel_requested.load(std::memory_order_acquire)) {
+            st.active.finished = true;
+            std::string tail = std::move(st.active.pending_utf8);
+            st.active.pending_utf8.clear();
+            return string_to_jbytes(env, make_step_json(tail, true, "cancelled", true));
+        }
+
+        const llama_token tok = common_sampler_sample(st.active.sampler, st.ctx, -1);
+        common_sampler_accept(st.active.sampler, tok, true);
+
+        if (llama_vocab_is_eog(vocab, tok)) {
+            st.active.finished = true;
+            std::string tail = std::move(st.active.pending_utf8);
+            st.active.pending_utf8.clear();
+            return string_to_jbytes(env, make_step_json(tail, true, "stop", false));
+        }
+
+        const std::string piece = common_token_to_piece(vocab, tok, /*special*/ false);
+        st.active.pending_utf8.append(piece);
+        st.active.completion_tokens += 1;
+
+        // Decode this sampled token into KV cache so next step has updated logits.
+        if (st.active.completion_tokens < st.active.max_tokens && st.active.cur_pos < st.active.n_ctx) {
+            st.batch.clear();
+            st.batch.add(tok, st.active.cur_pos, 0, true);
+            const int rc = llama_process(st.ctx, LLAMA_PROCESS_TYPE_DECODE, st.batch.get());
+            if (rc != 0) {
+                st.active.finished = true;
+                const bool was_cancelled = st.cancel_requested.load(std::memory_order_acquire);
+                std::string tail = std::move(st.active.pending_utf8);
+                st.active.pending_utf8.clear();
+                if (was_cancelled) {
+                    return string_to_jbytes(env, make_step_json(tail, true, "cancelled", true));
+                }
+                return string_to_jbytes(env, json_error("decode_failed", "llama_process failed during decode with code " + std::to_string(rc)));
+            }
+            st.active.cur_pos += 1;
+        }
+
+        const size_t ready_len = valid_utf8_prefix_len(st.active.pending_utf8, false);
+        if (ready_len > 0) {
+            std::string emitted = st.active.pending_utf8.substr(0, ready_len);
+            st.active.pending_utf8.erase(0, ready_len);
+
+            // Check additional/user stop sequences against rolling tail.
+            st.active.generated_tail.append(emitted);
+            if (st.active.generated_tail.size() > 128) {
+                st.active.generated_tail.erase(0, st.active.generated_tail.size() - 128);
+            }
+            for (const auto & stop : st.active.stop_strings) {
+                if (!stop.empty()) {
+                    const size_t pos = st.active.generated_tail.find(stop);
+                    if (pos != std::string::npos) {
+                        st.active.finished = true;
+                        // Trim any stop string suffix from this emitted delta.
+                        const size_t stop_in_emitted = emitted.find(stop);
+                        if (stop_in_emitted != std::string::npos) {
+                            emitted.erase(stop_in_emitted);
+                        }
+                        return string_to_jbytes(env, make_step_json(emitted, true, "stop", false));
+                    }
+                }
+            }
+
+            const bool hit_limit = (st.active.completion_tokens >= st.active.max_tokens ||
+                                    st.active.cur_pos >= st.active.n_ctx);
+            if (hit_limit) {
+                st.active.finished = true;
+                return string_to_jbytes(env, make_step_json(emitted, true, "length", false));
+            }
+            return string_to_jbytes(env, make_step_json(emitted, false, "", false));
+        }
+
+        if (st.active.completion_tokens >= st.active.max_tokens || st.active.cur_pos >= st.active.n_ctx) {
+            st.active.finished = true;
+            std::string tail = std::move(st.active.pending_utf8);
+            st.active.pending_utf8.clear();
+            return string_to_jbytes(env, make_step_json(tail, true, "length", false));
+        }
+    }
+
+    // Still waiting for remaining continuation bytes of a multi-byte UTF-8 sequence.
+    return string_to_jbytes(env, make_step_json("", false, "", false));
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeEndGeneration(JNIEnv * env, jclass /*clazz*/) {
+    auto & st = engine();
+    {
+        std::lock_guard<std::mutex> lk(st.lifecycle_mu);
+        st.active.reset();
+        st.cancel_requested.store(false, std::memory_order_release);
+    }
+    st.generating.store(false, std::memory_order_release);
+    st.gen_done_cv.notify_all();
+
+    common_json obj = common_json::object();
+    obj["ok"] = true;
+    return string_to_jbytes(env, obj.dump_safe());
+}
+
+JNIEXPORT void JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeCancel(JNIEnv * /*env*/, jclass /*clazz*/) {
+    auto & st = engine();
+    st.cancel_requested.store(true, std::memory_order_release);
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_hermesagent_ares_localprobe_LlamaNative_nativeUnload(JNIEnv * env, jclass /*clazz*/) {
+    auto & st = engine();
+    std::unique_lock<std::mutex> lk(st.lifecycle_mu);
+    st.unload_locked(lk);
+    return string_to_jbytes(env, st.build_info_locked().dump_safe());
+}
+
+}  // extern "C"
