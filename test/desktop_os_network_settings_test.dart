@@ -439,23 +439,18 @@ void main() {
       addTearDown(tester.view.reset);
 
       final prefs = await SharedPreferences.getInstance();
-      await NextGenPreferences.setEnabled(prefs, false);
       final secrets = _MemoryCredentialStore();
       final manager = ConnectionManager(prefs, credentialStore: secrets);
 
       await tester.pumpWidget(HermesApp(connManager: manager));
       await tester.pumpAndSettle();
 
-      // Open Add Connection -> Classic API + Dashboard dialog.
-      await tester.tap(find.byIcon(Icons.add).first);
+      // Open Add Connection -> Legacy REST / API-only dialog from NgConnectScreen.
+      final restPill = find.byKey(const Key('ng-connect-rest-api'));
+      await tester.ensureVisible(restPill);
       await tester.pumpAndSettle();
-      if (find
-          .byKey(const ValueKey('add-classic-connection'))
-          .evaluate()
-          .isNotEmpty) {
-        await tester.tap(find.byKey(const ValueKey('add-classic-connection')));
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(restPill);
+      await tester.pumpAndSettle();
 
       await tester.enterText(
         find.widgetWithText(TextField, 'Host'),
@@ -522,6 +517,8 @@ void main() {
         ),
         isTrue,
       );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 45));
     },
   );
 
