@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:shared_preferences_platform_interface/method_channel_shared_preferences.dart';
@@ -12,6 +13,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 
 import 'home_config_restore_test.dart' show pumpHome;
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'mobile_push_service_test.dart' as fixture;
 
 const _providerCode = 'fixture-keystore-read-unavailable';
@@ -182,6 +186,10 @@ void main() {
         case 'setString':
           final args = Map<String, dynamic>.from(call.arguments as Map);
           metadata[args['key'] as String] = args['value'] as String;
+          return true;
+        case 'setBool':
+          final args = Map<String, dynamic>.from(call.arguments as Map);
+          metadata[args['key'] as String] = args['value'] as bool;
           return true;
         case 'setStringList':
           final args = Map<String, dynamic>.from(call.arguments as Map);
@@ -461,6 +469,117 @@ void main() {
         'Native push account change could not be completed safely. Retry the connection change.',
       );
     });
+  }
+
+  for (final source in ['credential', 'preference']) {
+    testWidgets(
+      'failed sign-out preserves newer busy owner and account data after $source read fails',
+      (tester) async {
+        final a = manager.getConnections().single;
+        final b = SavedConnection(
+          id: 'fixture-other-account',
+          label: 'Other',
+          host: 'other.invalid',
+          port: 443,
+          apiKey: 'other-key',
+        );
+        await manager.importConnections([b], replaceExisting: false);
+        // Persist real account-scoped drafts through their writer leases.
+        final drafts = [
+          for (final connection in [a, b])
+            ComposerDraftStore.open(
+              connectionId: connection.id,
+              profile: connection.gatewayProfile,
+              sessionId: 'draft-session',
+            ),
+        ];
+        for (final draft in drafts) {
+          await draft.save('unsent');
+          draft.release();
+        }
+        for (final connection in [a, b]) {
+          expect(
+            await ComposerDraftStore.read(
+              connectionId: connection.id,
+              profile: connection.gatewayProfile,
+              sessionId: 'draft-session',
+            ),
+            'unsent',
+          );
+        }
+        await manager.prefs.setString('signout-history-sentinel', 'history');
+        await pumpHome(tester, manager);
+        final original = tester.widget<NgScope>(find.byType(NgScope).first);
+        final metadataBefore = copyMetadata();
+        final secretsBefore = Map<String, String>.of(secrets);
+        resetObservations();
+        if (source == 'credential') {
+          failSecureReadAt = 1;
+        } else {
+          failPrefsReadAt = 1;
+        }
+        faultEntered = Completer<void>();
+        releaseFault = Completer<void>();
+        final failed = _captureFailure(() => original.signOut(a));
+        await tester.pump();
+        expect(faultEntered!.isCompleted, isTrue);
+        expect(metadata, metadataBefore);
+        expect(secrets, secretsBefore);
+
+        await original.switchTo(b.id);
+        await tester.pumpAndSettle();
+        final newer = tester.widget<NgScope>(find.byType(NgScope).first);
+        expect(newer.connection.id, b.id);
+        final chat = NgChatController(newer.gateway, sessionId: 'busy-session');
+        newer.gateway.debugEmit(
+          StreamEvent(
+            type: 'message.start',
+            data: {},
+            sessionId: 'busy-session',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(chat.running, isTrue);
+        expect(nextGenTurnActive.value, isTrue);
+        final metadataWithNewOwner = copyMetadata();
+
+        releaseFault!.complete();
+        await tester.pumpAndSettle();
+        final error = await failed;
+        expect(error, isNull);
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text('The connection could not be deleted safely.'),
+          findsOneWidget,
+        );
+        expect(metadata, metadataWithNewOwner);
+        expect(secrets, secretsBefore);
+        expect(
+          manager.getConnections().map((c) => c.id),
+          containsAll([a.id, b.id]),
+        );
+        expect(
+          tester.widget<NgScope>(find.byType(NgScope).first).gateway,
+          same(newer.gateway),
+        );
+        expect(newer.gateway.isDisposed, isFalse);
+        expect(chat.running, isTrue);
+        expect(nextGenTurnActive.value, isTrue);
+        expect(f.methods, isNot(contains('beginConnectionChange')));
+        expect(ConnectionMutationBarrier.isPending(a.id), isFalse);
+        for (final connection in [a, b]) {
+          expect(
+            await ComposerDraftStore.read(
+              connectionId: connection.id,
+              profile: connection.gatewayProfile,
+              sessionId: 'draft-session',
+            ),
+            'unsent',
+          );
+        }
+        chat.dispose();
+      },
+    );
   }
 
   for (final source in ['credential', 'preference']) {

@@ -1067,10 +1067,22 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   }
 
   Future<void> _signOut(SavedConnection connection) async {
+    // A failed discovery/read is not a sign-out. Commit the owned account
+    // deletion before revoking live owners, credentials on the server, or drafts.
+    // Handle this at the root boundary shared by Settings and other callers;
+    // provider details must never become UI text or an uncaught callback error.
+    try {
+      await _manager.deleteConnection(connection.id);
+    } catch (_) {
+      if (mounted) {
+        ngToast(context, ngL.the_connection_could_not_be_deleted_safely);
+      }
+      return;
+    }
+    if (!mounted) return;
     _profileSwitchGeneration++;
     _localResumeGeneration++;
-    // Client-direct voice keys held in memory go first: nothing fetched for
-    // this account may outlive the sign-out.
+    // Once deletion commits, close client-direct voice keys held in memory.
     VoiceClientRuntime.closeAll();
     // Revoke every retained sibling-profile gateway immediately.
     _revokeRetainedFor(connection.id);
@@ -1094,7 +1106,6 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         }
       }
     }
-    await _manager.deleteConnection(connection.id);
     await ComposerDraftStore.removeConnection(connection.id);
     _navigator.currentState?.popUntil((r) => r.isFirst);
     await _reload(force: true);
