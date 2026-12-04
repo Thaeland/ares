@@ -618,8 +618,7 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(ngL.ng_pure_black),
                     value: look.pureBlack,
-                    onChanged: (v) =>
-                        NextGenPreferences.setPureBlack(prefs, v),
+                    onChanged: (v) => NextGenPreferences.setPureBlack(prefs, v),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

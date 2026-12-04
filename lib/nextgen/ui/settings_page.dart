@@ -400,10 +400,10 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                             ),
                             if (!conn.isLocalDevice)
                               TextButton.icon(
-                              onPressed: scope.signInAgain,
-                              icon: const Icon(Icons.login, size: 18),
-                              label: Text(ngL.ng_sign_in_again_2),
-                            ),
+                                onPressed: scope.signInAgain,
+                                icon: const Icon(Icons.login, size: 18),
+                                label: Text(ngL.ng_sign_in_again_2),
+                              ),
                             if (!conn.singleLogin) ...[
                               TextButton.icon(
                                 key: const Key('ng-settings-edit-connection'),
@@ -432,7 +432,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                                 ),
                               ),
                             ],
-
                           ],
                         ),
                       ],
@@ -667,7 +666,9 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 title: ngL.ng_local_title,
                 subtitle: statusText,
                 trailing: NgPill(
-                  localCtrl.isRunning ? ngL.ng_running : ngL.ng_local_experimental_badge,
+                  localCtrl.isRunning
+                      ? ngL.ng_running
+                      : ngL.ng_local_experimental_badge,
                   tone: localCtrl.isRunning ? NgTone.success : NgTone.warning,
                 ),
                 onTap: () => Navigator.of(context).push(
