@@ -1,128 +1,205 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/android_launch_intent_service.dart';
 import 'package:hermes_android/core/services/android_share_intent_service.dart';
-import 'package:hermes_android/core/services/config_backup_service.dart';
+import 'package:hermes_android/core/services/config_backup.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
-import 'package:hermes_android/main.dart';
+import 'package:hermes_android/core/settings/settings_browser.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
+import 'package:hermes_android/nextgen/nextgen_l10n.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/brand.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/connect_screen.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/ui/settings_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/inert_turn_application_session.dart';
-import 'support/l10n_test_utils.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+class _Paths extends PathProviderPlatform {
+  _Paths(this.root);
+  final Directory root;
+  @override
+  Future<String?> getTemporaryPath() async => root.path;
+  @override
+  Future<String?> getApplicationSupportPath() async => root.path;
+}
 
-class _MemoryCredentialStore implements CredentialStore {
-  final Map<String, String> values = <String, String>{};
-  final Map<String, String> _cache = <String, String>{};
-
+class _MemoryCredentials implements CredentialStore {
+  final values = <String, String>{};
   @override
   Future<void> delete(String key) async {
     values.remove(key);
-    _cache.remove(key);
   }
 
   @override
-  Future<String?> read(String key) async {
-    final value = values[key];
-    if (value == null) {
-      _cache.remove(key);
-    } else {
-      _cache[key] = value;
-    }
-    return value;
-  }
-
+  Future<String?> read(String key) async => values[key];
   @override
-  String? readCached(String key) => _cache[key];
-
+  String? readCached(String key) => values[key];
   @override
   Future<void> write(String key, String value) async {
     values[key] = value;
   }
 }
 
-Future<ConnectionManager> buildManager() async {
-  SharedPreferences.setMockInitialValues(<String, Object>{});
-  final prefs = await SharedPreferences.getInstance();
-  return ConnectionManager.create(
-    prefs,
-    credentialStore: _MemoryCredentialStore(),
-  );
+class _Picker extends FilePickerPlatform {
+  _Picker(this.bytes);
+  final Uint8List bytes;
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool cancelUploadOnWindowBlur = true,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async {
+    expect((allowMultiple, withData), (false, true));
+    return FilePickerResult([
+      PlatformFile(
+        name: 'hermes-config.json',
+        size: bytes.length,
+        bytes: bytes,
+      ),
+    ]);
+  }
 }
 
-Future<void> pumpHome(
+class _SilentGateway extends NextGenGateway {
+  _SilentGateway(super.connection)
+    : super(
+        dashboard: DashboardClient.fromConnection(
+          connection,
+          httpClient: MockClient(
+            (_) async => http.Response('{"sessions":[]}', 200),
+          ),
+        ),
+        restHttpClient: MockClient(
+          (_) async => http.Response('{"data":[]}', 200),
+        ),
+      );
+  final calls = <(String, Map<String, dynamic>)>[];
+  @override
+  void start() {}
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    calls.add((method, Map<String, dynamic>.from(params)));
+    return {};
+  }
+}
+
+Future<ConnectionManager> _manager() async => ConnectionManager.create(
+  await SharedPreferences.getInstance(),
+  credentialStore: _MemoryCredentials(),
+);
+
+Widget _app(Widget child) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+  builder: (_, inner) => NgLocalizationScope(child: inner!),
+  home: child,
+);
+
+Future<void> _frames(WidgetTester tester, {int count = 12}) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  }
+}
+
+Future<List<_SilentGateway>> _pumpRoot(
   WidgetTester tester,
   ConnectionManager manager, {
-  Future<String?> Function()? pickBackupFile,
-  Future<ConfigImportResult> Function(String, String, ConfigImportMode)?
-  importBackup,
-  AndroidShareIntentService? shareIntents,
-  AndroidLaunchIntentService? launchIntents,
+  AndroidShareIntentService? shares,
+  AndroidLaunchIntentService? launches,
 }) async {
+  final opened = <_SilentGateway>[];
   await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: HomeScreen(
+    _app(
+      NextGenHome(
         connManager: manager,
-        turnApplicationController: GatewayTurnApplicationController(
-          sessionFactory: (_) => InertTurnApplicationSession(),
-        ),
-        shareIntents: shareIntents,
-        launchIntents: launchIntents,
-        pickBackupFile: pickBackupFile,
-        importBackup: importBackup,
+        shareIntents: shares,
+        launchIntents: launches,
+        testGatewayFactory: (connection) {
+          final gateway = _SilentGateway(connection);
+          opened.add(gateway);
+          return gateway;
+        },
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await _frames(tester);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 21));
+  });
+  return opened;
 }
 
 void main() {
-  late AppLocalizations l10n;
-
-  setUpAll(() async {
-    l10n = await loadTestL10n();
-  });
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    final oldPaths = PathProviderPlatform.instance;
+    final root = Directory.systemTemp.createTempSync('ng-d4-root-');
+    PathProviderPlatform.instance = _Paths(root);
+    addTearDown(() {
+      PathProviderPlatform.instance = oldPaths;
+      if (root.existsSync()) root.deleteSync(recursive: true);
+    });
+    SharedPreferences.setMockInitialValues({});
+    NextGenLook.instance.themeMode = ThemeMode.system;
+    NextGenLook.instance.accent = NgAccent.blue;
+  });
 
   testWidgets('a device with no connections can still reach restore', (
     tester,
   ) async {
-    final manager = await buildManager();
-    await pumpHome(tester, manager);
-
-    // The whole point of a config backup is the fresh install, where Settings
-    // is unreachable because no connection exists yet.
+    final manager = await _manager();
+    await _pumpRoot(tester, manager);
     expect(manager.getConnections(), isEmpty);
-    expect(find.byKey(const Key('home_restore_config_button')), findsOneWidget);
+    expect(find.byType(NgConnectScreen), findsOneWidget);
+    expect(
+      find.byKey(const Key('connect-restore-config-button')),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('a saved connection opens Workspace as the primary surface', (
+  testWidgets('a saved connection opens the NextGen primary surface', (
     tester,
   ) async {
-    final manager = await buildManager();
+    final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-    await pumpHome(tester, manager);
-
-    await tester.tap(find.text('Miniserver'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.byType(WorkspaceScreen), findsOneWidget);
-    expect(find.byType(SessionListScreen), findsNothing);
-    for (final destination in HermesDestination.values) {
-      expect(find.text(destination.label(l10n)), findsWidgets);
-    }
+    final opened = await _pumpRoot(tester, manager);
+    expect(opened.single.connection.label, 'Miniserver');
+    expect(find.byType(NgMainPage), findsOneWidget);
+    expect(find.byType(NgBrandLanding), findsOneWidget);
+    expect(find.byType(NgConnectScreen), findsNothing);
   });
 
-  testWidgets('a cold-start launcher shortcut opens a Quick Chat directly', (
+  testWidgets('a cold-start launcher shortcut opens a NextGen chat directly', (
     tester,
   ) async {
     const channel = MethodChannel(AndroidLaunchIntentService.channelName);
@@ -132,22 +209,18 @@ void main() {
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null),
     );
-
-    final launchIntents = AndroidLaunchIntentService();
-    await launchIntents.initialize();
-    addTearDown(launchIntents.dispose);
-    final manager = await buildManager();
+    final launches = AndroidLaunchIntentService();
+    await launches.initialize();
+    addTearDown(launches.dispose);
+    final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-
-    await pumpHome(tester, manager, launchIntents: launchIntents);
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.byType(ChatScreen), findsOneWidget);
-    expect(find.text('New chat'), findsNothing);
-    expect(launchIntents.pendingQuickChat.value, isFalse);
+    await _pumpRoot(tester, manager, launches: launches);
+    expect(find.byType(NgChatView), findsOneWidget);
+    expect(find.byType(NgBrandLanding), findsNothing);
+    expect(launches.pendingQuickChat.value, isFalse);
   });
 
-  testWidgets('a cold-start share uses the saved connection exactly once', (
+  testWidgets('a cold-start text share is consumed once without sending', (
     tester,
   ) async {
     const channel = MethodChannel(AndroidShareIntentService.channelName);
@@ -160,43 +233,31 @@ void main() {
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null),
     );
-
-    final shareIntents = AndroidShareIntentService();
-    await shareIntents.initialize();
-    addTearDown(shareIntents.dispose);
-    final manager = await buildManager();
+    final shares = AndroidShareIntentService();
+    await shares.initialize();
+    addTearDown(shares.dispose);
+    final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(
-          connManager: manager,
-          turnApplicationController: GatewayTurnApplicationController(
-            sessionFactory: (_) => InertTurnApplicationSession(),
-          ),
-          shareIntents: shareIntents,
-        ),
-      ),
+    final opened = await _pumpRoot(tester, manager, shares: shares);
+    expect(find.text('Summarize https://example.com/shared'), findsOneWidget);
+    expect(shares.pendingShare.value, isNull);
+    expect(
+      opened.single.calls.where((call) => call.$1 == 'prompt.submit'),
+      isEmpty,
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.text('Share to Hermes'), findsOneWidget);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 2));
-
-    expect(find.byType(ChatScreen), findsOneWidget);
-    expect(find.byKey(const Key('chat-message-composer')), findsOneWidget);
-    expect(shareIntents.pendingShare.value, isNull);
   });
 
-  testWidgets('a cold-start file-only share opens the review sheet', (
+  testWidgets('a cold-start file share creates an attachment without sending', (
     tester,
   ) async {
+    final directory = Directory.systemTemp.createTempSync('ng-share-');
+    addTearDown(() {
+      if (directory.existsSync()) {
+        directory.deleteSync(recursive: true);
+      }
+    });
+    final file = File('${directory.path}/report.pdf');
+    file.writeAsBytesSync([0x25, 0x50, 0x44, 0x46]);
     const channel = MethodChannel(AndroidShareIntentService.channelName);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -204,10 +265,10 @@ void main() {
           (_) async => {
             'files': [
               {
-                'path': '/cache/shared/report.pdf',
+                'path': file.path,
                 'name': 'report.pdf',
                 'mediaType': 'application/pdf',
-                'byteLength': 42,
+                'byteLength': file.lengthSync(),
               },
             ],
           },
@@ -216,131 +277,125 @@ void main() {
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null),
     );
-
-    final shareIntents = AndroidShareIntentService();
-    await shareIntents.initialize();
-    addTearDown(shareIntents.dispose);
-    final manager = await buildManager();
+    final shares = AndroidShareIntentService();
+    await shares.initialize();
+    addTearDown(shares.dispose);
+    final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
+    final opened = await _pumpRoot(tester, manager, shares: shares);
+    await _frames(tester);
+    expect(find.text('report.pdf'), findsOneWidget);
+    expect(shares.pendingShare.value, isNull);
+    expect(
+      opened.single.calls.where((call) => call.$1 == 'prompt.submit'),
+      isEmpty,
+    );
+  });
 
+  testWidgets('restore remains reachable in NextGen settings', (tester) async {
+    final manager = await _manager();
+    await manager.saveConnection('Miniserver', 'host', 8642, 'key');
+    final connection = (await manager.loadConnectionsWithSecrets()).single;
+    final gateway = _SilentGateway(connection);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      gateway.dispose();
+    });
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(
+      _app(
+        NgScope(
           connManager: manager,
-          turnApplicationController: GatewayTurnApplicationController(
-            sessionFactory: (_) => InertTurnApplicationSession(),
+          gateway: gateway,
+          connections: [connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: const NgSettingsPage(
+            initialCategory: SettingsCategory.security,
+            initialTarget: 'backup',
           ),
-          shareIntents: shareIntents,
         ),
       ),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.text('Share to Hermes'), findsOneWidget);
-    expect(find.text('report.pdf'), findsOneWidget);
-    expect(shareIntents.pendingShare.value, isNull);
-  });
-
-  testWidgets('restore stays reachable once connections exist', (tester) async {
-    final manager = await buildManager();
-    await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-    await pumpHome(tester, manager);
-
-    expect(find.byKey(const Key('home_restore_config_menu')), findsOneWidget);
-  });
-
-  testWidgets('tapping restore on an empty device opens the import sheet', (
-    tester,
-  ) async {
-    final manager = await buildManager();
-    await pumpHome(
-      tester,
-      manager,
-      pickBackupFile: () async => 'encrypted-backup',
-    );
-
-    await tester.tap(find.byKey(const Key('home_restore_config_button')));
     await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('import_passphrase_field')), findsOneWidget);
-    expect(find.byKey(const Key('import_mode_merge')), findsOneWidget);
+    expect(find.byKey(const Key('config_import_button')), findsOneWidget);
   });
 
-  testWidgets('a restored connection appears without restarting the app', (
+  testWidgets('a full encrypted restore reloads the NextGen root live', (
     tester,
   ) async {
-    final manager = await buildManager();
-    await pumpHome(tester, manager);
-
-    expect(find.text('No connections'), findsOneWidget);
-
-    // Simulate what a successful import does to storage, then let the screen
-    // refresh the way the import flow asks it to.
-    await manager.importConnections([
-      SavedConnection(
-        id: 'restored-1',
-        label: 'Miniserver',
-        host: 'carlos-miniserver.ts.net',
-        port: 8642,
-        apiKey: 'sk-restored',
-        useHttps: true,
+    const passphrase = 'correct horse battery staple';
+    final restored = SavedConnection(
+      id: 'restored-1',
+      label: 'Miniserver',
+      host: 'carlos-miniserver.ts.net',
+      port: 8642,
+      apiKey: 'sk-restored',
+      useHttps: true,
+    );
+    final encrypted = await tester.runAsync(
+      () => ConfigBackupCodec.encrypt(
+        ConfigBackup(
+          createdAt: DateTime.utc(2026, 1, 1),
+          appVersion: 'test',
+          connections: [restored],
+          preferences: const {},
+        ),
+        passphrase: passphrase,
+        iterations: 1,
       ),
-    ], replaceExisting: false);
-
-    final state = tester.state<HomeScreenState>(find.byType(HomeScreen));
-    state.refreshConnections();
-    await tester.pumpAndSettle();
-
-    expect(find.text('No connections'), findsNothing);
-    expect(find.text('Miniserver'), findsOneWidget);
-  });
-
-  testWidgets('the import sheet offers merge and replace', (tester) async {
-    final manager = await buildManager();
-    await pumpHome(
-      tester,
-      manager,
-      pickBackupFile: () async => 'encrypted-backup',
     );
-
-    await tester.tap(find.byKey(const Key('home_restore_config_button')));
+    final previousPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _Picker(
+      Uint8List.fromList(utf8.encode(encrypted!)),
+    );
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+    final manager = await _manager();
+    final opened = await _pumpRoot(tester, manager);
+    await tester.tap(find.byKey(const Key('connect-restore-config-button')));
     await tester.pumpAndSettle();
-
-    expect(find.text('Merge'), findsOneWidget);
-    expect(find.text('Replace'), findsOneWidget);
-    expect(ConfigImportMode.values, hasLength(2));
+    expect(find.byKey(const Key('import_mode_merge')), findsOneWidget);
+    expect(find.byKey(const Key('import_mode_replace')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('import_passphrase_field')),
+      passphrase,
+    );
+    await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await _frames(tester, count: 20);
+    expect(opened.single.connection.id, restored.id);
+    expect(find.byType(NgMainPage), findsOneWidget);
+    final loaded = await manager.loadConnectionsWithSecrets();
+    expect(
+      (loaded.single.label, loaded.single.apiKey),
+      ('Miniserver', 'sk-restored'),
+    );
   });
 
-  testWidgets('a new connection never pre-fills a Desktop Gateway URL', (
+  testWidgets('a new REST connection has no Desktop Gateway URL default', (
     tester,
   ) async {
-    // Regression: the form used to pre-fill a hardcoded example
-    // (`http://192.168.1.193/desktop`). Saving it silently pointed the app at
-    // a dead Desktop Gateway, which wedged Project/session loading.
-    final manager = await buildManager();
-    await pumpHome(tester, manager);
-
-    await tester.tap(find.byTooltip('Add Connection'));
+    final manager = await _manager();
+    await tester.pumpWidget(
+      _app(
+        NgConnectScreen(
+          connManager: manager,
+          firstRun: true,
+          onConnected: (_) {},
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-
-    // Add offers single login or a classic connection.
-
-    await tester.tap(find.byKey(const ValueKey('add-classic-connection')));
-
+    await tester.tap(find.byKey(const Key('ng-connect-rest-api')));
     await tester.pumpAndSettle();
-
     await tester.tap(find.text('Custom proxy and dashboard details'));
     await tester.pumpAndSettle();
-
     final field = find.widgetWithText(
       TextField,
       'Desktop Gateway URL (optional)',
     );
     expect(field, findsOneWidget);
-    final textField = tester.widget<TextField>(field);
-    expect(textField.controller?.text, isEmpty);
+    expect(tester.widget<TextField>(field).controller?.text, isEmpty);
   });
 }

@@ -1,24 +1,22 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/controllers/slash_command_controller.dart';
 import 'package:hermes_android/core/models/slash_command.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/widgets/slash_command_dropdown.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/completed_stock_turn.dart';
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
-
-const _composerKey = Key('chat-message-composer');
 
 /// The real `commands.catalog` shape (`CommandsCatalogResult`): ordered
 /// `pairs`, a DICT of per-command metadata, display `categories`, skills and
@@ -94,184 +92,174 @@ Map<String, Object?> _workerOutput(String output, {String? warning}) => {
 SlashCommandCatalog _catalog({Set<String>? executable}) =>
     SlashCommandCatalog.fromResult(_wireCatalog(executable: executable));
 
-/// Slash RPC double: no socket, no gateway process.
-class _FakeSlashGateway implements SlashCommandGateway {
-  _FakeSlashGateway({
-    SlashCommandCatalog? catalog,
-    this.result = const SlashCommandResult.exec('ok'),
-    this.error,
-    this.catalogError,
-    this.pendingResult,
-  }) : catalog = catalog ?? _catalog();
+class _NgCall {
+  const _NgCall(this.method, this.params);
+  final String method;
+  final Map<String, dynamic> params;
+}
 
-  final SlashCommandCatalog? catalog;
-  final SlashCommandResult result;
-  final Object? error;
-  final Object? catalogError;
-  final Completer<SlashCommandResult>? pendingResult;
-  final List<String> commands = [];
-  var catalogLoads = 0;
+typedef _NgHandler =
+    FutureOr<Map<String, dynamic>> Function(Map<String, dynamic> params);
+
+class _NgSlashGateway extends NextGenGateway {
+  _NgSlashGateway({DashboardClient? dashboard})
+    : super(
+        SavedConnection(
+          id: 'ng-migrated-slash',
+          label: 'Slash fixture',
+          host: 'slash.fixture',
+          port: 9119,
+          apiKey: 'slash-key',
+          desktopGatewayUrl: 'http://slash.fixture:9119',
+          singleLogin: true,
+          signInMethod: 'none',
+          dashboardProxied: true,
+        ),
+        dashboard:
+            dashboard ??
+            DashboardClient(
+              host: 'slash.fixture',
+              proxied: true,
+              httpClient: MockClient((_) async {
+                return http.Response(
+                  '{"messages":[]}',
+                  200,
+                  headers: {'content-type': 'application/json'},
+                );
+              }),
+            ),
+      );
+
+  final calls = <_NgCall>[];
+  final handlers = <String, _NgHandler>{};
+  Completer<void>? catalogGate;
+  final reconnects = StreamController<void>.broadcast();
 
   @override
-  bool get slashCommandsSupported => true;
+  Stream<void> get reconnected => reconnects.stream;
+
+  void debugReconnect() => reconnects.add(null);
 
   @override
-  Future<SlashCommandCatalog> fetchSlashCommands({String? sessionId}) async {
-    catalogLoads += 1;
-    if (catalogError != null) throw catalogError!;
-    final cached = catalog;
-    if (cached == null) throw StateError('gateway offline');
-    return cached;
+  void dispose() {
+    unawaited(reconnects.close());
+    super.dispose();
   }
 
   @override
-  Future<SlashCommandResult> runSlashCommand({
-    required String sessionId,
-    required String command,
-    void Function()? onSent,
+  NgConnectionState get state =>
+      const NgConnectionState(NgConnectionPhase.connected);
+
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
   }) async {
-    commands.add(command);
-    onSent?.call();
-    final failure = error;
-    if (failure != null) throw failure;
-    return pendingResult == null ? result : await pendingResult!.future;
+    calls.add(_NgCall(method, Map<String, dynamic>.of(params)));
+    final handler = handlers[method];
+    if (handler != null) return await handler(params);
+    if (method == 'commands.catalog') {
+      final gate = catalogGate;
+      if (gate != null) await gate.future;
+      return Map<String, dynamic>.from(_wireCatalog());
+    }
+    if (method == 'prompt.submit') {
+      return {'submission_id': params['submission_id'], 'status': 'started'};
+    }
+    return const {};
   }
+
+  List<_NgCall> of(String method) =>
+      calls.where((call) => call.method == method).toList();
 }
 
-class _HeldCatalogGateway extends _FakeSlashGateway {
-  Object? failure;
-  final pending = Completer<SlashCommandCatalog>();
-  @override
-  Future<SlashCommandCatalog> fetchSlashCommands({String? sessionId}) =>
-      pending.future;
-  @override
-  Future<SlashCommandResult> runSlashCommand({
-    required String sessionId,
-    required String command,
-    void Function()? onSent,
-  }) async {
-    commands.add(command);
-    onSent?.call();
-    if (failure case final error?) throw error;
-    return result;
-  }
+class _NgSlashRig {
+  _NgSlashRig(this.gateway);
+  final _NgSlashGateway gateway;
 }
 
-String _composerText(WidgetTester tester) =>
-    tester.widget<TextField>(find.byKey(_composerKey)).controller!.text;
-
-/// Notices are stored per connection+session for the process, so every screen
-/// test needs its own session identity.
-var _pumpedSessions = 0;
-
-ChatScreen _chatScreen({
-  required SlashCommandGateway slashGateway,
-  TestRemotePromptSubmit? remoteSubmit,
-  required String sessionId,
-  http.Client? apiClient,
-  TestDesktopConnectionHook? connectionHook,
-  Future<void> Function(Session session)? onOpenSession,
-}) {
-  return ChatScreen(
-    onOpenSession: onOpenSession,
-    connection: SavedConnection(
-      id: 'slash-fixture',
-      label: 'Slash fixture',
-      host: 'slash.invalid',
-      port: 8642,
-      apiKey: 'fixture-key',
-    ),
-    session: Session(
-      id: sessionId,
-      title: 'Slash chat',
-      model: 'fixture-model',
-      source: 'test',
-      messageCount: 0,
-      isActive: true,
-      preview: '',
-      startedAt: 1,
-    ),
-    testApiClient: ApiClient(
-      baseUrl: 'http://slash.invalid',
-      apiKey: 'fixture-key',
-      httpClient:
-          apiClient ??
-          MockClient((_) async => http.Response('{"data":[]}', 200)),
-    ),
-    testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-    testSlashGateway: slashGateway,
-    testDesktopConnectionHook: connectionHook,
-    testRemotePromptSubmit: completedStockTurn(remoteSubmit),
-  );
-}
-
-Future<void> _pumpChat(
+Future<_NgSlashRig> _pumpNg(
   WidgetTester tester, {
-  required SlashCommandGateway slashGateway,
-  TestRemotePromptSubmit? remoteSubmit,
-  String? sessionId,
-  http.Client? apiClient,
-  TestDesktopConnectionHook? connectionHook,
+  _NgSlashGateway? useGateway,
+  bool ownGateway = true,
+  String sessionId = 'stored',
+  Future<List<Session>> Function()? loadSessions,
+  void Function(String id, String title)? onResume,
 }) async {
-  final id = sessionId ?? 'slash-session-${_pumpedSessions++}';
+  final gateway = useGateway ?? _NgSlashGateway();
+  final chat = NgChatController(gateway, sessionId: sessionId)
+    ..runtimeId = 'runtime';
+  final prefs = await SharedPreferences.getInstance();
+  addTearDown(() {
+    chat.dispose();
+    if (ownGateway) gateway.dispose();
+  });
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: _chatScreen(
-        slashGateway: slashGateway,
-        remoteSubmit: remoteSubmit,
-        sessionId: id,
-        apiClient: apiClient,
-        connectionHook: connectionHook,
+      theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [gateway.connection],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: NgChatView(
+          chat: chat,
+          loadSessions: loadSessions,
+          onResume: onResume,
+        ),
       ),
     ),
   );
-  await pumpChatUpdates(tester);
+  await tester.pump(const Duration(milliseconds: 300));
+  return _NgSlashRig(gateway);
 }
 
-/// Pumps the chat as a PUSHED route over a stand-in session list that, like
-/// the real one, hands the chat its own open-chat path ([opened] records
-/// what `/resume` asked it to open).
-Future<void> _pushChat(
-  WidgetTester tester, {
-  required SlashCommandGateway slashGateway,
-  List<String>? opened,
-  http.Client? apiClient,
-}) async {
-  final id = 'slash-session-${_pumpedSessions++}';
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: SizedBox(key: Key('session-list-page'))),
-    ),
-  );
-  final context = tester.element(find.byKey(const Key('session-list-page')));
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      settings: const RouteSettings(name: '/classic-session-chat'),
-      builder: (_) => _chatScreen(
-        slashGateway: slashGateway,
-        sessionId: id,
-        apiClient: apiClient,
-        onOpenSession: (session) async => opened?.add(session.id),
-      ),
-    ),
-  );
-  await pumpChatUpdates(tester);
-}
+const _ngField = ValueKey('ng-composer-field');
 
-Future<void> _send(WidgetTester tester) async {
+Future<void> _ngSend(WidgetTester tester, String text) async {
+  await tester.enterText(find.byKey(_ngField), text);
+  await tester.pump(const Duration(milliseconds: 100));
   await tester.tap(find.byTooltip('Send'));
-  await tester.pump();
-  await pumpChatUpdates(tester);
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
 }
+
+String _ngComposer(WidgetTester tester) =>
+    tester.widget<TextField>(find.byKey(_ngField)).controller!.text;
+
+Future<void> _ngPump(WidgetTester tester, [int frames = 8]) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 25));
+  }
+}
+
+Session _resumeRow(String id, String title, {String source = 'cli'}) => Session(
+  id: id,
+  title: title,
+  model: 'fixture-model',
+  source: source,
+  messageCount: 1,
+  isActive: false,
+  preview: 'preview $id',
+  startedAt: 1,
+);
 
 void main() {
-  setUp(mockChatImageRecovery);
   setUp(() {
-    SharedPreferences.setMockInitialValues({'verbose_mode': false});
+    SharedPreferences.setMockInitialValues({});
+    NextGenLook.instance
+      ..themeMode = ThemeMode.dark
+      ..accent = NgAccent.blue
+      ..pureBlack = false
+      ..glow = true;
   });
 
   group('trigger detection', () {
@@ -906,978 +894,471 @@ void main() {
     });
   });
 
-  group('screen dispatch', () {
-    testWidgets("a command with arguments dispatches the full line", (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway(
-        result: SlashCommandResult.fromResult(
-          _workerOutput('YOLO mode enabled'),
-        ),
-      );
-      await _pumpChat(tester, slashGateway: gateway);
-
-      await tester.enterText(find.byKey(_composerKey), '/yolo on');
-      await tester.pump();
-      await _send(tester);
-
-      expect(gateway.commands, ['/yolo on']);
-      // Exec output is a local notice, never a prompt.
-      expect(find.byKey(const Key('slash-command-notice')), findsOneWidget);
-      expect(find.text('YOLO mode enabled'), findsOneWidget);
-      expect(_composerText(tester), isEmpty);
-    });
-
-    testWidgets('/title A B keeps its arguments in the RPC', (tester) async {
-      final gateway = _FakeSlashGateway(
-        result: SlashCommandResult.fromResult(_workerOutput('title set')),
-      );
-      await _pumpChat(tester, slashGateway: gateway);
-
-      await tester.enterText(find.byKey(_composerKey), '/title A B');
-      await tester.pump();
-      await _send(tester);
-
-      expect(gateway.commands, ['/title A B']);
-    });
-
-    testWidgets('a picked command is persisted as the draft', (tester) async {
-      final gateway = _FakeSlashGateway();
-      await _pumpChat(
-        tester,
-        slashGateway: gateway,
-        sessionId: 'slash-draft-session',
-      );
-
-      await tester.enterText(find.byKey(_composerKey), '/st');
-      await tester.pump();
-      await tester.tap(find.text('/status'));
-      await tester.pump();
-      expect(_composerText(tester), '/status ');
-
-      // Leaving the chat persists exactly what typing would have; reopening
-      // restores it without any send.
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump();
-      await _pumpChat(
-        tester,
-        slashGateway: gateway,
-        sessionId: 'slash-draft-session',
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('/status '), findsOneWidget);
-      expect(gateway.commands, isEmpty);
-    });
-
-    testWidgets('a prefill directive fills the composer without sending', (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway(
-        result: SlashCommandResult.fromResult({
-          'type': 'prefill',
-          'message': 'Explain the diff',
-        }),
-      );
-      await _pumpChat(tester, slashGateway: gateway);
-
-      await tester.enterText(find.byKey(_composerKey), '/plan');
-      await tester.pump();
-      await _send(tester);
-
-      expect(gateway.commands, ['/plan']);
-      expect(_composerText(tester), 'Explain the diff');
-      expect(find.byKey(const Key('slash-command-notice')), findsNothing);
-    });
-
-    testWidgets('a send timeout keeps the draft and never submits prose', (
-      tester,
-    ) async {
-      final submitted = <String>[];
-      final gateway = _FakeSlashGateway(
-        error: JsonRpcError('slash.exec', 'Timeout'),
-      );
-      await _pumpChat(
-        tester,
-        slashGateway: gateway,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitted.add(text);
-            },
-      );
-
-      await tester.enterText(find.byKey(_composerKey), '/review');
-      await tester.pump();
-      await _send(tester);
-
-      expect(gateway.commands, ['/review']);
-      expect(submitted, isEmpty);
-      expect(_composerText(tester), '/review');
-      expect(find.byKey(const Key('slash-command-notice')), findsNothing);
-      expect(
-        find.textContaining('may still be running on the gateway'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a post-write disconnect is handled as delivery unknown', (
-      tester,
-    ) async {
-      final submitted = <String>[];
-      final gateway = _FakeSlashGateway(
-        error: JsonRpcError(
-          'slash.exec',
-          'Desktop gateway connection closed',
-          reason: 'connection_closed',
-        ),
-      );
-      await _pumpChat(
-        tester,
-        slashGateway: gateway,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitted.add(text);
-            },
-      );
-
-      await tester.enterText(find.byKey(_composerKey), '/cron run');
-      await tester.pump();
-      await _send(tester);
-
-      expect(submitted, isEmpty);
-      expect(_composerText(tester), '/cron run');
-      expect(
-        find.textContaining('may still be running on the gateway'),
-        findsOneWidget,
-      );
-    });
-
+  group('NextGen screen dispatch', () {
     testWidgets(
-      'a catalogued unsupported command shows a refusal notice, not prose',
+      'arguments cross slash.exec exactly and output is a local card',
       (tester) async {
-        final submitted = <String>[];
-        final gateway = _FakeSlashGateway(
-          error: JsonRpcError(
-            'slash.exec',
-            'not a quick/plugin/bundle/skill command: /status',
-            code: 4018,
-          ),
-        );
-        await _pumpChat(
-          tester,
-          slashGateway: gateway,
-          remoteSubmit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                onSent();
-                submitted.add(text);
-              },
-        );
+        final rig = await _pumpNg(tester);
+        rig.gateway.handlers['slash.exec'] = (_) => {
+          'output': 'YOLO mode enabled',
+        };
+        await _ngSend(tester, '/yolo on');
 
-        await tester.enterText(find.byKey(_composerKey), '/status');
-        await tester.pump();
-        await _send(tester);
-
-        expect(gateway.commands, ['/status']);
-        expect(submitted, isEmpty);
-        expect(_composerText(tester), '/status');
-        expect(find.byKey(Key('slash-command-notice')), findsOneWidget);
-        expect(
-          find.textContaining('not available on this server'),
-          findsOneWidget,
-        );
+        expect(rig.gateway.of('slash.exec').single.params, {
+          'session_id': 'runtime',
+          'command': 'yolo on',
+        });
+        expect(rig.gateway.of('prompt.submit'), isEmpty);
+        expect(find.text('YOLO mode enabled'), findsOneWidget);
+        expect(_ngComposer(tester), isEmpty);
       },
     );
 
-    testWidgets('the gateway refusal hint rides the notice card', (
+    testWidgets('timeout preserves the command and never submits it as prose', (
       tester,
     ) async {
-      final submitted = <String>[];
-      final gateway = _FakeSlashGateway(
-        error: JsonRpcError(
-          'slash.exec',
-          'unsupported_command',
-          code: 4018,
-          data: {'detail': 'Run `hermes backup --quick` in a terminal.'},
-        ),
-      );
-      await _pumpChat(
-        tester,
-        slashGateway: gateway,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitted.add(text);
-            },
-      );
+      final rig = await _pumpNg(tester);
+      rig.gateway.handlers['slash.exec'] = (_) =>
+          throw JsonRpcError('slash.exec', 'Timeout');
+      await _ngSend(tester, '/review');
 
-      await tester.enterText(find.byKey(_composerKey), '/status');
-      await tester.pump();
-      await _send(tester);
-
-      expect(submitted, isEmpty);
-      expect(
-        find.textContaining('Run `hermes backup --quick` in a terminal.'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('not available on this server'), findsNothing);
+      expect(rig.gateway.of('slash.exec'), hasLength(1));
+      expect(rig.gateway.of('command.dispatch'), isEmpty);
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
+      expect(_ngComposer(tester), '/review');
+      expect(find.textContaining('may still be running'), findsOneWidget);
     });
 
-    testWidgets(
-      'a transport-level 4001 keeps the draft and the dropdown intact',
-      (tester) async {
-        final submitted = <String>[];
-        final gateway = _FakeSlashGateway(
-          error: JsonRpcError('slash.exec', 'session not found', code: 4001),
-        );
-        await _pumpChat(
-          tester,
-          slashGateway: gateway,
-          remoteSubmit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                onSent();
-                submitted.add(text);
-              },
-        );
-
-        await tester.enterText(find.byKey(_composerKey), '/status');
-        await tester.pump();
-        await _send(tester);
-
-        // A failure is not permission to send the command a second time.
-        expect(submitted, isEmpty);
-        expect(_composerText(tester), '/status');
-        expect(find.byKey(Key('slash-command-notice')), findsNothing);
-
-        await tester.enterText(find.byKey(_composerKey), '/stat');
-        await pumpChatUpdates(tester);
-        expect(find.byKey(ValueKey('slash-command-status')), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'the control-socket refusal shape (4001 + data.reason) gets the card',
-      (tester) async {
-        final submitted = <String>[];
-        final gateway = _FakeSlashGateway(
-          error: JsonRpcError(
-            'slash.exec',
-            'unsupported_command',
-            code: 4001,
-            // What `JsonRpcError.fromGateway` produces from the wire: the
-            // verdict rides data.reason and is surfaced on `.reason`.
-            reason: 'unsupported_command',
-            data: {
-              'reason': 'unsupported_command',
-              'detail':
-                  'Run `hermes profile export [name] -o <file>` in a terminal.',
-            },
-          ),
-        );
-        await _pumpChat(
-          tester,
-          slashGateway: gateway,
-          remoteSubmit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                onSent();
-                submitted.add(text);
-              },
-        );
-
-        await tester.enterText(find.byKey(_composerKey), '/status');
-        await tester.pump();
-        await _send(tester);
-
-        // Live stock gateways refuse with code 4001 and ride the verdict in
-        // data.reason — this is the shape shipped servers actually send.
-        expect(submitted, isEmpty);
-        expect(
-          find.textContaining('Run `hermes profile export'),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'an unsupported_session_field verdict is not a command refusal',
-      (tester) async {
-        final submitted = <String>[];
-        final gateway = _FakeSlashGateway(
-          error: JsonRpcError(
-            'slash.exec',
-            'refused',
-            code: 4001,
-            reason: 'unsupported_session_field',
-            data: {'reason': 'unsupported_session_field'},
-          ),
-        );
-        await _pumpChat(
-          tester,
-          slashGateway: gateway,
-          remoteSubmit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                onSent();
-                submitted.add(text);
-              },
-        );
-
-        await tester.enterText(find.byKey(_composerKey), '/status');
-        await tester.pump();
-        await _send(tester);
-
-        expect(submitted, isEmpty);
-        expect(_composerText(tester), '/status');
-        expect(find.byKey(Key('slash-command-notice')), findsNothing);
-      },
-    );
-
-    testWidgets('a refused command is no longer offered by the dropdown', (
+    testWidgets('refusal detail remains local and cannot become a prompt', (
       tester,
     ) async {
-      final gateway = _FakeSlashGateway(
-        error: JsonRpcError('slash.exec', 'unsupported_command', code: 4018),
+      final rig = await _pumpNg(tester);
+      rig.gateway.handlers['slash.exec'] = (_) => throw JsonRpcError(
+        'slash.exec',
+        'unsupported_command',
+        code: 4001,
+        reason: 'unsupported_command',
+        data: {
+          'reason': 'unsupported_command',
+          'detail': 'Use the terminal for this command.',
+        },
       );
-      await _pumpChat(tester, slashGateway: gateway);
+      rig.gateway.handlers['command.dispatch'] = (_) =>
+          throw JsonRpcError('command.dispatch', 'not available', code: 4018);
+      await _ngSend(tester, '/status');
 
-      await tester.enterText(find.byKey(_composerKey), '/status');
-      await tester.pump();
-      await _send(tester);
-
-      await tester.enterText(find.byKey(_composerKey), '/stat');
-      await pumpChatUpdates(tester);
-      expect(find.byType(SlashCommandDropdown), findsOneWidget);
-      expect(find.byKey(ValueKey('slash-command-status')), findsNothing);
-      expect(find.text('No matching commands'), findsOneWidget);
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
+      expect(_ngComposer(tester), '/status');
+      expect(find.text('Use the terminal for this command.'), findsOneWidget);
     });
 
-    testWidgets(
-      'an unsupported command outside the catalogue still falls back to the plain send',
-      (tester) async {
-        final submitted = <String>[];
-        final gateway = _FakeSlashGateway(
-          error: JsonRpcError(
-            'slash.exec',
-            'not a quick/plugin/bundle/skill command: /notacommand',
-            code: 4018,
-          ),
-        );
-        await _pumpChat(
-          tester,
-          slashGateway: gateway,
-          remoteSubmit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                onSent();
-                submitted.add(text);
-              },
-        );
-
-        await tester.enterText(find.byKey(_composerKey), '/notacommand');
-        await tester.pump();
-        await _send(tester);
-
-        expect(submitted, ['/notacommand']);
-        expect(_composerText(tester), isEmpty);
-      },
-    );
-  });
-
-  group('screen local intercepts', () {
-    // A model inventory (plus session metadata the picker's getSession call
-    // insists on) so `/model` can actually open the picker sheet.
-    http.Client inventoryClient() => MockClient((req) async {
-      if (req.url.path.contains('api/model/options')) {
-        return http.Response(
-          '{"model":"fixmodel","providers":[{"slug":"fixprov","models":["fixmodel"]}]}',
-          200,
-        );
-      }
-      if (req.url.path.startsWith('/api/sessions/')) {
-        return http.Response(
-          '{"object":"hermes.session","session":{"id":"x","model":"fixmodel"}}',
-          200,
-        );
-      }
-      return http.Response('{"data":[]}', 200);
-    });
-
-    Future<void> expectModelPicker(WidgetTester tester, String line) async {
-      final gateway = _FakeSlashGateway();
-      final submitted = <String>[];
-      await _pumpChat(
-        tester,
-        slashGateway: gateway,
-        apiClient: inventoryClient(),
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitted.add(text);
-            },
-      );
-
-      await tester.enterText(find.byKey(_composerKey), line);
-      await tester.pump();
-      // Not _send(): its pumpAndSettle never settles once the picker's
-      // spinner opens, so drive the tap with timed pumps instead.
-      await tester.tap(find.byTooltip('Send'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(gateway.commands, isEmpty);
-      expect(submitted, isEmpty);
-      expect(_composerText(tester), isEmpty);
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(BottomSheet), findsOneWidget);
-    }
-
-    testWidgets('/model opens the model picker instead of asking the gateway', (
+    testWidgets('send directive submits expanded private text exactly once', (
       tester,
     ) async {
-      await expectModelPicker(tester, '/model');
-    });
-
-    testWidgets('//model canonicalizes to the same local path', (tester) async {
-      await expectModelPicker(tester, '//model');
-    });
-
-    testWidgets('/MODEL casefolds to the same local path', (tester) async {
-      await expectModelPicker(tester, '/MODEL');
-    });
-
-    testWidgets('/sessions opens the resume picker over the listed chats', (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway();
-      final opened = <String>[];
-      Map<String, Object?> row(String id, String source) => {
-        'id': id,
-        'title': 'Chat $id',
-        'model': 'm',
-        'message_count': 1,
-        'started_at': 1,
-        'source': source,
+      final rig = await _pumpNg(tester);
+      rig.gateway.handlers['slash.exec'] = (_) => {
+        'type': 'send',
+        'message': 'expanded body',
+        'notice': 'Plan mode is on.',
       };
-      await _pushChat(
-        tester,
-        slashGateway: gateway,
-        opened: opened,
-        apiClient: MockClient(
-          (request) async => http.Response(
-            jsonEncode({
-              'data': [
-                row('human', 'cli'),
-                row('nightly', 'cron'),
-                row('batch', 'kanban'),
-              ],
-            }),
-            200,
-          ),
-        ),
-      );
+      await _ngSend(tester, '/plan');
 
-      await tester.enterText(find.byKey(_composerKey), '/sessions');
-      await tester.pump();
-      await _send(tester);
-
-      expect(gateway.commands, isEmpty);
-      expect(find.text('Resume a chat'), findsOneWidget);
-      expect(find.text('Chat human'), findsOneWidget);
-      expect(find.text('Chat nightly'), findsNothing, reason: 'cron');
-      expect(find.text('Chat batch'), findsNothing, reason: 'kanban');
-      await tester.tap(find.text('Chat human'));
-      await pumpChatUpdates(tester);
-      expect(opened, ['human'], reason: "through the host's open path");
-    });
-
-    testWidgets('/resume opens the resume picker too, and cancelling gives '
-        'the line back', (tester) async {
-      final gateway = _FakeSlashGateway();
-      await _pushChat(tester, slashGateway: gateway, opened: []);
-
-      await tester.enterText(find.byKey(_composerKey), '/resume old');
-      await tester.pump();
-      await _send(tester);
-
-      expect(gateway.commands, isEmpty);
-      expect(find.text('Resume a chat'), findsOneWidget);
-      await tester.tapAt(const Offset(5, 5));
-      await pumpChatUpdates(tester);
-      expect(find.text('Resume a chat'), findsNothing);
-      expect(_composerText(tester), '/resume old');
-    });
-
-    testWidgets('/sessions in an embedded chat answers with a notice', (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway();
-      await _pumpChat(tester, slashGateway: gateway);
-
-      await tester.enterText(find.byKey(_composerKey), '/sessions');
-      await tester.pump();
-      await _send(tester);
-
-      expect(gateway.commands, isEmpty);
-      expect(_composerText(tester), '/sessions');
-      expect(find.byKey(Key('slash-command-notice')), findsOneWidget);
-      expect(find.textContaining('session list'), findsOneWidget);
-    });
-  });
-  group('review regressions', () {
-    Future<List<String>> prepare(
-      WidgetTester tester,
-      _FakeSlashGateway gateway, {
-      http.Client? apiClient,
-    }) async {
-      final submitted = <String>[];
-      await _pumpChat(
-        tester,
-        slashGateway: gateway,
-        apiClient: apiClient,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitted.add(text);
-            },
-      );
-      return submitted;
-    }
-
-    testWidgets(
-      'a fresh send directive submits its expanded prompt exactly once',
-      (tester) async {
-        final gateway = _FakeSlashGateway(
-          result: SlashCommandResult.fromResult({
-            'type': 'send',
-            'message': 'expanded body',
-          }),
-        );
-        final submitted = await prepare(tester, gateway);
-        await tester.enterText(find.byKey(_composerKey), '/plan');
-        await _send(tester);
-        expect(gateway.commands, ['/plan']);
-        expect(submitted, ['expanded body']);
-        expect(_composerText(tester), isEmpty);
-      },
-    );
-
-    testWidgets('refusal after a catalog timeout never becomes prose', (
-      tester,
-    ) async {
-      final gateway = _HeldCatalogGateway()
-        ..failure = JsonRpcError(
-          'slash.exec',
-          'unsupported_command',
-          code: 4001,
-          reason: 'unsupported_command',
-        );
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/logs');
-      await tester.tap(find.byTooltip('Send'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 4));
-      await pumpChatUpdates(tester);
-      expect(gateway.commands, ['/logs']);
-      expect(submitted, isEmpty);
-      expect(_composerText(tester), '/logs');
-      expect(find.byKey(const Key('slash-command-notice')), findsOneWidget);
-      gateway.pending.complete(_catalog());
-      await pumpChatUpdates(tester);
-      await tester.enterText(find.byKey(_composerKey), '/log');
-      await pumpChatUpdates(tester);
-      expect(find.byKey(const ValueKey('slash-command-logs')), findsNothing);
-    });
-
-    testWidgets('refusal without a loaded catalog never becomes prose', (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway(
-        catalogError: StateError('offline'),
-        error: JsonRpcError.fromGateway('slash.exec', {
-          'code': 4001,
-          'message': 'unsupported_command',
-          'data': {
-            'reason': 'unsupported_command',
-            'detail': 'Use a terminal.',
-          },
-        }, fallbackMessage: 'Slash failed'),
-      );
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/logs');
-      await _send(tester);
-      expect(gateway.commands, ['/logs']);
-      expect(submitted, isEmpty);
-      expect(_composerText(tester), '/logs');
-      expect(find.textContaining('Use a terminal.'), findsOneWidget);
-    });
-
-    testWidgets('an argument refusal does not hide the bare command', (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway(
-        error: JsonRpcError(
-          'slash.exec',
-          'unsupported_command',
-          code: 4001,
-          reason: 'unsupported_command',
-        ),
-      );
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/cron add');
-      await _send(tester);
-      expect(submitted, isEmpty);
-      expect(_composerText(tester), '/cron add');
-      await tester.enterText(find.byKey(_composerKey), '/cron');
-      await pumpChatUpdates(tester);
-      expect(find.byKey(const ValueKey('slash-command-cron')), findsOneWidget);
-    });
-
-    testWidgets('4018 execution failures do not poison the command dropdown', (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway(
-        error: JsonRpcError(
-          'slash.exec',
-          'quick command failed with exit code 1',
-          code: 4018,
-        ),
-      );
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/status');
-      await _send(tester);
-      expect(submitted, isEmpty);
-      expect(_composerText(tester), '/status');
+      expect(rig.gateway.of('slash.exec'), hasLength(1));
+      expect(rig.gateway.of('prompt.submit'), hasLength(1));
       expect(
-        find.byKey(const ValueKey('slash-command-status')),
-        findsOneWidget,
+        rig.gateway.of('prompt.submit').single.params['text'],
+        'expanded body',
       );
+      expect(find.text('Plan mode is on.'), findsOneWidget);
+      expect(find.text('expanded body'), findsNothing);
     });
-
-    testWidgets('model discovery failure preserves the shortcut draft', (
-      tester,
-    ) async {
-      final gateway = _FakeSlashGateway();
-      final submitted = await prepare(
-        tester,
-        gateway,
-        apiClient: MockClient((_) async => http.Response('{"data":[]}', 200)),
-      );
-      await tester.enterText(find.byKey(_composerKey), '/model');
-      await _send(tester);
-      expect(submitted, isEmpty);
-      expect(gateway.commands, isEmpty);
-      expect(_composerText(tester), '/model');
-      expect(find.byType(BottomSheet), findsNothing);
-    });
-
-    for (final line in ['/model gpt-5', '/resume old-chat', '/sessions all']) {
-      testWidgets('$line does not silently discard arguments', (tester) async {
-        final gateway = _FakeSlashGateway();
-        final submitted = await prepare(tester, gateway);
-        await tester.enterText(find.byKey(_composerKey), line);
-        await _send(tester);
-        expect(submitted, isEmpty);
-        expect(gateway.commands, isEmpty);
-        expect(_composerText(tester), line);
-        expect(find.byKey(const Key('slash-command-notice')), findsOneWidget);
-      });
-    }
 
     testWidgets('new typing wins over a delayed prefill response', (
       tester,
     ) async {
-      final pending = Completer<SlashCommandResult>();
-      final gateway = _FakeSlashGateway(pendingResult: pending);
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/plan');
+      final rig = await _pumpNg(tester);
+      final held = Completer<Map<String, dynamic>>();
+      rig.gateway.handlers['slash.exec'] = (_) => held.future;
+      await tester.enterText(find.byKey(_ngField), '/plan');
+      await tester.pump();
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
-      expect(gateway.commands, ['/plan']);
-      await tester.enterText(find.byKey(_composerKey), 'newer draft');
-      pending.complete(const SlashCommandResult.prefill('obsolete prefill'));
-      await pumpChatUpdates(tester);
-      expect(_composerText(tester), 'newer draft');
-      expect(submitted, isEmpty);
+      await tester.enterText(find.byKey(_ngField), 'newer draft');
+      held.complete({'type': 'prefill', 'message': 'obsolete prefill'});
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+
+      expect(_ngComposer(tester), 'newer draft');
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
     });
 
-    testWidgets('two taps during slash execution run exactly once', (
+    testWidgets('/model stays local, while arguments are never discarded', (
       tester,
     ) async {
-      final pending = Completer<SlashCommandResult>();
-      final gateway = _FakeSlashGateway(pendingResult: pending);
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/status');
-      await tester.tap(find.byTooltip('Send'));
-      await tester.pump();
-      await tester.tap(find.byTooltip('Send'));
-      await tester.pump();
-      expect(gateway.commands, ['/status']);
-      expect(submitted, isEmpty);
-      pending.complete(const SlashCommandResult.exec('done'));
-      await pumpChatUpdates(tester);
-      expect(gateway.commands, ['/status']);
-      expect(submitted, isEmpty);
-    });
-
-    testWidgets('old refusal cannot poison a reconnected catalog', (
-      tester,
-    ) async {
-      final pending = Completer<SlashCommandResult>();
-      final gateway = _FakeSlashGateway(pendingResult: pending);
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/status');
-      await tester.tap(find.byTooltip('Send'));
-      await tester.pump();
-      gateway.slashRefusals.reset();
-      pending.completeError(
-        JsonRpcError('slash.exec', 'unsupported_command', code: 4018),
-      );
-      await pumpChatUpdates(tester);
-      expect(_composerText(tester), '/status');
-      expect(submitted, isEmpty);
-      expect(find.byKey(const Key('slash-command-notice')), findsNothing);
-      await tester.enterText(find.byKey(_composerKey), '/stat');
-      await pumpChatUpdates(tester);
+      final rig = await _pumpNg(tester);
+      await _ngSend(tester, '/model');
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
-        find.byKey(const ValueKey('slash-command-status')),
+        find.byKey(const ValueKey('ng-model-sheet-management')),
         findsOneWidget,
       );
+      expect(rig.gateway.of('slash.exec'), isEmpty);
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
+      Navigator.of(tester.element(find.byKey(_ngField))).pop();
+      await tester.pump();
+
+      await _ngSend(tester, '/model gpt-5');
+      expect(_ngComposer(tester), '/model gpt-5');
+      expect(rig.gateway.of('slash.exec'), isEmpty);
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
     });
 
     testWidgets(
-      'delayed send directive preserves a newer draft without sending',
+      'catalog failure plus gateway refusal stays local and never becomes prose',
       (tester) async {
-        final pending = Completer<SlashCommandResult>();
-        final gateway = _FakeSlashGateway(pendingResult: pending);
-        final submitted = await prepare(tester, gateway);
-        await tester.enterText(find.byKey(_composerKey), '/plan');
-        await tester.tap(find.byTooltip('Send'));
-        await tester.pump();
-        await tester.enterText(find.byKey(_composerKey), 'new draft');
-        pending.complete(const SlashCommandResult.prompt('expanded prompt'));
-        await pumpChatUpdates(tester);
-        expect(_composerText(tester), 'new draft');
-        expect(submitted, isEmpty);
-        expect(find.text('expanded prompt'), findsOneWidget);
-      },
-    );
+        final rig = await _pumpNg(tester);
+        rig.gateway.handlers['commands.catalog'] = (_) =>
+            throw StateError('catalog offline');
+        rig.gateway.handlers['slash.exec'] = (_) => throw JsonRpcError(
+          'slash.exec',
+          'unsupported_command',
+          code: 4001,
+          reason: 'unsupported_command',
+          data: {
+            'reason': 'unsupported_command',
+            'detail': 'Use a terminal while the catalogue is offline.',
+          },
+        );
+        rig.gateway.handlers['command.dispatch'] = (_) => throw JsonRpcError(
+          'command.dispatch',
+          'not a quick/plugin/bundle/skill command: /logs',
+          code: 4018,
+        );
 
-    testWidgets(
-      'model discovery completing after route disposal does not consume draft',
-      (tester) async {
-        final inventory = Completer<http.Response>();
-        final gateway = _FakeSlashGateway();
-        await prepare(
-          tester,
-          gateway,
-          apiClient: MockClient((req) {
-            if (req.url.path.contains('/api/model/options')) {
-              return inventory.future;
-            }
-            return Future.value(http.Response('{"data":[]}', 200));
-          }),
-        );
-        await tester.enterText(find.byKey(_composerKey), '/model');
-        await tester.tap(find.byTooltip('Send'));
-        await tester.pump();
-        await tester.enterText(find.byKey(_composerKey), 'newer model draft');
-        await tester.pumpWidget(const SizedBox());
-        inventory.complete(
-          http.Response(
-            '{"model":"m","providers":[{"slug":"p","models":["m"]}]}',
-            200,
-          ),
-        );
-        await pumpChatUpdates(tester);
-        expect(tester.takeException(), isNull);
-        expect(gateway.commands, isEmpty);
-      },
-    );
+        await _ngSend(tester, '/logs');
 
-    testWidgets(
-      'a refused draft survives disposing and reopening the real route',
-      (tester) async {
-        final gateway = _FakeSlashGateway(
-          error: JsonRpcError(
-            'slash.exec',
-            'unsupported_command',
-            code: 4001,
-            reason: 'unsupported_command',
-          ),
-        );
-        final submitted = <String>[];
-        const sessionId = 'refused-draft-reopen';
-        await _pumpChat(
-          tester,
-          slashGateway: gateway,
-          sessionId: sessionId,
-          remoteSubmit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                submitted.add(text);
-                onSent();
-              },
-        );
-        await tester.enterText(find.byKey(_composerKey), '/status');
-        await _send(tester);
-        await tester.pumpWidget(const SizedBox());
-        await pumpChatUpdates(tester);
-        await _pumpChat(tester, slashGateway: gateway, sessionId: sessionId);
-        expect(_composerText(tester), '/status');
-        expect(submitted, isEmpty);
-        expect(gateway.commands, ['/status']);
+        expect(rig.gateway.of('commands.catalog'), hasLength(1));
+        expect(rig.gateway.of('slash.exec'), hasLength(1));
+        expect(rig.gateway.of('command.dispatch'), hasLength(1));
+        expect(rig.gateway.of('prompt.submit'), isEmpty);
+        expect(_ngComposer(tester), '/logs');
         expect(
-          find.byKey(const ValueKey('slash-command-status')),
-          findsNothing,
+          find.text('Use a terminal while the catalogue is offline.'),
+          findsOneWidget,
         );
       },
     );
 
-    testWidgets('new typing survives successful model discovery', (
+    testWidgets('editing while a catalogue query is held runs neither draft', (
       tester,
     ) async {
-      final inventory = Completer<http.Response>();
-      final gateway = _FakeSlashGateway();
-      await prepare(
-        tester,
-        gateway,
-        apiClient: MockClient((req) {
-          if (req.url.path.contains('/api/model/options')) {
-            return inventory.future;
-          }
-          if (req.url.path.startsWith('/api/sessions/') &&
-              !req.url.path.endsWith('/messages')) {
-            return Future.value(
-              http.Response(
-                '{"object":"hermes.session","session":{"id":"x","model":"m"}}',
-                200,
-              ),
-            );
-          }
-          return Future.value(http.Response('{"data":[]}', 200));
-        }),
-      );
-      await tester.enterText(find.byKey(_composerKey), '/model');
+      final rig = await _pumpNg(tester);
+      rig.gateway.catalogGate = Completer<void>();
+      await tester.enterText(find.byKey(_ngField), '/status');
+      await tester.pump();
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
-      await tester.enterText(find.byKey(_composerKey), 'new model draft');
-      inventory.complete(
-        http.Response(
-          '{"model":"m","providers":[{"slug":"p","models":["m"]}]}',
-          200,
-        ),
+      await tester.enterText(find.byKey(_ngField), 'new owner draft');
+      rig.gateway.catalogGate!.complete();
+      await _ngPump(tester);
+
+      expect(_ngComposer(tester), 'new owner draft');
+      expect(rig.gateway.of('slash.exec'), isEmpty);
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
+    });
+
+    testWidgets('a reconnect invalidates the scoped NextGen catalogue', (
+      tester,
+    ) async {
+      final rig = await _pumpNg(tester);
+      await tester.enterText(find.byKey(_ngField), '/stat');
+      await _ngPump(tester);
+      expect(
+        find.byKey(const ValueKey('ng-slash-suggestion-/status')),
+        findsOneWidget,
       );
-      for (
-        var i = 0;
-        i < 20 && find.byType(BottomSheet).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.byType(BottomSheet), findsOneWidget);
-      expect(_composerText(tester), 'new model draft');
+      expect(rig.gateway.of('commands.catalog'), hasLength(1));
+
+      rig.gateway.handlers['commands.catalog'] = (_) => {
+        'pairs': [
+          ['/help', 'Help'],
+        ],
+        'executable': ['help'],
+      };
+      rig.gateway.debugReconnect();
+      await tester.enterText(find.byKey(_ngField), '/sta');
+      await _ngPump(tester);
+
+      expect(rig.gateway.of('commands.catalog'), hasLength(2));
+      expect(
+        find.byKey(const ValueKey('ng-slash-suggestion-/status')),
+        findsNothing,
+      );
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
     });
 
     testWidgets(
-      'a sessions shortcut never blindly pops an unrelated pushed route',
+      'an argument refusal does not hide its bare catalogued command',
       (tester) async {
-        final gateway = _FakeSlashGateway();
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: SizedBox(key: Key('not-a-browser'))),
-          ),
+        final rig = await _pumpNg(tester);
+        rig.gateway.handlers['slash.exec'] = (_) => throw JsonRpcError(
+          'slash.exec',
+          'unsupported_command',
+          code: 4001,
+          reason: 'unsupported_command',
         );
-        Navigator.of(
-          tester.element(find.byKey(const Key('not-a-browser'))),
-        ).push(
-          MaterialPageRoute(
-            builder: (_) => _chatScreen(
-              slashGateway: gateway,
-              sessionId: 'not-a-browser-chat',
-            ),
-          ),
+        rig.gateway.handlers['command.dispatch'] = (_) => throw JsonRpcError(
+          'command.dispatch',
+          'not a quick/plugin/bundle/skill command: /cron',
+          code: 4018,
         );
-        await pumpChatUpdates(tester);
-        await tester.enterText(find.byKey(_composerKey), '/sessions');
-        await _send(tester);
-        expect(find.byKey(_composerKey), findsOneWidget);
-        expect(_composerText(tester), '/sessions');
-        expect(find.byKey(const Key('slash-command-notice')), findsOneWidget);
-        expect(gateway.commands, isEmpty);
+        await _ngSend(tester, '/cron add');
+        expect(rig.gateway.of('prompt.submit'), isEmpty);
+        expect(_ngComposer(tester), '/cron add');
+
+        await tester.enterText(find.byKey(_ngField), '/cro');
+        await _ngPump(tester);
+        expect(
+          find.byKey(const ValueKey('ng-slash-suggestion-/cron')),
+          findsOneWidget,
+        );
       },
     );
 
-    testWidgets('disposing a route during catalog load never sends prose', (
+    testWidgets(
+      'a command execution failure does not poison its catalogue row',
+      (tester) async {
+        final rig = await _pumpNg(tester);
+        rig.gateway.handlers['slash.exec'] = (_) => throw JsonRpcError(
+          'slash.exec',
+          'quick command failed with exit code 1',
+          code: 4018,
+        );
+        await _ngSend(tester, '/status');
+        expect(rig.gateway.of('prompt.submit'), isEmpty);
+        expect(_ngComposer(tester), '/status');
+
+        await tester.enterText(find.byKey(_ngField), '/stat');
+        await _ngPump(tester);
+        expect(
+          find.byKey(const ValueKey('ng-slash-suggestion-/status')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'a delayed send directive cannot submit after a newer draft takes ownership',
+      (tester) async {
+        final rig = await _pumpNg(tester);
+        final held = Completer<Map<String, dynamic>>();
+        rig.gateway.handlers['slash.exec'] = (_) => held.future;
+        await tester.enterText(find.byKey(_ngField), '/plan');
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send'));
+        await tester.pump();
+        await tester.enterText(find.byKey(_ngField), 'new owner draft');
+        held.complete({
+          'type': 'send',
+          'message': 'obsolete expanded prompt',
+          'display': '/plan',
+        });
+        await _ngPump(tester, 12);
+
+        expect(_ngComposer(tester), 'new owner draft');
+        expect(
+          rig.gateway.of('prompt.submit'),
+          isEmpty,
+          reason: 'the completed RPC no longer owns the composer revision',
+        );
+        expect(
+          find.text('obsolete expanded prompt'),
+          findsNothing,
+          reason: 'model-facing expansion stays private',
+        );
+      },
+    );
+
+    testWidgets(
+      'model inventory failure preserves the local shortcut for retry',
+      (tester) async {
+        final dashboard = DashboardClient(
+          host: 'slash.fixture',
+          proxied: true,
+          httpClient: MockClient(
+            (_) async => http.Response('model inventory unavailable', 503),
+          ),
+        );
+        final rig = await _pumpNg(
+          tester,
+          useGateway: _NgSlashGateway(dashboard: dashboard),
+        );
+        await _ngSend(tester, '/model');
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(rig.gateway.of('slash.exec'), isEmpty);
+        expect(rig.gateway.of('prompt.submit'), isEmpty);
+        expect(_ngComposer(tester), '/model');
+        expect(find.textContaining("Couldn't load models"), findsOneWidget);
+      },
+    );
+
+    testWidgets('resume lists only human chats and opens through its owner', (
       tester,
     ) async {
-      final gateway = _HeldCatalogGateway();
-      final submitted = await prepare(tester, gateway);
-      await tester.enterText(find.byKey(_composerKey), '/status');
+      final opened = <(String, String)>[];
+      final rig = await _pumpNg(
+        tester,
+        loadSessions: () async => [
+          _resumeRow('human', 'Chat human'),
+          _resumeRow('nightly', 'Chat nightly', source: 'cron'),
+          _resumeRow('batch', 'Chat batch', source: 'kanban'),
+        ],
+        onResume: (id, title) => opened.add((id, title)),
+      );
+      await _ngSend(tester, '/sessions');
+      await _ngPump(tester);
+
+      expect(rig.gateway.of('slash.exec'), isEmpty);
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
+      expect(find.text('Resume a chat'), findsOneWidget);
+      expect(find.text('Chat human'), findsOneWidget);
+      expect(find.text('Chat nightly'), findsNothing, reason: 'cron owner');
+      expect(find.text('Chat batch'), findsNothing, reason: 'kanban owner');
+      await tester.tap(find.text('Chat human'));
+      await _ngPump(tester);
+      expect(opened, [('human', 'Chat human')]);
+    });
+
+    testWidgets(
+      'cancelling resume restores its exact query and sends nothing',
+      (tester) async {
+        final rig = await _pumpNg(
+          tester,
+          loadSessions: () async => [_resumeRow('old-chat', 'Old chat')],
+          onResume: (_, _) {},
+        );
+        await _ngSend(tester, '/resume old');
+        await _ngPump(tester);
+        expect(find.text('Resume a chat'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Resume a chat'))).pop();
+        await _ngPump(tester);
+
+        expect(_ngComposer(tester), '/resume old');
+        expect(rig.gateway.of('slash.exec'), isEmpty);
+        expect(rig.gateway.of('prompt.submit'), isEmpty);
+      },
+    );
+
+    testWidgets(
+      'embedded resume cannot pop its owning route and returns the command',
+      (tester) async {
+        final rig = await _pumpNg(tester);
+        await _ngSend(tester, '/sessions');
+        await _ngPump(tester);
+
+        expect(find.text('Resume a chat'), findsOneWidget);
+        expect(find.textContaining('no chat list'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Resume a chat'))).pop();
+        await _ngPump(tester);
+        expect(find.byKey(_ngField), findsOneWidget);
+        expect(_ngComposer(tester), '/sessions');
+        expect(rig.gateway.of('slash.exec'), isEmpty);
+        expect(rig.gateway.of('prompt.submit'), isEmpty);
+      },
+    );
+
+    testWidgets('disposing during catalogue load never dispatches or prompts', (
+      tester,
+    ) async {
+      final rig = await _pumpNg(tester);
+      rig.gateway.catalogGate = Completer<void>();
+      await tester.enterText(find.byKey(_ngField), '/status');
+      await tester.pump();
       await tester.tap(find.byTooltip('Send'));
       await tester.pump();
-      await tester.pumpWidget(const SizedBox());
-      gateway.pending.complete(_catalog());
-      await tester.pump();
-      expect(submitted, isEmpty);
-      expect(gateway.commands, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      rig.gateway.catalogGate!.complete();
+      await _ngPump(tester);
+
+      expect(rig.gateway.of('slash.exec'), isEmpty);
+      expect(rig.gateway.of('prompt.submit'), isEmpty);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('a refused command draft survives route disposal and reopen', (
+      tester,
+    ) async {
+      final gateway = _NgSlashGateway();
+      addTearDown(gateway.dispose);
+      gateway.handlers['slash.exec'] = (_) => throw JsonRpcError(
+        'slash.exec',
+        'unsupported_command',
+        code: 4001,
+        reason: 'unsupported_command',
+      );
+      gateway.handlers['command.dispatch'] = (_) => throw JsonRpcError(
+        'command.dispatch',
+        'not a quick/plugin/bundle/skill command: /status',
+        code: 4018,
+      );
+      final first = await _pumpNg(
+        tester,
+        useGateway: gateway,
+        ownGateway: false,
+        sessionId: 'refused-draft-reopen',
+      );
+      await _ngSend(tester, '/status');
+      expect(first.gateway.of('prompt.submit'), isEmpty);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _ngPump(tester);
+
+      final reopened = await _pumpNg(
+        tester,
+        useGateway: gateway,
+        ownGateway: false,
+        sessionId: 'refused-draft-reopen',
+      );
+      expect(_ngComposer(tester), '/status');
+      expect(reopened.gateway.of('slash.exec'), hasLength(1));
+      expect(reopened.gateway.of('prompt.submit'), isEmpty);
+    });
+
+    testWidgets('a picked NextGen command is persisted as the draft', (
+      tester,
+    ) async {
+      final gateway = _NgSlashGateway();
+      addTearDown(gateway.dispose);
+      await _pumpNg(
+        tester,
+        useGateway: gateway,
+        ownGateway: false,
+        sessionId: 'picked-draft-reopen',
+      );
+      await tester.enterText(find.byKey(_ngField), '/stat');
+      await _ngPump(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('ng-slash-suggestion-/status')),
+      );
+      await _ngPump(tester);
+      expect(_ngComposer(tester), '/status ');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _ngPump(tester);
+
+      final reopened = await _pumpNg(
+        tester,
+        useGateway: gateway,
+        ownGateway: false,
+        sessionId: 'picked-draft-reopen',
+      );
+      expect(_ngComposer(tester), '/status ');
+      expect(reopened.gateway.of('slash.exec'), isEmpty);
+      expect(reopened.gateway.of('prompt.submit'), isEmpty);
+    });
   });
+
   group('connection refusal authority', () {
     test(
       'aliases absent from pairs still execute and share refusals',

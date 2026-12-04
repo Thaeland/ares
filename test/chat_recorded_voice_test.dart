@@ -1,27 +1,197 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:hermes_android/core/utils/android_prompt_context.dart';
-import 'package:hermes_android/core/widgets/voice_recording_controls.dart';
-import 'package:hermes_android/core/services/hands_free_route_observer.dart';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/attachment_draft.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/core/services/android_share_intent_service.dart';
+import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/models/gateway_turn_contract.dart';
-import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
-import 'package:hermes_android/core/services/gateway_turn_recovery.dart';
-import 'support/inert_turn_application_session.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
+import 'package:hermes_android/core/widgets/voice_recording_controls.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
 import 'support/fake_voice_recorder.dart';
-import 'support/l10n_test_utils.dart';
+
+const _field = ValueKey('ng-composer-field');
+
+SavedConnection _restConnection() => SavedConnection(
+  id: 'voice-rest',
+  label: 'Voice REST',
+  host: 'voice.fixture',
+  port: 8642,
+  apiKey: 'voice-key',
+);
+
+SavedConnection _gatewayConnection() => SavedConnection(
+  id: 'voice-gateway',
+  label: 'Voice gateway',
+  host: 'voice.fixture',
+  port: 9119,
+  apiKey: 'voice-key',
+  desktopGatewayUrl: 'http://voice.fixture:9119',
+  singleLogin: true,
+  signInMethod: 'none',
+);
+
+class _Call {
+  const _Call(this.method, this.params);
+  final String method;
+  final Map<String, dynamic> params;
+}
+
+class _VoiceGateway extends NextGenGateway {
+  _VoiceGateway({required this.refuse, this.mismatchedReceipt = false})
+    : super(_gatewayConnection());
+
+  final bool refuse;
+  final bool mismatchedReceipt;
+  final calls = <_Call>[];
+
+  @override
+  bool get sessionAuthority => true;
+
+  @override
+  NgConnectionState get state =>
+      const NgConnectionState(NgConnectionPhase.connected);
+
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    calls.add(_Call(method, Map<String, dynamic>.of(params)));
+    if (method == 'prompt.submit') {
+      if (refuse) {
+        throw JsonRpcError(
+          method,
+          'voice submission refused',
+          code: 4030,
+          reason: 'permission_denied',
+        );
+      }
+      return {
+        'submission_id': mismatchedReceipt
+            ? 'different-submission'
+            : params['submission_id'],
+        'status': 'started',
+      };
+    }
+    return const {};
+  }
+}
+
+class _MountedVoice {
+  _MountedVoice(this.gateway, this.chat, this.recorder);
+  final NextGenGateway gateway;
+  final NgChatController chat;
+  final FakeRecorder recorder;
+
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    chat.dispose();
+    gateway.dispose();
+    await tester.pump();
+  }
+}
+
+Future<_MountedVoice> _mount(
+  WidgetTester tester, {
+  required NextGenGateway gateway,
+  required Future<String> Function(String path) transcribe,
+  FakeRecorder? recorder,
+  AttachmentDraftService? attachmentService,
+  AndroidSharePayload? initialSharedPayload,
+}) async {
+  final voice = recorder ?? FakeRecorder();
+  final chat = NgChatController(
+    gateway,
+    sessionId: 'voice-session',
+    attachmentService: attachmentService,
+  )..runtimeId = gateway.isRestOnly ? null : 'voice-runtime';
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [gateway.connection],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: NgChatView(
+          chat: chat,
+          voiceComposerAdapter: FakeVoiceComposerAdapter(),
+          voiceRecorder: voice,
+          voiceTranscription: transcribe,
+          initialSharedPayload: initialSharedPayload,
+        ),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 300));
+  for (var i = 0; i < 24; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 1)),
+    );
+    await tester.pump();
+  }
+  return _MountedVoice(gateway, chat, voice);
+}
+
+Future<void> _recordAndReview(WidgetTester tester) async {
+  await tester.tap(find.byType(PopupMenuButton<String>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Record voice message'));
+  await tester.pump();
+  await tester.pump();
+  expect(find.byType(VoiceRecordingControls), findsOneWidget);
+  expect(tester.widget<TextField>(find.byKey(_field)).enabled ?? true, isTrue);
+  final typedSend = find.byWidgetPredicate(
+    (widget) => widget is IconButton && widget.tooltip == 'Send',
+  );
+  expect(typedSend, findsOneWidget);
+  expect(
+    tester.widget<IconButton>(typedSend).onPressed,
+    isNull,
+    reason: 'the microphone owns submission while typed editing stays enabled',
+  );
+  await tester.tap(find.byKey(const Key('voice-recording-stop')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('voice-recording-play')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('voice-recording-resume')));
+  await tester.pump();
+  await tester.tap(find.byKey(const Key('voice-recording-stop')));
+  await tester.pumpAndSettle();
+}
+
+String _composer(WidgetTester tester) =>
+    tester.widget<TextField>(find.byKey(_field)).controller!.text;
+
+Future<void> _ngVoiceFrames(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}
 
 void main() {
   setUp(() {
@@ -32,77 +202,196 @@ void main() {
           (_) async => null,
         );
   });
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/image_picker'),
           null,
+        );
+  });
+
+  testWidgets(
+    'NextGen gateway records, reviews and submits only the transcribed voice prompt',
+    (tester) async {
+      final gateway = _VoiceGateway(refuse: false);
+      var transcriptions = 0;
+      final root = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('recorded-voice-attachment-'),
+      );
+      final attachmentRoot = root!;
+      addTearDown(() async => attachmentRoot.delete(recursive: true));
+      final source = await tester.runAsync(
+        () => File('${attachmentRoot.path}/existing.png').writeAsBytes(
+          base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j4L8AAAAASUVORK5CYII=',
+          ),
         ),
+      );
+      final sourceFile = source!;
+      final sourceLength = await tester.runAsync(sourceFile.length);
+      final mounted = await _mount(
+        tester,
+        gateway: gateway,
+        transcribe: (_) async {
+          transcriptions++;
+          return 'Recognized voice';
+        },
+        attachmentService: AttachmentDraftService(
+          cacheDirectoryProvider: () async =>
+              Directory('${attachmentRoot.path}/cache'),
+        ),
+        initialSharedPayload: AndroidSharePayload(
+          files: [
+            AndroidSharedFile(
+              path: sourceFile.path,
+              name: 'existing.png',
+              mediaType: 'image/png',
+              byteLength: sourceLength!,
+            ),
+          ],
+        ),
+      );
+      for (
+        var i = 0;
+        i < 20 && find.text('existing.png').evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.text('existing.png'), findsOneWidget);
+      await tester.enterText(find.byKey(_field), 'Unsent typed draft');
+      await _recordAndReview(tester);
+      expect(mounted.recorder.continuations, 1);
+      expect(transcriptions, 0, reason: 'review remains local until Send');
+      await tester.tap(find.byKey(const Key('voice-recording-send')));
+      await tester.pump();
+      await tester.pump();
+
+      final submit = gateway.calls.singleWhere(
+        (call) => call.method == 'prompt.submit',
+      );
+      expect(submit.params['session_id'], 'voice-runtime');
+      expect(submit.params['text'], 'Recognized voice');
+      expect(submit.params['submission_id'], isNotEmpty);
+      expect(transcriptions, 1);
+      expect(_composer(tester), 'Unsent typed draft');
+      expect(
+        find.text('existing.png'),
+        findsOneWidget,
+        reason: 'voice submission never consumes unrelated attachments',
+      );
+      expect(mounted.recorder.deleted, 1);
+      await mounted.close(tester);
+    },
+  );
+
+  testWidgets(
+    'NextGen gateway refusal preserves the voice draft and the typed composer',
+    (tester) async {
+      final gateway = _VoiceGateway(refuse: true);
+      final mounted = await _mount(
+        tester,
+        gateway: gateway,
+        transcribe: (_) async => 'Recognized voice',
+      );
+      await tester.enterText(find.byKey(_field), 'Unsent typed draft');
+      await _recordAndReview(tester);
+      await tester.tap(find.byKey(const Key('voice-recording-send')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+
+      expect(
+        gateway.calls.where((call) => call.method == 'prompt.submit'),
+        hasLength(1),
+      );
+      expect(_composer(tester), 'Unsent typed draft');
+      expect(mounted.recorder.draft, isTrue);
+      expect(mounted.recorder.deleted, 0);
+      expect(
+        tester
+            .widget<VoiceRecordingControls>(find.byType(VoiceRecordingControls))
+            .controller
+            .busy,
+        isFalse,
+      );
+      await mounted.close(tester);
+    },
+  );
+
+  testWidgets(
+    'NextGen mismatched canonical receipt cannot consume the voice draft',
+    (tester) async {
+      final gateway = _VoiceGateway(refuse: false, mismatchedReceipt: true);
+      final mounted = await _mount(
+        tester,
+        gateway: gateway,
+        transcribe: (_) async => 'Recognized voice',
+      );
+      await tester.enterText(find.byKey(_field), 'Unsent typed draft');
+      await _recordAndReview(tester);
+      await tester.tap(find.byKey(const Key('voice-recording-send')));
+      await _ngVoiceFrames(tester);
+
+      final submit = gateway.calls.singleWhere(
+        (call) => call.method == 'prompt.submit',
+      );
+      expect(submit.params['submission_id'], isNot('different-submission'));
+      expect(_composer(tester), 'Unsent typed draft');
+      expect(mounted.recorder.draft, isTrue);
+      expect(mounted.recorder.deleted, 0);
+      await mounted.close(tester);
+    },
   );
 
   for (final mode in [
-    'rest',
-    'rest-typed-during-transcription',
-    'legacy',
-    'transcription-failure',
-    'submit-rejection',
-    'stream-rejection',
-    'uncorrelated-rest-row',
-    'old-canonical',
-    'recovery',
-    'recovery-uncertain',
+    'success',
+    'typed-during-transcription',
+    'http-refusal',
+    'stream-refusal',
+    'terminal-without-receipt',
   ]) {
-    testWidgets('voice pause/resume and safe submission: $mode', (
-      tester,
-    ) async {
-      final recorder = FakeRecorder();
-      final stream = StreamController<List<int>>();
-      final remoteDone = Completer<void>();
-      StreamCallback? remoteEvent;
-      var recognitionCalls = 0;
-      final transcriptionGate = Completer<void>();
+    testWidgets('NextGen REST voice submission safety: $mode', (tester) async {
       final prompts = <String>[];
-      final api = ApiClient(
-        baseUrl: 'https://fixture.invalid',
-        apiKey: '',
-        httpClient: MockClient.streaming((request, bytes) async {
+      final requests = <http.BaseRequest>[];
+      final stream = StreamController<List<int>>();
+      final transcriptionGate = Completer<void>();
+      final gateway = NextGenGateway(
+        _restConnection(),
+        restHttpClient: MockClient.streaming((request, bytes) async {
+          requests.add(request);
+          expect(request.headers['authorization'], 'Bearer voice-key');
           if (request.method == 'POST' &&
               request.url.path == '/v1/chat/completions') {
-            final value = jsonDecode(utf8.decode(await bytes.toBytes())) as Map;
-            final messages = value['messages'] as List;
+            final body = jsonDecode(utf8.decode(await bytes.toBytes())) as Map;
+            final messages = body['messages'] as List;
             prompts.add(
               AndroidPromptContext.userContent(
                     (messages.last as Map)['content'],
                   )
                   as String,
             );
-            if (mode == 'submit-rejection') {
+            if (mode == 'http-refusal') {
               return http.StreamedResponse(
                 Stream.value(utf8.encode('{}')),
                 503,
               );
             }
-            if (mode == 'stream-rejection') {
+            if (mode == 'stream-refusal') {
               return http.StreamedResponse(
                 Stream.value(
                   utf8.encode(
-                    'data: {"error":{"message":"Synthetic rejection"}}\n\n',
+                    'event: error\ndata: {"error":{"message":"Synthetic rejection"}}\n\n',
                   ),
                 ),
                 200,
                 headers: {'content-type': 'text/event-stream'},
               );
             }
-            if (mode == 'uncorrelated-rest-row') {
+            if (mode == 'terminal-without-receipt') {
               return http.StreamedResponse(
                 Stream.value(utf8.encode('data: [DONE]\n\n')),
-                200,
-                headers: {'content-type': 'text/event-stream'},
-              );
-            }
-            if (mode == 'old-canonical') {
-              return http.StreamedResponse(
-                const Stream.empty(),
                 200,
                 headers: {'content-type': 'text/event-stream'},
               );
@@ -113,273 +402,102 @@ void main() {
               headers: {'content-type': 'text/event-stream'},
             );
           }
-          if ((mode == 'uncorrelated-rest-row' && prompts.isNotEmpty) ||
-              mode == 'old-canonical') {
-            return http.StreamedResponse(
-              Stream.value(
-                utf8.encode(
-                  '{"data":[{"id":1,"role":"user","content":"Recognized voice"}]}',
-                ),
-              ),
-              200,
-            );
-          }
           return http.StreamedResponse(
             Stream.value(utf8.encode('{"data":[]}')),
             200,
+            headers: {'content-type': 'application/json'},
           );
         }),
       );
-      await tester.pumpWidget(
-        testAppWithL10n(
-          ChatScreen(
-            connection: SavedConnection(
-              id: 'voice-fixture',
-              label: 'Fixture',
-              host: 'fixture.invalid',
-              port: 443,
-              useHttps: true,
-              apiKey: '',
-            ),
-            session: const Session(
-              id: 'voice-fixture-chat',
-              title: 'Fixture',
-              model: 'fixture',
-              source: 'test',
-              messageCount: 0,
-              isActive: true,
-              preview: '',
-              startedAt: 1,
-            ),
-            initialAttachmentDrafts: [
-              AttachmentDraft(
-                id: 'existing-photo',
-                cachedPath: '/fixture/photo.png',
-                name: 'existing.png',
-                byteLength: 100,
-                mediaType: 'image/png',
-                kind: AttachmentDraftKind.image,
-                sanitized: true,
-                status: AttachmentDraftStatus.attached,
-              ),
-            ],
-            testApiClient: api,
-            testTurnApplicationSession: mode.startsWith('recovery')
-                ? _RecoveryVoiceSession(
-                    prompts,
-                    uncertain: mode == 'recovery-uncertain',
-                  )
-                : null,
-            testVoiceRecorder: recorder,
-            testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            testVoiceTranscription: (_) async {
-              recognitionCalls++;
-              if (mode == 'rest-typed-during-transcription') {
-                await transcriptionGate.future;
-              }
-              if (mode == 'transcription-failure') {
-                throw StateError('Synthetic transcription failure');
-              }
-              return 'Recognized voice';
-            },
-            testRemotePromptSubmit: mode == 'legacy'
-                ? ({
-                    required sessionId,
-                    required text,
-                    required onEvent,
-                    required onSent,
-                  }) async {
-                    prompts.add(text);
-                    remoteEvent = onEvent;
-                    onSent(); // A socket write is deliberately NOT an acceptance receipt.
-                    await remoteDone.future;
-                  }
-                : null,
-          ),
-          observers: [handsFreeRouteObserver],
-        ),
+      final mounted = await _mount(
+        tester,
+        gateway: gateway,
+        transcribe: (_) async {
+          if (mode == 'typed-during-transcription') {
+            await transcriptionGate.future;
+          }
+          return 'Recognized voice';
+        },
       );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('chat-message-composer')),
-        'Unsent typed draft',
-      );
-      await tester.tap(find.byTooltip('Chat actions'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Record voice message'));
-      await tester.pump();
-      await tester.pump();
-      expect(recorder.live, isTrue);
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('chat-message-composer')))
-            .enabled,
-        isTrue,
-        reason: 'Recording preserves upstream editable-composer behavior',
-      );
-      expect(
-        tester
-            .widget<IconButton>(
-              find.byWidgetPredicate(
-                (widget) => widget is IconButton && widget.tooltip == 'Send',
-              ),
-            )
-            .onPressed,
-        isNull,
-        reason: 'Typed Send is disabled while the microphone owns the input',
-      );
-      expect(recognitionCalls, 0, reason: 'Recording stays local until Send');
-      await tester.tap(find.byKey(const Key('voice-recording-stop')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('voice-recording-play')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('voice-recording-resume')));
-      await tester.pump();
-      expect(recorder.continuations, 1);
-      expect(recorder.deleted, 0);
-      await tester.tap(find.byKey(const Key('voice-recording-stop')));
-      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(_field), 'Unsent typed draft');
+      await _recordAndReview(tester);
       await tester.tap(find.byKey(const Key('voice-recording-send')));
-      if (mode == 'rest-typed-during-transcription') {
+      if (mode == 'typed-during-transcription') {
         await tester.pump();
         await tester.enterText(
-          find.byKey(const Key('chat-message-composer')),
+          find.byKey(_field),
           'Edited during transcription',
         );
         transcriptionGate.complete();
       }
-      for (
-        var i = 0;
-        i < 20 && prompts.isEmpty && mode != 'transcription-failure';
-        i++
-      ) {
+      for (var i = 0; i < 12 && prompts.isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 10));
       }
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
-      expect(recognitionCalls, 1);
-      final composer = tester.widget<TextField>(
-        find.byKey(const Key('chat-message-composer')),
-      );
+
+      expect(prompts, ['Recognized voice']);
       expect(
-        composer.controller!.text,
-        mode == 'rest-typed-during-transcription'
+        _composer(tester),
+        mode == 'typed-during-transcription'
             ? 'Edited during transcription'
             : 'Unsent typed draft',
       );
       expect(
-        find.text('existing.png'),
-        findsOneWidget,
-        reason: 'Voice never consumes unrelated attachments',
+        requests.where((request) => request.method == 'POST'),
+        hasLength(1),
       );
-      if (mode.startsWith('recovery')) {
-        await tester.pump();
-        await tester.pump();
-        expect(prompts, ['Recognized voice']);
-        expect(recorder.deleted, mode == 'recovery-uncertain' ? 0 : 1);
-        expect(recorder.draft, mode == 'recovery-uncertain');
-      } else if (mode == 'transcription-failure' ||
-          mode == 'submit-rejection' ||
-          mode == 'stream-rejection' ||
-          mode == 'old-canonical' ||
-          mode == 'uncorrelated-rest-row') {
-        for (var frame = 0; frame < 30; frame++) {
-          await tester.pump(const Duration(milliseconds: 10));
-        }
-        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-        await tester.pump();
+
+      if (mode == 'success') {
         expect(
-          tester
-              .widget<VoiceRecordingControls>(
-                find.byType(VoiceRecordingControls),
-              )
-              .controller
-              .busy,
-          isFalse,
-        );
-        expect(recorder.draft, isTrue);
-        expect(recorder.deleted, 0);
-        expect(
-          prompts,
-          mode == 'transcription-failure' ? isEmpty : ['Recognized voice'],
-        );
-      } else {
-        expect(prompts, ['Recognized voice']);
-        expect(
-          recorder.deleted,
+          mounted.recorder.deleted,
           0,
-          reason:
-              'Neither HTTP headers nor a socket write prove voice acceptance',
+          reason: 'HTTP headers alone are not an accepted voice receipt',
         );
-        if (mode == 'legacy') {
-          remoteEvent!(
-            StreamEvent(type: 'message.delta', data: {'text': 'Answer'}),
-          );
-        } else {
-          stream.add(
-            utf8.encode(
-              'data: {"choices":[{"delta":{"content":"Answer"}}]}\n\n',
-            ),
-          );
-        }
+        stream.add(
+          utf8.encode('data: {"choices":[{"delta":{"content":"Answer"}}]}\n\n'),
+        );
         await tester.pump();
-        await tester.pump();
-        expect(recorder.deleted, mode == 'legacy' ? 0 : 1);
-        if (mode == 'legacy') {
-          remoteEvent!(
-            StreamEvent(type: 'message.complete', data: {'content': 'Answer'}),
-          );
-          remoteDone.complete();
-        } else {
-          unawaited(stream.close());
-        }
-        for (var frame = 0; frame < 30; frame++) {
+        expect(mounted.recorder.deleted, 1);
+        stream
+          ..add(utf8.encode('data: [DONE]\n\n'))
+          ..close();
+      } else {
+        for (var i = 0; i < 20; i++) {
           await tester.pump(const Duration(milliseconds: 10));
         }
+        expect(mounted.recorder.draft, isTrue);
+        expect(mounted.recorder.deleted, 0);
+        if (!stream.isClosed) await stream.close();
       }
-      if (!remoteDone.isCompleted) remoteDone.complete();
-      if (!stream.isClosed) unawaited(stream.close());
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      for (var frame = 0; frame < 5; frame++) {
-        await tester.pump(const Duration(milliseconds: 10));
-      }
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump();
+      await mounted.close(tester);
     });
   }
-}
 
-class _RecoveryVoiceSession extends InertTurnApplicationSession {
-  final List<String> prompts;
-  final bool uncertain;
-  _RecoveryVoiceSession(this.prompts, {required this.uncertain});
-
-  @override
-  Future<GatewayTurnRecoveryState> submit({
-    required String localSessionId,
-    required String text,
-    List<GatewayTurnAttachmentReceipt> attachments = const [],
-    GatewayTurnStateCallback? onState,
-  }) async {
-    prompts.add(text);
-    expect(attachments, isEmpty);
-    const id = '123e4567-e89b-42d3-a456-426614174000';
-    var state = GatewayTurnRecoveryState.initial(
-      clientTurnId: id,
-    ).markSubmissionStarted();
-    if (!uncertain) {
-      state = state.applyAck(
-        const GatewayTurnAck(
-          clientTurnId: id,
-          turnId: 'voice-accepted-turn',
-          status: GatewayRecoveryTurnStatus.accepted,
-          lastSeq: 0,
-          created: true,
-        ),
+  testWidgets(
+    'NextGen transcription failure keeps the local voice draft and sends nothing',
+    (tester) async {
+      final gateway = _VoiceGateway(refuse: false);
+      final mounted = await _mount(
+        tester,
+        gateway: gateway,
+        transcribe: (_) async => throw StateError('synthetic transcription'),
       );
-    }
-    onState?.call(state);
-    return state;
-  }
+      await tester.enterText(find.byKey(_field), 'Unsent typed draft');
+      await _recordAndReview(tester);
+      await tester.tap(find.byKey(const Key('voice-recording-send')));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+
+      expect(
+        gateway.calls.where((call) => call.method == 'prompt.submit'),
+        isEmpty,
+      );
+      expect(_composer(tester), 'Unsent typed draft');
+      expect(mounted.recorder.draft, isTrue);
+      expect(mounted.recorder.deleted, 0);
+      await mounted.close(tester);
+    },
+  );
 }

@@ -110,4 +110,55 @@ All Flutter invocations used the shared slot runner; only one shard-owned Flutte
 ### Final completed evidence
 
 - `isolated-sessions-tests.jsonl`: complete isolated `workspace_sessions_progressive_test.dart`, **12 visible successes, 3 visible failures, 11 visible errors**, 1 hidden loading success, **zero skips**, terminal `done.success=false`; actual wrapped test exit 1. Slot stderr states `wait=222.6s`; Flutter itself completed in 4.040 seconds. The virtual-event-queue hang is fixed. Remaining failures are explicit content/classification/retry/progressive/owner assertions, not the former deadlock. This is the next smallest verified result after parent steering.
-- Remaining files run as separate, serial, real-time-bounded commands, each with its own report and required terminal done; no further large batch is used. Their final counted disposition and final fatal-infos gate will be recorded below. No green whole-shard test claim is made.
+- Remaining files run as separate, serial, real-time-bounded commands, each with its own report and required terminal done; no further large batch is used. Their final counted disposition and final fatal-infos gate are recorded below. No green whole-shard test claim is made.
+### Exhaustive final executed disposition
+
+All **25** exact manifest files compiled and each completed a separate serial Flutter test command with a terminal `done` event. The source SHA-256 in the per-file ledger matches the final test source for every file. There are no excluded or unexecuted manifest files. This is not a project-wide/full-suite run.
+
+Aggregate visible results: **216 successes, 7 failures, 90 errors, zero skips**. Hidden results: **25 loading successes**, zero loading failures/errors/skips. The streams contain 99 error events (multiple events can belong to one failed visible case). **4 files pass in full; 21 remain RED.** RED is not reported as a successful parity gate.
+
+| Manifest file | Visible success | Visible failure | Visible error | Hidden success | Skips | done.success | Final raw report |
+|---|---:|---:|---:|---:|---:|---|---|
+| `test/activity_source_integration_test.dart` | 8 | 3 | 0 | 1 | 0 | `false` | `file-00-tests.jsonl` |
+| `test/audit207_recovery_composer_test.dart` | 5 | 0 | 8 | 1 | 0 | `false` | `file-01-r2-tests.jsonl` |
+| `test/chat_composer_draft_test.dart` | 4 | 0 | 3 | 1 | 0 | `false` | `file-02-tests.jsonl` |
+| `test/chat_draft_activity_reload_test.dart` | 4 | 0 | 0 | 1 | 0 | `true` | `file-03-tests.jsonl` |
+| `test/chat_hands_free_voice_test.dart` | 14 | 0 | 7 | 1 | 0 | `false` | `file-04-tests.jsonl` |
+| `test/chat_late_rejection_route_test.dart` | 2 | 0 | 0 | 1 | 0 | `true` | `file-05-tests.jsonl` |
+| `test/chat_recorded_voice_test.dart` | 0 | 0 | 9 | 1 | 0 | `false` | `file-06-tests.jsonl` |
+| `test/chat_space_storage_ui_test.dart` | 4 | 0 | 4 | 1 | 0 | `false` | `file-07-r2-tests.jsonl` |
+| `test/chats_crons_navigation_test.dart` | 4 | 0 | 2 | 1 | 0 | `false` | `file-08-tests.jsonl` |
+| `test/classic_parallel_keyboard_test.dart` | 62 | 0 | 1 | 1 | 0 | `false` | `file-09-tests.jsonl` |
+| `test/completion_cue_player_test.dart` | 5 | 0 | 1 | 1 | 0 | `false` | `file-10-tests.jsonl` |
+| `test/crons_upcoming_history_test.dart` | 6 | 0 | 9 | 1 | 0 | `false` | `file-11-r2-tests.jsonl` |
+| `test/fleet_primary_classic_test.dart` | 1 | 0 | 0 | 1 | 0 | `true` | `file-12-tests.jsonl` |
+| `test/home_config_restore_test.dart` | 8 | 0 | 0 | 1 | 0 | `true` | `file-13-tests.jsonl` |
+| `test/large_session_restore_test.dart` | 0 | 0 | 4 | 1 | 0 | `false` | `file-14-r2-tests.jsonl` |
+| `test/model_picker_classic_chat_test.dart` | 6 | 0 | 1 | 1 | 0 | `false` | `file-15-r2-tests.jsonl` |
+| `test/normal_gateway_persisted_turn_wire_test.dart` | 0 | 0 | 8 | 1 | 0 | `false` | `file-16-r2-tests.jsonl` |
+| `test/normal_gateway_unknown_floor_route_test.dart` | 0 | 0 | 4 | 1 | 0 | `false` | `file-17-r2-tests.jsonl` |
+| `test/prepared_image_composers_test.dart` | 3 | 0 | 1 | 1 | 0 | `false` | `file-18-tests.jsonl` |
+| `test/recovery_owner_root_teardown_test.dart` | 0 | 0 | 2 | 1 | 0 | `false` | `file-19-tests.jsonl` |
+| `test/session_archive_navigation_test.dart` | 2 | 0 | 4 | 1 | 0 | `false` | `file-20-tests.jsonl` |
+| `test/slash_command_controller_test.dart` | 62 | 0 | 7 | 1 | 0 | `false` | `file-21-tests.jsonl` |
+| `test/timeline_spec_regressions_test.dart` | 0 | 0 | 4 | 1 | 0 | `false` | `file-22-r2-tests.jsonl` |
+| `test/workspace_home_progressive_test.dart` | 4 | 1 | 0 | 1 | 0 | `false` | `file-23-tests.jsonl` |
+| `test/workspace_sessions_progressive_test.dart` | 12 | 3 | 11 | 1 | 0 | `false` | `isolated-sessions-tests.jsonl` |
+
+- Final `flutter analyze --no-pub --fatal-infos` on **all 25 + all three new helpers**: **No issues found**, actual process exit **0**, `final-r2-analysis.log`. No ignore or analysis exclusion was introduced.
+- `git diff --check`: required clean at final commit. No dependency/lockfile/production edits.
+- Final reports/ledger: `per-file-results.json`, `final-aggregate.json`, the individual raw reports above and their exact `*-test-command.json` invocations, all under `build/ng-final-migration-4/`.
+- The only complete earlier diagnostic batch was `nav-bounded` (10 visible successes, 5 failures, 1 error, two hidden loading successes, no skips, done false); it is **not** added again to these final totals.
+
+### Remaining failure classification and handoff cautions
+
+Do not classify every RED as an independent new product regression. The named behavioural assertions remain enabled, and the final reports also expose teardown/resource failures:
+
+- Actual loopback wire tests complete, but several otherwise-valid content cases fail Flutter's pending-timer invariant. Recorded stacks include `WsClient._startHeartbeat`, `NextGenGateway.connected/_backoffWait`, and returned HTTP-connection timers. These virtual resource-ownership failures are not compile failures or an unfinished test process. Their exact raw stacks are retained; production gateway teardown and test fake-async HTTP lifetime must be reconciled by the integrating owner rather than ignored.
+- The Scheduled root-navigation and slash reconnect cases also expose uncancelled `connected`/backoff timers. They remain enabled RED, not declared obsolete.
+- The archive pending-mutation probes record `ScaffoldMessenger.showSnackBar` after the owning Scaffold has gone. This is preserved as a stale-route feedback/lifecycle error with its stack, not swallowed by the fixture.
+- Real-platform recorder restoration was a fixture leak: the shard-owned chat fixture now supplies the existing `FakeRecorder`; no production recorder or existing support was changed. The final affected files were individually rerun. Timeline's HTTP fixture now explicitly supplies and asserts its deployment-token credential rather than failing before history decode for lack of auth.
+- NextGen Projects has two visible Destination labels while migration preview is open; the assertion now scopes to the actual `SpaceMigrationPreview`, preserving the selected target rather than falsely requiring one app-global label. Rename popup transitions are pumped before asserting the real editor. API-only picker endpoint absence now produces an explicit required-wire assertion rather than `lastWhere` throwing.
+- Previously killed large streams and the cancelled queued command remain diagnostic only. **Every final table row above has normal terminal done; none timed out or was killed.** No final real-time watchdog fired.
+
+No release readiness, native/manual verification, all-feature operational parity or full-suite success is inferred from this migration. Parent owns production fixes and combined runtime/native/full-suite integration.

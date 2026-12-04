@@ -3,111 +3,83 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_l10n.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
+const _storedId = 'stored-session';
+const _title = 'Canonical conversation';
 
-http.Response _json(Map<String, dynamic> body) => http.Response(
-  jsonEncode(body),
-  200,
-  headers: {'content-type': 'application/json'},
+Session _row({bool archived = false}) => Session(
+  id: _storedId,
+  title: _title,
+  model: 'rich-model',
+  source: 'api_server',
+  messageCount: 8,
+  isActive: false,
+  preview: 'Retained rich preview',
+  startedAt: 10,
+  lastActive: 19,
+  endedAt: 20,
+  archived: archived,
+  lineageRootId: 'lineage-root',
 );
 
-class _TrackedClient extends MockClient {
-  _TrackedClient(super.handler);
+Map<String, dynamic> _rowJson({bool archived = false}) => {
+  'id': _storedId,
+  'title': _title,
+  'model': 'rich-model',
+  'source': 'api_server',
+  'message_count': 8,
+  'preview': 'Retained rich preview',
+  'started_at': 10,
+  'last_active': 19,
+  'ended_at': 20,
+  'archived': archived,
+  '_lineage_root_id': 'lineage-root',
+};
 
-  bool closed = false;
+class _ArchiveRestServer extends http.BaseClient {
+  bool archived = false;
+  bool failFirstPatch = false;
+  Completer<void>? heldPatch;
+  Completer<http.StreamedResponse>? heldList;
+  int listReads = 0;
+  final requests = <http.BaseRequest>[];
+  final patchBodies = <Map<String, dynamic>>[];
+
+  http.StreamedResponse _json(Object body, [int status = 200]) =>
+      http.StreamedResponse(
+        Stream.value(utf8.encode(jsonEncode(body))),
+        status,
+        headers: {'content-type': 'application/json'},
+      );
 
   @override
-  void close() {
-    closed = true;
-    super.close();
-  }
-}
-
-class _NavigationServer {
-  static const title = 'Canonical conversation';
-  static const storedId = 'stored-session';
-
-  final connection = SavedConnection(
-    id: 'archive-navigation',
-    label: 'Fixture',
-    host: 'fixture',
-    port: 8642,
-    apiKey: 'test-key',
-    gatewayPrefix: '/mobile',
-  );
-  bool archived = false;
-  bool omitStoredRow = false;
-  final offsets = <int>[];
-  final writes = <http.Request>[];
-  final readOwners = <bool>[];
-  final opened = <Session>[];
-  final children = <_TrackedClient>[];
-  Future<http.Response> Function(int count)? page;
-  Future<http.Response> Function(http.Request request)? patch;
-
-  Map<String, dynamic> row() => {
-    'id': storedId,
-    'title': title,
-    'model': 'rich-model',
-    'source': 'api_server',
-    'message_count': 8,
-    'preview': 'Retained rich preview',
-    'started_at': 10,
-    'last_active': 19,
-    'ended_at': 20,
-    'archived': archived,
-    '_lineage_root_id': 'lineage-root',
-  };
-
-  http.Response saved() => _json({
-    'session': {'id': storedId, 'archived': archived},
-  });
-
-  http.Response snapshot() => _json({
-    'data': [
-      if (!archived && !omitStoredRow) row(),
-      {
-        'id': 'other',
-        'title': 'Other conversation',
-        'source': 'api_server',
-        'message_count': 2,
-      },
-    ],
-    'has_more': false,
-  });
-
-  late final parent = _TrackedClient(
-    (request) => _handle(request, child: false),
-  );
-
-  Future<http.Response> _handle(
-    http.Request request, {
-    required bool child,
-  }) async {
-    expectSync(request.headers['authorization'], 'Bearer test-key');
-    final path = request.url.path;
-    if (path == '/mobile/health') return _json({'status': 'ok'});
-    if (path == '/mobile/api/sessions') {
-      expectSync(child, isFalse);
-      if (!request.url.queryParameters.containsKey('offset')) {
-        return _json({'data': []});
-      }
-      offsets.add(int.parse(request.url.queryParameters['offset']!));
-      if (page != null) return page!(offsets.length);
-      return snapshot();
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests.add(request);
+    expect(request.headers['Authorization'], 'Bearer test-key');
+    if (request.url.path == '/api/sessions') {
+      listReads++;
+      final held = heldList;
+      if (held != null) return held.future;
+      return _json({
+        'data': archived ? [] : [_rowJson()],
+        'has_more': false,
+      });
     }
-    if (path.endsWith('/messages')) {
-      expectSync(child, isTrue);
+    if (request.url.path == '/api/sessions/$_storedId/messages') {
       return _json({
         'data': [
           {'id': 1, 'role': 'user', 'content': 'Fixture question'},
@@ -115,270 +87,489 @@ class _NavigationServer {
         ],
       });
     }
-    expectSync(path, '/mobile/api/sessions/$storedId');
+    expect(request.url.path, '/api/sessions/$_storedId');
     if (request.method == 'GET') {
-      readOwners.add(child);
-      return saved();
+      return _json({
+        'session': {'id': _storedId, 'archived': archived, 'pinned': false},
+      });
     }
-    expectSync(child, isFalse, reason: 'the parent owns every archive PATCH');
-    expectSync(parent.closed, isFalse);
-    expectSync(request.method, 'PATCH');
-    writes.add(request);
-    if (patch != null) return patch!(request);
-    final body = jsonDecode(request.body) as Map<String, dynamic>;
-    expectSync(body.keys, ['archived']);
+    expect(request.method, 'PATCH');
+    final body =
+        jsonDecode(await request.finalize().bytesToString())
+            as Map<String, dynamic>;
+    patchBodies.add(body);
+    if (failFirstPatch && patchBodies.length == 1) {
+      return _json({'error': 'Rejected fixture'}, 500);
+    }
+    final held = heldPatch;
+    if (held != null) {
+      await held.future;
+    }
     archived = body['archived'] as bool;
-    return saved();
+    return _json({
+      'session': {'id': _storedId, 'archived': archived, 'pinned': false},
+    });
   }
 
-  Widget chat(Session session, Future<bool> Function(String, bool) archiver) {
-    opened.add(session);
-    final transport = _TrackedClient(
-      (request) => _handle(request, child: true),
-    );
-    children.add(transport);
-    return ChatScreen(
-      connection: connection,
-      session: session,
-      sessionArchiver: archiver,
-      testApiClient: ApiClient(
-        baseUrl: connection.baseUrl,
-        apiKey: connection.apiKey,
-        pathPrefix: '/mobile',
-        httpClient: transport,
-      ),
-      testStoredSessionKey: (_) => storedId,
-      testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-    );
+  http.StreamedResponse staleListResponse() => _json({
+    'data': [_rowJson()],
+    'has_more': false,
+  });
+}
+
+class _ChatHarness {
+  _ChatHarness(this.gateway, this.chat, this.model, this.scope);
+  final NextGenGateway gateway;
+  final NgChatController chat;
+  final NgSessionsModel model;
+  final NgScope scope;
+
+  void dispose() {
+    model.dispose();
+    chat.dispose();
+    gateway.dispose();
   }
 }
 
-Future<void> _mount(WidgetTester tester, _NavigationServer server) async {
-  final controller = GatewayTurnApplicationController();
-  addTearDown(controller.close);
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: SessionListScreen(
-        connection: server.connection,
-        turnApplicationController: controller,
-        testHttpClient: server.parent,
-        testChatScreenBuilder: server.chat,
-      ),
-    ),
+void _disposeHarness(WidgetTester tester, _ChatHarness harness) {
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    harness.dispose();
+  });
+}
+
+Future<_ChatHarness> _chatHarness(_ArchiveRestServer server) async {
+  final prefs = await SharedPreferences.getInstance();
+  final connection = SavedConnection(
+    id: 'archive-navigation',
+    label: 'Fixture',
+    host: 'fixture',
+    port: 8642,
+    apiKey: 'test-key',
+    singleLogin: false,
   );
-  await tester.pumpAndSettle();
+  final gateway = NextGenGateway(connection, restHttpClient: server);
+  final scope = NgScope(
+    connManager: ConnectionManager(prefs),
+    gateway: gateway,
+    connections: [connection],
+    switchTo: (_) async {},
+    addGateway: () async {},
+    signOut: (_) async {},
+    reload: () async {},
+    signInAgain: () async {},
+    child: const SizedBox.shrink(),
+  );
+  final model = NgSessionsModel(scope)
+    ..sessions = [_row()]
+    ..currentId = _storedId;
+  final chat = NgChatController(gateway, sessionId: _storedId, title: _title);
+  chat.debugApplyHistory([
+    {'id': 1, 'role': 'user', 'content': 'Fixture question'},
+    {'id': 2, 'role': 'assistant', 'content': 'Fixture reply'},
+  ]);
+  return _ChatHarness(gateway, chat, model, scope);
 }
 
-Finder _rootTile(String title) => find.ancestor(
-  of: find.text(title, skipOffstage: false),
-  matching: find.byType(ListTile, skipOffstage: false),
+Widget _app(NgScope scope, Widget child) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+  builder: (_, inner) => NgLocalizationScope(child: inner!),
+  home: NgScope(
+    connManager: scope.connManager,
+    gateway: scope.gateway,
+    connections: scope.connections,
+    switchTo: scope.switchTo,
+    addGateway: scope.addGateway,
+    signOut: scope.signOut,
+    reload: scope.reload,
+    signInAgain: scope.signInAgain,
+    child: child,
+  ),
 );
 
-Future<void> _choose(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip('Chat actions'));
-  await tester.pump();
-  await tester.pump(kThemeAnimationDuration);
-  await tester.pump();
-  await tester.tap(find.text(label));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
+Future<void> _archiveFromChat(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('ng-chat-actions-menu')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Archive chat'));
   await tester.pump();
 }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
 
-  testWidgets('long-lived archive failure reaches chat Retry without success', (
+  testWidgets('archive failure remains retryable without success feedback', (
     tester,
   ) async {
-    final server = _NavigationServer();
-    server.patch = (request) async {
-      if (server.writes.length == 1) {
-        return http.Response(jsonEncode({'error': 'Rejected fixture'}), 500);
-      }
-      server.archived = jsonDecode(request.body)['archived'] as bool;
-      return server.saved();
-    };
-    await _mount(tester, server);
-    await tester.tap(find.text(_NavigationServer.title));
+    final server = _ArchiveRestServer()..failFirstPatch = true;
+    final harness = await _chatHarness(server);
+    _disposeHarness(tester, harness);
+    await tester.pumpWidget(
+      _app(
+        harness.scope,
+        NgChatView(chat: harness.chat, sessions: harness.model),
+      ),
+    );
     await tester.pumpAndSettle();
-    await _choose(tester, 'Archive chat');
+    await _archiveFromChat(tester);
     await tester.pumpAndSettle();
-    expectSync(server.writes, hasLength(1));
-    expectSync(find.text('Chat archived'), findsNothing);
-    expectSync(
+
+    expect(server.patchBodies, [
+      {'archived': true, 'pinned': false},
+    ]);
+    expect(find.text('Chat archived'), findsNothing);
+    expect(
       find.textContaining('Could not update chat archive:'),
       findsOneWidget,
     );
+    expect(
+      find.text('Retry'),
+      findsOneWidget,
+      reason:
+          'a definite archive refusal must retain an actionable retry, not '
+          'only transient error text',
+    );
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expectSync(server.writes, hasLength(2));
-    expectSync(server.readOwners, [true, false]);
-    expectSync(find.text('Chat archived'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expectSync(find.byType(ChatScreen), findsNothing);
-    expectSync(find.text(_NavigationServer.title), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-    expectSync(tester.takeException(), isNull);
+    expect(server.patchBodies, [
+      {'archived': true, 'pinned': false},
+      {'archived': true, 'pinned': false},
+    ]);
+    expect(server.archived, isTrue);
+    expect(harness.model.sessions.where((s) => s.id == _storedId), isEmpty);
+    expect(find.text('Chat archived'), findsOneWidget);
   });
 
-  for (final holdPopRead in [false, true]) {
-    testWidgets(
-      'real chat pop preserves late archive (held parent read: $holdPopRead)',
-      (tester) async {
-        final server = _NavigationServer();
-        final patch = Completer<http.Response>();
-        final oldPopRead = Completer<http.Response>();
-        final oldSnapshot = server.snapshot();
-        server.patch = (_) => patch.future;
-        server.page = (count) async => count == 2 && holdPopRead
-            ? await oldPopRead.future
-            : server.snapshot();
-        await _mount(tester, server);
-        final staleMenu = tester.widget<PopupMenuButton<String>>(
-          find.descendant(
-            of: _rootTile(_NavigationServer.title),
-            matching: find.byType(PopupMenuButton<String>),
-          ),
-        );
-        await tester.tap(find.text(_NavigationServer.title));
-        await tester.pumpAndSettle();
-        expectSync(find.byType(ChatScreen), findsOneWidget);
-        await _choose(tester, 'Archive chat');
-        expectSync(server.writes, hasLength(1));
-        expectSync(jsonDecode(server.writes.single.body), {'archived': true});
-        final transition = ModalRoute.of(
-          tester.element(find.byType(ChatScreen)),
-        )!.reverseTransitionDuration;
-        Navigator.of(tester.element(find.byType(ChatScreen))).pop();
-        // Advance the finite route/hero animations, not the pending PATCH's
-        // unbounded progress indicator.
-        for (var i = 0; i < 4; i++) {
-          await tester.pump(transition);
-        }
-        expectSync(find.byType(ChatScreen), findsNothing);
-        expectSync(server.children.single.closed, isTrue);
-        expectSync(server.parent.closed, isFalse);
-        expectSync(server.offsets, [0, 0]);
-        if (!holdPopRead) {
-          expectSync(
-            tester.widget<ListTile>(_rootTile(_NavigationServer.title)).enabled,
-            isFalse,
-            reason: 'the parent retains same-row ownership after chat disposal',
+  testWidgets('successful chat archive uses exact REST owner and removes row', (
+    tester,
+  ) async {
+    final server = _ArchiveRestServer();
+    final harness = await _chatHarness(server);
+    _disposeHarness(tester, harness);
+    await tester.pumpWidget(
+      _app(
+        harness.scope,
+        NgChatView(chat: harness.chat, sessions: harness.model),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _archiveFromChat(tester);
+    await tester.pumpAndSettle();
+
+    expect(server.patchBodies, [
+      {'archived': true, 'pinned': false},
+    ]);
+    expect(server.archived, isTrue);
+    expect(harness.model.sessions.where((s) => s.id == _storedId), isEmpty);
+    expect(find.text('Chat archived'), findsOneWidget);
+    expect(
+      server.requests.where((r) => r.url.path == '/api/sessions/$_storedId'),
+      hasLength(2),
+      reason: 'archive PATCH is confirmed by an owner-bound read-back',
+    );
+  });
+
+  testWidgets('late archive after chat disposal updates the parent projection', (
+    tester,
+  ) async {
+    final server = _ArchiveRestServer()..heldPatch = Completer<void>();
+    final harness = await _chatHarness(server);
+    _disposeHarness(tester, harness);
+    addTearDown(() async {
+      final held = server.heldPatch!;
+      if (!held.isCompleted) {
+        server.archived = true;
+        held.complete();
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+    });
+    await tester.pumpWidget(
+      _app(
+        harness.scope,
+        NgChatView(chat: harness.chat, sessions: harness.model),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _archiveFromChat(tester);
+    expect(server.patchBodies, hasLength(1));
+
+    await tester.pumpWidget(
+      _app(
+        harness.scope,
+        NgSessionsSidebar(
+          model: harness.model,
+          currentSessionId: null,
+          onOpen: (_) {},
+          onNewChat: () {},
+          onDestination: (_) {},
+        ),
+      ),
+    );
+    server.archived = true;
+    server.heldPatch!.complete();
+    await tester.pumpAndSettle();
+
+    expect(
+      harness.model.sessions.where((s) => s.id == _storedId),
+      isEmpty,
+      reason:
+          'the parent list must retain mutation ownership after the chat route '
+          'is disposed and the confirmed archive arrives late',
+    );
+    expect(find.text(_title), findsNothing);
+    expect(find.text('Chat archived'), findsNothing);
+    expect(server.patchBodies, hasLength(1));
+  });
+
+  testWidgets('a pending chat archive cannot be duplicated from the sidebar', (
+    tester,
+  ) async {
+    final server = _ArchiveRestServer()..heldPatch = Completer<void>();
+    final harness = await _chatHarness(server);
+    _disposeHarness(tester, harness);
+    addTearDown(() async {
+      final held = server.heldPatch!;
+      if (!held.isCompleted) {
+        server.archived = true;
+        held.complete();
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+    });
+    await tester.pumpWidget(
+      _app(
+        harness.scope,
+        NgChatView(chat: harness.chat, sessions: harness.model),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _archiveFromChat(tester);
+    expect(server.patchBodies, hasLength(1));
+
+    await tester.pumpWidget(
+      _app(
+        harness.scope,
+        NgSessionsSidebar(
+          model: harness.model,
+          currentSessionId: _storedId,
+          onOpen: (_) {},
+          onNewChat: () {},
+          onDestination: (_) {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.longPress(find.text(_title));
+    await tester.pump(kThemeAnimationDuration);
+    await tester.tap(find.widgetWithText(ListTile, 'Archive'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+
+    expect(
+      server.patchBodies,
+      hasLength(1),
+      reason:
+          'the parent projection must share the pending canonical mutation '
+          'and never issue a second archive PATCH',
+    );
+    server.archived = true;
+    server.heldPatch!.complete();
+    await tester.pump();
+  });
+
+  testWidgets('confirmed sidebar archive fences an older list response', (
+    tester,
+  ) async {
+    final server = _ArchiveRestServer()
+      ..heldList = Completer<http.StreamedResponse>();
+    final harness = await _chatHarness(server);
+    _disposeHarness(tester, harness);
+    addTearDown(() async {
+      final held = server.heldList!;
+      if (!held.isCompleted) {
+        held.complete(server.staleListResponse());
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+    });
+    await tester.pumpWidget(
+      _app(
+        harness.scope,
+        NgSessionsSidebar(
+          model: harness.model,
+          currentSessionId: _storedId,
+          onOpen: (_) {},
+          onNewChat: () {},
+          onDestination: (_) {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final staleRefresh = harness.model.refresh();
+    for (var i = 0; i < 12 && server.listReads == 0; i++) {
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    expect(server.listReads, 1);
+    await tester.longPress(find.text(_title));
+    await tester.pump(kThemeAnimationDuration);
+    await tester.tap(find.widgetWithText(ListTile, 'Archive'));
+    for (
+      var i = 0;
+      i < 16 && harness.model.sessions.any((s) => s.id == _storedId);
+      i++
+    ) {
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    expect(server.patchBodies, [
+      {'archived': true, 'pinned': false},
+    ]);
+    expect(harness.model.sessions.where((s) => s.id == _storedId), isEmpty);
+
+    server.heldList!.complete(server.staleListResponse());
+    await staleRefresh;
+    await tester.pump();
+    expect(
+      harness.model.sessions.where((s) => s.id == _storedId),
+      isEmpty,
+      reason:
+          'the older unarchived page must not resurrect the canonically '
+          'removed row',
+    );
+    expect(find.text(_title), findsNothing);
+  });
+
+  testWidgets('archived page restores and opens the canonical rich identity', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    var archived = true;
+    final connection = SavedConnection(
+      id: 'archive-dashboard',
+      label: 'Dashboard',
+      host: 'fixture.invalid',
+      port: 9119,
+      apiKey: '',
+      desktopGatewayUrl: 'http://fixture.invalid:9119',
+      dashboardProxied: true,
+      deploymentToken: 'owner-token',
+      singleLogin: true,
+      signInMethod: 'token',
+    );
+    final dashboard = DashboardClient.fromConnection(
+      connection,
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        expect(request.headers['X-Hermes-Session-Token'], 'owner-token');
+        if (request.url.path == '/api/sessions' &&
+            request.url.queryParameters['archived'] == 'only') {
+          return http.Response(
+            jsonEncode({
+              'sessions': archived ? [_rowJson(archived: true)] : [],
+              'total': archived ? 1 : 0,
+            }),
+            200,
           );
         }
-        staleMenu.onSelected!('archive');
-        staleMenu.onSelected!('unarchive');
-        staleMenu.onSelected!('rename');
-        await tester.pump(kThemeAnimationDuration);
-        expectSync(server.writes, hasLength(1));
-        expectSync(find.byType(AlertDialog), findsNothing);
-
-        server.archived = true;
-        patch.complete(server.saved());
-        await tester.pumpAndSettle();
-        expectSync(server.readOwners, [true, false]);
-        expectSync(server.offsets, [0, 0, 0]);
-        expectSync(find.text(_NavigationServer.title), findsNothing);
-        expectSync(find.text('Other conversation'), findsOneWidget);
-        if (holdPopRead) {
-          oldPopRead.complete(oldSnapshot);
-          await tester.pumpAndSettle();
-          expectSync(find.text(_NavigationServer.title), findsNothing);
+        if (request.url.path == '/api/sessions/$_storedId/mutation-snapshot') {
+          expect(request.method, 'GET');
+          return http.Response(
+            jsonEncode({
+              'exists': true,
+              'runtime_revision': 7,
+              'runtime_generation': 3,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         }
-        expectSync(find.text('Chat archived'), findsNothing);
-        await tester.pumpWidget(const SizedBox());
-        expectSync(tester.takeException(), isNull);
-      },
+        expect(request.url.path, '/api/sessions/$_storedId');
+        if (request.method == 'PATCH') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['archived'], isFalse);
+          expect(body['expected_revision'], 7);
+          expect(body['expected_generation'], 3);
+          expect(
+            body['request_id'],
+            isA<String>().having((id) => id.length, 'length', 36),
+          );
+          expect(
+            body.keys,
+            unorderedEquals([
+              'archived',
+              'request_id',
+              'expected_revision',
+              'expected_generation',
+            ]),
+          );
+          archived = false;
+          return http.Response('{}', 200);
+        }
+        return http.Response(
+          jsonEncode({
+            'session': {..._rowJson(), 'archived': archived},
+          }),
+          200,
+        );
+      }),
     );
-  }
+    final gateway = NextGenGateway(connection, dashboard: dashboard);
+    final prefs = await SharedPreferences.getInstance();
+    final scope = NgScope(
+      connManager: ConnectionManager(prefs),
+      gateway: gateway,
+      connections: [connection],
+      switchTo: (_) async {},
+      addGateway: () async {},
+      signOut: (_) async {},
+      reload: () async {},
+      signInAgain: () async {},
+      child: const SizedBox.shrink(),
+    );
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      gateway.dispose();
+    });
+    Session? opened;
+    await tester.pumpWidget(
+      _app(scope, NgArchivedPage(onOpenSession: (session) => opened = session)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_title));
+    await tester.pump();
+    expect(opened?.id, _storedId);
+    expect(opened?.title, _title);
+    expect(opened?.model, 'rich-model');
+    expect(opened?.source, 'api_server');
+    expect(opened?.preview, 'Retained rich preview');
+    expect(opened?.messageCount, 8);
+    expect(opened?.lineageRootId, 'lineage-root');
 
-  testWidgets(
-    'draft Unarchive restores and fences the stored identity, not L',
-    (tester) async {
-      final server = _NavigationServer()
-        ..archived = true
-        ..omitStoredRow = true;
-      final oldList = Completer<http.Response>();
-      final oldSnapshot = server.snapshot();
-      server.page = (count) async =>
-          count == 2 ? await oldList.future : server.snapshot();
-      await _mount(tester, server);
-      final refresh = tester
-          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-          .onRefresh;
-      await tester.tap(find.byTooltip('New Chat'));
-      await tester.pumpAndSettle();
-      final local = server.opened.single;
-      expectSync(local.isLocalDraft, isTrue);
-      expectSync(local.id, isNot(_NavigationServer.storedId));
-      final pendingRead = refresh();
-      await tester.pump();
-      await _choose(tester, 'Unarchive chat');
-      await tester.pumpAndSettle();
-      expectSync(jsonDecode(server.writes.single.body), {'archived': false});
-      oldList.complete(oldSnapshot);
-      await pendingRead;
-      await tester.pumpAndSettle();
-
-      // Observe the retained parent projection before a fresh route-return read
-      // can mask a wrong local-id insertion with a later canonical server row.
-      final restored = tester.widget<ListTile>(_rootTile(local.title));
-      final menu = tester.widget<PopupMenuButton<String>>(
-        find.descendant(
-          of: _rootTile(local.title),
-          matching: find.byType(PopupMenuButton<String>, skipOffstage: false),
-          skipOffstage: false,
-        ),
-      );
-      final archiveItem = menu
-          .itemBuilder(tester.element(_rootTile(local.title)))
-          .whereType<PopupMenuItem<String>>()
-          .singleWhere((item) => item.value == 'archive');
-      expectSync(archiveItem.enabled, isTrue, reason: 'S is no longer a draft');
-      restored.onTap!();
-      await tester.pumpAndSettle();
-      final canonical = server.opened.last;
-      expectSync(canonical.id, _NavigationServer.storedId);
-      expectSync(canonical.isLocalDraft, isFalse);
-      expectSync(canonical.archived, isFalse);
-      expectSync(canonical.title, local.title);
-      expectSync(canonical.model, local.model);
-      expectSync(canonical.source, local.source);
-      expectSync(canonical.preview, local.preview);
-      expectSync(canonical.startedAt, local.startedAt);
-      expectSync(canonical.messageCount, local.messageCount);
-
-      // A subsequent stale read of S must be fenced by S's confirmed archive,
-      // not by the unrelated original local draft identifier.
-      server.omitStoredRow = false;
-      final staleCanonical = Completer<http.Response>();
-      server.page = (_) => staleCanonical.future;
-      final pendingCanonical = refresh();
-      await tester.pump();
-      await _choose(tester, 'Archive chat');
-      await tester.pumpAndSettle();
-      staleCanonical.complete(
-        _json({
-          'data': [
-            {...server.row(), 'archived': false},
-          ],
-        }),
-      );
-      await pendingCanonical;
-      await tester.pumpAndSettle();
-      expectSync(_rootTile(local.title), findsNothing);
-      expectSync(_rootTile(_NavigationServer.title), findsNothing);
-      expectSync(server.writes.map((r) => r.url.path), [
-        '/mobile/api/sessions/${_NavigationServer.storedId}',
-        '/mobile/api/sessions/${_NavigationServer.storedId}',
-      ]);
-      await tester.pumpWidget(const SizedBox());
-      expectSync(tester.takeException(), isNull);
-    },
-  );
+    await tester.pumpWidget(_app(scope, NgArchivedPage(onOpenSession: (_) {})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+    expect(archived, isFalse);
+    expect(find.text(_title), findsNothing);
+    expect(
+      requests.where(
+        (r) => r.method == 'PATCH' && r.url.path.endsWith('/$_storedId'),
+      ),
+      hasLength(1),
+    );
+    expect(
+      requests.where(
+        (r) =>
+            r.method == 'GET' &&
+            r.url.path.endsWith('/$_storedId/mutation-snapshot'),
+      ),
+      hasLength(1),
+    );
+  });
 }

@@ -1,58 +1,50 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'support/completed_stock_turn.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/composer_draft_store.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'support/pump_chat_updates.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
-/// Answers the chat screen's initial reads with empty payloads.
-class _EmptyChatHttpClient extends http.BaseClient {
+import 'support/fifo_shared_preferences.dart';
+import 'support/ng_migration_d4_draft_chat.dart';
+
+const _sessionId = 'draft-session';
+const _fieldKey = ValueKey('ng-composer-field');
+
+class _DraftServer extends http.BaseClient {
+  _DraftServer({this.rejectSend = false, this.failRefresh = false});
+
+  final bool rejectSend;
+  final bool failRefresh;
+  int messageReads = 0;
+  final requests = <http.BaseRequest>[];
+  final postBodies = <Map<String, dynamic>>[];
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    return http.StreamedResponse(
-      Stream.value(utf8.encode('{"messages": []}')),
-      200,
-    );
-  }
-}
-
-/// Answers reads with empty payloads but refuses prompt submissions, so the
-/// REST send fails at the request level while the screen stays usable.
-class _FailingSendChatHttpClient extends http.BaseClient {
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests.add(request);
+    expect(request.headers['Authorization'], 'Bearer fixture-key');
     if (request.method == 'GET') {
+      messageReads++;
+      if (failRefresh && messageReads > 1) {
+        throw http.ClientException('history refresh failed', request.url);
+      }
       return http.StreamedResponse(
-        Stream.value(utf8.encode('{"messages": []}')),
+        Stream.value(utf8.encode('{"data":[]}')),
         200,
+        headers: {'content-type': 'application/json'},
       );
     }
-    throw http.ClientException('connection refused');
-  }
-}
-
-/// Accepts the REST stream, then fails only the post-stream history refresh.
-class _AcceptedSendHistoryFailureHttpClient extends http.BaseClient {
-  var _messageReads = 0;
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET') {
-      _messageReads += 1;
-      if (_messageReads == 1) {
-        return http.StreamedResponse(
-          Stream.value(utf8.encode('{"data": []}')),
-          200,
-        );
-      }
-      throw http.ClientException('history refresh failed');
+    expect(request.url.path, '/v1/chat/completions');
+    expect(request.headers['X-Hermes-Session-Id'], _sessionId);
+    postBodies.add(
+      jsonDecode(await request.finalize().bytesToString())
+          as Map<String, dynamic>,
+    );
+    if (rejectSend) {
+      throw http.ClientException('connection refused', request.url);
     }
     return http.StreamedResponse(
       Stream.value(
@@ -67,213 +59,235 @@ class _AcceptedSendHistoryFailureHttpClient extends http.BaseClient {
   }
 }
 
-final _fixtureConnection = SavedConnection(
-  id: 'draft-fixture',
-  label: 'Draft fixture',
-  host: 'draft.fixture',
-  port: 8642,
-  apiKey: '',
-);
+Finder get _composer => find.byKey(_fieldKey);
 
-String get _fixtureConnectionId => _fixtureConnection.id;
-
-const _fixtureSession = Session(
-  id: 'draft-session',
-  title: 'Draft chat',
-  model: 'fixture-model',
-  source: 'test',
-  messageCount: 0,
-  isActive: true,
-  preview: '',
-  startedAt: 1,
-);
-
-Future<void> _pumpChat(
-  WidgetTester tester, {
-  http.Client? client,
-  SavedConnection? connection,
-  String? initialComposerText,
-  TestComposerDraftReader? draftReader,
-  TestRemotePromptSubmit? remoteSubmit,
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() done, {
+  int frames = 24,
 }) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: connection ?? _fixtureConnection,
-        session: _fixtureSession,
-        initialComposerText: initialComposerText,
-        testComposerDraftReader: draftReader,
-        testRemotePromptSubmit: completedStockTurn(remoteSubmit),
-        testApiClient: ApiClient(
-          baseUrl: 'http://draft.fixture',
-          apiKey: '',
-          httpClient: client ?? _EmptyChatHttpClient(),
-        ),
-      ),
-    ),
+  for (var i = 0; i < frames && !done(); i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  }
+  expect(done(), isTrue, reason: 'bounded wait did not observe the REST call');
+}
+
+void _expectSinglePrompt(_DraftServer server, String text) {
+  expect(
+    server.requests.where((request) => request.method == 'POST'),
+    hasLength(1),
   );
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 100));
+  expect(server.postBodies, hasLength(1));
+  final body = server.postBodies.single;
+  expect(body['stream'], isTrue);
+  expect((body['messages'] as List).last, {'role': 'user', 'content': text});
+}
+
+Future<NgMigrationD4DraftChat> _mount(
+  WidgetTester tester, {
+  required _DraftServer server,
+  String? initialText,
+  String host = 'draft.fixture',
+}) async {
+  final fixture = await NgMigrationD4DraftChat.create(
+    client: server,
+    connection: ngMigrationD4RestConnection(host: host),
+    sessionId: _sessionId,
+    initialText: initialText,
+  );
+  await fixture.mount(tester);
+  addTearDown(() async {
+    await fixture.unmount(tester);
+    fixture.dispose();
+  });
+  return fixture;
+}
+
+Future<void> _seedDraft(WidgetTester tester, String text) async {
+  final fixture = await NgMigrationD4DraftChat.create(
+    client: _DraftServer(),
+    sessionId: _sessionId,
+  );
+  await fixture.mount(tester);
+  await tester.enterText(_composer, text);
+  await tester.pump(const Duration(milliseconds: 350));
+  await fixture.unmount(tester);
+  fixture.dispose();
 }
 
 void main() {
-  setUp(mockChatImageRecovery);
   setUp(() {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
   });
 
-  testWidgets('leaving a chat keeps its composer draft', (tester) async {
-    await _pumpChat(tester);
-    await tester.enterText(find.byType(TextField).first, 'half typed');
-    await tester.pump();
-
-    // Leave the chat: the screen is disposed and the draft persisted.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump();
-
-    // Reopen the same session: the draft comes back.
-    await _pumpChat(tester);
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(find.text('half typed'), findsOneWidget);
-  });
-
-  testWidgets('a share-sheet prefill wins over a stored draft', (tester) async {
-    await ComposerDraftStore.save(
-      connectionId: _fixtureConnectionId,
-      sessionId: 'draft-session',
-      text: 'stale draft',
+  testWidgets('leaving a NextGen chat keeps its composer draft', (
+    tester,
+  ) async {
+    final first = await NgMigrationD4DraftChat.create(
+      client: _DraftServer(),
+      sessionId: _sessionId,
     );
+    await first.mount(tester);
+    await tester.enterText(_composer, 'half typed');
+    await tester.pump(const Duration(milliseconds: 350));
+    await first.unmount(tester);
+    first.dispose();
 
-    await _pumpChat(tester, initialComposerText: 'shared text');
-    await tester.pump(const Duration(milliseconds: 100));
+    final reopened = await NgMigrationD4DraftChat.create(
+      client: _DraftServer(),
+      sessionId: _sessionId,
+    );
+    addTearDown(() async {
+      await reopened.unmount(tester);
+      reopened.dispose();
+    });
+    await reopened.mount(tester);
 
-    expect(find.text('shared text'), findsOneWidget);
-    expect(find.text('stale draft'), findsNothing);
+    expect(tester.widget<TextField>(_composer).controller!.text, 'half typed');
   });
 
-  testWidgets('a definite send rejection restores the draft', (tester) async {
-    await _pumpChat(tester, client: _FailingSendChatHttpClient());
-    await tester.enterText(find.byType(TextField).first, 'resend me');
-    await tester.pump();
+  testWidgets('a share prefill preserves and follows a stored draft', (
+    tester,
+  ) async {
+    await _seedDraft(tester, 'stale draft');
+    final server = _DraftServer();
 
-    await tester.tap(find.byIcon(Icons.send));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await _mount(tester, server: server, initialText: 'shared text');
 
-    // The composer has the text back…
-    expect(find.text('resend me'), findsOneWidget);
-    // …and the stored draft was restored, not left cleared.
+    expect(
+      tester.widget<TextField>(_composer).controller!.text,
+      'stale draft\n\nshared text',
+    );
+    expect(server.requests.where((r) => r.method == 'POST'), isEmpty);
+  });
+
+  testWidgets('a definite NextGen REST rejection restores the draft', (
+    tester,
+  ) async {
+    final server = _DraftServer(rejectSend: true);
+    await _mount(tester, server: server);
+    await tester.enterText(_composer, 'resend me');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await _pumpUntil(tester, () => server.postBodies.isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 350));
+    await pumpNgMigrationD4(tester, frames: 16);
+
+    _expectSinglePrompt(server, 'resend me');
+    final observed = {
+      'visible': tester.widget<TextField>(_composer).controller!.text,
+      'durable': await ComposerDraftStore.read(
+        connectionId: ngMigrationD4RestConnection().id,
+        sessionId: _sessionId,
+      ),
+    };
+    expect(observed, {'visible': 'resend me', 'durable': 'resend me'});
+  });
+
+  testWidgets('endpoint edits retain the source draft without leaking it', (
+    tester,
+  ) async {
+    await _seedDraft(tester, 'survives endpoint edit');
+
+    await _mount(tester, server: _DraftServer(), host: 'edited-draft.fixture');
+
+    expect(tester.widget<TextField>(_composer).controller!.text, isEmpty);
     expect(
       await ComposerDraftStore.read(
-        connectionId: _fixtureConnectionId,
-        sessionId: 'draft-session',
+        connectionId: ngMigrationD4RestConnection().id,
+        sessionId: _sessionId,
       ),
-      'resend me',
+      'survives endpoint edit',
+      reason:
+          'changing the endpoint changes the immutable account binding, but '
+          'must not erase the old owner\'s durable draft',
     );
   });
 
-  testWidgets('draft follows a stable connection id after endpoint edits', (
+  for (final send in [false, true]) {
+    testWidgets(
+      'delayed NextGen restore cannot resurrect a newer clear (send=$send)',
+      (tester) async {
+        await _seedDraft(tester, 'stale stored draft');
+        final original = SharedPreferencesStorePlatform.instance;
+        final platform = FifoPreferences(await original.getAll())
+          ..holdRead = true
+          ..watchedKey = draftPreferenceKey(
+            _sessionId,
+            connection: ngMigrationD4RestConnection().id,
+          );
+        SharedPreferencesStorePlatform.instance = platform;
+        addTearDown(() async {
+          if (!platform.releaseRead.isCompleted) {
+            platform.releaseRead.complete();
+          }
+          await platform.tail;
+          SharedPreferencesStorePlatform.instance = original;
+        });
+
+        final server = _DraftServer();
+        final fixture = await NgMigrationD4DraftChat.create(
+          client: server,
+          sessionId: _sessionId,
+        );
+        addTearDown(() async {
+          await fixture.unmount(tester);
+          fixture.dispose();
+        });
+        // Do not await pumpAndSettle: the physical restore is intentionally held.
+        await fixture.mount(tester);
+        await tester.pump();
+        expect(platform.readEntered.isCompleted, isTrue);
+
+        await tester.enterText(_composer, 'new local edit');
+        if (send) {
+          await tester.pump();
+          await tester.tap(find.byTooltip('Send'));
+          await _pumpUntil(tester, () => server.postBodies.isNotEmpty);
+        } else {
+          await tester.enterText(_composer, '');
+        }
+        platform.releaseRead.complete();
+        await pumpNgMigrationD4(tester, frames: 20);
+
+        expect(tester.widget<TextField>(_composer).controller!.text, isEmpty);
+        expect(find.text('stale stored draft'), findsNothing);
+        if (send) {
+          _expectSinglePrompt(server, 'new local edit');
+        } else {
+          expect(server.postBodies, isEmpty);
+        }
+      },
+    );
+  }
+
+  testWidgets('accepted REST prompt stays cleared when a later refresh fails', (
     tester,
   ) async {
-    await ComposerDraftStore.save(
-      connectionId: _fixtureConnectionId,
-      sessionId: _fixtureSession.id,
-      text: 'survives endpoint edit',
-    );
-    final editedConnection = SavedConnection(
-      id: _fixtureConnection.id,
-      label: _fixtureConnection.label,
-      host: 'edited-draft.fixture',
-      port: 9443,
-      apiKey: '',
-      useHttps: true,
-      gatewayPrefix: '/new-prefix',
-    );
+    final server = _DraftServer(failRefresh: true);
+    final fixture = await _mount(tester, server: server);
 
-    await _pumpChat(tester, connection: editedConnection);
-
-    expect(find.text('survives endpoint edit'), findsOneWidget);
-  });
-
-  testWidgets('delayed restore cannot overwrite a newer cleared edit', (
-    tester,
-  ) async {
-    final restore = Completer<String?>();
-    await _pumpChat(
-      tester,
-      draftReader: ({required connectionId, required sessionId}) =>
-          restore.future,
-    );
-    final composer = find.byType(TextField).first;
-
-    await tester.enterText(composer, 'new local edit');
-    await tester.enterText(composer, '');
-    restore.complete('stale stored draft');
+    await tester.enterText(_composer, 'accepted prompt');
     await tester.pump();
-
-    expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
-    expect(find.text('stale stored draft'), findsNothing);
-  });
-
-  testWidgets('delayed restore cannot resurrect a prompt cleared for send', (
-    tester,
-  ) async {
-    final restore = Completer<String?>();
-    final submitGate = Completer<void>();
-    await _pumpChat(
-      tester,
-      draftReader: ({required connectionId, required sessionId}) =>
-          restore.future,
-      remoteSubmit:
-          ({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            onSent();
-            await submitGate.future;
-          },
-    );
-    final composer = find.byType(TextField).first;
-
-    await tester.enterText(composer, 'send once');
     await tester.tap(find.byTooltip('Send'));
-    await tester.pump();
-    restore.complete('stale stored draft');
-    await tester.pump();
+    await _pumpUntil(tester, () => server.postBodies.isNotEmpty);
+    await pumpNgMigrationD4(tester, frames: 16);
+    await tester.pump(const Duration(milliseconds: 350));
+    await fixture.chat.open();
+    await pumpNgMigrationD4(tester);
 
-    expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
-    expect(find.text('stale stored draft'), findsNothing);
-
-    submitGate.complete();
-    await tester.pump();
-  });
-
-  testWidgets('accepted REST prompt stays cleared when history refresh fails', (
-    tester,
-  ) async {
-    await _pumpChat(tester, client: _AcceptedSendHistoryFailureHttpClient());
-    final composer = find.byType(TextField).first;
-
-    await tester.enterText(composer, 'accepted prompt');
-    await tester.tap(find.byTooltip('Send'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(_composer).controller!.text, isEmpty);
     expect(find.text('accepted prompt'), findsOneWidget);
-    await pumpChatUpdates(tester);
     expect(find.text('accepted reply'), findsOneWidget);
     expect(
       await ComposerDraftStore.read(
-        connectionId: _fixtureConnectionId,
-        sessionId: _fixtureSession.id,
+        connectionId: ngMigrationD4RestConnection().id,
+        sessionId: _sessionId,
       ),
       isNull,
     );
+    expect(server.messageReads, 2);
+    _expectSinglePrompt(server, 'accepted prompt');
   });
 }

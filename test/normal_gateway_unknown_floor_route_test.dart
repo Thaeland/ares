@@ -1,30 +1,28 @@
-// UNRECONCILED POLICY (second adaptation layer; original case IDs retained).
-// Raw: p2a-unreconciled-_flkt2h9/raw/base.tar::test/normal_gateway_unknown_floor_route_test.dart
-// Base 4a53e32 blob be33f661499f257c2542a027ce6fbb91a1a52096; SHA256 28b6bbeca4ae016fab22f9773ed61069cacd284d347f3e056a95274ebef335af.
-// See docs/unreconciled-output/ORACLE_MIGRATION.md; unchanged safety remains binding.
+// NextGen adaptation of the unknown-history-floor route regression. A failed,
+// empty, old, or still-pending opening page must converge on the same saved
+// owner without duplicating the live materialized turn.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/unreconciled_policy.dart';
-import 'package:hermes_android/core/utils/chat_display_items.dart';
+import 'support/ng_migration_d4_wire_chat.dart';
 
 void main() {
-  // These assertions concern independent source/admission authority. Verbose
-  // exposes metadata-free saved rows without claiming quiet final evidence.
-  setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': true}));
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides? previous;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({'verbose_mode': true});
+    previous = HttpOverrides.current;
+    HttpOverrides.global = null;
+  });
+  tearDown(() => HttpOverrides.global = previous);
 
   for (final mode in [
     'stored-held-initial',
@@ -33,206 +31,290 @@ void main() {
     'known-context-unknown-floor',
   ]) {
     testWidgets(
-      'canonical hydration does not duplicate materialized reply: $mode',
+      'NextGen canonical hydration does not duplicate materialized reply: $mode',
       (tester) async {
-        await tester.binding.setSurfaceSize(const Size(1000, 1600));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final controller = GatewayTurnApplicationController();
-        addTearDown(controller.close);
-        final first = Completer<http.Response>();
-        final rpc = Completer<void>();
-        late StreamCallback emit;
-        var submissions = 0;
-        final requests = <String>[];
-        final connection = SavedConnection(
-          id: 'unknown-floor-$mode',
-          label: 'Fixture',
-          host: 'fixture.invalid',
-          port: 8642,
-          apiKey: 'fixture-key',
+        final peer = (await tester.runAsync(() => _UnknownPeer.start(mode)))!;
+        final gateway = NextGenGateway(peer.connection);
+        final chats = <NgChatController>[];
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          for (final owner in chats) {
+            owner.dispose();
+          }
+          gateway.dispose();
+          await tester.runAsync(peer.close);
+          await tester.pump(const Duration(seconds: 35));
+        });
+        final localDraft = mode == 'local-initial-404';
+        final chat = NgChatController(
+          gateway,
+          sessionId: localDraft ? null : 'stored-chat',
+          title: 'Early chat',
+          workingDirectory: localDraft ? '/fixture-project' : null,
         );
-        const canonical = [
-          {'id': 1, 'role': 'user', 'content': 'Early prompt'},
-          {'id': 2, 'role': 'assistant', 'content': 'Early answer'},
-        ];
-        final client = ApiClient(
-          baseUrl: connection.baseUrl,
-          apiKey: connection.apiKey,
-          httpClient: MockClient((request) async {
-            if (request.url.path == '/api/sessions/stored-chat') {
-              return http.Response(
-                jsonEncode({
-                  'session': {'id': 'stored-chat', 'archived': false},
-                }),
-                200,
-              );
-            }
-            requests.add(request.url.toString());
-            if (requests.length == 1) {
-              if (mode == 'stored-held-initial') return first.future;
-              if (mode == 'local-initial-404') {
-                return http.Response('not found', 404);
-              }
-              if (mode == 'known-context-unknown-floor') {
-                return http.Response(
-                  jsonEncode({
-                    'data': [
-                      {
-                        'id': 'legacy',
-                        'role': 'assistant',
-                        'content': 'Older known context',
-                      },
-                    ],
-                  }),
-                  200,
-                );
-              }
-              return http.Response(jsonEncode({'data': []}), 200);
-            }
-            if (submissions == 0 &&
-                const {
-                  'stored-held-initial',
-                  'local-initial-404',
-                }.contains(mode)) {
-              return http.Response('admission unavailable', 503);
-            }
-            return http.Response(jsonEncode({'data': canonical}), 200);
-          }),
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: ChatScreen(
-              connection: connection,
-              session: Session(
-                id: mode == 'local-initial-404' ? 'local-draft' : 'stored-chat',
-                title: 'Early chat',
-                model: 'fixture',
-                source: 'test',
-                messageCount: 0,
-                isActive: false,
-                preview: '',
-                startedAt: 1,
-                isLocalDraft: mode == 'local-initial-404',
-              ),
-              turnApplicationController: controller,
-              testApiClient: client,
-              testStoredSessionKey: (_) => 'stored-chat',
-              testRemotePromptSubmit:
-                  ({
-                    required sessionId,
-                    required text,
-                    required onEvent,
-                    required onSent,
-                  }) {
-                    submissions++;
-                    emit = onEvent;
-                    onSent();
-                    return rpc.future;
-                  },
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          ),
-        );
-        for (var i = 0; i < 8; i++) {
-          await tester.pump();
+        chats.add(chat);
+        var openingDone = false;
+        unawaited(chat.open().whenComplete(() => openingDone = true));
+        await NgD4ChatHarness(gateway: gateway, chat: chat).remount(tester);
+        if (localDraft) {
+          await _until(tester, () => openingDone);
+          expect(peer.historyReads, 0);
+        } else {
+          await _until(tester, () => peer.historyReads == 1);
         }
-        expect(requests, hasLength(1));
-        await tester.enterText(find.byType(TextField), 'Early prompt');
-        await tester.tap(find.byTooltip('Send'));
-        for (var i = 0; i < 8; i++) {
-          await tester.pump();
-        }
-        final owner = controller
-            .normalSessionFor(connection)
-            .findChat('stored-chat')!;
-        expect(submissions, 1);
-        expect(
-          owner.snapshot.rowFloor,
-          mode == 'known-empty-control' ? 0 : isNull,
-        );
-        emit(
-          StreamEvent(
-            type: 'message.delta',
-            data: {'text': 'Early answer'},
-            turnId: 'owned-turn',
-          ),
-        );
-        await tester.pump();
-        emit(
-          StreamEvent(
-            type: 'message.complete',
-            data: {'text': 'Early answer'},
-            turnId: 'owned-turn',
-          ),
-        );
-        emit(
-          StreamEvent(
-            type: 'turn.end',
-            data: const {'status': 'completed'},
-            turnId: 'owned-turn',
-          ),
-        );
-        rpc.complete();
-        for (var i = 0; i < 10; i++) {
-          await tester.pump();
-        }
-        expect(owner.phase, NormalGatewayTurnPhase.completed);
-        expect(owner.snapshot.historyRows, canonical);
-        if (!first.isCompleted) {
-          first.complete(http.Response(jsonEncode({'data': []}), 200));
-        }
-        await tester.pumpAndSettle();
-        final bubbles = tester
-            .widgetList<MessageBubble>(
-              inChatSource(
-                find.byType(MessageBubble),
-                ChatDisplaySource.received,
-              ),
-            )
-            .map(
-              (b) => {
-                'role': b.isUser ? 'user' : 'assistant',
-                'content': b.content,
-              },
-            )
-            .toList();
 
-        expect(owner.snapshot.historyRows, canonical);
-        expect(
-          tester
-              .widgetList<MessageBubble>(
-                inChatSource(
-                  find.byType(MessageBubble),
-                  ChatDisplaySource.canonical,
-                ),
-              )
-              .map((b) => b.content),
-          ['Early prompt', 'Early answer'],
-        );
-        if (mode == 'known-context-unknown-floor') {
-          expect(
-            bubbles.where((b) => b['content'] == 'Older known context'),
-            isEmpty,
-          );
-          expect(owner.snapshot.historyRows, canonical);
-        }
-        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.enterText(find.byKey(ngD4Composer), 'Early prompt');
         await tester.pump();
-        expect(
-          bubbles.where(
-            (b) => b['role'] == 'user' && b['content'] == 'Early prompt',
-          ),
-          hasLength(1),
+        await tester.tap(ngD4SendButton());
+        await _until(tester, () => peer.prompts.length == 1);
+        peer.event('message.delta', {
+          'text': 'Early answer',
+        }, turnId: 'owned-turn');
+        peer.event('message.complete', {
+          'text': 'Early answer',
+        }, turnId: 'owned-turn');
+        await pumpNgD4(tester);
+
+        peer.releaseOpening();
+        await _until(tester, () => openingDone);
+        if (localDraft) {
+          // NextGen does not query a synthetic local id. Its first genuine
+          // canonical read is against the stored owner minted by create; keep
+          // the original unavailable-first-read contract on that boundary.
+          await tester.runAsync(() => chat.reloadTranscript());
+          expect(peer.historyReads, 1);
+        }
+        await tester.runAsync(() => chat.reloadTranscript());
+        await pumpNgD4(tester);
+
+        expect(_rows(chat), [
+          (role: 'user', content: 'Early prompt'),
+          (role: 'assistant', content: 'Early answer'),
+        ]);
+        expect(find.text('Older known context'), findsNothing);
+        expect(find.text('Early prompt'), findsOneWidget);
+        expect(find.text('Early answer'), findsOneWidget);
+        expect(peer.prompts, hasLength(1));
+        expect(peer.prompts.single, containsPair('session_id', 'runtime'));
+        expect(peer.prompts.single, containsPair('text', 'Early prompt'));
+        expect(chat.storedId, 'stored-chat');
+        expect(peer.creates, localDraft ? 1 : 0);
+        expect(peer.resumes, localDraft ? 0 : greaterThanOrEqualTo(1));
+        final creates = peer.requests.where(
+          (request) => request.method == 'session.create',
         );
-        expect(
-          bubbles.where(
-            (b) => b['role'] == 'assistant' && b['content'] == 'Early answer',
-          ),
-          hasLength(1),
-        );
+        if (localDraft) {
+          expect(creates, hasLength(1));
+          expect(creates.single.params, containsPair('source', 'desktop'));
+          expect(
+            creates.single.params,
+            containsPair('cwd', '/fixture-project'),
+          );
+          expect(creates.single.params, containsPair('cwd_explicit', true));
+        } else {
+          expect(creates, isEmpty);
+          expect(
+            peer.requests
+                .where((request) => request.method == 'session.resume')
+                .every(
+                  (request) => request.params['session_id'] == 'stored-chat',
+                ),
+            isTrue,
+          );
+        }
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        chat.dispose();
+        chats.remove(chat);
+        await pumpNgD4(tester);
+        expect(peer.prompts, hasLength(1));
+        expect(tester.takeException(), isNull);
       },
     );
   }
 }
+
+List<({String role, String content})> _rows(NgChatController chat) => [
+  for (final item in chat.items)
+    switch (item) {
+      NgUserItem() => (role: 'user', content: item.text),
+      NgAssistantItem() => (role: 'assistant', content: item.text),
+      _ => (role: 'other', content: item.runtimeType.toString()),
+    },
+];
+
+Future<void> _until(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 120 && !done(); i++) {
+    await pumpNgD4(tester, frames: 1);
+  }
+  await tester.pump();
+  expect(done(), isTrue);
+}
+
+class _UnknownPeer {
+  _UnknownPeer(this.server, this.mode);
+
+  final HttpServer server;
+  final String mode;
+  final sockets = <WebSocket>[];
+  final prompts = <Map<String, dynamic>>[];
+  final requests = <_UnknownRequest>[];
+  final Completer<void> _opening = Completer<void>();
+  int historyReads = 0;
+  int resumes = 0;
+  int creates = 0;
+  bool _closed = false;
+
+  static const canonical = [
+    {'id': 1, 'role': 'user', 'content': 'Early prompt'},
+    {'id': 2, 'role': 'assistant', 'content': 'Early answer'},
+  ];
+
+  static Future<_UnknownPeer> start(String mode) async {
+    final peer = _UnknownPeer(
+      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+      mode,
+    );
+    peer.server.listen(peer._handle);
+    return peer;
+  }
+
+  SavedConnection get connection => SavedConnection(
+    id: 'unknown-floor-$mode',
+    label: 'Fixture',
+    host: '127.0.0.1',
+    port: server.port,
+    apiKey: 'fixture-key',
+    dashboardPortOverride: server.port,
+    dashboardProxied: true,
+  );
+
+  Future<void> _handle(HttpRequest request) async {
+    if (request.uri.path == '/api/auth/ws-ticket') {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('{"ticket":"fixture"}');
+      await request.response.close();
+      return;
+    }
+    if (request.uri.path.endsWith('/messages')) {
+      historyReads++;
+      if (historyReads == 1) {
+        if (mode == 'stored-held-initial') await _opening.future;
+        if (mode == 'local-initial-404') {
+          request.response.statusCode = HttpStatus.notFound;
+          request.response.write('not found');
+          await request.response.close();
+          return;
+        }
+        if (mode == 'known-context-unknown-floor') {
+          await _writeRows(request, const [
+            {
+              'id': 'legacy',
+              'role': 'assistant',
+              'content': 'Older known context',
+            },
+          ]);
+          return;
+        }
+        await _writeRows(request, const []);
+        return;
+      }
+      await _writeRows(request, canonical);
+      return;
+    }
+    if (request.uri.path != '/api/ws') {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+    final socket = await WebSocketTransformer.upgrade(request);
+    sockets.add(socket);
+    socket.add(
+      jsonEncode({
+        'jsonrpc': '2.0',
+        'method': 'event',
+        'params': {'type': 'gateway.ready', 'payload': {}},
+      }),
+    );
+    socket.listen((raw) {
+      if (_closed) return;
+      final frame = jsonDecode(raw as String) as Map;
+      final method = frame['method']?.toString();
+      if (method == null) return;
+      final params = Map<String, dynamic>.from(frame['params'] as Map? ?? {});
+      requests.add((method: method, params: params));
+      final response = <String, dynamic>{
+        'jsonrpc': '2.0',
+        'id': frame['id'],
+        'result': switch (method) {
+          'session.create' => () {
+            creates++;
+            return {
+              'session_id': 'runtime',
+              'stored_session_id': 'stored-chat',
+              'running': false,
+              'info': {'cwd': '/fixture-project'},
+            };
+          }(),
+          'session.resume' => () {
+            resumes++;
+            return {
+              'session_id': 'runtime',
+              'stored_session_id': 'stored-chat',
+              'running': false,
+            };
+          }(),
+          'prompt.submit' => () {
+            prompts.add(params);
+            return {'status': 'accepted'};
+          }(),
+          'config.get' => {'config': <String, dynamic>{}},
+          _ => {'ok': true},
+        },
+      };
+      if (socket.readyState == WebSocket.open) {
+        socket.add(jsonEncode(response));
+      }
+    });
+  }
+
+  Future<void> _writeRows(
+    HttpRequest request,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    request.response.headers.contentType = ContentType.json;
+    request.response.write(jsonEncode({'data': rows}));
+    await request.response.close();
+  }
+
+  void releaseOpening() {
+    if (!_opening.isCompleted) _opening.complete();
+  }
+
+  void event(String type, Map<String, dynamic> payload, {String? turnId}) {
+    sockets.last.add(
+      jsonEncode({
+        'jsonrpc': '2.0',
+        'method': 'event',
+        'params': {
+          'type': type,
+          'session_id': 'runtime',
+          'turn_id': ?turnId,
+          'payload': payload,
+        },
+      }),
+    );
+  }
+
+  Future<void> close() async {
+    releaseOpening();
+    if (_closed) return;
+    _closed = true;
+    for (final socket in sockets) {
+      await socket.close();
+    }
+    await server.close(force: true);
+  }
+}
+
+typedef _UnknownRequest = ({String method, Map<String, dynamic> params});

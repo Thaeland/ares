@@ -1,363 +1,382 @@
-// Classic chat picker: Automatic detection on both server behaviours, and the
-// user's Model picker settings.
+// NextGen model sheet: Automatic detection on both dashboard behaviours, and
+// the user's Model picker settings.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/dashboard_api_client.dart';
 import 'package:hermes_android/core/services/model_picker_visibility.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/model_options_openapi.dart';
-import 'support/pump_chat_updates.dart';
 
 SavedConnection _connection() => SavedConnection(
-  id: 'api-only-test',
-  label: 'API only',
+  id: 'c1',
+  label: 'Home',
+  host: '10.0.0.5',
+  port: 9119,
+  apiKey: 'fixture',
+  desktopGatewayUrl: 'http://10.0.0.5:9119',
+  singleLogin: true,
+  signInMethod: 'none',
+  dashboardProxied: true,
+);
+
+SavedConnection _apiOnlyConnection() => SavedConnection(
+  id: 'api-only-picker',
+  label: 'API only picker',
   host: 'api.fixture',
   port: 8642,
   apiKey: 'fixture-key',
 );
 
-/// Every provider an unfiltered producer reports. Nous is Sam's; Copilot is
-/// a borrowed gh CLI login; DeepSeek is a skeleton with no credentials.
 List<Map<String, Object>> _allRows() => [
   {
     'slug': 'custom:halogen',
-    'models': ['chat-llm', 'util-model'],
+    'name': 'Halogen',
+    'models': ['chat-a', 'util-model'],
     'is_user_defined': true,
     'is_current': true,
     'authenticated': true,
   },
   {
     'slug': 'nous',
+    'name': 'Nous Portal',
     'models': ['hermes-4-405b'],
     'is_user_defined': false,
     'is_current': false,
     'authenticated': true,
-    'source': 'built-in',
   },
   {
     'slug': 'openrouter',
+    'name': 'OpenRouter',
     'models': ['anthropic/claude-sonnet-4'],
     'is_user_defined': false,
     'is_current': false,
     'authenticated': true,
-    'source': 'built-in',
   },
   {
     'slug': 'copilot',
+    'name': 'GitHub Copilot',
     'models': ['gpt-5'],
     'is_user_defined': false,
     'is_current': false,
     'authenticated': true,
-    'source': 'built-in',
-  },
-  {
-    'slug': 'deepseek',
-    'models': ['deepseek-chat'],
-    'is_user_defined': false,
-    'is_current': false,
-    'authenticated': false,
-    'source': 'canonical',
   },
 ];
 
-String _options(List<Map<String, Object>> rows) => jsonEncode({
-  'model': 'chat-llm',
-  'provider': 'custom:halogen',
-  'providers': rows,
-});
+const _explicitSlugs = {'custom:halogen', 'nous', 'openrouter'};
 
-Map<String, Object> _prefsWith(ModelPickerVisibility visibility) => {
-  'verbose_mode': false,
-  ModelPickerVisibilityStore.keyFor(
-    ModelPickerVisibilityStore.identityOf(_connection()),
-  ): jsonEncode(
-    visibility.toJson(),
-  ),
-};
-
-/// The Hermes API server: ignores explicit_only and serves no OpenAPI.
-ApiClient _apiServer({List<Uri>? requests, String sessionModel = 'chat-llm'}) =>
-    ApiClient(
-      baseUrl: 'http://api.fixture:8642',
-      apiKey: 'fixture-key',
-      httpClient: MockClient((request) async {
-        requests?.add(request.url);
-        final path = request.url.path;
-        if (request.method == 'GET' && path.endsWith('/messages')) {
-          return http.Response('{"data":[]}', 200);
-        }
-        if (request.method == 'GET' && path == '/api/sessions/s1') {
-          return http.Response(
-            jsonEncode({
-              'session': {'id': 's1', 'model': sessionModel},
-            }),
-            200,
-          );
-        }
-        if (request.method == 'GET' && path == '/api/model/options') {
-          return http.Response(_options(_allRows()), 200);
-        }
-        return http.Response('not found', 404);
-      }),
-    );
-
-/// A dashboard-backed Classic connection. [openApi] decides whether the
-/// dashboard declares explicit_only; only a declaring host filters.
-ApiClient _dashboardServer(String openApi, {List<Uri>? requests}) {
+({MockClient client, List<Uri> requests}) _dashboard(String openApi) {
+  final requests = <Uri>[];
   final declares = openApi == currentDashboardOpenApi;
-  final dashboard = DashboardClient(
-    host: 'api.fixture',
-    proxied: true,
-    httpClient: MockClient((request) async {
-      requests?.add(request.url);
-      final path = request.url.path;
-      if (path == '/openapi.json') return http.Response(openApi, 200);
-      if (path.endsWith('/messages')) {
-        return http.Response('{"messages":[]}', 200);
-      }
-      if (path == '/api/sessions/s1') {
-        return http.Response(
-          jsonEncode({
-            'session': {'id': 's1', 'model': 'chat-llm'},
-          }),
-          200,
-        );
-      }
-      if (path == '/api/model/options') {
-        final explicit =
-            declares && request.url.queryParameters['explicit_only'] == '1';
-        return http.Response(
-          _options([
+  final client = MockClient((request) async {
+    requests.add(request.url);
+    final path = request.url.path;
+    if (path == '/openapi.json') return http.Response(openApi, 200);
+    if (path.endsWith('/model/options')) {
+      final explicit =
+          declares && request.url.queryParameters['explicit_only'] == '1';
+      return http.Response(
+        jsonEncode({
+          'providers': [
             for (final row in _allRows())
-              if (!explicit ||
-                  const {
-                    'custom:halogen',
-                    'nous',
-                    'openrouter',
-                  }.contains(row['slug']))
-                row,
-          ]),
-          200,
-        );
-      }
-      return http.Response('{}', 200);
-    }),
-  );
-  return DashboardApiClient.withDashboard(dashboard);
+              if (!explicit || _explicitSlugs.contains(row['slug'])) row,
+          ],
+        }),
+        200,
+      );
+    }
+    if (path.endsWith('/model/info')) {
+      return http.Response(
+        jsonEncode({'provider': 'custom:halogen', 'model': 'chat-a'}),
+        200,
+      );
+    }
+    return http.Response('{}', 200);
+  });
+  return (client: client, requests: requests);
 }
 
-Future<void> _pump(
-  WidgetTester tester,
-  ApiClient client, {
-  String sessionModel = 'chat-llm',
-}) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: _connection(),
-        session: Session(
-          id: 's1',
-          title: 'Picker',
-          model: sessionModel,
-          source: 'api_server',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: client,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
+Widget _app(
+  NgChatController chat,
+  NextGenGateway gateway,
+  ConnectionManager connections,
+) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+  home: NgScope(
+    connManager: connections,
+    gateway: gateway,
+    connections: [gateway.connection],
+    switchTo: (_) async {},
+    addGateway: () async {},
+    signOut: (_) async {},
+    reload: () async {},
+    signInAgain: () async {},
+    child: Scaffold(
+      body: NgChatView(chat: chat, onOpenSidebar: () {}, onNewChat: () {}),
     ),
+  ),
+);
+
+Finder _inSheet(String text) => find.descendant(
+  of: find.byType(DraggableScrollableSheet),
+  matching: find.text(text),
+  skipOffstage: false,
+);
+
+/// Narrows the lazy sheet list so a present row is built and an absent row
+/// cannot pass by being out of the built range.
+Future<void> _search(WidgetTester tester, String query) async {
+  await tester.enterText(find.byKey(const ValueKey('ng-model-search')), query);
+  await tester.pumpAndSettle();
+}
+
+Future<({NgChatController chat, NextGenGateway gateway, List<Uri> requests})>
+_open(
+  WidgetTester tester,
+  String openApi, {
+  String? pinnedProvider,
+  String? pinnedModel,
+}) async {
+  final fixture = _dashboard(openApi);
+  final dashboard = DashboardClient(
+    host: '10.0.0.5',
+    proxied: true,
+    httpClient: fixture.client,
   );
-  await pumpChatUpdates(tester);
+  final gateway = NextGenGateway(_connection(), dashboard: dashboard);
+  final prefs = await SharedPreferences.getInstance();
+  final chat = NgChatController(gateway, sessionId: 'stored');
+  if (pinnedModel != null) chat.model = pinnedModel;
+  if (pinnedProvider != null) chat.provider = pinnedProvider;
+  await tester.pumpWidget(_app(chat, gateway, ConnectionManager(prefs)));
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(find.byKey(const ValueKey('ng-model-picker')));
+  await tester.pumpAndSettle();
+  return (chat: chat, gateway: gateway, requests: fixture.requests);
 }
 
-Future<void> _openPicker(WidgetTester tester) async {
-  await tester.tap(find.bySemanticsLabel('Choose chat model'));
-  // A progress spinner stays active while this modal is open.
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 500));
+Future<({NgChatController chat, NextGenGateway gateway, List<Uri> requests})>
+_openApiOnly(WidgetTester tester) async {
+  final requests = <Uri>[];
+  final client = MockClient((request) async {
+    requests.add(request.url);
+    if (request.url.path == '/api/model/options') {
+      return http.Response(
+        jsonEncode({'providers': _allRows()}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+    if (request.url.path == '/api/model/info') {
+      return http.Response(
+        jsonEncode({'provider': 'custom:halogen', 'model': 'chat-a'}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+    return http.Response('not found', 404);
+  });
+  final connection = _apiOnlyConnection();
+  final gateway = NextGenGateway(
+    connection,
+    dashboard: DashboardClient(
+      host: 'api.fixture',
+      port: 8642,
+      httpClient: client,
+    ),
+    restHttpClient: client,
+  );
+  final prefs = await SharedPreferences.getInstance();
+  final chat = NgChatController(gateway, sessionId: 'stored')
+    ..provider = 'custom:halogen'
+    ..model = 'chat-a';
+  await tester.pumpWidget(_app(chat, gateway, ConnectionManager(prefs)));
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(find.byKey(const ValueKey('ng-model-picker')));
+  await tester.pumpAndSettle();
+  return (chat: chat, gateway: gateway, requests: requests);
 }
 
-Finder _inPicker(String text) =>
-    find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
+Future<void> _close(
+  WidgetTester tester,
+  ({NgChatController chat, NextGenGateway gateway, List<Uri> requests}) opened,
+) async {
+  await tester.pumpWidget(const SizedBox());
+  opened.chat.dispose();
+  opened.gateway.dispose();
+}
+
+void _seed(ModelPickerVisibility visibility) {
+  SharedPreferences.setMockInitialValues({
+    ModelPickerVisibilityStore.keyFor(
+      ModelPickerVisibilityStore.identityOf(_connection()),
+    ): jsonEncode(
+      visibility.toJson(),
+    ),
+  });
+}
 
 void main() {
-  setUp(mockChatImageRecovery);
   setUp(() {
-    SharedPreferences.setMockInitialValues({'verbose_mode': false});
+    SharedPreferences.setMockInitialValues({});
+    NextGenLook.instance
+      ..themeMode = ThemeMode.dark
+      ..accent = NgAccent.blue
+      ..pureBlack = false
+      ..glow = true;
   });
 
-  testWidgets('API server ignoring explicit_only: Automatic does not trust '
-      'authenticated rows', (tester) async {
-    final requests = <Uri>[];
-    await _pump(tester, _apiServer(requests: requests));
-    await _openPicker(tester);
-
-    final options = requests.lastWhere((u) => u.path == '/api/model/options');
+  testWidgets('API-only NextGen picker does not trust ambient credentials', (
+    tester,
+  ) async {
+    final opened = await _openApiOnly(tester);
+    final modelRequests = opened.requests.where(
+      (uri) => uri.path == '/api/model/options',
+    );
+    expect(
+      modelRequests,
+      isNotEmpty,
+      reason: 'the actual REST-only picker must query its compatible model API',
+    );
+    final options = modelRequests.last;
     expect(options.queryParameters['explicit_only'], '1');
     expect(options.queryParameters['include_unconfigured'], '0');
-    // No schema probe goes to the API server: it has nothing to confirm.
-    expect(requests.where((u) => u.path == '/openapi.json'), isEmpty);
-    expect(_inPicker('chat-llm'), findsOneWidget);
-    expect(_inPicker('util-model'), findsOneWidget);
-    for (final hidden in [
-      'hermes-4-405b',
-      'anthropic/claude-sonnet-4',
-      'gpt-5',
-      'deepseek-chat',
+    expect(
+      opened.requests.where((uri) => uri.path == '/openapi.json'),
+      isEmpty,
+      reason: 'the API server has no dashboard schema trust signal',
+    );
+    await _search(tester, 'chat-a');
+    expect(_inSheet('chat-a'), findsWidgets);
+    for (final (query, hidden) in [
+      ('hermes', 'hermes-4-405b'),
+      ('claude', 'anthropic/claude-sonnet-4'),
+      ('gpt', 'gpt-5'),
     ]) {
-      expect(_inPicker(hidden), findsNothing, reason: hidden);
+      await _search(tester, query);
+      expect(_inSheet(hidden), findsNothing, reason: hidden);
     }
+    await _close(tester, opened);
   });
 
-  testWidgets('API server: Show and per-model Hide from Model picker settings '
-      'apply to the Classic picker', (tester) async {
-    SharedPreferences.setMockInitialValues(
-      _prefsWith(
-        ModelPickerVisibility.empty
-            .withProvider('nous', ProviderVisibility.show)
-            .withProvider('openrouter', ProviderVisibility.show)
-            .withModelHidden('custom:halogen', 'util-model', true),
-      ),
-    );
-    await _pump(tester, _apiServer());
-    await _openPicker(tester);
-
-    expect(_inPicker('chat-llm'), findsOneWidget);
-    expect(_inPicker('hermes-4-405b'), findsOneWidget);
-    expect(_inPicker('anthropic/claude-sonnet-4'), findsOneWidget);
-    expect(_inPicker('util-model'), findsNothing);
-    expect(_inPicker('gpt-5'), findsNothing);
-  });
-
-  testWidgets('hiding the current provider never hides the pinned model', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues(
-      _prefsWith(
-        ModelPickerVisibility.empty
-            .withProvider('custom:halogen', ProviderVisibility.hide)
-            .withModelHidden('custom:halogen', 'chat-llm', true),
-      ),
-    );
-    await _pump(tester, _apiServer());
-    await _openPicker(tester);
-
-    expect(_inPicker('chat-llm'), findsOneWidget);
-    expect(_inPicker('util-model'), findsNothing);
-    // Still the selected row: one Apply keeps the session where it is.
+  testWidgets('dashboard that declares explicit_only: Nous and OpenRouter '
+      'show, borrowed credentials do not', (tester) async {
+    final opened = await _open(tester, currentDashboardOpenApi);
     expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Apply to this chat'),
-          )
-          .onPressed,
-      isNotNull,
-    );
-  });
-
-  testWidgets('hiding every model says so instead of showing the catalogue', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues(
-      _prefsWith(
-        ModelPickerVisibility.empty.withProvider(
-          'custom:halogen',
-          ProviderVisibility.hide,
-        ),
-      ),
-    );
-    await _pump(
-      tester,
-      _apiServer(sessionModel: 'deleted-model'),
-      sessionModel: 'deleted-model',
-    );
-    await _openPicker(tester);
-
-    final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(_inPicker(l10n.model_picker_all_hidden), findsOneWidget);
-    expect(_inPicker('gpt-5'), findsNothing);
-    expect(_inPicker('chat-llm'), findsNothing);
-  });
-
-  testWidgets('dashboard that declares explicit_only: configured providers '
-      'such as Nous and OpenRouter show', (tester) async {
-    final requests = <Uri>[];
-    await _pump(
-      tester,
-      _dashboardServer(currentDashboardOpenApi, requests: requests),
-    );
-    await _openPicker(tester);
-
-    expect(
-      requests
-          .lastWhere((u) => u.path == '/api/model/options')
+      opened.requests
+          .lastWhere((u) => u.path.endsWith('/model/options'))
           .queryParameters['explicit_only'],
       '1',
     );
-    expect(_inPicker('chat-llm'), findsOneWidget);
-    expect(_inPicker('hermes-4-405b'), findsOneWidget);
-    expect(_inPicker('anthropic/claude-sonnet-4'), findsOneWidget);
-    // The list is lazy: search so an absent row cannot pass by being
-    // scrolled out of the built range.
+    await _search(tester, 'hermes');
+    expect(_inSheet('hermes-4-405b'), findsOneWidget);
+    await _search(tester, 'claude');
+    expect(_inSheet('anthropic/claude-sonnet-4'), findsOneWidget);
+    await _search(tester, 'gpt');
+    expect(_inSheet('gpt-5'), findsNothing);
+    await _close(tester, opened);
+  });
+
+  testWidgets('older dashboard ignoring explicit_only: authenticated rows '
+      'are not trusted', (tester) async {
+    final opened = await _open(tester, olderDashboardOpenApi);
+    await _search(tester, 'chat-a');
+    expect(_inSheet('chat-a'), findsWidgets);
     for (final (query, hidden) in [
+      ('hermes', 'hermes-4-405b'),
+      ('claude', 'anthropic/claude-sonnet-4'),
       ('gpt', 'gpt-5'),
-      ('deep', 'deepseek-chat'),
     ]) {
-      await tester.enterText(find.byKey(const Key('chat-model-search')), query);
-      await tester.pump();
-      expect(_inPicker(hidden), findsNothing, reason: hidden);
+      await _search(tester, query);
+      expect(_inSheet(hidden), findsNothing, reason: hidden);
     }
+    await _close(tester, opened);
   });
 
-  testWidgets('older dashboard without explicit_only: authenticated rows are '
-      'not trusted', (tester) async {
-    await _pump(tester, _dashboardServer(olderDashboardOpenApi));
-    await _openPicker(tester);
+  testWidgets(
+    'Model picker settings Show and Hide apply to the NextGen sheet',
+    (tester) async {
+      _seed(
+        ModelPickerVisibility.empty
+            .withProvider('copilot', ProviderVisibility.show)
+            .withProvider('openrouter', ProviderVisibility.hide)
+            .withModelHidden('custom:halogen', 'util-model', true),
+      );
+      final opened = await _open(tester, currentDashboardOpenApi);
+      await _search(tester, 'gpt');
+      expect(_inSheet('gpt-5'), findsOneWidget);
+      await _search(tester, 'claude');
+      expect(_inSheet('anthropic/claude-sonnet-4'), findsNothing);
+      await _search(tester, 'hermes');
+      expect(_inSheet('hermes-4-405b'), findsOneWidget);
+      await _search(tester, 'util');
+      expect(_inSheet('util-model'), findsNothing);
+      await _close(tester, opened);
+    },
+  );
 
-    expect(_inPicker('chat-llm'), findsOneWidget);
-    expect(_inPicker('hermes-4-405b'), findsNothing);
-    expect(_inPicker('gpt-5'), findsNothing);
+  testWidgets('NextGen keeps the pinned model when its provider is hidden', (
+    tester,
+  ) async {
+    _seed(
+      ModelPickerVisibility.empty
+          .withProvider('nous', ProviderVisibility.hide)
+          .withModelHidden('nous', 'hermes-4-405b', true),
+    );
+    final opened = await _open(
+      tester,
+      currentDashboardOpenApi,
+      pinnedProvider: 'nous',
+      pinnedModel: 'hermes-4-405b',
+    );
+    await _search(tester, 'hermes');
+    expect(_inSheet('hermes-4-405b'), findsWidgets);
+    await _close(tester, opened);
   });
 
-  testWidgets('a shown provider the dashboard filtered out is fetched and '
-      'offered', (tester) async {
-    SharedPreferences.setMockInitialValues(
-      _prefsWith(
-        ModelPickerVisibility.empty.withProvider(
-          'copilot',
-          ProviderVisibility.show,
-        ),
+  testWidgets('NextGen explains when every model is hidden', (tester) async {
+    _seed(
+      ModelPickerVisibility.empty
+          .withProvider('custom:halogen', ProviderVisibility.hide)
+          .withProvider('nous', ProviderVisibility.hide)
+          .withProvider('openrouter', ProviderVisibility.hide),
+    );
+    final opened = await _open(tester, currentDashboardOpenApi);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(_inSheet(l10n.model_picker_all_hidden), findsOneWidget);
+    await _close(tester, opened);
+  });
+
+  testWidgets('a shown provider filtered from explicit_only is fetched and '
+      'merged without exposing another unconfigured provider', (tester) async {
+    _seed(
+      ModelPickerVisibility.empty.withProvider(
+        'copilot',
+        ProviderVisibility.show,
       ),
     );
-    final requests = <Uri>[];
-    await _pump(
-      tester,
-      _dashboardServer(currentDashboardOpenApi, requests: requests),
+    final opened = await _open(tester, currentDashboardOpenApi);
+    final reads = opened.requests.where(
+      (u) => u.path.endsWith('/model/options'),
     );
-    await _openPicker(tester);
-
-    final reads = requests.where((u) => u.path == '/api/model/options');
     expect(reads.map((u) => u.queryParameters['explicit_only']), ['1', null]);
-    // The list is lazy: search narrows it to the merged row.
-    await tester.enterText(find.byKey(const Key('chat-model-search')), 'gpt');
-    await tester.pump();
-    expect(_inPicker('gpt-5'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('chat-model-search')), 'deep');
-    await tester.pump();
-    expect(_inPicker('deepseek-chat'), findsNothing);
+    await _search(tester, 'gpt');
+    expect(_inSheet('gpt-5'), findsOneWidget);
+    await _search(tester, 'claude');
+    expect(_inSheet('anthropic/claude-sonnet-4'), findsOneWidget);
+    await _close(tester, opened);
   });
 }

@@ -1,207 +1,210 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/crons_pane.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
+import 'package:hermes_android/nextgen/ui/scheduled_page.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Session _session(String id, {String source = 'gateway', double? endedAt}) =>
-    Session(
-      id: id,
-      title: id,
-      source: source,
-      model: 'test',
-      messageCount: 1,
-      isActive: false,
-      preview: '',
-      startedAt: 1,
-      lastActive: 1,
-      endedAt: endedAt,
-    );
+import 'support/ng_migration_d4_nav_fixture.dart';
 
-Future<void> _pumpWorkspace(
-  WidgetTester tester, {
-  required List<Session> sessions,
-  HomeTurnSignals signals = HomeTurnSignals.empty,
-  ValueChanged<Session>? onOpenSession,
+Future<({NgMigrationD4NavFixture fixture, NgSessionsModel model})> _sidebar(
+  WidgetTester tester,
+  List<Map<String, Object?>> rows, {
+  ValueChanged<String>? opened,
 }) async {
-  tester.view.physicalSize = const Size(500, 1200);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  final fixture = await NgMigrationD4NavFixture.create(
+    handler: (request) async {
+      if (request.url.path.endsWith('/api/config')) {
+        return ngNavJson({
+          'sessions': {'show_subagents': false},
+        });
+      }
+      if (request.url.path.endsWith('/api/sessions/search')) {
+        final q = request.url.queryParameters['q']?.toLowerCase() ?? '';
+        return ngNavJson({
+          'results': rows
+              .where((row) => '${row['title']}'.toLowerCase().contains(q))
+              .toList(),
+        });
+      }
+      if (request.url.path.endsWith('/api/sessions')) {
+        return ngNavSessions(rows);
+      }
+      return ngNavJson({});
+    },
+  );
+  final model = NgSessionsModel(fixture.scope(const SizedBox()));
+  addTearDown(model.dispose);
+  await model.refresh();
   await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: WorkspaceScreen(
-        connection: SavedConnection(
-          id: 'chats-crons-navigation',
-          label: 'Test',
-          host: 'example.invalid',
-          port: 8642,
-          apiKey: 'test-key',
+    fixture.app(
+      Scaffold(
+        body: NgSessionsSidebar(
+          model: model,
+          currentSessionId: null,
+          onOpen: (session) => opened?.call(session.id),
+          onNewChat: () {},
+          onDestination: (_) {},
+          docked: true,
         ),
-        sessionsLoader: () async => sessions,
-        turnSignalsLoader: (_) async => signals,
-        onOpenSession: onOpenSession,
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await pumpNgNav(tester);
+  return (fixture: fixture, model: model);
 }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('Chats is first and Crons second, without a Home destination', () {
-    expect(HermesDestination.values.map((destination) => destination.name), [
-      'chats',
-      'crons',
-      'projects',
-      'activity',
-      'more',
+  test('NextGen chat root has Scheduled, not a duplicate Home destination', () {
+    expect(NgDestination.values, [
+      NgDestination.scheduled,
+      NgDestination.insights,
+      NgDestination.capabilities,
+      NgDestination.archived,
+      NgDestination.more,
+      NgDestination.settings,
     ]);
   });
 
-  testWidgets('Chats opens by default with only human conversations', (
+  testWidgets('chat sidebar opens by default with only human conversations', (
     tester,
   ) async {
-    await _pumpWorkspace(
-      tester,
-      sessions: [
-        _session('Human conversation'),
-        _session('Scheduled run', source: 'cron'),
-        _session('Kanban task', source: 'kanban'),
-        _session('One-shot task', source: 'oneshot'),
-      ],
-    );
-    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect(bar.selectedIndex, 0);
-    expect(
-      bar.destinations.cast<NavigationDestination>().map((item) => item.label),
-      ['Chats', 'Crons', 'Projects', 'Activity', 'More'],
-    );
+    await _sidebar(tester, [
+      ngNavSession('human', title: 'Human conversation'),
+      ngNavSession('cron', title: 'Scheduled run', source: 'cron'),
+      ngNavSession('kanban', title: 'Kanban task', source: 'kanban'),
+      ngNavSession('one', title: 'One-shot task', source: 'oneshot'),
+    ]);
+
     expect(find.text('Human conversation'), findsOneWidget);
     expect(find.text('Scheduled run'), findsNothing);
     expect(find.text('Kanban task'), findsNothing);
     expect(find.text('One-shot task'), findsNothing);
     expect(find.text('Home'), findsNothing);
-    expect(find.text('Continue working'), findsNothing);
-    expect(find.text('Recently completed'), findsNothing);
-    expect(find.text('Needs you'), findsNothing);
-    expect(find.text('Running now'), findsNothing);
-    expect(find.byKey(kWorkspaceNewChatButtonKey), findsOneWidget);
+    expect(find.text('Scheduled'), findsOneWidget);
+    expect(find.text('Insights'), findsOneWidget);
+    expect(find.text('New chat'), findsOneWidget);
   });
 
-  testWidgets('Chats shows actionable work without leaking cron sessions', (
+  testWidgets('Needs you opens actionable human work without leaking crons', (
     tester,
   ) async {
     final opened = <String>[];
-    await _pumpWorkspace(
-      tester,
-      sessions: [
-        _session('Approval chat'),
-        _session('Running chat'),
-        _session('Cron approval', source: 'cron'),
-      ],
-      signals: const HomeTurnSignals(
-        attention: {
-          'Approval chat': 'Approve this request',
-          'Cron approval': 'Cron approval',
-        },
-        running: {'Running chat'},
-      ),
-      onOpenSession: (session) => opened.add(session.id),
-    );
-    expect(find.text('Needs you'), findsOneWidget);
-    expect(find.text('Running now'), findsOneWidget);
-    expect(find.text('Approve this request'), findsOneWidget);
+    final mounted = await _sidebar(tester, [
+      ngNavSession('approval', title: 'Approval chat'),
+      ngNavSession('running', title: 'Running chat', active: true),
+      ngNavSession('cron-approval', title: 'Cron approval', source: 'cron'),
+    ], opened: opened.add);
+    for (final (id, session) in [
+      ('request-human', 'approval'),
+      ('request-cron', 'cron-approval'),
+    ]) {
+      mounted.fixture.gateway.debugRequest(
+        GatewayServerRequest.forTesting(
+          id: id,
+          method: 'approval.request',
+          params: {'session_id': session, 'question': 'Approve this request'},
+          respond: (_) => true,
+        ),
+      );
+    }
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Needs you · 1'));
+    await tester.pump();
+
+    expect(find.text('Approval chat'), findsOneWidget);
     expect(find.text('Cron approval'), findsNothing);
-    await tester.tap(find.text('Approve this request'));
-    await tester.pumpAndSettle();
-    expect(opened, ['Approval chat']);
+    await tester.tap(find.text('Approval chat'));
+    expect(opened, ['approval']);
   });
 
-  testWidgets('Crons lists old and ended cron chats, with its own search', (
+  testWidgets('Crons filter includes ended runs and keeps independent search', (
     tester,
   ) async {
     final opened = <String>[];
-    await _pumpWorkspace(
-      tester,
-      sessions: [
-        _session('Human conversation'),
-        _session('Daily report', source: 'cron'),
-        _session('Old ended run', source: 'cron', endedAt: 2),
-        _session('Kanban task', source: 'kanban'),
-      ],
-      onOpenSession: (session) => opened.add(session.id),
-    );
-    await tester.tap(find.text('Crons').last);
-    await tester.pumpAndSettle();
-    // Crons opens on Upcoming schedules (#259): past runs live in History.
-    await tester.tap(find.byKey(kCronsHistoryChipKey));
-    await tester.pumpAndSettle();
+    final mounted = await _sidebar(tester, [
+      ngNavSession('human', title: 'Human conversation'),
+      ngNavSession('daily', title: 'Daily report', source: 'cron'),
+      ngNavSession('old', title: 'Old ended run', source: 'cron', endedAt: 2),
+      ngNavSession('kanban', title: 'Kanban task', source: 'kanban'),
+    ], opened: opened.add);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Crons'));
+    await pumpNgNav(tester);
     expect(find.text('Daily report'), findsOneWidget);
     expect(find.text('Old ended run'), findsOneWidget);
     expect(find.text('Human conversation'), findsNothing);
     expect(find.text('Kanban task'), findsNothing);
-    expect(find.widgetWithText(ChoiceChip, 'Unassigned'), findsNothing);
-    expect(find.byKey(kWorkspaceNewChatButtonKey), findsNothing);
-    await tester.enterText(find.byKey(kWorkspaceSessionSearchKey), 'Old ended');
-    await tester.pumpAndSettle();
+
+    await mounted.model.searchAccess.setServer(true);
+    await tester.enterText(
+      find.byKey(const Key('ng-session-search')),
+      'Old ended',
+    );
+    await tester.pump(const Duration(milliseconds: 350));
+    await pumpNgNav(tester);
     expect(find.text('Daily report'), findsNothing);
+    expect(find.text('Old ended run'), findsOneWidget);
     await tester.tap(find.text('Old ended run'));
-    await tester.pumpAndSettle();
-    expect(opened, ['Old ended run']);
-    await tester.tap(find.text('Chats').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Human conversation'), findsOneWidget);
-    expect(find.text('Daily report'), findsNothing);
-    expect(find.text('Old ended run'), findsNothing);
+    expect(opened, ['old']);
   });
 
-  testWidgets('attention disappears after a fresh read clears the signals', (
+  testWidgets('attention disappears when the gateway settles the request', (
     tester,
   ) async {
-    var signals = const HomeTurnSignals(
-      attention: {'Approval chat': 'Approval required'},
-      running: {},
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceScreen(
-          connection: SavedConnection(
-            id: 'attention-refresh',
-            label: 'Test',
-            host: 'example.invalid',
-            port: 8642,
-            apiKey: 'test-key',
-          ),
-          sessionsLoader: () async => [_session('Approval chat')],
-          turnSignalsLoader: (_) async => signals,
-        ),
+    final mounted = await _sidebar(tester, [
+      ngNavSession('approval', title: 'Approval chat'),
+    ]);
+    mounted.fixture.gateway.debugRequest(
+      GatewayServerRequest.forTesting(
+        id: 'approval-request',
+        method: 'approval.request',
+        params: {'session_id': 'approval'},
+        respond: (_) => true,
       ),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('Needs you'), findsOneWidget);
-    signals = HomeTurnSignals.empty;
-    final browser = tester.state<WorkspaceSessionsScreenState>(
-      find.byType(WorkspaceSessionsScreen),
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('ng-session-approval-waiting')),
+      findsOneWidget,
     );
-    unawaited(browser.refresh());
-    await tester.pumpAndSettle();
-    expect(find.text('Needs you'), findsNothing);
-    expect(find.text('Approval chat'), findsOneWidget);
+
+    mounted.fixture.gateway.forgetRequest('approval-request');
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('ng-session-approval-waiting')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('ng-session-approval')), findsOneWidget);
+  });
+
+  testWidgets('Scheduled navigation is a pushed production page', (
+    tester,
+  ) async {
+    final fixture = await NgMigrationD4NavFixture.create(
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/config')) {
+          return ngNavJson({
+            'sessions': {'show_subagents': false},
+          });
+        }
+        if (request.url.path.endsWith('/api/cron/jobs')) {
+          return ngNavJson(const []);
+        }
+        if (request.url.path.endsWith('/api/sessions')) {
+          return ngNavSessions(const []);
+        }
+        return ngNavJson({});
+      },
+    );
+    await tester.pumpWidget(fixture.app(const NgMainPage(coldStart: false)));
+    await pumpNgNav(tester);
+    await tester.tap(find.text('Scheduled'));
+    await pumpNgNav(tester);
+    expect(find.byType(NgScheduledPage), findsOneWidget);
+    expect(find.text('Nothing scheduled'), findsOneWidget);
   });
 }
