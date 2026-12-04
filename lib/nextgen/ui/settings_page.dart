@@ -457,67 +457,69 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 ],
               ),
             ),
-            SettingsItem(
-              id: 'models',
-              category: SettingsCategory.connections,
-              title: (l) => l.ng_model_management,
-              builder: (_) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NgSectionLabel(ngL.ng_models_and_providers),
-                  NgCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    child: NgRow(
-                      key: const ValueKey('ng-settings-model-management'),
-                      icon: Icons.tune,
-                      title: ngL.ng_model_management,
-                      subtitle: ngL.ng_default_fallback_and_auxiliary_models,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => NgModelsPage(
-                            connection: conn,
-                            client: scope.gateway.dashboard,
+            if (!conn.isLocalDevice)
+              SettingsItem(
+                id: 'models',
+                category: SettingsCategory.connections,
+                title: (l) => l.ng_model_management,
+                builder: (_) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NgSectionLabel(ngL.ng_models_and_providers),
+                    NgCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      child: NgRow(
+                        key: const ValueKey('ng-settings-model-management'),
+                        icon: Icons.tune,
+                        title: ngL.ng_model_management,
+                        subtitle: ngL.ng_default_fallback_and_auxiliary_models,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => NgModelsPage(
+                              connection: conn,
+                              client: scope.gateway.dashboard,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            SettingsItem(
-              id: 'ng.models.picker',
-              category: SettingsCategory.connections,
-              scope: SettingsScope.nextgen,
-              title: (l) => l.model_picker_settings_title,
-              terms: (l) => l.model_picker_settings_subtitle,
-              builder: (_) => NgCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
+                  ],
                 ),
-                child: NgRow(
-                  key: const ValueKey('ng-settings-model-picker'),
-                  icon: Icons.visibility_outlined,
-                  title: ngL.model_picker_settings_title,
-                  subtitle: ngL.model_picker_settings_subtitle,
-                  // Discovery starts only when the page opens, never here.
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ModelPickerSettingsScreen(
-                        connection: conn,
-                        preferences: scope.prefs,
-                        dashboardClient: scope.gateway.dashboard,
-                        nextGen: true,
+              ),
+            if (!conn.isLocalDevice)
+              SettingsItem(
+                id: 'ng.models.picker',
+                category: SettingsCategory.connections,
+                scope: SettingsScope.nextgen,
+                title: (l) => l.model_picker_settings_title,
+                terms: (l) => l.model_picker_settings_subtitle,
+                builder: (_) => NgCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: NgRow(
+                    key: const ValueKey('ng-settings-model-picker'),
+                    icon: Icons.visibility_outlined,
+                    title: ngL.model_picker_settings_title,
+                    subtitle: ngL.model_picker_settings_subtitle,
+                    // Discovery starts only when the page opens, never here.
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ModelPickerSettingsScreen(
+                          connection: conn,
+                          preferences: scope.prefs,
+                          dashboardClient: scope.gateway.dashboard,
+                          nextGen: true,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
             SettingsItem(
               id: 'ng.connection.sign-out',
               category: SettingsCategory.security,

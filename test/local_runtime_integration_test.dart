@@ -8,6 +8,7 @@ import 'package:hermes_android/core/services/config_backup_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/local_runtime_platform.dart';
+import 'package:hermes_android/core/services/server_profile_switcher.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -860,6 +861,16 @@ void main() {
         await tester.pumpAndSettle();
 
         // Connections category shows Local Hermes even when Remote Server is active!
+        final remoteSettingIds = tester
+            .widget<SettingsBrowser>(find.byType(SettingsBrowser))
+            .items
+            .map((item) => item.id)
+            .toSet();
+        expect(
+          remoteSettingIds,
+          containsAll(['models', 'ng.models.picker', 'provider.oauth']),
+        );
+        expect(supportsServerProfileSwitching(remoteConn), isTrue);
         final localRow = find.byKey(const ValueKey('ng-settings-local-hermes'));
         await tester.scrollUntilVisible(
           localRow,
@@ -893,6 +904,26 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('On-device (private loopback)'), findsOneWidget);
         expect(find.text('Sign in again'), findsNothing);
+        final localSettingIds = tester
+            .widget<SettingsBrowser>(find.byType(SettingsBrowser))
+            .items
+            .map((item) => item.id)
+            .toSet();
+        expect(
+          localSettingIds.intersection({
+            'models',
+            'ng.models.picker',
+            'provider.oauth',
+          }),
+          isEmpty,
+          reason:
+              'Single-model offline chat must not advertise cloud provider setup',
+        );
+        expect(supportsServerProfileSwitching(localConn), isFalse);
+        expect(
+          find.byKey(const ValueKey('ng-settings-server-profile')),
+          findsNothing,
+        );
       },
     );
 
