@@ -171,6 +171,10 @@ class ChatPresentationState {
   String _sessionId;
   ChatPresentationState? _redirect;
   ChatPresentationState get _root => _redirect?._root ?? this;
+
+  /// Alias convergence changes the root object, not the mounted view's visit.
+  bool sharesScopeWith(ChatPresentationState other) =>
+      identical(_root, other._root);
   final Set<ToolActivityGroupPins> _reasoningVisits = {};
   // The application retains identity aliases, not cross-visit tool choices.
   final ToolActivityGroupPins _toolAliases = ToolActivityGroupPins();

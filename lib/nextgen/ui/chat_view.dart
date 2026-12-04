@@ -45,6 +45,7 @@ import '../../core/widgets/desktop_shortcuts.dart';
 import '../../core/widgets/transcript_reader.dart';
 import '../../core/widgets/transcript_body.dart';
 import '../../core/services/chat_presentation_state.dart';
+import '../../core/services/tool_activity_group_pins.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/widgets/composer_prompt_recall.dart';
 import '../../core/widgets/rewind_dialogs.dart';
@@ -226,8 +227,88 @@ class _NgChatViewState extends State<NgChatView>
   bool _chatPrefsLoaded = false;
   bool _sessionArchived = false;
   bool _archivingSession = false;
+  ChatPresentationRegistry? _presentationRegistry;
+  ChatPresentationState? _presentationScope;
+  Map<String, bool> _systemReportExpansions = {};
+  Map<String, bool> _reasoningExpansions = {};
+  Map<String, bool> _toolsGroupExpansions = {};
+  Map<String, bool> _toolRowExpansions = {};
+  Map<String, bool> _commandCardExpansions = {};
   late final VoiceRecordingController _voiceRecording;
   bool _voiceRecordingBound = false;
+
+  void _resetPresentationVisit() {
+    _presentationRegistry = chat.gateway.draftPresentation;
+    _presentationScope = _presentationRegistry!.isClosed
+        ? null
+        : _presentationRegistry!.chatFor(chat.draftKey);
+    _systemReportExpansions = {};
+    _reasoningExpansions = {};
+    _toolsGroupExpansions = {};
+    _toolRowExpansions = {};
+    _commandCardExpansions = {};
+  }
+
+  void _syncPresentationVisit() {
+    final registry = chat.gateway.draftPresentation;
+    final scope = registry.isClosed ? null : registry.chatFor(chat.draftKey);
+    if (!identical(registry, _presentationRegistry) ||
+        !(scope == null
+            ? _presentationScope == null
+            : _presentationScope?.sharesScopeWith(scope) == true)) {
+      _resetPresentationVisit();
+    }
+  }
+
+  void _pinExpansion(Map<String, bool> pins, String key, bool expanded) {
+    pins.remove(key);
+    pins[key] = expanded;
+    if (pins.length > ToolActivityGroupPins.maxPins) {
+      pins.remove(pins.keys.first);
+    }
+    if (mounted) setState(() {});
+  }
+
+  bool _isTranscriptItemVisible(NgItem item, {required bool verbose}) {
+    if (verbose) return true;
+    return switch (item) {
+      NgSystemItem() => item.kind == NgSystemKind.note,
+      NgCommandItem() => !item.backgroundNotice,
+      NgAssistantItem() =>
+        item.quietVisible ||
+            (item.receivedOutcome != null &&
+                item.receivedOutcome != ReceivedLifecycleOutcome.completed) ||
+            item.tools.any(
+              (t) => t.running || (!t.failed && t.deliveredFiles.isNotEmpty),
+            ),
+      _ => true,
+    };
+  }
+
+  Future<void> _showReceivedOutputInfo() async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.sharedL10n.received_output_heading),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.sharedL10n.received_output_explanation),
+            const SizedBox(height: 12),
+            Text(context.sharedL10n.received_output_lifetime),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(context.sharedL10n.close),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _onChatDisplayPrefChanged() {
     if (mounted) setState(() {});
@@ -1048,6 +1129,7 @@ class _NgChatViewState extends State<NgChatView>
     chatDensitySelection.addListener(_onChatDisplayPrefChanged);
     verboseModeEnabled.addListener(_onChatDisplayPrefChanged);
     CompanionDraft.pending.addListener(_applyCompanionDraft);
+    _resetPresentationVisit();
     _openDraft();
     _voiceComposer = VoiceComposerController(
       textController: _input,
@@ -1203,6 +1285,7 @@ class _NgChatViewState extends State<NgChatView>
       _input.clear();
       _hydrating = false;
       _promptRecall.editorChanged();
+      _resetPresentationVisit();
       _openDraft();
       chat.addListener(_onChat);
       _breakdownPollTimer?.cancel();
@@ -1246,6 +1329,7 @@ class _NgChatViewState extends State<NgChatView>
         (_) => _maybeTakeWakeVoice(),
       );
     } else {
+      _syncPresentationVisit();
       if (old.wakeController != widget.wakeController) {
         _bindWake();
       }
@@ -1804,6 +1888,13 @@ class _NgChatViewState extends State<NgChatView>
     chat.removeListener(_onChat);
     _checkpoint?.cancel();
     unawaited(_draftWriter.close());
+    _presentationRegistry = null;
+    _presentationScope = null;
+    _systemReportExpansions.clear();
+    _reasoningExpansions.clear();
+    _toolsGroupExpansions.clear();
+    _toolRowExpansions.clear();
+    _commandCardExpansions.clear();
     _readAloud.removeListener(_onReadAloud);
     _readAloud.dispose();
     _breakdownPollTimer?.cancel();
@@ -3355,6 +3446,8 @@ class _NgChatViewState extends State<NgChatView>
                             unawaited(_exportTranscript());
                           } else if (action == 'archive') {
                             unawaited(_toggleArchiveSession());
+                          } else if (action == 'received-output-info') {
+                            unawaited(_showReceivedOutputInfo());
                           }
                         },
                         itemBuilder: (_) => [
@@ -3389,6 +3482,20 @@ class _NgChatViewState extends State<NgChatView>
                                   _sessionArchived
                                       ? context.sharedL10n.unarchive_chat
                                       : context.sharedL10n.archive_chat,
+                                ),
+                              ),
+                            ),
+                          if (chat.items.any(
+                            (item) =>
+                                item is NgAssistantItem &&
+                                item.receivedUnconfirmed,
+                          ))
+                            PopupMenuItem(
+                              value: 'received-output-info',
+                              child: ListTile(
+                                leading: const Icon(Icons.info_outline),
+                                title: Text(
+                                  context.sharedL10n.received_output_details,
                                 ),
                               ),
                             ),
@@ -4145,7 +4252,12 @@ class _NgChatViewState extends State<NgChatView>
         ),
       );
     }
-    final items = chat.items;
+    _syncPresentationVisit();
+    final verbose = verboseModeEnabled.value;
+    final items = [
+      for (final item in chat.items)
+        if (_isTranscriptItemVisible(item, verbose: verbose)) item,
+    ];
     final lastUserIndex = items.lastIndexWhere((i) => i is NgUserItem);
     final lead = chat.running ? 1 : 0;
     final older = chat.hasOlder || chat.loadingOlder ? 1 : 0;
@@ -4220,7 +4332,7 @@ class _NgChatViewState extends State<NgChatView>
           final item = items[i];
           return KeyedSubtree(
             key: ValueKey(item.key),
-            child: _row(c, item, i, lastUserIndex),
+            child: _row(c, items, item, i, lastUserIndex),
           );
         },
       ),
@@ -4235,8 +4347,13 @@ class _NgChatViewState extends State<NgChatView>
     return !items.skip(index + 1).any((entry) => entry is NgAssistantItem);
   }
 
-  Widget _row(NgColors c, NgItem item, int i, int lastUserIndex) {
-    final items = chat.items;
+  Widget _row(
+    NgColors c,
+    List<NgItem> items,
+    NgItem item,
+    int i,
+    int lastUserIndex,
+  ) {
     final density = chatDensitySelection.value;
     final verbose = verboseModeEnabled.value;
     return switch (item) {
@@ -4273,10 +4390,23 @@ class _NgChatViewState extends State<NgChatView>
             item: item,
             density: density,
             verbose: verbose,
+            showThinking: _reasoningExpansions[item.key] ?? verbose,
+            onToggleThinking: (next) =>
+                _pinExpansion(_reasoningExpansions, item.key, next),
+            showTools: _toolsGroupExpansions[item.key] ?? verbose,
+            onToggleTools: (next) =>
+                _pinExpansion(_toolsGroupExpansions, item.key, next),
+            isToolOpen: (toolId) =>
+                _toolRowExpansions['${item.key}:$toolId'] ?? false,
+            onToggleTool: (toolId, next) =>
+                _pinExpansion(_toolRowExpansions, '${item.key}:$toolId', next),
             files: _filesClient,
             filesIdentity: (NgScope.of(context).gateway, chat.storedId),
             last: i == items.length - 1,
-            onRetry: i == items.length - 1 && !chat.running
+            onRetry:
+                i == items.length - 1 &&
+                    !chat.running &&
+                    (verbose || item.quietVisible)
                 ? () => unawaited(_regenerateResponse(item))
                 : null,
             readAloud: _readAloud,
@@ -4306,8 +4436,18 @@ class _NgChatViewState extends State<NgChatView>
             ),
         ],
       ),
-      NgSystemItem() => _SystemCard(item: item, verbose: verbose),
-      NgCommandItem() => _CommandCard(item: item),
+      NgSystemItem() => _SystemCard(
+        item: item,
+        expanded: _systemReportExpansions[item.key] ?? false,
+        onExpandedChanged: (next) =>
+            _pinExpansion(_systemReportExpansions, item.key, next),
+      ),
+      NgCommandItem() => _CommandCard(
+        item: item,
+        expanded: _commandCardExpansions[item.key] ?? item.expanded,
+        onExpandedChanged: (next) =>
+            _pinExpansion(_commandCardExpansions, item.key, next),
+      ),
       NgNoticeItem() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: transcriptBody(
@@ -4840,24 +4980,20 @@ class _NgChatViewState extends State<NgChatView>
 
 /// A background result or runtime notice, collapsed to one line. Tap to
 /// read the whole message; long-press copies it.
-class _SystemCard extends StatefulWidget {
-  const _SystemCard({required this.item, this.verbose = false});
+class _SystemCard extends StatelessWidget {
+  const _SystemCard({
+    required this.item,
+    required this.expanded,
+    required this.onExpandedChanged,
+  });
 
   final NgSystemItem item;
-  final bool verbose;
-
-  @override
-  State<_SystemCard> createState() => _SystemCardState();
-}
-
-class _SystemCardState extends State<_SystemCard> {
-  bool? _expandedOverride;
+  final bool expanded;
+  final ValueChanged<bool> onExpandedChanged;
 
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
-    final item = widget.item;
-    final expanded = _expandedOverride ?? (item.expanded || widget.verbose);
     final (icon, title) = switch (item.kind) {
       NgSystemKind.task => (Icons.task_alt, ngL.ng_background_task_finished),
       NgSystemKind.process => (
@@ -4876,11 +5012,7 @@ class _SystemCardState extends State<_SystemCard> {
         borderRadius: BorderRadius.circular(NgRadii.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => setState(() {
-            final next = !expanded;
-            item.expanded = next;
-            _expandedOverride = next;
-          }),
+          onTap: () => onExpandedChanged(!expanded),
           onLongPress: () {
             Clipboard.setData(ClipboardData(text: item.body));
             ngToast(context, ngL.ng_copied);
@@ -4917,7 +5049,9 @@ class _SystemCardState extends State<_SystemCard> {
                     ),
                   ],
                 ),
-                if (!expanded && preview.isNotEmpty) ...[
+                if (!expanded &&
+                    preview.isNotEmpty &&
+                    preview != item.body) ...[
                   const SizedBox(height: 4),
                   Padding(
                     padding: const EdgeInsets.only(left: 24, right: 8),
@@ -4932,7 +5066,8 @@ class _SystemCardState extends State<_SystemCard> {
                 if (expanded) ...[
                   const SizedBox(height: 8),
                   SelectableText(
-                    ngCapShown(item.body),
+                    item.body,
+                    onTap: () => onExpandedChanged(false),
                     style: NgType.caption.copyWith(
                       color: c.text2,
                       fontFamily: NgType.mono,
@@ -4951,20 +5086,20 @@ class _SystemCardState extends State<_SystemCard> {
 
 /// A `/command` run on the gateway: the command, then its output (or why it
 /// failed). Open when it arrives; tap folds it, long-press copies the output.
-class _CommandCard extends StatefulWidget {
-  const _CommandCard({required this.item});
+class _CommandCard extends StatelessWidget {
+  const _CommandCard({
+    required this.item,
+    required this.expanded,
+    required this.onExpandedChanged,
+  });
 
   final NgCommandItem item;
+  final bool expanded;
+  final ValueChanged<bool> onExpandedChanged;
 
-  @override
-  State<_CommandCard> createState() => _CommandCardState();
-}
-
-class _CommandCardState extends State<_CommandCard> {
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
-    final item = widget.item;
     final output = item.output;
     final hasOutput = output.isNotEmpty;
     final tint = item.failed ? c.danger : c.text3;
@@ -4984,9 +5119,7 @@ class _CommandCardState extends State<_CommandCard> {
           borderRadius: BorderRadius.circular(NgRadii.md),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: hasOutput
-                ? () => setState(() => item.expanded = !item.expanded)
-                : null,
+            onTap: hasOutput ? () => onExpandedChanged(!expanded) : null,
             onLongPress: hasOutput
                 ? () {
                     Clipboard.setData(ClipboardData(text: output));
@@ -5040,13 +5173,13 @@ class _CommandCardState extends State<_CommandCard> {
                         ),
                       if (hasOutput)
                         Icon(
-                          item.expanded ? Icons.expand_less : Icons.expand_more,
+                          expanded ? Icons.expand_less : Icons.expand_more,
                           size: 18,
                           color: c.text3,
                         ),
                     ],
                   ),
-                  if (hasOutput && item.expanded) ...[
+                  if (hasOutput && expanded) ...[
                     const SizedBox(height: 8),
                     SelectableText(ngCapShown(output), style: bodyStyle),
                   ] else if (hasOutput) ...[
@@ -5507,6 +5640,12 @@ class _AssistantBlock extends StatefulWidget {
     required this.files,
     required this.filesIdentity,
     required this.readAloud,
+    required this.showThinking,
+    required this.onToggleThinking,
+    required this.showTools,
+    required this.onToggleTools,
+    required this.isToolOpen,
+    required this.onToggleTool,
     this.density = ChatDensity.comfortable,
     this.verbose = false,
     this.readHtml,
@@ -5515,6 +5654,12 @@ class _AssistantBlock extends StatefulWidget {
   });
   final ChatDensity density;
   final bool verbose;
+  final bool showThinking;
+  final ValueChanged<bool> onToggleThinking;
+  final bool showTools;
+  final ValueChanged<bool> onToggleTools;
+  final bool Function(String toolId) isToolOpen;
+  final void Function(String toolId, bool open) onToggleTool;
   final WidgetHtmlReader? readHtml;
   final Future<void> Function(String prompt)? onIntent;
   final NgAssistantItem item;
@@ -5534,8 +5679,6 @@ class _AssistantBlock extends StatefulWidget {
 
 class _AssistantBlockState extends State<_AssistantBlock> {
   final _previewOwner = GlobalKey<InlineMediaPreviewOwner>();
-  bool? _showThinkingOverride;
-  bool? _showToolsOverride;
 
   /// Rendered content by source text. Returning the same widget lets Flutter
   /// skip it, so typing, the turn timer and streamed tokens re-parse only
@@ -5768,9 +5911,20 @@ class _AssistantBlockState extends State<_AssistantBlock> {
     final tools = item.tools;
     final runningTool = tools.where((t) => t.running).lastOrNull;
     final reading = widget.readAloud.isReading(item.key);
-    final showThinking = _showThinkingOverride ?? widget.verbose;
-    final showTools = _showToolsOverride ?? widget.verbose;
+    final showThinking = widget.showThinking;
+    final showTools = widget.showTools;
     final compact = widget.density.isCompact;
+    final showProse =
+        (widget.verbose || item.quietVisible) && item.text.isNotEmpty;
+    final showReasoning =
+        (widget.verbose || item.quietVisible) &&
+        item.reasoning.trim().isNotEmpty;
+    final showToolsDisclosure =
+        tools.isNotEmpty && (widget.verbose || runningTool != null);
+    final deliveredTools = [
+      for (final tool in tools)
+        if (!tool.running && !tool.failed) ...tool.deliveredFiles,
+    ];
     return transcriptDirection(
       context,
       Padding(
@@ -5780,21 +5934,20 @@ class _AssistantBlockState extends State<_AssistantBlock> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (item.reasoning.trim().isNotEmpty)
+            if (showReasoning)
               _Disclosure(
                 icon: Icons.psychology_outlined,
                 label: item.open && item.text.isEmpty
                     ? ngL.ng_thinking
                     : ngL.ng_thought,
                 open: showThinking,
-                onTap: () =>
-                    setState(() => _showThinkingOverride = !showThinking),
+                onTap: () => widget.onToggleThinking(!showThinking),
                 child: Text(
                   item.reasoning.trim(),
                   style: NgType.bodySmall.copyWith(color: c.text3),
                 ),
               ),
-            if (tools.isNotEmpty)
+            if (showToolsDisclosure)
               _Disclosure(
                 icon: Icons.build_outlined,
                 label: runningTool != null
@@ -5809,12 +5962,19 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                     : ngL.ng_used_tools(tools.length),
                 busy: runningTool != null,
                 open: showTools,
-                onTap: () => setState(() => _showToolsOverride = !showTools),
+                onTap: () => widget.onToggleTools(!showTools),
                 child: Column(
-                  children: [for (final t in tools) _ToolRow(tool: t)],
+                  children: [
+                    for (final t in tools)
+                      _ToolRow(
+                        tool: t,
+                        open: widget.isToolOpen(t.id),
+                        onToggle: (next) => widget.onToggleTool(t.id, next),
+                      ),
+                  ],
                 ),
               ),
-            if (item.text.isNotEmpty)
+            if (showProse)
               // One SelectionArea spans the whole reply so a single drag can
               // select across paragraphs, lists and code fences — as much of
               // the response as the user wants, not just one block.
@@ -5824,8 +5984,23 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                   mainAxisSize: MainAxisSize.min,
                   children: _content(c, item),
                 ),
-              ),
-            if (!item.open && item.text.isNotEmpty)
+              )
+            else if (deliveredTools.isNotEmpty)
+              for (final ref in deliveredTools)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: MediaArtifactCard(
+                    key: ValueKey((
+                      widget.filesIdentity,
+                      ref.path,
+                      'generated',
+                    )),
+                    ref: ref,
+                    filesClient: widget.files,
+                    sourceIdentity: widget.filesIdentity,
+                  ),
+                ),
+            if (!item.open && showProse)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Wrap(
@@ -5877,7 +6052,9 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                         ),
                       ),
                     if (widget.verbose &&
-                        ((item.inputTokens != null && item.inputTokens! > 0) ||
+                        ((item.model != null && item.model!.isNotEmpty) ||
+                            (item.inputTokens != null &&
+                                item.inputTokens! > 0) ||
                             (item.outputTokens != null &&
                                 item.outputTokens! > 0) ||
                             item.tools.isNotEmpty))
@@ -5885,6 +6062,8 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                         padding: const EdgeInsets.only(left: 8),
                         child: Text(
                           [
+                            if (item.model != null && item.model!.isNotEmpty)
+                              item.model!,
                             if (item.inputTokens != null &&
                                 item.inputTokens! > 0)
                               'in ${ngCompactNumber(item.inputTokens!)}',
@@ -5912,7 +6091,7 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                   ],
                 ),
               ),
-            MessageReaction(messageId: item.key),
+            if (showProse) MessageReaction(messageId: item.key),
           ],
         ),
       ),
@@ -6024,21 +6203,20 @@ class _Disclosure extends StatelessWidget {
   }
 }
 
-class _ToolRow extends StatefulWidget {
-  const _ToolRow({required this.tool});
+class _ToolRow extends StatelessWidget {
+  const _ToolRow({
+    required this.tool,
+    required this.open,
+    required this.onToggle,
+  });
   final NgTool tool;
-
-  @override
-  State<_ToolRow> createState() => _ToolRowState();
-}
-
-class _ToolRowState extends State<_ToolRow> {
-  bool _open = false;
+  final bool open;
+  final ValueChanged<bool> onToggle;
 
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
-    final t = widget.tool;
+    final t = tool;
     final detail = t.summary ?? t.detail;
     final hasBody =
         (t.input?.isNotEmpty ?? false) || (t.output?.isNotEmpty ?? false);
@@ -6046,7 +6224,7 @@ class _ToolRowState extends State<_ToolRow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
-          onTap: hasBody ? () => setState(() => _open = !_open) : null,
+          onTap: hasBody ? () => onToggle(!open) : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
@@ -6120,7 +6298,7 @@ class _ToolRowState extends State<_ToolRow> {
             ),
           ),
         ),
-        if (_open) ...[
+        if (open) ...[
           if (t.input?.isNotEmpty ?? false) _codeBlock(c, t.input!),
           if (t.output?.isNotEmpty ?? false) _codeBlock(c, t.output!),
           if (t.name == 'vision_analyze' || t.name == 'image_generate')

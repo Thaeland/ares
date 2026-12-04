@@ -412,8 +412,13 @@ void main() {
     'same-State alias, route cover, scope replacement and new visit preserve correct report owner',
     (tester) async {
       final prior = verboseModeEnabled.value;
-      verboseModeEnabled.value = false;
+      // Classic's expansion/ownership fixture explicitly enabled verbose mode
+      // (512ccbd3:test/chat_background_report_test.dart:525,585).
+      verboseModeEnabled.value = true;
       addTearDown(() => verboseModeEnabled.value = prior);
+      tester.view.physicalSize = const Size(1000, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final f = _History();
       final rig = await _Rig.open(tester, f);
       final state = tester.state(find.byType(NgChatView));
@@ -421,9 +426,12 @@ void main() {
       await tester.tap(report);
       await tester.pumpAndSettle();
       expect(rig.expanded(tester, report), isTrue);
+      // Converge onto a pre-existing canonical scope, not only a new alias.
+      rig.gateway.draftPresentation.chatFor('canonical-reports');
       rig.gateway.draftPresentation.bind('stored-reports', 'canonical-reports');
       rig.chat.storedId = 'canonical-reports';
       await rig.refresh(tester);
+      await rig.mount(tester);
       expect(tester.state(find.byType(NgChatView)), same(state));
       expect(rig.expanded(tester, report), isTrue);
       final nav = Navigator.of(tester.element(find.byType(NgChatView)));
@@ -461,8 +469,13 @@ void main() {
     'same-State account and controller replacement reset report expansion',
     (tester) async {
       final prior = verboseModeEnabled.value;
-      verboseModeEnabled.value = false;
+      // Classic's account/controller expansion fixture enabled verbose mode
+      // (512ccbd3:test/chat_background_report_test.dart:585).
+      verboseModeEnabled.value = true;
       addTearDown(() => verboseModeEnabled.value = prior);
+      tester.view.physicalSize = const Size(1000, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final f = _History();
       final rig = await _Rig.open(tester, f);
       final state = tester.state(find.byType(NgChatView));

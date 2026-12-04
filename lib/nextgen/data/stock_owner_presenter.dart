@@ -56,11 +56,7 @@ class _NgStockPresenter {
 
     projected.addAll(
       controller._itemsFrom(
-        canonical
-            .where(
-              (row) => row['role'] != 'assistant' || row['partial'] != true,
-            )
-            .toList(),
+        canonical,
         keyFor: (row, prefix) => keyFor(row, prefix, 'canonical'),
       ),
     );
@@ -122,6 +118,10 @@ class _NgStockPresenter {
               item.open = state.hasActiveTurn && scopeOutcome == null;
               item.receivedOutcome = scopeOutcome?.outcome;
               item.receivedUnconfirmed = true;
+              item.quietVisible = buildConversationDisplayItems(
+                messages: [value],
+                received: true,
+              ).isNotEmpty;
             }
             projected.add(item);
           }
@@ -131,7 +131,8 @@ class _NgStockPresenter {
             NgAssistantItem(key, open: false)
               ..reasoning = value.text
               ..receivedOutcome = scopeOutcome?.outcome
-              ..receivedUnconfirmed = true,
+              ..receivedUnconfirmed = true
+              ..quietVisible = false,
           );
         } else if (value is ChatToolActivityGroup) {
           var groupOutcome = outcome;
@@ -143,7 +144,8 @@ class _NgStockPresenter {
           }
           final item = NgAssistantItem(key, open: false)
             ..receivedOutcome = groupOutcome?.outcome
-            ..receivedUnconfirmed = true;
+            ..receivedUnconfirmed = true
+            ..quietVisible = false;
           for (final activity in value.activities) {
             final diagnostic =
                 state.toolDiagnostics[activity.identity] ?? const {};
@@ -177,6 +179,8 @@ class _NgStockPresenter {
       if (old is NgAssistantItem && item is NgAssistantItem) {
         old.text = item.text;
         old.reasoning = item.reasoning;
+        old.model = item.model;
+        old.quietVisible = item.quietVisible;
         old.open = item.open;
         old.time = item.time;
         old.timeSource = item.timeSource;

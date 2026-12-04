@@ -302,6 +302,7 @@ class NgCommandItem extends NgItem {
   bool running = true;
   bool failed = false;
   bool expanded = true;
+  bool backgroundNotice = false;
 
   NgCommandItem(super.key, this.command, {required this.time});
 }
@@ -309,6 +310,8 @@ class NgCommandItem extends NgItem {
 class NgAssistantItem extends NgItem {
   ReceivedLifecycleOutcome? receivedOutcome;
   bool receivedUnconfirmed = false;
+  bool quietVisible = true;
+  String? model;
   String text = '';
   String reasoning = '';
   final List<NgTool> tools = [];
@@ -1621,7 +1624,20 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       ..addAll(rows.map((r) => r['id']?.toString()));
     items
       ..clear()
-      ..addAll(_itemsFrom(rows));
+      ..addAll(_itemsFrom(rows, keyFor: _durableRowKeyFor()));
+  }
+
+  String Function(Map<String, dynamic> row, String prefix) _durableRowKeyFor() {
+    final counters = <String, int>{};
+    return (row, prefix) {
+      final id = row['id'] ?? row['message_id'];
+      if (id is int || (id is String && id.isNotEmpty)) {
+        final base = 'row:$id:$prefix';
+        final ordinal = counters.update(base, (n) => n + 1, ifAbsent: () => 0);
+        return '$base:$ordinal';
+      }
+      return _key(prefix);
+    };
   }
 
   /// Loads the page of rows before the oldest one shown, as Kyllene does
@@ -1690,7 +1706,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _olderShift += page.length - unknown.length;
       if (fresh.isNotEmpty) {
         _rowIds.insertAll(0, fresh.map((r) => r['id']?.toString()));
-        items.insertAll(0, _itemsFrom(fresh));
+        items.insertAll(0, _itemsFrom(fresh, keyFor: _durableRowKeyFor()));
       }
     } catch (_) {
       // Scrolling to the top again retries.
@@ -1865,26 +1881,34 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             fileReferenceText: text,
           )..timeSource = messageTime?.source ?? ChatMessageTimeSource.recorded,
         );
-      } else if (role == 'assistant') {
-        reply ??= () {
-          final r = NgAssistantItem(projectionKey('a'), open: false);
-          items.add(r);
-          return r;
-        }();
+      } else if (role == 'assistant' || role == 'agent') {
         final reasoning =
-            (m['display_reasoning'] ?? m['reasoning'])?.toString() ?? '';
-        if (reasoning.trim().isNotEmpty) {
-          reply.reasoning = reply.reasoning.isEmpty
-              ? reasoning
-              : '${reply.reasoning}\n\n$reasoning';
-        }
-        if (text.trim().isNotEmpty) {
-          reply.text = reply.text.isEmpty ? text : '${reply.text}\n\n$text';
-        }
-        reply.time = isCompletedChatResponse(m) ? messageTime?.at : null;
-        reply.timeSource =
-            messageTime?.source ?? ChatMessageTimeSource.recorded;
+            (m['display_reasoning'] ??
+                    m['reasoning'] ??
+                    (!m.containsKey('display_content')
+                        ? m['_gateway_reasoning']
+                        : null))
+                ?.toString() ??
+            '';
+        final rowModel = m['model']?.toString().trim();
+        final isQuietFinal = buildConversationDisplayItems(
+          messages: [m],
+          received: false,
+        ).isNotEmpty;
         final calls = m['tool_calls'];
+        final hasCalls = calls is List && calls.isNotEmpty;
+        if (text.trim().isEmpty && reasoning.trim().isEmpty && !hasCalls) {
+          continue;
+        }
+        final r = NgAssistantItem(projectionKey('a'), open: false)
+          ..quietVisible = isQuietFinal
+          ..model = rowModel != null && rowModel.isNotEmpty ? rowModel : null
+          ..reasoning = reasoning
+          ..text = text
+          ..time = isCompletedChatResponse(m) ? messageTime?.at : null
+          ..timeSource = messageTime?.source ?? ChatMessageTimeSource.recorded;
+        items.add(r);
+        reply = r;
         if (calls is List) {
           for (final call in calls) {
             if (call is! Map) continue;
@@ -1909,7 +1933,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
               startedAt: _time(m['timestamp']),
             );
             toolsById[id] = tool;
-            reply.tools.add(tool);
+            r.tools.add(tool);
           }
         }
       } else if (role == 'tool') {
@@ -2049,6 +2073,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         'subagent.spawn_requested',
         'subagent.start',
         'subagent.progress',
+        'subagent.update',
         'subagent.thinking',
         'subagent.tool',
         'subagent.complete',
@@ -2525,6 +2550,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       case 'subagent.spawn_requested' ||
           'subagent.start' ||
           'subagent.progress' ||
+          'subagent.update' ||
           'subagent.thinking' ||
           'subagent.tool' ||
           'subagent.complete':
@@ -2643,7 +2669,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         items.add(
           NgCommandItem(_key('c'), answer.header, time: DateTime.now())
             ..output = answer.text
-            ..running = false,
+            ..running = false
+            ..backgroundNotice = event.type == 'background.complete',
         );
       case 'connection.request' || 'connection.update':
         final next = CatalogOperation.merge(
@@ -3517,6 +3544,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           );
           return currentTarget.key == target?.key;
         }
+
         final baseSubmit = _stock.preparedSubmit(
           submissionId: wireSubmissionId,
           params: {
@@ -3568,6 +3596,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             rethrow;
           }
         }
+
         // The application owns the terminal future after route detachment;
         // send() resolves at admission ACK, never at turn completion.
         unawaited(
@@ -3822,7 +3851,17 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     }
 
     item?.pending = false;
-    final reply = _openReply();
+    var reply = _openReply()..quietVisible = false;
+    final turnReplies = <NgAssistantItem>[reply];
+    NgAssistantItem nextReplySegment() {
+      reply.open = false;
+      final next = NgAssistantItem(_key('a'))..quietVisible = false;
+      items.add(next);
+      turnReplies.add(next);
+      reply = next;
+      return next;
+    }
+
     if (created) onCreated?.call(sessionId);
     _changed();
 
@@ -3836,6 +3875,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         imageDataUrl: imageDataUrl,
         onToken: (token) {
           if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (reply.tools.isNotEmpty) nextReplySegment();
           reply.text += token;
           _changed();
         },
@@ -3844,23 +3884,62 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           reply.reasoning += chunk;
           _changed();
         },
+        onStatus: (payload) {
+          if (!draftOwnerCurrent || storedId != sessionId) return;
+          final text = payload['text']?.toString().trim();
+          status = text == null || text.isEmpty ? null : text;
+          _changed();
+        },
         onToolProgress: (progress) {
           if (!draftOwnerCurrent || storedId != sessionId) return;
-          final name = progress['tool']?.toString() ?? 'tool';
-          final detail = progress['detail']?.toString();
-          final existing = reply.tools
-              .where((t) => t.name == name && t.running)
-              .lastOrNull;
+          final toolId =
+              (progress['tool_id'] ??
+                      progress['toolCallId'] ??
+                      progress['tool_call_id'] ??
+                      progress['id'])
+                  ?.toString();
+          final name = (progress['name'] ?? progress['tool'] ?? 'tool')
+              .toString();
+          final detail =
+              (progress['preview'] ??
+                      progress['detail'] ??
+                      progress['label'] ??
+                      progress['context'])
+                  ?.toString();
+          final rawStatus = progress['status']?.toString().toLowerCase();
+          final done =
+              rawStatus == 'completed' ||
+              rawStatus == 'done' ||
+              rawStatus == 'failed' ||
+              rawStatus == 'error';
+          final failed = rawStatus == 'failed' || rawStatus == 'error';
+          NgTool? existing;
+          for (final segment in turnReplies.reversed) {
+            existing = toolId != null && toolId.isNotEmpty
+                ? segment.tools.where((t) => t.id == toolId).lastOrNull
+                : segment.tools
+                      .where((t) => t.name == name && t.running)
+                      .lastOrNull;
+            if (existing != null) break;
+          }
           if (existing != null) {
-            existing.detail = detail ?? existing.detail;
+            if (detail != null && detail.isNotEmpty) existing.detail = detail;
+            if (done) {
+              existing.running = false;
+              existing.failed = failed;
+              existing.finishedAt = DateTime.now();
+            }
           } else {
+            if (reply.text.isNotEmpty) nextReplySegment();
             reply.tools.add(
               NgTool(
-                id: _key('t'),
+                id: toolId != null && toolId.isNotEmpty ? toolId : _key('t'),
                 name: name,
                 detail: detail,
-                running: true,
+                running: !done,
+                failed: failed,
                 startedAt: DateTime.now(),
+                finishedAt: done ? DateTime.now() : null,
               ),
             );
           }
@@ -3872,12 +3951,23 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             queued.remove(held);
             if (identical(_sendingLocal, held)) _sendingLocal = null;
           }
+          // Only the selected final prose is a conversation reply. Earlier
+          // text/tool segments remain available in verbose mode.
+          for (final segment in turnReplies) {
+            segment.quietVisible =
+                identical(segment, reply) && segment.text.trim().isNotEmpty;
+            if (segment.isEmpty) items.remove(segment);
+          }
           _finishTurn();
           _changedNow();
         },
         onError: (err) {
           if (!draftOwnerCurrent || storedId != sessionId) return;
           error = ngL.send_failed(err);
+          for (final segment in turnReplies) {
+            segment.quietVisible = false;
+            segment.open = false;
+          }
           if (held != null) {
             if (identical(_sendingLocal, held)) _sendingLocal = null;
             localQueuePaused = true;
