@@ -15344,4 +15344,135 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => '저장된 연결';
+
+  @override
+  String get ng_local_title => '로컬 Hermes';
+
+  @override
+  String get ng_local_run_on_device => '이 기기에서 Hermes 실행';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      '온디바이스 모델을 사용하는 실험적 오프라인 기본 채팅. 클라우드 폴백 없음.';
+
+  @override
+  String get ng_local_experimental_badge => '실험적 · 기본 채팅';
+
+  @override
+  String get ng_local_experimental_notice =>
+      '에이전트 도구나 사고 모드 없는 실험적 로컬 텍스트 채팅입니다. 포그라운드에서만 실행되며 클라우드 모델로 폴백하지 않습니다.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      '이 실험 빌드는 고정된 단일 모델만 지원합니다(카탈로그/검색 없음). Hugging Face 로그인이 필요하지 않습니다.';
+
+  @override
+  String get ng_local_runtime_section => '런타임 및 출처';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes 포크';
+
+  @override
+  String get ng_local_upstream_base => '업스트림 기준';
+
+  @override
+  String get ng_local_context_window => '컨텍스트 창';
+
+  @override
+  String get ng_local_model_section => '고정 모델';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      '다운로드 크기는 약 639 MB이지만 추론 실행에는 훨씬 더 많은 RAM(보통 약 1.5~1.8 GiB)이 필요합니다.';
+
+  @override
+  String get ng_local_device_preflight => '기기 확인';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return 'RAM $total 중 $available 사용 가능';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '여유 저장 공간 $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient => '모델을 다운로드하고 검증할 여유 저장 공간이 부족합니다.';
+
+  @override
+  String get ng_local_memory_low =>
+      '기기 메모리가 부족합니다. 추론이 느리거나 Android가 언로드할 수 있습니다.';
+
+  @override
+  String get ng_local_download_model => '모델 다운로드 (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => '다운로드 재개';
+
+  @override
+  String get ng_local_pause_download => '일시 중지';
+
+  @override
+  String get ng_local_cancel_download => '취소';
+
+  @override
+  String get ng_local_retry_download => '다시 시도';
+
+  @override
+  String get ng_local_delete_model => '모델 삭제';
+
+  @override
+  String get ng_local_verifying_model => 'SHA-256 체크섬 검증 중…';
+
+  @override
+  String get ng_local_model_ready => '기기에서 모델 검증됨';
+
+  @override
+  String get ng_local_model_not_downloaded => '다운로드되지 않음';
+
+  @override
+  String get ng_local_start => '로컬 Hermes 시작';
+
+  @override
+  String get ng_local_stop => '로컬 Hermes 중지';
+
+  @override
+  String get ng_local_use_this_device => '이 기기 사용';
+
+  @override
+  String get ng_local_starting => '로컬 Hermes 시작 중…';
+
+  @override
+  String get ng_local_stopping => '중지 중…';
+
+  @override
+  String get ng_local_running_status => '기기에서 실행 중 (비공개 루프백)';
+
+  @override
+  String get ng_local_stopped_status => '중지됨';
+
+  @override
+  String get ng_local_device_account_label => '이 기기 (로컬 Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback => '온디바이스 (비공개 루프백)';
+
+  @override
+  String get ng_local_resuming_title => '이 기기에서 로컬 Hermes 시작 중';
+
+  @override
+  String get ng_local_resuming_body =>
+      '비공개 온디바이스 런타임과 검증된 모델 준비를 기다리는 중입니다. 클라우드 폴백은 사용되지 않습니다.';
+
+  @override
+  String get ng_local_open_setup => '로컬 Hermes 설정 열기';
+
+  @override
+  String get ng_local_switch_gateway => '게이트웨이 전환';
+
+  @override
+  String get ng_local_unsupported_message =>
+      '이 빌드 또는 기기에서는 로컬 Hermes를 사용할 수 없습니다.';
 }

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/connection_manager.dart';
+import '../../core/services/local_runtime_platform.dart';
 import '../../core/widgets/server_profile_sheet.dart';
 import '../data/nextgen_gateway.dart';
 
@@ -21,12 +22,16 @@ class NgScope extends InheritedWidget {
     this.switchServerProfile,
     this.testProfileLoader,
     this.onTurnActivityChanged,
+    this.localRuntime,
+    this.useLocalConnection,
     required super.child,
   });
 
   final ConnectionManager connManager;
   final NextGenGateway gateway;
   final List<SavedConnection> connections;
+  final LocalRuntimeController? localRuntime;
+  final Future<void> Function(SavedConnection connection)? useLocalConnection;
 
   /// Switches NextGen to another saved gateway.
   final Future<void> Function(String connectionId) switchTo;

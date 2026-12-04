@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Private, non-exported worker service isolated in :local_hermes process.
+             No root, no all-storage, no FGS type abuse. Foreground-only lifecycle. -->
+        <service
+            android:name="com.hermesagent.ares.localruntime.LocalRuntimeService"
+            android:exported="false"
+            android:process=":local_hermes" />
+    </application>
+</manifest>

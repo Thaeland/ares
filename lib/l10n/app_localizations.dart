@@ -25811,6 +25811,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved connections'**
   String get server_profile_saved_connections;
+
+  /// No description provided for @ng_local_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Hermes'**
+  String get ng_local_title;
+
+  /// No description provided for @ng_local_run_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Hermes on this device'**
+  String get ng_local_run_on_device;
+
+  /// No description provided for @ng_local_run_on_device_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental offline basic chat using an on-device model. No cloud fallback.'**
+  String get ng_local_run_on_device_subtitle;
+
+  /// No description provided for @ng_local_experimental_badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental · Basic chat'**
+  String get ng_local_experimental_badge;
+
+  /// No description provided for @ng_local_experimental_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental text-only local chat without agent tools or thinking mode. Runs only while Ares is in the foreground and never falls back to cloud or remote models.'**
+  String get ng_local_experimental_notice;
+
+  /// No description provided for @ng_local_single_model_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'This experimental build supports a single pinned model only (no model catalogue or search). No Hugging Face sign-in is required.'**
+  String get ng_local_single_model_notice;
+
+  /// No description provided for @ng_local_runtime_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime & provenance'**
+  String get ng_local_runtime_section;
+
+  /// No description provided for @ng_local_fork_commit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes fork'**
+  String get ng_local_fork_commit;
+
+  /// No description provided for @ng_local_upstream_base.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream base'**
+  String get ng_local_upstream_base;
+
+  /// No description provided for @ng_local_context_window.
+  ///
+  /// In en, this message translates to:
+  /// **'Context window'**
+  String get ng_local_context_window;
+
+  /// No description provided for @ng_local_model_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned model'**
+  String get ng_local_model_section;
+
+  /// No description provided for @ng_local_model_size_ram_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size is ~639 MB, but running inference requires significantly more RAM (typically ~1.5–1.8 GiB in memory for model weights, KV cache, and Python runtime).'**
+  String get ng_local_model_size_ram_note;
+
+  /// No description provided for @ng_local_device_preflight.
+  ///
+  /// In en, this message translates to:
+  /// **'Device check'**
+  String get ng_local_device_preflight;
+
+  /// Observed device available and total RAM.
+  ///
+  /// In en, this message translates to:
+  /// **'{available} available of {total} RAM'**
+  String ng_local_ram_summary(String available, String total);
+
+  /// Observed free internal storage.
+  ///
+  /// In en, this message translates to:
+  /// **'{free} free storage'**
+  String ng_local_storage_summary(String free);
+
+  /// No description provided for @ng_local_storage_insufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free storage to download and verify the model.'**
+  String get ng_local_storage_insufficient;
+
+  /// No description provided for @ng_local_memory_low.
+  ///
+  /// In en, this message translates to:
+  /// **'Device memory is low; inference may be slow or unloaded by Android.'**
+  String get ng_local_memory_low;
+
+  /// No description provided for @ng_local_download_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Download model (~639 MB)'**
+  String get ng_local_download_model;
+
+  /// No description provided for @ng_local_resume_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume download'**
+  String get ng_local_resume_download;
+
+  /// No description provided for @ng_local_pause_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get ng_local_pause_download;
+
+  /// No description provided for @ng_local_cancel_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ng_local_cancel_download;
+
+  /// No description provided for @ng_local_retry_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry download'**
+  String get ng_local_retry_download;
+
+  /// No description provided for @ng_local_delete_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove model'**
+  String get ng_local_delete_model;
+
+  /// No description provided for @ng_local_verifying_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying SHA-256 checksum…'**
+  String get ng_local_verifying_model;
+
+  /// No description provided for @ng_local_model_ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Model verified on device'**
+  String get ng_local_model_ready;
+
+  /// No description provided for @ng_local_model_not_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get ng_local_model_not_downloaded;
+
+  /// No description provided for @ng_local_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Local Hermes'**
+  String get ng_local_start;
+
+  /// No description provided for @ng_local_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Local Hermes'**
+  String get ng_local_stop;
+
+  /// No description provided for @ng_local_use_this_device.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this device'**
+  String get ng_local_use_this_device;
+
+  /// No description provided for @ng_local_starting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Local Hermes…'**
+  String get ng_local_starting;
+
+  /// No description provided for @ng_local_stopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get ng_local_stopping;
+
+  /// No description provided for @ng_local_running_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Running on device (private loopback)'**
+  String get ng_local_running_status;
+
+  /// No description provided for @ng_local_stopped_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get ng_local_stopped_status;
+
+  /// No description provided for @ng_local_device_account_label.
+  ///
+  /// In en, this message translates to:
+  /// **'This device (Local Hermes)'**
+  String get ng_local_device_account_label;
+
+  /// No description provided for @ng_local_on_device_loopback.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device (private loopback)'**
+  String get ng_local_on_device_loopback;
+
+  /// No description provided for @ng_local_resuming_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Local Hermes on this device'**
+  String get ng_local_resuming_title;
+
+  /// No description provided for @ng_local_resuming_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the private on-device runtime and verified model to become ready. No cloud fallback will be used.'**
+  String get ng_local_resuming_body;
+
+  /// No description provided for @ng_local_open_setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Local Hermes settings'**
+  String get ng_local_open_setup;
+
+  /// No description provided for @ng_local_switch_gateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch gateway'**
+  String get ng_local_switch_gateway;
+
+  /// No description provided for @ng_local_unsupported_message.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device Local Hermes is unavailable on this build or device.'**
+  String get ng_local_unsupported_message;
 }
 
 class _AppLocalizationsDelegate

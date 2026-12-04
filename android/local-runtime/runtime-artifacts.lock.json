@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "scope": "experimental-android-arm64-local-debug-runtime",
+  "hermes_fork": {
+    "upstream_repository": "https://github.com/NousResearch/hermes-agent",
+    "upstream_base_commit": "13bed071c448c7b2d63a89cc1db1eae2005aaf35",
+    "fork_branch": "mobile-runtime/android-portability",
+    "fork_commit": "838c44a941ce2cbbfb93cb51265d9e40d0e4e585",
+    "published_upstream": false,
+    "archive_name": "hermes-mobile-runtime.tgz",
+    "archive_bytes": 15963862,
+    "archive_sha256": "7c9a2aef4a8740230b35e9b8d5b580a5331669877e5e129c0d11ed2ff68e5a8f",
+    "file_count": 3374,
+    "license": "MIT"
+  },
+  "llama_jni": {
+    "abi": "arm64-v8a",
+    "library_name": "libares_llama.so",
+    "bytes": 13207096,
+    "sha256": "b40adfcbbc56e87070c4d5ca9daf2adf6c77af9da1d14ea64087ccaa1edfe18f",
+    "llama_commit": "1579b02545274244eb159d204218d8dfab37baf0",
+    "license": "MIT"
+  },
+  "native_wheels": [
+    {
+      "filename": "pydantic_core-2.50.1-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 2028791,
+      "sha256": "0603e7b0623a245732990c90fb74073ffc821efcd5ae80226ab7be82e124e4ee",
+      "license": "MIT"
+    },
+    {
+      "filename": "jiter-0.17.0-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 310899,
+      "sha256": "a8a4d3801682ae815b19ae02ebce2bb46548f1091dd0bc346f47f5daf69cb1aa",
+      "license": "MIT"
+    },
+    {
+      "filename": "psutil-8.0.0-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 114595,
+      "sha256": "0a4e47e1f1933317aa4af63f857239ce1061a9fd154de59685a43ea417be2579",
+      "license": "BSD-3-Clause"
+    }
+  ]
+}

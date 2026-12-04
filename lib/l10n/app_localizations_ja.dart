@@ -15335,4 +15335,135 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => '保存済みの接続';
+
+  @override
+  String get ng_local_title => 'ローカル Hermes';
+
+  @override
+  String get ng_local_run_on_device => 'この端末で Hermes を実行';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      '端末内モデルによる実験的なオフライン基本チャット。クラウドへのフォールバックなし。';
+
+  @override
+  String get ng_local_experimental_badge => '実験的 · 基本チャット';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'ツールや思考モードなしの実験的なローカルテキストチャットです。フォアグラウンド実行のみで、クラウドやリモートモデルにはフォールバックしません。';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'この実験ビルドは固定された単一モデルのみ対応します（カタログ・検索なし）。Hugging Face へのサインインは不要です。';
+
+  @override
+  String get ng_local_runtime_section => 'ランタイムと来歴';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes フォーク';
+
+  @override
+  String get ng_local_upstream_base => '上流ベース';
+
+  @override
+  String get ng_local_context_window => 'コンテキスト長';
+
+  @override
+  String get ng_local_model_section => '固定モデル';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'ダウンロードは約639 MBですが、推論にはより多くの RAM（通常約1.5〜1.8 GiB）が必要です。';
+
+  @override
+  String get ng_local_device_preflight => '端末チェック';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return 'RAM 空き $available / 合計 $total';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '空き容量 $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient => 'モデルのダウンロードと検証に十分な空き容量がありません。';
+
+  @override
+  String get ng_local_memory_low =>
+      'メモリが少ないため、推論が遅くなるか Android によりアンロードされる場合があります。';
+
+  @override
+  String get ng_local_download_model => 'モデルをダウンロード (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => 'ダウンロードを再開';
+
+  @override
+  String get ng_local_pause_download => '一時停止';
+
+  @override
+  String get ng_local_cancel_download => 'キャンセル';
+
+  @override
+  String get ng_local_retry_download => '再試行';
+
+  @override
+  String get ng_local_delete_model => 'モデルを削除';
+
+  @override
+  String get ng_local_verifying_model => 'SHA-256 チェックサムを検証中…';
+
+  @override
+  String get ng_local_model_ready => '端末上でモデル検証済み';
+
+  @override
+  String get ng_local_model_not_downloaded => '未ダウンロード';
+
+  @override
+  String get ng_local_start => 'ローカル Hermes を起動';
+
+  @override
+  String get ng_local_stop => 'ローカル Hermes を停止';
+
+  @override
+  String get ng_local_use_this_device => 'この端末を使用';
+
+  @override
+  String get ng_local_starting => 'ローカル Hermes を起動中…';
+
+  @override
+  String get ng_local_stopping => '停止中…';
+
+  @override
+  String get ng_local_running_status => '端末内で実行中（プライベート・ループバック）';
+
+  @override
+  String get ng_local_stopped_status => '停止中';
+
+  @override
+  String get ng_local_device_account_label => 'この端末 (ローカル Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback => '端末内（プライベート・ループバック）';
+
+  @override
+  String get ng_local_resuming_title => 'ローカル Hermes を起動中';
+
+  @override
+  String get ng_local_resuming_body =>
+      '端末内ランタイムと検証済みモデルの準備を待っています。クラウドへのフォールバックは行いません。';
+
+  @override
+  String get ng_local_open_setup => 'ローカル Hermes 設定を開く';
+
+  @override
+  String get ng_local_switch_gateway => 'ゲートウェイを切り替え';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'このビルドまたは端末ではローカル Hermes を利用できません。';
 }

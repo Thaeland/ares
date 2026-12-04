@@ -16007,6 +16007,140 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => 'Ligações guardadas';
+
+  @override
+  String get ng_local_title => 'Hermes local';
+
+  @override
+  String get ng_local_run_on_device => 'Executar o Hermes neste dispositivo';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'Chat básico offline experimental com modelo local. Sem alternativa na nuvem.';
+
+  @override
+  String get ng_local_experimental_badge => 'Experimental · Chat básico';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'Chat de texto local experimental sem ferramentas de agente nem modo de raciocínio. Corre apenas em primeiro plano e nunca recorre à nuvem.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'Esta compilação experimental suporta apenas um modelo fixado (sem catálogo ou pesquisa). Não requer início de sessão no Hugging Face.';
+
+  @override
+  String get ng_local_runtime_section => 'Runtime e proveniência';
+
+  @override
+  String get ng_local_fork_commit => 'Fork do Hermes';
+
+  @override
+  String get ng_local_upstream_base => 'Base upstream';
+
+  @override
+  String get ng_local_context_window => 'Janela de contexto';
+
+  @override
+  String get ng_local_model_section => 'Modelo fixado';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'A transferência tem ~639 MB, mas a inferência requer muito mais RAM (normalmente ~1,5–1,8 GiB em memória).';
+
+  @override
+  String get ng_local_device_preflight => 'Verificação do dispositivo';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '$available disponíveis de $total de RAM';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '$free de armazenamento livre';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'Sem espaço livre suficiente para transferir e verificar o modelo.';
+
+  @override
+  String get ng_local_memory_low =>
+      'Memória do dispositivo baixa; a inferência pode ser lenta ou descarregada pelo Android.';
+
+  @override
+  String get ng_local_download_model => 'Transferir modelo (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => 'Retomar transferência';
+
+  @override
+  String get ng_local_pause_download => 'Pausar';
+
+  @override
+  String get ng_local_cancel_download => 'Cancelar';
+
+  @override
+  String get ng_local_retry_download => 'Tentar novamente';
+
+  @override
+  String get ng_local_delete_model => 'Remover modelo';
+
+  @override
+  String get ng_local_verifying_model => 'A verificar soma SHA-256…';
+
+  @override
+  String get ng_local_model_ready => 'Modelo verificado no dispositivo';
+
+  @override
+  String get ng_local_model_not_downloaded => 'Não transferido';
+
+  @override
+  String get ng_local_start => 'Iniciar Hermes local';
+
+  @override
+  String get ng_local_stop => 'Parar Hermes local';
+
+  @override
+  String get ng_local_use_this_device => 'Usar este dispositivo';
+
+  @override
+  String get ng_local_starting => 'A iniciar Hermes local…';
+
+  @override
+  String get ng_local_stopping => 'A parar…';
+
+  @override
+  String get ng_local_running_status =>
+      'Em execução no dispositivo (loopback privado)';
+
+  @override
+  String get ng_local_stopped_status => 'Parado';
+
+  @override
+  String get ng_local_device_account_label => 'Este dispositivo (Hermes local)';
+
+  @override
+  String get ng_local_on_device_loopback => 'No dispositivo (loopback privado)';
+
+  @override
+  String get ng_local_resuming_title =>
+      'A iniciar Hermes local neste dispositivo';
+
+  @override
+  String get ng_local_resuming_body =>
+      'A aguardar que o runtime local privado e o modelo verificado fiquem prontos. Sem alternativa na nuvem.';
+
+  @override
+  String get ng_local_open_setup => 'Abrir definições do Hermes local';
+
+  @override
+  String get ng_local_switch_gateway => 'Mudar gateway';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'O Hermes local não está disponível nesta compilação ou dispositivo.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -31986,4 +32120,138 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get server_profile_saved_connections => 'Conexões salvas';
+
+  @override
+  String get ng_local_title => 'Hermes local';
+
+  @override
+  String get ng_local_run_on_device => 'Executar Hermes neste dispositivo';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'Chat básico offline experimental com modelo local. Sem fallback para a nuvem.';
+
+  @override
+  String get ng_local_experimental_badge => 'Experimental · Chat básico';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'Chat de texto local experimental sem ferramentas de agente ou modo de raciocínio. Funciona apenas em primeiro plano e nunca recorre à nuvem.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'Esta compilação experimental suporta apenas um modelo fixado (sem catálogo ou busca). Não exige login no Hugging Face.';
+
+  @override
+  String get ng_local_runtime_section => 'Runtime e procedência';
+
+  @override
+  String get ng_local_fork_commit => 'Fork do Hermes';
+
+  @override
+  String get ng_local_upstream_base => 'Base upstream';
+
+  @override
+  String get ng_local_context_window => 'Janela de contexto';
+
+  @override
+  String get ng_local_model_section => 'Modelo fixado';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'O download tem ~639 MB, mas a inferência exige muito mais RAM (normalmente ~1,5–1,8 GiB em memória).';
+
+  @override
+  String get ng_local_device_preflight => 'Verificação do dispositivo';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '$available disponíveis de $total de RAM';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '$free de armazenamento livre';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'Espaço livre insuficiente para baixar e verificar o modelo.';
+
+  @override
+  String get ng_local_memory_low =>
+      'Memória baixa; a inferência pode ficar lenta ou ser descarregada pelo Android.';
+
+  @override
+  String get ng_local_download_model => 'Baixar modelo (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => 'Retomar download';
+
+  @override
+  String get ng_local_pause_download => 'Pausar';
+
+  @override
+  String get ng_local_cancel_download => 'Cancelar';
+
+  @override
+  String get ng_local_retry_download => 'Tentar novamente';
+
+  @override
+  String get ng_local_delete_model => 'Remover modelo';
+
+  @override
+  String get ng_local_verifying_model => 'Verificando SHA-256…';
+
+  @override
+  String get ng_local_model_ready => 'Modelo verificado no dispositivo';
+
+  @override
+  String get ng_local_model_not_downloaded => 'Não baixado';
+
+  @override
+  String get ng_local_start => 'Iniciar Hermes local';
+
+  @override
+  String get ng_local_stop => 'Parar Hermes local';
+
+  @override
+  String get ng_local_use_this_device => 'Usar este dispositivo';
+
+  @override
+  String get ng_local_starting => 'Iniciando Hermes local…';
+
+  @override
+  String get ng_local_stopping => 'Parando…';
+
+  @override
+  String get ng_local_running_status =>
+      'Em execução no dispositivo (loopback privado)';
+
+  @override
+  String get ng_local_stopped_status => 'Parado';
+
+  @override
+  String get ng_local_device_account_label => 'Este dispositivo (Hermes local)';
+
+  @override
+  String get ng_local_on_device_loopback => 'No dispositivo (loopback privado)';
+
+  @override
+  String get ng_local_resuming_title =>
+      'Iniciando Hermes local neste dispositivo';
+
+  @override
+  String get ng_local_resuming_body =>
+      'Aguardando o runtime local privado e o modelo verificado ficarem prontos. Nenhum fallback em nuvem será usado.';
+
+  @override
+  String get ng_local_open_setup => 'Abrir configurações do Hermes local';
+
+  @override
+  String get ng_local_switch_gateway => 'Trocar gateway';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'O Hermes local não está disponível nesta compilação ou dispositivo.';
 }

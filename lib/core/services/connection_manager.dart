@@ -240,6 +240,9 @@ class _ConnectionCredentials {
 class ConnectionManager {
   static const String _key = 'saved_connections';
   static const String _credentialKeyPrefix = 'connection_credentials_v1.';
+  /// Stable on-device installation/account id independent of ephemeral port,
+  /// model reload, or worker restart. Never assignable via remote login or import.
+  static const String localDeviceConnectionId = 'local-device-hermes';
   static const Uuid _uuid = Uuid();
   static final CredentialStore _sharedCredentialStore =
       FlutterSecureCredentialStore();
@@ -483,22 +486,30 @@ class ConnectionManager {
     List<SavedConnection> incoming, {
     required bool replaceExisting,
   }) {
-    // A backup is not consent to start a socket on this device.
+    // A backup is not consent to start a socket on this device, and a remote
+    // backup can never create, overwrite, or impersonate the native local-device
+    // runtime identity.
     final ordered = [
-      for (final c in incoming) c.copyWith(fleetReconnect: false),
+      for (final c in incoming)
+        if (!c.isLocalDevice && c.id != localDeviceConnectionId)
+          c.copyWith(fleetReconnect: false),
     ];
     return _withSavedListTransaction(ordered.map((c) => c.id), () async {
       final current = await _loadConnectionsWithSecrets();
       final previousMetadata = prefs.getStringList(_key);
+      final preservedLocal = current.where((c) => c.isLocalDevice).toList();
 
       final List<SavedConnection> next;
       final removed = <SavedConnection>[];
       if (replaceExisting) {
         final keep = ordered.map((connection) => connection.id).toSet();
         removed.addAll(
-          current.where((connection) => !keep.contains(connection.id)),
+          current.where(
+            (connection) =>
+                !connection.isLocalDevice && !keep.contains(connection.id),
+          ),
         );
-        next = ordered;
+        next = <SavedConnection>[...ordered, ...preservedLocal];
       } else {
         final incomingIds = ordered.map((connection) => connection.id).toSet();
         next = <SavedConnection>[
@@ -662,12 +673,18 @@ class ConnectionManager {
     bool clearDeploymentToken = false,
     bool clearCustomHeaders = false,
   }) async {
+    if (signInMethod == SavedConnection.localDeviceSignInMethod) {
+      throw ArgumentError(
+        'Use saveLocalDeviceConnection for native on-device Hermes accounts.',
+      );
+    }
     late SavedConnection saved;
     await _withSavedListTransaction([], () async {
       final current = await _loadConnectionsWithSecrets();
       final previousConnections = List<SavedConnection>.of(current);
       final existingIndex = current.indexWhere(
         (c) =>
+            !c.isLocalDevice &&
             c.singleLogin &&
             GatewayUrl.tryParse(c.desktopGatewayUrl ?? '')?.canonical ==
                 url.canonical,
@@ -751,6 +768,72 @@ class ConnectionManager {
         previousConnections: previousConnections,
       );
       saved = base;
+    });
+    return saved;
+  }
+
+  /// Creates or updates the single stable on-device Hermes account in place.
+  ///
+  /// Preserves [localDeviceConnectionId] across ephemeral loopback port and
+  /// session-token rotations so chat history, drafts, pins, and remote
+  /// accounts remain intact. [sessionToken] is persisted solely in the
+  /// platform secure store (never in plaintext SharedPreferences).
+  Future<SavedConnection> saveLocalDeviceConnection({
+    required int port,
+    required String sessionToken,
+    String label = 'This device (Local Hermes)',
+  }) async {
+    if (port <= 0 || port > 65535) {
+      throw ArgumentError.value(port, 'port', 'Must be a valid TCP port');
+    }
+    final cleanToken = sessionToken.trim();
+    if (cleanToken.isEmpty) {
+      throw ArgumentError.value(
+        sessionToken,
+        'sessionToken',
+        'Local session token must be non-empty',
+      );
+    }
+    late SavedConnection saved;
+    await _withSavedListTransaction([localDeviceConnectionId], () async {
+      final current = await _loadConnectionsWithSecrets();
+      final previousConnections = List<SavedConnection>.of(current);
+      final existingIndex = current.indexWhere(
+        (c) => c.isLocalDevice || c.id == localDeviceConnectionId,
+      );
+      final existing = existingIndex >= 0 ? current[existingIndex] : null;
+      final cleanLabel = label.trim().isEmpty
+          ? (existing?.label ?? 'This device (Local Hermes)')
+          : label.trim();
+      final next = SavedConnection(
+        id: existing?.id ?? localDeviceConnectionId,
+        label: cleanLabel,
+        host: '127.0.0.1',
+        port: port,
+        apiKey: '',
+        useHttps: false,
+        desktopGatewayUrl: 'http://127.0.0.1:$port',
+        dashboardPortOverride: port,
+        singleLogin: true,
+        signInMethod: SavedConnection.localDeviceSignInMethod,
+        deploymentToken: cleanToken,
+      );
+      final previousCredentials = existing != null
+          ? _ConnectionCredentials.fromConnection(existing)
+          : const _ConnectionCredentials(apiKey: '', dashboardPassword: null);
+      if (existingIndex >= 0) {
+        current[existingIndex] = next;
+      } else {
+        current.insert(0, next);
+      }
+      await _commitCredentialAndMetadata(
+        connectionId: next.id,
+        previousCredentials: previousCredentials,
+        nextCredentials: _ConnectionCredentials.fromConnection(next),
+        connections: current,
+        previousConnections: previousConnections,
+      );
+      saved = next;
     });
     return saved;
   }

@@ -64,8 +64,11 @@ class SavedConnection {
   /// dashboard itself, and [desktopGatewayUrl] holds its full address.
   final bool singleLogin;
 
-  /// How a [singleLogin] connection signs in: `password`, `browser` or
-  /// `none` (an open dashboard). Null for classic connections.
+  /// Sign-in method value reserved for the native on-device Hermes runtime.
+  static const String localDeviceSignInMethod = 'local_device';
+
+  /// How a [singleLogin] connection signs in: `password`, `browser`, `token`,
+  /// `local_device`, or `none` (an open dashboard). Null for classic connections.
   final String? signInMethod;
 
   /// Explicit enrollment provenance. Older/imported unknown entries may be
@@ -112,6 +115,11 @@ class SavedConnection {
 
   /// Whether a browser (bearer-token) sign-in authenticates this connection.
   bool get usesBrowserSignIn => singleLogin && signInMethod == 'browser';
+
+  /// Whether this connection targets the native on-device Hermes runtime on
+  /// private loopback. Independent of ephemeral port or worker restarts.
+  bool get isLocalDevice =>
+      singleLogin && signInMethod == localDeviceSignInMethod;
 
   /// Whether the dashboard and its `/api/ws` socket can be authenticated:
   /// a proxy in front, stored dashboard credentials, a browser sign-in, or an

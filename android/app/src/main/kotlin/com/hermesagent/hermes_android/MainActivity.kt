@@ -35,6 +35,7 @@ class MainActivity : FlutterActivity() {
     private var attachmentPdfPreview: AttachmentPdfPreview? = null
     private var attachmentFileSaver: AttachmentFileSaver? = null
     private var handsFreeVoice: HandsFreeVoicePlugin? = null
+    private var localRuntimeBridge: LocalRuntimeBridgeHandle? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         initialShareIntent = intent.takeIf(::isShareIntent)
@@ -107,6 +108,8 @@ class MainActivity : FlutterActivity() {
             AutoMessagingPlugin.install(flutterEngine)
             handsFreeVoice = HandsFreeVoicePlugin.install(flutterEngine)
         }
+        localRuntimeBridge?.detach(isFinishing = false)
+        localRuntimeBridge = LocalRuntimeHost.install(this, flutterEngine)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, shareChannelName).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -178,6 +181,8 @@ class MainActivity : FlutterActivity() {
         deepLinkReady = false
         handsFreeVoice?.setForeground(false)
         handsFreeVoice = null
+        localRuntimeBridge?.detach(isFinishing = isFinishing)
+        localRuntimeBridge = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -206,7 +211,14 @@ class MainActivity : FlutterActivity() {
         if (isFinishing) {
             stopService(Intent(this, ConnectionKeepAliveService::class.java))
         }
+        localRuntimeBridge?.detach(isFinishing = isFinishing)
+        localRuntimeBridge = null
         super.onDestroy()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        localRuntimeBridge?.onTrimMemory(level)
     }
 
     /// Returns false when the OS refuses the foreground-service start (Android

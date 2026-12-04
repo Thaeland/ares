@@ -25,6 +25,8 @@ import '../../core/widgets/gateway_wake_controls.dart';
 import '../../core/widgets/voice_live_controls.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
+import '../../core/services/local_runtime_platform.dart';
+import 'local_runtime_screen.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
 import 'widgets.dart';
@@ -56,6 +58,12 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     _signedInAs = null;
     _report = null;
     _checking = false;
+    final localCtrl =
+        NgScope.of(context).localRuntime ?? LocalRuntimeController.instance;
+    if ((isLocalRuntimeBuild || NgScope.of(context).localRuntime != null) &&
+        !localCtrl.initialized) {
+      unawaited(localCtrl.refresh());
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(_owner, gateway)) _loadMe();
     });
@@ -337,6 +345,8 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                         ),
                         const SizedBox(height: 12),
                         _kv(c, ngL.ng_signed_in, switch (conn) {
+                          _ when conn.isLocalDevice =>
+                            ngL.ng_local_on_device_loopback,
                           _ when !conn.singleLogin =>
                             ngL.ng_classic_connection_2,
                           _ when conn.usesBrowserSignIn =>
@@ -388,7 +398,8 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                                     : ngL.ng_test_connection,
                               ),
                             ),
-                            TextButton.icon(
+                            if (!conn.isLocalDevice)
+                              TextButton.icon(
                               onPressed: scope.signInAgain,
                               icon: const Icon(Icons.login, size: 18),
                               label: Text(ngL.ng_sign_in_again_2),
@@ -421,6 +432,7 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                                 ),
                               ),
                             ],
+
                           ],
                         ),
                       ],
@@ -468,6 +480,7 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                       ),
                     ),
                   ],
+                  _localHermesSettingsCard(context, scope),
                 ],
               ),
             ),
@@ -629,6 +642,52 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     } catch (_) {
       if (mounted) ngToast(context, ngL.server_profile_save_failed);
     }
+  }
+
+  Widget _localHermesSettingsCard(BuildContext context, NgScope scope) {
+    final localCtrl = scope.localRuntime ?? LocalRuntimeController.instance;
+    return ListenableBuilder(
+      listenable: localCtrl,
+      builder: (context, _) {
+        if (!localCtrl.isSupported) return const SizedBox.shrink();
+        final statusText = localCtrl.isRunning
+            ? ngL.ng_local_running_status
+            : localCtrl.isModelInstalled
+            ? ngL.ng_local_model_ready
+            : ngL.ng_local_run_on_device_subtitle;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NgSectionLabel(ngL.ng_local_title),
+            NgCard(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: NgRow(
+                key: const ValueKey('ng-settings-local-hermes'),
+                icon: Icons.phone_android_rounded,
+                title: ngL.ng_local_title,
+                subtitle: statusText,
+                trailing: NgPill(
+                  localCtrl.isRunning ? ngL.ng_running : ngL.ng_local_experimental_badge,
+                  tone: localCtrl.isRunning ? NgTone.success : NgTone.warning,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => NgLocalRuntimeScreen(
+                      connManager: scope.connManager,
+                      controller: localCtrl,
+                      onConnected: (saved) async {
+                        Navigator.of(context).popUntil((r) => r.isFirst);
+                        await scope.useLocalConnection?.call(saved);
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _kv(NgColors c, String k, String v) => Padding(

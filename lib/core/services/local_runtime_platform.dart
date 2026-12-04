@@ -1,0 +1,692 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+
+import 'connection_manager.dart';
+
+/// Build-time opt-in gate. Must match the `ARES_LOCAL_RUNTIME` Gradle
+/// environment variable so remote-only, Play, Automotive, and release builds
+/// never expose or ship the experimental local runtime.
+const bool isLocalRuntimeBuild = bool.fromEnvironment('ARES_LOCAL_RUNTIME');
+
+@immutable
+class LocalRuntimeModelSpec {
+  const LocalRuntimeModelSpec({
+    required this.id,
+    required this.displayName,
+    required this.filename,
+    required this.repository,
+    required this.revision,
+    required this.expectedBytes,
+    required this.expectedSha256,
+    required this.license,
+    required this.fp16KvBytesAt4096,
+  });
+
+  final String id;
+  final String displayName;
+  final String filename;
+  final String repository;
+  final String revision;
+  final int expectedBytes;
+  final String expectedSha256;
+  final String license;
+  final int fp16KvBytesAt4096;
+
+  factory LocalRuntimeModelSpec.fromMap(Map<Object?, Object?> map) {
+    return LocalRuntimeModelSpec(
+      id: (map['id'] as String?) ?? 'qwen3-0.6b-q8_0',
+      displayName: (map['displayName'] as String?) ?? 'Qwen3 0.6B (Q8_0)',
+      filename: (map['filename'] as String?) ?? 'Qwen3-0.6B-Q8_0.gguf',
+      repository:
+          (map['repository'] as String?) ??
+          'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF',
+      revision: (map['revision'] as String?) ?? '',
+      expectedBytes: (map['expectedBytes'] as num?)?.toInt() ?? 639446688,
+      expectedSha256: (map['expectedSha256'] as String?) ?? '',
+      license: (map['license'] as String?) ?? 'Apache-2.0',
+      fp16KvBytesAt4096:
+          (map['fp16KvBytesAt4096'] as num?)?.toInt() ?? 469762048,
+    );
+  }
+}
+
+@immutable
+class LocalRuntimeCapabilities {
+  const LocalRuntimeCapabilities({
+    required this.supported,
+    required this.buildEnabled,
+    this.reason,
+    this.abi = 'unknown',
+    this.apiLevel = 0,
+    this.totalRamBytes = 0,
+    this.availableRamBytes = 0,
+    this.freeStorageBytes = 0,
+    this.requiredFreeStorageBytes = 0,
+    this.estimatedMinRuntimeRamBytes = 0,
+    this.recommendedContextLength = 2048,
+    this.recommendedThreads = 2,
+    this.storageSufficient = false,
+    this.memorySufficient = false,
+    this.runtimeForkCommit = '',
+    this.runtimeForkShort = '',
+    this.runtimeUpstreamBaseCommit = '',
+    this.runtimeUpstreamBaseShort = '',
+    this.runtimeForkBranch = '',
+    this.runtimePublishedUpstream = false,
+    this.llamaCppCommit = '',
+    this.singlePinnedModelOnly = true,
+    this.basicChatTextOnly = true,
+    this.model,
+  });
+
+  static const unsupported = LocalRuntimeCapabilities(
+    supported: false,
+    buildEnabled: false,
+    reason: 'build_disabled',
+  );
+
+  final bool supported;
+  final bool buildEnabled;
+  final String? reason;
+  final String abi;
+  final int apiLevel;
+  final int totalRamBytes;
+  final int availableRamBytes;
+  final int freeStorageBytes;
+  final int requiredFreeStorageBytes;
+  final int estimatedMinRuntimeRamBytes;
+  final int recommendedContextLength;
+  final int recommendedThreads;
+  final bool storageSufficient;
+  final bool memorySufficient;
+  final String runtimeForkCommit;
+  final String runtimeForkShort;
+  final String runtimeUpstreamBaseCommit;
+  final String runtimeUpstreamBaseShort;
+  final String runtimeForkBranch;
+  final bool runtimePublishedUpstream;
+  final String llamaCppCommit;
+  final bool singlePinnedModelOnly;
+  final bool basicChatTextOnly;
+  final LocalRuntimeModelSpec? model;
+
+  factory LocalRuntimeCapabilities.fromMap(Map<Object?, Object?> map) {
+    final modelRaw = map['model'];
+    return LocalRuntimeCapabilities(
+      supported: map['supported'] == true,
+      buildEnabled: map['buildEnabled'] == true,
+      reason: map['reason'] as String?,
+      abi: (map['abi'] as String?) ?? 'unknown',
+      apiLevel: (map['apiLevel'] as num?)?.toInt() ?? 0,
+      totalRamBytes: (map['totalRamBytes'] as num?)?.toInt() ?? 0,
+      availableRamBytes: (map['availableRamBytes'] as num?)?.toInt() ?? 0,
+      freeStorageBytes: (map['freeStorageBytes'] as num?)?.toInt() ?? 0,
+      requiredFreeStorageBytes:
+          (map['requiredFreeStorageBytes'] as num?)?.toInt() ?? 0,
+      estimatedMinRuntimeRamBytes:
+          (map['estimatedMinRuntimeRamBytes'] as num?)?.toInt() ?? 0,
+      recommendedContextLength:
+          (map['recommendedContextLength'] as num?)?.toInt() ?? 2048,
+      recommendedThreads: (map['recommendedThreads'] as num?)?.toInt() ?? 2,
+      storageSufficient: map['storageSufficient'] == true,
+      memorySufficient: map['memorySufficient'] == true,
+      runtimeForkCommit: (map['runtimeForkCommit'] as String?) ?? '',
+      runtimeForkShort: (map['runtimeForkShort'] as String?) ?? '',
+      runtimeUpstreamBaseCommit:
+          (map['runtimeUpstreamBaseCommit'] as String?) ?? '',
+      runtimeUpstreamBaseShort:
+          (map['runtimeUpstreamBaseShort'] as String?) ?? '',
+      runtimeForkBranch: (map['runtimeForkBranch'] as String?) ?? '',
+      runtimePublishedUpstream: map['runtimePublishedUpstream'] == true,
+      llamaCppCommit: (map['llamaCppCommit'] as String?) ?? '',
+      singlePinnedModelOnly: map['singlePinnedModelOnly'] != false,
+      basicChatTextOnly: map['basicChatTextOnly'] != false,
+      model: modelRaw is Map<Object?, Object?>
+          ? LocalRuntimeModelSpec.fromMap(modelRaw)
+          : null,
+    );
+  }
+}
+
+/// Non-secret status & download progress snapshot.
+/// Never carries session tokens or credentials.
+@immutable
+class LocalRuntimeStatus {
+  const LocalRuntimeStatus({
+    required this.supported,
+    required this.runtimeState,
+    this.running = false,
+    this.port = 0,
+    this.nCtx = 0,
+    this.runtimeErrorCode,
+    this.runtimeErrorMessage,
+    this.modelId = 'qwen3-0.6b-q8_0',
+    this.modelInstalled = false,
+    this.downloadState = 'idle',
+    this.downloadedBytes = 0,
+    this.totalBytes = 0,
+    this.downloadErrorCode,
+    this.downloadErrorMessage,
+    this.generation = 0,
+  });
+
+  static const initial = LocalRuntimeStatus(
+    supported: false,
+    runtimeState: 'stopped',
+  );
+
+  final bool supported;
+  final String runtimeState; // stopped | starting | running | stopping | error | unsupported
+  final bool running;
+  final int port;
+  final int nCtx;
+  final String? runtimeErrorCode;
+  final String? runtimeErrorMessage;
+  final String modelId;
+  final bool modelInstalled;
+  final String downloadState; // idle | downloading | verifying | paused | ready | error
+  final int downloadedBytes;
+  final int totalBytes;
+  final String? downloadErrorCode;
+  final String? downloadErrorMessage;
+  final int generation;
+
+  bool get isDownloading =>
+      downloadState == 'downloading' || downloadState == 'verifying';
+  bool get isPaused => downloadState == 'paused';
+  bool get isStarting => runtimeState == 'starting';
+  bool get isStopping => runtimeState == 'stopping';
+
+  double? get downloadFraction {
+    if (totalBytes <= 0) return null;
+    return (downloadedBytes / totalBytes).clamp(0.0, 1.0);
+  }
+
+  factory LocalRuntimeStatus.fromMap(Map<Object?, Object?> map) {
+    return LocalRuntimeStatus(
+      supported: map['supported'] == true,
+      runtimeState: (map['runtimeState'] as String?) ?? 'stopped',
+      running: map['running'] == true,
+      port: (map['port'] as num?)?.toInt() ?? 0,
+      nCtx: (map['nCtx'] as num?)?.toInt() ?? 0,
+      runtimeErrorCode: map['runtimeErrorCode'] as String?,
+      runtimeErrorMessage: map['runtimeErrorMessage'] as String?,
+      modelId: (map['modelId'] as String?) ?? 'qwen3-0.6b-q8_0',
+      modelInstalled: map['modelInstalled'] == true,
+      downloadState: (map['downloadState'] as String?) ?? 'idle',
+      downloadedBytes: (map['downloadedBytes'] as num?)?.toInt() ?? 0,
+      totalBytes: (map['totalBytes'] as num?)?.toInt() ?? 0,
+      downloadErrorCode: map['downloadErrorCode'] as String?,
+      downloadErrorMessage: map['downloadErrorMessage'] as String?,
+      generation: (map['generation'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Direct MethodChannel reply from starting the worker.
+/// [token] is secret material: pass only to [ConnectionManager] secure storage,
+/// never to EventChannel, logs, or SharedPreferences.
+@immutable
+class LocalRuntimeStartResult {
+  const LocalRuntimeStartResult({
+    required this.ok,
+    this.cancelled = false,
+    this.port = 0,
+    this.token,
+    this.modelId,
+    this.nCtx = 0,
+    this.generation = 0,
+    this.errorCode,
+    this.errorMessage,
+  });
+
+  final bool ok;
+  final bool cancelled;
+  final int port;
+  final String? token;
+  final String? modelId;
+  final int nCtx;
+  final int generation;
+  final String? errorCode;
+  final String? errorMessage;
+
+  factory LocalRuntimeStartResult.fromMap(Map<Object?, Object?> map) {
+    return LocalRuntimeStartResult(
+      ok: map['ok'] == true,
+      cancelled: map['cancelled'] == true,
+      port: (map['port'] as num?)?.toInt() ?? 0,
+      token: map['token'] as String?,
+      modelId: map['modelId'] as String?,
+      nCtx: (map['nCtx'] as num?)?.toInt() ?? 0,
+      generation: (map['generation'] as num?)?.toInt() ?? 0,
+      errorCode: map['errorCode'] as String?,
+      errorMessage: map['error'] as String?,
+    );
+  }
+}
+
+abstract interface class LocalRuntimePlatform {
+  Future<LocalRuntimeCapabilities> getCapabilities();
+  Future<LocalRuntimeStatus> getStatus();
+  Stream<LocalRuntimeStatus> statusStream();
+  Future<Map<String, Object?>> startDownload({String? modelId});
+  Future<LocalRuntimeStatus> pauseDownload();
+  Future<LocalRuntimeStatus> cancelDownload();
+  Future<bool> deleteModel({String? modelId});
+  Future<LocalRuntimeStartResult> startRuntime({String? modelId});
+  Future<void> stopRuntime();
+}
+
+class MethodChannelLocalRuntimePlatform implements LocalRuntimePlatform {
+  MethodChannelLocalRuntimePlatform({
+    this.buildEnabled = isLocalRuntimeBuild,
+    MethodChannel? methodChannel,
+    EventChannel? eventChannel,
+  }) : _methodChannel =
+           methodChannel ??
+           const MethodChannel('com.hermesagent.ares/local_runtime'),
+       _eventChannel =
+           eventChannel ??
+           const EventChannel('com.hermesagent.ares/local_runtime_events');
+
+  final bool buildEnabled;
+  final MethodChannel _methodChannel;
+  final EventChannel _eventChannel;
+
+  @override
+  Future<LocalRuntimeCapabilities> getCapabilities() async {
+    if (!buildEnabled) return LocalRuntimeCapabilities.unsupported;
+    try {
+      final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+        'getCapabilities',
+      );
+      if (raw == null) return LocalRuntimeCapabilities.unsupported;
+      return LocalRuntimeCapabilities.fromMap(raw);
+    } on MissingPluginException {
+      return LocalRuntimeCapabilities.unsupported;
+    } on PlatformException {
+      return LocalRuntimeCapabilities.unsupported;
+    }
+  }
+
+  @override
+  Future<LocalRuntimeStatus> getStatus() async {
+    if (!buildEnabled) return LocalRuntimeStatus.initial;
+    try {
+      final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+        'getStatus',
+      );
+      if (raw == null) return LocalRuntimeStatus.initial;
+      return LocalRuntimeStatus.fromMap(raw);
+    } on MissingPluginException {
+      return LocalRuntimeStatus.initial;
+    } on PlatformException {
+      return LocalRuntimeStatus.initial;
+    }
+  }
+
+  @override
+  Stream<LocalRuntimeStatus> statusStream() {
+    if (!buildEnabled) return const Stream<LocalRuntimeStatus>.empty();
+    return _eventChannel
+        .receiveBroadcastStream()
+        .where((event) => event is Map<Object?, Object?>)
+        .map(
+          (event) => LocalRuntimeStatus.fromMap(event as Map<Object?, Object?>),
+        );
+  }
+
+  @override
+  Future<Map<String, Object?>> startDownload({String? modelId}) async {
+    if (!buildEnabled) {
+      return const {'ok': false, 'errorCode': 'build_disabled'};
+    }
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'startDownload',
+      {'modelId': modelId},
+    );
+    return raw == null
+        ? const {'ok': false, 'errorCode': 'no_reply'}
+        : raw.map((k, v) => MapEntry(k.toString(), v));
+  }
+
+  @override
+  Future<LocalRuntimeStatus> pauseDownload() async {
+    if (!buildEnabled) return LocalRuntimeStatus.initial;
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'pauseDownload',
+    );
+    return raw == null
+        ? LocalRuntimeStatus.initial
+        : LocalRuntimeStatus.fromMap(raw);
+  }
+
+  @override
+  Future<LocalRuntimeStatus> cancelDownload() async {
+    if (!buildEnabled) return LocalRuntimeStatus.initial;
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'cancelDownload',
+    );
+    return raw == null
+        ? LocalRuntimeStatus.initial
+        : LocalRuntimeStatus.fromMap(raw);
+  }
+
+  @override
+  Future<bool> deleteModel({String? modelId}) async {
+    if (!buildEnabled) return false;
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'deleteModel',
+      {'modelId': modelId},
+    );
+    return raw?['ok'] == true;
+  }
+
+  @override
+  Future<LocalRuntimeStartResult> startRuntime({String? modelId}) async {
+    if (!buildEnabled) {
+      return const LocalRuntimeStartResult(
+        ok: false,
+        errorCode: 'build_disabled',
+        errorMessage: 'On-device local Hermes is not enabled in this build.',
+      );
+    }
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'startRuntime',
+      {'modelId': modelId},
+    );
+    if (raw == null) {
+      return const LocalRuntimeStartResult(
+        ok: false,
+        errorCode: 'no_reply',
+        errorMessage: 'No response from local runtime service.',
+      );
+    }
+    return LocalRuntimeStartResult.fromMap(raw);
+  }
+
+  @override
+  Future<void> stopRuntime() async {
+    if (!buildEnabled) return;
+    await _methodChannel.invokeMethod<Map<Object?, Object?>>('stopRuntime');
+  }
+}
+
+typedef LocalHealthProbe = Future<bool> Function(int port);
+
+Future<bool> defaultLocalHealthProbe(int port) async {
+  if (port <= 0) return false;
+  final client = http.Client();
+  try {
+    final res = await client
+        .get(Uri.parse('http://127.0.0.1:$port/api/health'))
+        .timeout(const Duration(seconds: 3));
+    if (res.statusCode != 200) return false;
+    final decoded = jsonDecode(res.body);
+    if (decoded is! Map) return false;
+    return decoded['status'] == 'ok' && decoded['model_ready'] == true;
+  } catch (_) {
+    return false;
+  } finally {
+    client.close();
+  }
+}
+
+/// Shared application-level controller for the experimental on-device Hermes
+/// runtime. Enforces:
+/// - Explicit user consent (refresh/open NEVER initiates a download).
+/// - Single-flight start with generation fencing and late-start compensation.
+/// - Real health + model-readiness verification before binding/reconnecting.
+/// - Secrets kept strictly out of status broadcasts and plaintext preferences.
+class LocalRuntimeController extends ChangeNotifier {
+  LocalRuntimeController({
+    LocalRuntimePlatform? platform,
+    LocalHealthProbe? healthProbe,
+  }) : _platform = platform ?? MethodChannelLocalRuntimePlatform(),
+       _healthProbe = healthProbe ?? defaultLocalHealthProbe;
+
+  static LocalRuntimeController instance = LocalRuntimeController();
+
+  final LocalRuntimePlatform _platform;
+  final LocalHealthProbe _healthProbe;
+
+  StreamSubscription<LocalRuntimeStatus>? _statusSub;
+  LocalRuntimeCapabilities _capabilities = LocalRuntimeCapabilities.unsupported;
+  LocalRuntimeStatus _status = LocalRuntimeStatus.initial;
+  bool _initialized = false;
+  int _operationGeneration = 0;
+  Future<LocalRuntimeStartResult>? _startInFlight;
+
+  // In-memory live endpoint metadata for the currently running worker only.
+  int _livePort = 0;
+  String? _liveToken;
+
+  LocalRuntimeCapabilities get capabilities => _capabilities;
+  LocalRuntimeStatus get status => _status;
+  bool get initialized => _initialized;
+  bool get isSupported => _capabilities.supported;
+  bool get isModelInstalled => _status.modelInstalled;
+  bool get isRunning => _status.running && _livePort > 0;
+  int get livePort => _livePort;
+  int get operationGeneration => _operationGeneration;
+
+  bool matchesLiveEndpoint(SavedConnection connection) {
+    if (!connection.isLocalDevice) return false;
+    final token = _liveToken;
+    if (!isRunning || token == null || token.isEmpty) return false;
+    return connection.port == _livePort && connection.deploymentToken == token;
+  }
+
+  /// Queries device capabilities and current disk/runtime state ONLY.
+  /// Never initiates a download or starts inference.
+  Future<void> refresh() async {
+    _capabilities = await _platform.getCapabilities();
+    if (_capabilities.supported) {
+      _status = await _platform.getStatus();
+      if (!_status.running) {
+        _livePort = 0;
+        _liveToken = null;
+      }
+      _statusSub ??= _platform.statusStream().listen(
+        _onStatusEvent,
+        onError: (_) {},
+      );
+    } else {
+      _status = LocalRuntimeStatus.initial;
+      _livePort = 0;
+      _liveToken = null;
+    }
+    _initialized = true;
+    notifyListeners();
+  }
+
+  void _onStatusEvent(LocalRuntimeStatus next) {
+    _status = next;
+    if (!next.running) {
+      _livePort = 0;
+      _liveToken = null;
+    }
+    notifyListeners();
+  }
+
+  Future<Map<String, Object?>> startDownload() async {
+    if (!_capabilities.supported) {
+      await refresh();
+      if (!_capabilities.supported) {
+        return const {'ok': false, 'errorCode': 'unsupported'};
+      }
+    }
+    final res = await _platform.startDownload(
+      modelId: _capabilities.model?.id,
+    );
+    _status = await _platform.getStatus();
+    notifyListeners();
+    return res;
+  }
+
+  Future<void> pauseDownload() async {
+    _status = await _platform.pauseDownload();
+    notifyListeners();
+  }
+
+  Future<void> cancelDownload() async {
+    _status = await _platform.cancelDownload();
+    notifyListeners();
+  }
+
+  Future<bool> deleteModel() async {
+    _operationGeneration++;
+    _livePort = 0;
+    _liveToken = null;
+    final ok = await _platform.deleteModel(modelId: _capabilities.model?.id);
+    _status = await _platform.getStatus();
+    notifyListeners();
+    return ok;
+  }
+
+  /// Single-flight start with generation fencing.
+  /// If [stopRuntime] is called while a start is in flight, the late start
+  /// compensates by stopping the worker and never exposes the stale endpoint.
+  Future<LocalRuntimeStartResult> startRuntime() async {
+    final existing = _startInFlight;
+    if (existing != null) return existing;
+
+    if (!_initialized) {
+      await refresh();
+    }
+    if (!_capabilities.supported) {
+      return const LocalRuntimeStartResult(
+        ok: false,
+        errorCode: 'unsupported',
+        errorMessage: 'On-device local Hermes is not supported on this device.',
+      );
+    }
+
+    final myGen = ++_operationGeneration;
+    final future = _performStart(myGen);
+    _startInFlight = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_startInFlight, future)) {
+        _startInFlight = null;
+      }
+    }
+  }
+
+  Future<LocalRuntimeStartResult> _performStart(int myGen) async {
+    final result = await _platform.startRuntime(
+      modelId: _capabilities.model?.id,
+    );
+    if (myGen != _operationGeneration) {
+      if (result.ok) {
+        unawaited(_platform.stopRuntime().catchError((_) {}));
+      }
+      return LocalRuntimeStartResult(
+        ok: false,
+        cancelled: true,
+        generation: myGen,
+        errorCode: 'cancelled',
+        errorMessage: 'Local Hermes start was superseded.',
+      );
+    }
+    if (!result.ok || result.port <= 0 || (result.token?.isEmpty ?? true)) {
+      _livePort = 0;
+      _liveToken = null;
+      _status = await _platform.getStatus();
+      notifyListeners();
+      return result;
+    }
+
+    final healthy = await _healthProbe(result.port);
+    if (myGen != _operationGeneration) {
+      unawaited(_platform.stopRuntime().catchError((_) {}));
+      return LocalRuntimeStartResult(
+        ok: false,
+        cancelled: true,
+        generation: myGen,
+        errorCode: 'cancelled',
+        errorMessage: 'Local Hermes start was cancelled before readiness.',
+      );
+    }
+    if (!healthy) {
+      unawaited(_platform.stopRuntime().catchError((_) {}));
+      _livePort = 0;
+      _liveToken = null;
+      _status = await _platform.getStatus();
+      notifyListeners();
+      return LocalRuntimeStartResult(
+        ok: false,
+        generation: myGen,
+        errorCode: 'health_check_failed',
+        errorMessage:
+            'Local Hermes started but failed model readiness health check.',
+      );
+    }
+
+    _livePort = result.port;
+    _liveToken = result.token;
+    _status = await _platform.getStatus();
+    notifyListeners();
+    return result;
+  }
+
+  Future<void> stopRuntime() async {
+    _operationGeneration++;
+    _livePort = 0;
+    _liveToken = null;
+    await _platform.stopRuntime();
+    _status = await _platform.getStatus();
+    notifyListeners();
+  }
+
+  /// Ensures the local backend is genuinely running & model-ready, then saves
+  /// or updates the single stable local-device account in [connManager].
+  /// Returns null if cancelled/superseded by a newer operation.
+  Future<SavedConnection?> ensureRunningAndBind(
+    ConnectionManager connManager, {
+    String label = 'This device (Local Hermes)',
+  }) async {
+    if (!_initialized) {
+      await refresh();
+    }
+    final genBefore = _operationGeneration;
+    if (isRunning && _liveToken != null && await _healthProbe(_livePort)) {
+      if (_operationGeneration != genBefore) return null;
+      return connManager.saveLocalDeviceConnection(
+        port: _livePort,
+        sessionToken: _liveToken!,
+        label: label,
+      );
+    }
+
+    final startRes = await startRuntime();
+    if (startRes.cancelled) return null;
+    if (!startRes.ok || startRes.token == null || startRes.port <= 0) {
+      throw StateError(
+        startRes.errorMessage ?? 'Could not start Local Hermes on this device.',
+      );
+    }
+    if (startRes.generation != 0 &&
+        _operationGeneration != startRes.generation &&
+        !isRunning) {
+      return null;
+    }
+    return connManager.saveLocalDeviceConnection(
+      port: startRes.port,
+      sessionToken: startRes.token!,
+      label: label,
+    );
+  }
+
+  @override
+  void dispose() {
+    unawaited(_statusSub?.cancel());
+    _statusSub = null;
+    super.dispose();
+  }
+}

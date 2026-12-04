@@ -15966,4 +15966,140 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => 'Сохранённые подключения';
+
+  @override
+  String get ng_local_title => 'Локальный Hermes';
+
+  @override
+  String get ng_local_run_on_device => 'Запустить Hermes на этом устройстве';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'Экспериментальный офлайн-чат с локальной моделью. Без облачного отката.';
+
+  @override
+  String get ng_local_experimental_badge => 'Эксперимент · Базовый чат';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'Экспериментальный текстовый локальный чат без инструментов агента и режима размышления. Работает только на переднем плане и не обращается к облачным моделям.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'Эта экспериментальная сборка поддерживает только одну закреплённую модель (без каталога и поиска). Вход в Hugging Face не требуется.';
+
+  @override
+  String get ng_local_runtime_section => 'Среда и происхождение';
+
+  @override
+  String get ng_local_fork_commit => 'Форк Hermes';
+
+  @override
+  String get ng_local_upstream_base => 'База upstream';
+
+  @override
+  String get ng_local_context_window => 'Окно контекста';
+
+  @override
+  String get ng_local_model_section => 'Закреплённая модель';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'Размер загрузки ~639 МБ, но для вывода требуется значительно больше ОЗУ (обычно ~1,5–1,8 ГиБ в памяти).';
+
+  @override
+  String get ng_local_device_preflight => 'Проверка устройства';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return 'Доступно $available из $total ОЗУ';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return 'Свободно $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'Недостаточно свободного места для загрузки и проверки модели.';
+
+  @override
+  String get ng_local_memory_low =>
+      'Мало памяти; вывод может быть медленным или выгружен Android.';
+
+  @override
+  String get ng_local_download_model => 'Загрузить модель (~639 МБ)';
+
+  @override
+  String get ng_local_resume_download => 'Возобновить загрузку';
+
+  @override
+  String get ng_local_pause_download => 'Пауза';
+
+  @override
+  String get ng_local_cancel_download => 'Отмена';
+
+  @override
+  String get ng_local_retry_download => 'Повторить загрузку';
+
+  @override
+  String get ng_local_delete_model => 'Удалить модель';
+
+  @override
+  String get ng_local_verifying_model => 'Проверка SHA-256…';
+
+  @override
+  String get ng_local_model_ready => 'Модель проверена на устройстве';
+
+  @override
+  String get ng_local_model_not_downloaded => 'Не загружена';
+
+  @override
+  String get ng_local_start => 'Запустить локальный Hermes';
+
+  @override
+  String get ng_local_stop => 'Остановить локальный Hermes';
+
+  @override
+  String get ng_local_use_this_device => 'Использовать это устройство';
+
+  @override
+  String get ng_local_starting => 'Запуск локального Hermes…';
+
+  @override
+  String get ng_local_stopping => 'Остановка…';
+
+  @override
+  String get ng_local_running_status =>
+      'Работает на устройстве (приватный loopback)';
+
+  @override
+  String get ng_local_stopped_status => 'Остановлен';
+
+  @override
+  String get ng_local_device_account_label =>
+      'Это устройство (локальный Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback =>
+      'На устройстве (приватный loopback)';
+
+  @override
+  String get ng_local_resuming_title =>
+      'Запуск локального Hermes на этом устройстве';
+
+  @override
+  String get ng_local_resuming_body =>
+      'Ожидание готовности локальной среды и проверенной модели. Облачный откат не используется.';
+
+  @override
+  String get ng_local_open_setup => 'Открыть настройки локального Hermes';
+
+  @override
+  String get ng_local_switch_gateway => 'Переключить шлюз';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'Локальный Hermes недоступен в этой сборке или на этом устройстве.';
 }

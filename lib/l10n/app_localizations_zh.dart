@@ -15035,6 +15035,133 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => '已保存的连接';
+
+  @override
+  String get ng_local_title => '本地 Hermes';
+
+  @override
+  String get ng_local_run_on_device => '在此设备上运行 Hermes';
+
+  @override
+  String get ng_local_run_on_device_subtitle => '使用端侧模型的实验性离线基础聊天，不会回退到云端。';
+
+  @override
+  String get ng_local_experimental_badge => '实验性 · 基础聊天';
+
+  @override
+  String get ng_local_experimental_notice =>
+      '实验性纯文本本地聊天，不含代理工具或思考模式。仅在前台运行，绝不回退到云端或远程模型。';
+
+  @override
+  String get ng_local_single_model_notice =>
+      '此实验版本仅支持单个固定模型（无模型目录或搜索），无需登录 Hugging Face。';
+
+  @override
+  String get ng_local_runtime_section => '运行时与来源';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes 分支';
+
+  @override
+  String get ng_local_upstream_base => '上游基线';
+
+  @override
+  String get ng_local_context_window => '上下文窗口';
+
+  @override
+  String get ng_local_model_section => '固定模型';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      '下载大小约 639 MB，但运行推理需要更多内存（通常占用约 1.5–1.8 GiB 内存）。';
+
+  @override
+  String get ng_local_device_preflight => '设备检查';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '可用内存 $available / 总计 $total';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '可用存储 $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient => '可用存储空间不足，无法下载并校验模型。';
+
+  @override
+  String get ng_local_memory_low => '设备内存偏低；推理可能较慢或被 Android 卸载。';
+
+  @override
+  String get ng_local_download_model => '下载模型 (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => '继续下载';
+
+  @override
+  String get ng_local_pause_download => '暂停';
+
+  @override
+  String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_retry_download => '重试下载';
+
+  @override
+  String get ng_local_delete_model => '删除模型';
+
+  @override
+  String get ng_local_verifying_model => '正在校验 SHA-256…';
+
+  @override
+  String get ng_local_model_ready => '模型已在设备上校验';
+
+  @override
+  String get ng_local_model_not_downloaded => '未下载';
+
+  @override
+  String get ng_local_start => '启动本地 Hermes';
+
+  @override
+  String get ng_local_stop => '停止本地 Hermes';
+
+  @override
+  String get ng_local_use_this_device => '使用此设备';
+
+  @override
+  String get ng_local_starting => '正在启动本地 Hermes…';
+
+  @override
+  String get ng_local_stopping => '正在停止…';
+
+  @override
+  String get ng_local_running_status => '正在设备运行（私有回环）';
+
+  @override
+  String get ng_local_stopped_status => '已停止';
+
+  @override
+  String get ng_local_device_account_label => '此设备（本地 Hermes）';
+
+  @override
+  String get ng_local_on_device_loopback => '端侧运行（私有回环）';
+
+  @override
+  String get ng_local_resuming_title => '正在此设备上启动本地 Hermes';
+
+  @override
+  String get ng_local_resuming_body => '正在等待私有端侧运行时与已校验模型就绪，不会使用云端回退。';
+
+  @override
+  String get ng_local_open_setup => '打开本地 Hermes 设置';
+
+  @override
+  String get ng_local_switch_gateway => '切换网关';
+
+  @override
+  String get ng_local_unsupported_message => '此版本或设备不支持本地 Hermes。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -30068,6 +30195,133 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get server_profile_saved_connections => '已保存的连接';
+
+  @override
+  String get ng_local_title => '本地 Hermes';
+
+  @override
+  String get ng_local_run_on_device => '在此设备上运行 Hermes';
+
+  @override
+  String get ng_local_run_on_device_subtitle => '使用端侧模型的实验性离线基础聊天，不会回退到云端。';
+
+  @override
+  String get ng_local_experimental_badge => '实验性 · 基础聊天';
+
+  @override
+  String get ng_local_experimental_notice =>
+      '实验性纯文本本地聊天，不含代理工具或思考模式。仅在前台运行，绝不回退到云端或远程模型。';
+
+  @override
+  String get ng_local_single_model_notice =>
+      '此实验版本仅支持单个固定模型（无模型目录或搜索），无需登录 Hugging Face。';
+
+  @override
+  String get ng_local_runtime_section => '运行时与来源';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes 分支';
+
+  @override
+  String get ng_local_upstream_base => '上游基线';
+
+  @override
+  String get ng_local_context_window => '上下文窗口';
+
+  @override
+  String get ng_local_model_section => '固定模型';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      '下载大小约 639 MB，但运行推理需要更多内存（通常占用约 1.5–1.8 GiB 内存）。';
+
+  @override
+  String get ng_local_device_preflight => '设备检查';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '可用内存 $available / 总计 $total';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '可用存储 $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient => '可用存储空间不足，无法下载并校验模型。';
+
+  @override
+  String get ng_local_memory_low => '设备内存偏低；推理可能较慢或被 Android 卸载。';
+
+  @override
+  String get ng_local_download_model => '下载模型 (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => '继续下载';
+
+  @override
+  String get ng_local_pause_download => '暂停';
+
+  @override
+  String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_retry_download => '重试下载';
+
+  @override
+  String get ng_local_delete_model => '删除模型';
+
+  @override
+  String get ng_local_verifying_model => '正在校验 SHA-256…';
+
+  @override
+  String get ng_local_model_ready => '模型已在设备上校验';
+
+  @override
+  String get ng_local_model_not_downloaded => '未下载';
+
+  @override
+  String get ng_local_start => '启动本地 Hermes';
+
+  @override
+  String get ng_local_stop => '停止本地 Hermes';
+
+  @override
+  String get ng_local_use_this_device => '使用此设备';
+
+  @override
+  String get ng_local_starting => '正在启动本地 Hermes…';
+
+  @override
+  String get ng_local_stopping => '正在停止…';
+
+  @override
+  String get ng_local_running_status => '正在设备运行（私有回环）';
+
+  @override
+  String get ng_local_stopped_status => '已停止';
+
+  @override
+  String get ng_local_device_account_label => '此设备（本地 Hermes）';
+
+  @override
+  String get ng_local_on_device_loopback => '端侧运行（私有回环）';
+
+  @override
+  String get ng_local_resuming_title => '正在此设备上启动本地 Hermes';
+
+  @override
+  String get ng_local_resuming_body => '正在等待私有端侧运行时与已校验模型就绪，不会使用云端回退。';
+
+  @override
+  String get ng_local_open_setup => '打开本地 Hermes 设置';
+
+  @override
+  String get ng_local_switch_gateway => '切换网关';
+
+  @override
+  String get ng_local_unsupported_message => '此版本或设备不支持本地 Hermes。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -45109,4 +45363,131 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get server_profile_saved_connections => '已儲存的連線';
+
+  @override
+  String get ng_local_title => '本機 Hermes';
+
+  @override
+  String get ng_local_run_on_device => '在此裝置上執行 Hermes';
+
+  @override
+  String get ng_local_run_on_device_subtitle => '使用裝置端模型的實驗性離線基本聊天，不會回退至雲端。';
+
+  @override
+  String get ng_local_experimental_badge => '實驗性 · 基本聊天';
+
+  @override
+  String get ng_local_experimental_notice =>
+      '實驗性純文字本機聊天，不含代理工具或思考模式。僅於前景執行，絕不回退至雲端或遠端模型。';
+
+  @override
+  String get ng_local_single_model_notice =>
+      '此實驗版本僅支援單一固定模型（無模型目錄或搜尋），無需登入 Hugging Face。';
+
+  @override
+  String get ng_local_runtime_section => '執行環境與來源';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes 分支';
+
+  @override
+  String get ng_local_upstream_base => '上游基線';
+
+  @override
+  String get ng_local_context_window => '上下文視窗';
+
+  @override
+  String get ng_local_model_section => '固定模型';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      '下載大小約 639 MB，但推論執行需要更多記憶體（通常佔用約 1.5–1.8 GiB 記憶體）。';
+
+  @override
+  String get ng_local_device_preflight => '裝置檢查';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '可用記憶體 $available / 總計 $total';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '可用儲存空間 $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient => '可用儲存空間不足，無法下載並驗證模型。';
+
+  @override
+  String get ng_local_memory_low => '裝置記憶體偏低；推論可能較慢或遭 Android 卸載。';
+
+  @override
+  String get ng_local_download_model => '下載模型 (~639 MB)';
+
+  @override
+  String get ng_local_resume_download => '繼續下載';
+
+  @override
+  String get ng_local_pause_download => '暫停';
+
+  @override
+  String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_retry_download => '重試下載';
+
+  @override
+  String get ng_local_delete_model => '移除模型';
+
+  @override
+  String get ng_local_verifying_model => '正在驗證 SHA-256…';
+
+  @override
+  String get ng_local_model_ready => '模型已於裝置上驗證';
+
+  @override
+  String get ng_local_model_not_downloaded => '尚未下載';
+
+  @override
+  String get ng_local_start => '啟動本機 Hermes';
+
+  @override
+  String get ng_local_stop => '停止本機 Hermes';
+
+  @override
+  String get ng_local_use_this_device => '使用此裝置';
+
+  @override
+  String get ng_local_starting => '正在啟動本機 Hermes…';
+
+  @override
+  String get ng_local_stopping => '正在停止…';
+
+  @override
+  String get ng_local_running_status => '正在裝置執行（私有回環）';
+
+  @override
+  String get ng_local_stopped_status => '已停止';
+
+  @override
+  String get ng_local_device_account_label => '此裝置（本機 Hermes）';
+
+  @override
+  String get ng_local_on_device_loopback => '裝置端（私有回環）';
+
+  @override
+  String get ng_local_resuming_title => '正在此裝置上啟動本機 Hermes';
+
+  @override
+  String get ng_local_resuming_body => '正在等待私有裝置端執行環境與已驗證模型就緒，不會使用雲端回退。';
+
+  @override
+  String get ng_local_open_setup => '開啟本機 Hermes 設定';
+
+  @override
+  String get ng_local_switch_gateway => '切換閘道';
+
+  @override
+  String get ng_local_unsupported_message => '此版本或裝置不支援本機 Hermes。';
 }
