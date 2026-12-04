@@ -107,17 +107,17 @@ class _NavigationServer {
       expect(request.headers.value('authorization'), 'Bearer fixture-key');
     }
     request.response.headers.contentType = ContentType.json;
-    if (path.startsWith('/dashboard/')) {
+    if (path == '/dashboard/api/plugins/mobile-push/events') {
+      expectSync(request.uri.queryParameters['profile'], 'root-profile');
+      request.response.write(
+        jsonEncode({'events': events, 'has_more': false, 'next_cursor': '1'}),
+      );
+    } else if (path.startsWith('/dashboard/')) {
       if (path.endsWith('/api/auth/ws-ticket')) {
         request.response.write('{"ticket":"fixture"}');
       } else {
         request.response.write('{"data":[],"sessions":[],"has_more":false}');
       }
-    } else if (path == '/api/plugins/mobile-push/events') {
-      expect(request.uri.queryParameters['profile'], 'root-profile');
-      request.response.write(
-        jsonEncode({'events': events, 'has_more': false, 'next_cursor': '1'}),
-      );
     } else if (path == '/api/sessions') {
       listRequests++;
       final offset = int.parse(request.uri.queryParameters['offset']!);

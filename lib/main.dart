@@ -56,6 +56,7 @@ import 'core/widgets/hermes_system_ui.dart';
 import 'core/workspace/popout_bootstrap.dart';
 import 'core/workspace/popout_protocol.dart';
 import 'nextgen/data/nextgen_gateway.dart';
+import 'nextgen/ui/chat_view.dart';
 import 'nextgen/nextgen_home.dart';
 import 'nextgen/nextgen_l10n.dart';
 import 'nextgen/nextgen_preferences.dart';
@@ -357,6 +358,45 @@ class HermesApp extends StatefulWidget {
   }
 }
 
+class _NotificationNavigationIntent {
+  final SavedConnection connection;
+  final String? sessionId;
+  final MobilePushRoute? pushRoute;
+  final int generation;
+  final Object? mutationEpoch;
+  final WindowsToastTarget? windowsTarget;
+  final ConnectionManager manager;
+
+  _NotificationNavigationIntent(
+    this.connection,
+    this.sessionId,
+    MobilePushRoute? pushRoute,
+    this.generation,
+    this.windowsTarget,
+    this.manager,
+  ) : mutationEpoch = ConnectionMutationBarrier.capture(connection.id),
+      pushRoute = pushRoute == null
+          ? null
+          : MobilePushRoute(
+              pushRoute.connection,
+              pushRoute.sessionId,
+              pushRoute.eventId,
+              Map<String, dynamic>.unmodifiable(pushRoute.authority),
+            );
+
+  bool canCoalesceAuthority(
+    MobilePushRoute? incomingPush,
+    WindowsToastTarget? incomingWindows,
+  ) {
+    // Ordinary taps share account authority. Push proofs can differ in event,
+    // consent revision or expiry; target equality cannot establish equivalence.
+    return pushRoute == null &&
+        incomingPush == null &&
+        jsonEncode(windowsTarget?.toJson()) ==
+            jsonEncode(incomingWindows?.toJson());
+  }
+}
+
 class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
   late final _fleet = GatewayFleet(widget.connManager)..restore().ignore();
   late final GatewayTurnApplicationController _turnApplicationController;
@@ -371,6 +411,9 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
   bool _pushDirty = false;
   String? _pushHintsSignature;
   int _notificationGeneration = 0;
+  String? _routingIdentity;
+  _NotificationNavigationIntent? _routingIntent;
+  _NotificationNavigationIntent? _pendingNavigation;
   void Function()? _pendingNormalResponse;
   final _pendingApprovalResponses =
       <
@@ -481,6 +524,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
       );
       _onMobilePushChanged();
       _resumeNormalNotificationResponses();
+      _resumeNotificationNavigation();
       unawaited(_initializeForegroundNotifications());
       final initial = await _notifications.takeInitialNotificationResponse();
       if (initial != null &&
@@ -535,6 +579,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
         unawaited(_initializeForegroundNotifications());
         _onMobilePushChanged();
         _resumeNormalNotificationResponses();
+        _resumeNotificationNavigation();
       }
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
@@ -601,7 +646,11 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     _pendingApprovalResponses.clear();
     pending?.call();
     for (final entry in approvals) {
-      _dispatchApprovalToNextGen(entry.route, entry.connection, entry.authority);
+      _dispatchApprovalToNextGen(
+        entry.route,
+        entry.connection,
+        entry.authority,
+      );
     }
   }
 
@@ -932,6 +981,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     final connection = _resolveNotificationOrigin(saved, route);
     if (connection == null) return;
     final manager = widget.connManager;
+    final mutation = ConnectionMutationBarrier.capture(connection.id);
 
     if (route.approvalChoice != null) {
       final authority = NotificationApprovalAuthority.capture(
@@ -977,21 +1027,17 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     void openTap() {
       if (!mounted ||
           _closingTurnOwner ||
-          ConnectionMutationBarrier.isPending(connection.id) ||
+          !identical(widget.connManager, manager) ||
+          !ConnectionMutationBarrier.isCurrent(connection.id, mutation) ||
           !_connectionIsCurrent(connection)) {
         return;
       }
-      if (!routeNotificationToNextGen(
-            connection.id,
-            route.sessionId,
-            profile: connection.gatewayProfile,
-            hasProfile: route.hasOriginProfile || route.hasProvenance,
-            accountBinding: route.approvalAccount,
-            originMutation: route.approvalMutation,
-          ) &&
-          (route.sessionId == null || route.sessionId!.isEmpty)) {
-        nextGenConnectionRequest.value = connection.id;
-      }
+      unawaited(
+        _openNotificationSession(
+          connection,
+          route.sessionId,
+        ).catchError((Object _) {}),
+      );
     }
 
     if (_background || !_rootFrameReady) {
@@ -1016,7 +1062,49 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     nextGenConnectionRequest.value = connection.id;
   }
 
-  /// Opens the chat a notification or push route was about inside NextGen.
+  String _notificationChatIdentity(SavedConnection connection, String? id) {
+    final normal = _turnApplicationController.normalSessionFor(connection);
+    final owner = normal.findChat(id ?? '');
+    return jsonEncode([
+      MobilePushService.binding(connection),
+      owner?.storedSessionId ?? owner?.localSessionId ?? id,
+    ]);
+  }
+
+  bool _focusNotificationChat(SavedConnection connection, String? sessionId) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null || !navigator.mounted) return false;
+    Route<dynamic>? matchingRoute;
+    void visit(Element element) {
+      final view = element.widget;
+      if (view is NgChatView &&
+          view.chat.storedId == sessionId &&
+          MobilePushService.binding(view.chat.gateway.connection) ==
+              MobilePushService.binding(connection)) {
+        final route = ModalRoute.of(element);
+        if (route != null && route.isActive) matchingRoute = route;
+      }
+      element.visitChildren(visit);
+    }
+
+    navigator.context.visitChildElements(visit);
+    final route = matchingRoute;
+    if (route == null) return false;
+    if (!route.isCurrent) {
+      route.navigator?.popUntil((candidate) => candidate == route);
+    }
+    return true;
+  }
+
+  void _resumeNotificationNavigation() {
+    final intent = _pendingNavigation;
+    if (intent != null && _routingIntent == null) {
+      unawaited(_runNotificationNavigation(intent).catchError((Object _) {}));
+    }
+  }
+
+  /// Resolve the stored canonical session under the originating owner's fence,
+  /// then hand only that verified identity to the NextGen destination.
   Future<void> _openNotificationSession(
     SavedConnection connection,
     String? sessionId, {
@@ -1029,27 +1117,196 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
         !_connectionIsCurrent(connection)) {
       return;
     }
-    if (pushRoute != null) {
-      final valid = await _mobilePush.isRouteCurrent(pushRoute);
-      if (!valid ||
-          !mounted ||
-          _closingTurnOwner ||
-          ConnectionMutationBarrier.isPending(connection.id) ||
-          !_connectionIsCurrent(connection)) {
-        return;
-      }
-    }
-    if (routeNotificationToNextGen(
-      connection.id,
-      sessionId,
-      profile: connection.gatewayProfile,
-      hasProfile: true,
-      target: windowsTarget,
-    )) {
+    // Capture the intent before the first await. A proof check is itself an
+    // asynchronous boundary: a same-value credential edit still revokes it.
+    final identity = _notificationChatIdentity(connection, sessionId);
+    final activeIntent = _routingIntent;
+    if (_routingIdentity == identity &&
+        activeIntent != null &&
+        activeIntent.generation == _notificationGeneration &&
+        ConnectionMutationBarrier.isCurrent(
+          connection.id,
+          activeIntent.mutationEpoch,
+        ) &&
+        activeIntent.canCoalesceAuthority(pushRoute, windowsTarget)) {
       return;
     }
-    if (pushRoute == null && windowsTarget == null) {
-      nextGenConnectionRequest.value = connection.id;
+    if (pushRoute == null &&
+        !_background &&
+        _focusNotificationChat(connection, sessionId)) {
+      // Tapping the already-open chat is still a newer routing intent: an
+      // older, different pending lookup must not steal focus afterwards.
+      ++_notificationGeneration;
+      _pendingNavigation = null;
+      return;
+    }
+    final generation = ++_notificationGeneration;
+    final intent = _NotificationNavigationIntent(
+      connection,
+      sessionId,
+      pushRoute,
+      generation,
+      windowsTarget,
+      widget.connManager,
+    );
+    _pendingNavigation = intent;
+    await _runNotificationNavigation(intent);
+  }
+
+  Future<void> _runNotificationNavigation(
+    _NotificationNavigationIntent intent,
+  ) async {
+    final connection = intent.connection;
+    final manager = intent.manager;
+    if (!mounted ||
+        _closingTurnOwner ||
+        !identical(widget.connManager, manager) ||
+        intent.generation != _notificationGeneration ||
+        !ConnectionMutationBarrier.isCurrent(
+          connection.id,
+          intent.mutationEpoch,
+        ) ||
+        !_connectionIsCurrent(connection)) {
+      if (identical(_pendingNavigation, intent)) _pendingNavigation = null;
+      return;
+    }
+    var sessionId = intent.sessionId;
+    final pushRoute = intent.pushRoute;
+    final generation = intent.generation;
+    final normal = _turnApplicationController.normalSessionFor(connection);
+    _routingIdentity = _notificationChatIdentity(connection, sessionId);
+    _routingIntent = intent;
+    var deferred = false;
+    bool currentSync() {
+      if (!mounted ||
+          _closingTurnOwner ||
+          !identical(widget.connManager, manager) ||
+          generation != _notificationGeneration ||
+          !ConnectionMutationBarrier.isCurrent(
+            connection.id,
+            intent.mutationEpoch,
+          ) ||
+          !_connectionIsCurrent(connection) ||
+          (intent.windowsTarget != null &&
+              intent.windowsTarget!.resolve(_connectionById(connection.id)) ==
+                  null)) {
+        return false;
+      }
+      if (_background || !_rootFrameReady) {
+        // Keep the intent: a cold-start tap can arrive (Android's native
+        // conversation claim, a push route) before the shell has a navigator.
+        // The first frame or the next resume runs it again.
+        deferred = true;
+        return false;
+      }
+      return true;
+    }
+
+    Future<bool> current() async {
+      if (!currentSync()) return false;
+      if (pushRoute != null) {
+        final valid = await _mobilePush.isRouteCurrent(pushRoute);
+        if (!currentSync() || !valid) return false;
+      }
+      // Validation itself awaits native authority; recheck the saved account
+      // and latest tap generation after it, not just before it.
+      return currentSync();
+    }
+
+    try {
+      Session? session;
+      Session? retainedSession;
+      if (!await current() || !currentSync()) return;
+      if (_focusNotificationChat(connection, sessionId)) return;
+      if (sessionId != null && sessionId.isNotEmpty) {
+        await normal.ready.catchError((Object _) {});
+        if (!await current() || !currentSync()) return;
+        final owner = normal.findChat(sessionId);
+        _routingIdentity = _notificationChatIdentity(connection, sessionId);
+        if (_focusNotificationChat(connection, sessionId)) return;
+        sessionId = owner?.storedSessionId ?? sessionId;
+        if (owner != null) {
+          retainedSession = Session(
+            id: owner.localSessionId,
+            title: owner.title,
+            model: '',
+            source: 'mobile',
+            messageCount: 0,
+            isActive: owner.snapshot.hasActiveTurn,
+            preview: '',
+            startedAt: 0,
+            isLocalDraft: owner.storedSessionId == null,
+          );
+        }
+        ApiClient? client;
+        try {
+          client =
+              widget.notificationClientFactory?.call(connection) ??
+              ApiClient.forConnection(connection);
+          session = widget.testNotificationSessionLookup != null
+              ? await widget.testNotificationSessionLookup!(
+                  connection,
+                  sessionId,
+                )
+              : await client.getSessionById(
+                  sessionId,
+                  canContinue: current,
+                  isCurrent: currentSync,
+                );
+          if (!await current() || !currentSync()) return;
+          if (session != null &&
+              session.id != sessionId &&
+              session.lineageRootId != sessionId) {
+            return;
+          }
+          session ??= pushRoute == null ? retainedSession : null;
+        } catch (_) {
+          if (!await current() || !currentSync()) return;
+          session = pushRoute == null ? retainedSession : null;
+        } finally {
+          client?.close();
+        }
+      }
+      if (!await current() || !currentSync()) return;
+      // Push has no legacy workspace/draft fallback: only the authenticated
+      // existing session named by the reconciled event is eligible.
+      if ((pushRoute != null || intent.windowsTarget != null) &&
+          session == null) {
+        return;
+      }
+      // Binding may have converged while the authenticated detail read awaited.
+      if (session != null && _focusNotificationChat(connection, session.id)) {
+        return;
+      }
+      if (session == null || session.isLocalDraft) {
+        // Unknown IDs must never create a new conversation. Connection-only
+        // notifications may still select their owner, without opening a draft.
+        if (sessionId == null || sessionId.isEmpty) {
+          nextGenConnectionRequest.value = connection.id;
+        }
+        return;
+      }
+      final origin = NotificationApprovalAuthority.origin(connection);
+      routeNotificationToNextGen(
+        connection.id,
+        session.id,
+        profile: connection.gatewayProfile,
+        hasProfile: true,
+        accountBinding: origin['approvalAccount'],
+        originMutation: origin['approvalMutation'],
+        target: intent.windowsTarget,
+      );
+    } finally {
+      if (!deferred && identical(_pendingNavigation, intent)) {
+        _pendingNavigation = null;
+      }
+      if (identical(_routingIntent, intent)) {
+        _routingIdentity = null;
+        _routingIntent = null;
+      }
+      if (deferred && mounted && !_closingTurnOwner && !_background) {
+        _resumeNotificationNavigation();
+      }
     }
   }
 
@@ -1155,6 +1412,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     _fleet.dispose();
     _autoMessaging.dispose();
     _pendingNormalResponse = null;
+    _pendingNavigation = null;
     _pendingApprovalResponses.clear();
     ConnectionMutationBarrier.removeListener(_pruneApprovalActions);
     prunePendingNotificationApprovals();
