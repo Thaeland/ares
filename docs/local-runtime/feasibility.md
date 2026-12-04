@@ -1,0 +1,208 @@
+# Android On-Device Hermes — Phase A Feasibility Report (A1–A4)
+
+- **Date:** 2026-12-04
+- **Branch:** `spike/android-local-hermes-feasibility`
+- **Ares base SHA:** `512ccbd326f4870ac916c5778250efd67eea7a24` (`pubspec.yaml`: `5.0.5+5005`)
+- **Scope:** Phase A embedded CPython feasibility (`A1`–`A4`) only. Native `llama.cpp` inference (`A5`), combined offline inference (`A6`), and Ares onboarding/Settings UI (`Phase B`–`H`) were **not attempted** in this spike.
+- **Test target:** Android Emulator `emulator-5580` (`sdk_gphone64_arm64`, `arm64-v8a`, Android 15 / API 35, kernel `6.6.30-android15-8`). **No physical Android phone was attached; this report makes zero physical-device latency, throughput, memory, or thermal claims.**
+- **Probe application identity:** Standalone proof project [`tools/local_runtime/probe-android`](../../tools/local_runtime/probe-android) with unique `applicationId = "com.hermesagent.ares.localprobe"`. Ares's existing `android/` build, remote-only ABIs, Play/Automotive lanes, and `com.hermesagent.hermes_android` package were left completely untouched.
+
+---
+
+## 1. Executive Gate Verdict
+
+| Gate | Status | Summary |
+|---|---|---|
+| **A1** Exact sources, dependency closure & licence audit | **PASS (with GPLv2 core dep flag)** | Verified live Chaquopy `17.2.0`, Hermes `v0.23.6` (`a6d60eda2aa6d0bf59189a79647ca8e35600a141`) and `main` (`66f987f4137fd0ebab35ffc42fa26773601956d1`). Audited all 72 Android-relevant core packages. **Flagged `pillow-heif 1.8.1` binary wheels as GPLv2 (`libx265`) + LGPLv3 (`libheif`, `libde265`)** despite BSD-3-Clause PyPI wrapper metadata. |
+| **A2** Embedded CPython 3.14 + AGP 9.5.3 + full Hermes closure | **BLOCKED (missing Android native wheels)** | Chaquopy `17.2.0` + AGP `9.5.3` + Gradle `9.9.2` + Kotlin `2.4.21` + CPython `3.14.8` builds cleanly on `arm64-v8a` API 24+ (all Chaquopy/CPython `.so`s are 16 KB aligned). **However**, full Hermes `v0.23.6` Android core resolution **fails (`exit 1`)** in both `pip` and real Chaquopy Gradle `installDebugPythonRequirements` because **10 required native packages lack `android_24_arm64_v8a` `cp314` wheels** on PyPI and `https://chaquo.com/pypi-13.1` (hard blockers: `pydantic-core==2.50.1`, `jiter==0.17.0` for `openai`, `cryptography==50.0.2` + `cffi==2.1.1`, `psutil` VCS C-extension pin, `firecrawl-anydoc`, `httptools`, `watchfiles`, `Pillow==13.0.0`, `pillow-heif`, `browser-harness`). **Python 3.13 alternate also fails (`exit 1`)** — Hermes gates all 47 core deps behind `python_version >= '3.14'`, and even with markers stripped `pydantic-core` and `jiter` have zero Android wheels for any Python version. |
+| **A3** On-device Android ARM64 imports, persistence & TLS | **PARTIAL — CORE BLOCKED** | On `emulator-5580` (`6/6` probe instrumentation tests exit 0): CPython `3.14.8`, `sys_platform == "android"`, `aarch64`, SQLite `3.53.4` + **FTS5**, unmodified Hermes `persistence_assembly` / `SQLiteStore` durable session write/reopen (`state.db`), unmodified Hermes `agent.ssl_verify.install_truststore()` + trusted HTTPS + untrusted cert rejection + `secrets.token_bytes(32)`, and PEP 738 wheels (`aiohttp==3.14.5`, `markupsafe==3.0.4`, `charset-normalizer==3.5.3`) **all work**. Unmodified `run_agent.AIAgent` (`ModuleNotFoundError: psutil` -> then `openai`/`jiter`/`pydantic`), `hermes_cli.web_server.app`, and `hermes_cli.web_routers.local_models.router` **fail on-device** due to the A2 wheel gap. Additionally, PyPI's `resvg-py==0.5.0` `android_24_arm64_v8a` wheel **crashes on `dlopen` (`PyBool_Type`) and fails 16 KB alignment (`0x1000`)**. |
+| **A4** Real Hermes dashboard lifespan, auth & JSON-RPC session | **BLOCKED (transport substrate verified separately)** | Real `hermes_cli.web_server.app` cannot import or start lifespan without `fastapi` + Pydantic v2 (`pydantic-core`), and `run_agent.AIAgent` cannot execute turns without `psutil`, `openai` (`jiter`), and `pydantic`. A separate-process (`:local_hermes_probe`) `uvicorn==0.54.0` + `starlette==1.9.0` probe **passed on-device** (ephemeral `127.0.0.1` bind, `401`/`401`/`200` 32-byte bearer auth, `244 ms` cooperative shutdown), validating the Android process/socket/auth substrate **only** — **not** a Hermes dashboard or agent session pass. |
+| **A5 / A6** Native `llama.cpp` inference & integrated offline Hermes | **NOT ATTEMPTED** | Out of scope for this worker; owned separately by parent investigation. |
+
+**Recommendation:** **Do not enable or build Ares Phase B–E on-device Hermes UI yet.** The Chaquopy 17.2.0 / CPython 3.14.8 / AGP 9.5.3 / SQLite FTS5 / TLS / separate-process `uvicorn` foundation is **proven viable**, but shipping real upstream Hermes on Android ARM64 requires first closing a concrete, bounded set of **upstream wheel & portability prerequisites** (Section 9).
+
+---
+
+## 2. Verified Source & Toolchain Provenance
+
+All external artifacts were fetched and hashed directly during execution on 2026-12-04. No placeholder hashes or unverified assumptions remain.
+
+| Component | Version / Ref | Exact Commit / Artifact Hash (SHA-256) | Source URL | Licence |
+|---|---|---|---|---|
+| **Ares** | `5.0.5+5005` | Git base: `512ccbd326f4870ac916c5778250efd67eea7a24` | `https://github.com/rusty4444/ares` | MIT |
+| **Hermes Agent (latest stable)** | `v0.23.6` (2026-12-02) | Tag object: `da946250c0b2007b2a0b04efe51815849fa63ed3`<br>Peeled commit: `a6d60eda2aa6d0bf59189a79647ca8e35600a141`<br>Tarball (`94 MB`, `98,642,324 B`): `bf8032249be5d5e64bbed77aef555dbc67da90ee3897388047a030feec44a0c7` | `https://codeload.github.com/NousResearch/hermes-agent/tar.gz/a6d60eda2aa6d0bf59189a79647ca8e35600a141` | MIT |
+| **Hermes Agent (`main` observed)** | `main` (2026-12-04) | Commit: `66f987f4137fd0ebab35ffc42fa26773601956d1` (1,671 commits ahead of `v0.23.6`; `pyproject.toml` core dependencies identical to `v0.23.6`, only dev tool `ty` bumped `0.0.89 -> 1.1.0`) | `https://github.com/NousResearch/hermes-agent` | MIT |
+| **Chaquopy Gradle Plugin** | `17.2.0` (2026-10-26) | `gradle-17.2.0.jar`: `c2a057a7aaa8946400f75f9d3c7400ec92b9833c7101605c47c25af02799ed16` | `https://repo1.maven.org/maven2/com/chaquo/python/gradle/17.2.0/gradle-17.2.0.jar` | MIT ([`chaquopy-MIT.txt`](../../third_party/licenses/chaquopy-MIT.txt)) |
+| **Chaquopy Wheel Index** | `pypi-13.1` (hardcoded in `chaquopy/pip_install.py`) | 133 packages indexed; **0 `cp314` compiled wheels** (newest compiled wheels are `cp313`) | `https://chaquo.com/pypi-13.1/` | Per-package |
+| **Embedded CPython (via Chaquopy 17.2.0)** | `3.14.8` (Clang 18.0.4 Android NDK) | Runtime verified on-device (`libpython3.14.so`, `libpython3.so`, SQLite `3.53.4` with `ENABLE_FTS5`) | Bundled via Chaquopy Maven artifacts | PSF-2.0 |
+| **Android Build Toolchain** | AGP `9.5.3`, Gradle `9.9.2`, Kotlin `2.4.21`, JDK `21.0.13`, `compileSdk 36`, `minSdk 24`, NDK `28.2.13676358` | Matched Ares's [`android/settings.gradle.kts`](../../android/settings.gradle.kts) and `gradle-wrapper.properties` | Existing local toolchain | Apache-2.0 |
+| **Lock files committed** | `hermes.lock.json` & `requirements-probe-android-314.lock` | Real verified SHA-256 hashes for tarball + 50 resolving Android 3.14 wheels | [`android/local-runtime/hermes.lock.json`](../../android/local-runtime/hermes.lock.json), [`android/local-runtime/requirements-probe-android-314.lock`](../../android/local-runtime/requirements-probe-android-314.lock) | MIT / Per-wheel |
+
+### Chaquopy 17.2.0 Verified Live Support Matrix
+
+Verified directly from `https://chaquo.com/chaquopy/doc/current/versions.html`, `changelog.html`, and `chaquopy/pip_install.py` inside `gradle-17.2.0.jar`:
+
+- **Chaquopy 17.2.0:** Python `3.10`–`3.15` (`3.14.8` runtime), AGP `7.3`–`9.5` (matches Ares's AGP `9.5.3`), minimum Android API `24` (matches Ares's phone `minSdk = 24`).
+- **PEP 738 / 16 KB / SQLite FTS5:** Chaquopy `17.0.0`+ enables 16 KB page support and `--only-binary :all:` (disallowing sdist builds from PyPI/indexes); `17.1.0`+ ships `libpython3.so` for `abi3` wheels and compiles SQLite with `ENABLE_FTS5`.
+- **Chaquopy's own caveat in `17.0.0` changelog:** *"Python version 3.14 is now supported. However, it currently has very few Android wheels available. (#1350)"*
+
+---
+
+## 3. Hermes `v0.23.6` Android Dependency Closure Audit
+
+Hermes `v0.23.6` `pyproject.toml` declares **47 direct dependencies** (expanding to **85 reachable core packages** in `uv.lock`, of which **72** apply to `sys_platform == 'android'`).
+
+- **Excluded cleanly on Android by `pyproject.toml` markers (11 direct deps):** `ruamel.yaml.clib`, `tzdata` (win32), `psutil==7.2.2` (`!= android`), `pywinpty`, `pywin32`, `winrt-windows-*` (4 packages), `concurrent-log-handler`, and `nemo-relay`.
+- **Active on `sys_platform == 'android'` & `python_version == '3.14'`:** **36 direct dependencies**.
+- **Active on `sys_platform == 'android'` & `python_version == '3.13'`:** **0 direct dependencies** (every core dependency carries `; python_version >= '3.14'`).
+
+### 3.1 Resolving vs Blocked Direct Dependencies (`android_24_arm64_v8a`)
+
+| Direct Hermes `v0.23.6` Requirement | Python 3.14 (`cp314`) | Python 3.13 Alternate (`cp313`) | Blocking Native Component / Root Cause | Impact on Hermes Core (`A3`/`A4`) |
+|---|---|---|---|---|
+| `pydantic==2.14.1` | **FAIL** | **FAIL** | `pydantic-core==2.50.1` (Rust/PyO3): 0 Android wheels on PyPI or Chaquopy | **Hard blocker** — required by `fastapi`, `openai`, `local_models.py`, 35+ top-level imports |
+| `openai==2.54.0` | **FAIL** | **FAIL** | `jiter<1,>=0.10.0` (Rust/PyO3) + `pydantic-core`: 0 Android wheels on PyPI or Chaquopy | **Hard blocker** — required by `run_agent.AIAgent` for all OpenAI-compatible inference (cloud & local `llama.cpp`) |
+| `fastapi>=0.104.0,<1` | **BROKEN BACKTRACK** | **BROKEN BACKTRACK** | Alone, pip backtracks to `fastapi==0.125.0` + **Pydantic v1 (`1.10.27`)** + **`starlette==0.50.0` (CVE-2026-48710)**; incompatible with `pydantic==2.14.1` and Hermes's Pydantic v2 usage | **Hard blocker** — required by `hermes_cli/web_server.py` and all `web_routers/*` |
+| `psutil @ git+...@380bd2b5...` | **FAIL (source VCS)** | **FAIL (source VCS)** | C extension pinned to Git commit for Android `#2891` fix; no prebuilt wheel; Chaquopy uses `--only-binary :all:` (Chaquopy's `psutil==7.1.3` is `cp313`-only and predates `#2891`) | **Hard blocker** — eagerly imported by `run_agent.py` via `terminal_backends/file_sync.py:27`, `local_runtime/processes.py`, `recovery.py` |
+| `cryptography==50.0.2` & `PyJWT[crypto]==2.15.1` | **FAIL** | **FAIL** (`50.0.2`) | Rust + OpenSSL + `cffi==2.1.1`: 0 Android wheels on PyPI; Chaquopy only has `cryptography==42.0.8` (`cp313`-only), 8 major versions behind with known CVEs (`CVE-2026-69247`, `CVE-2026-39892`, `CVE-2026-34073`) | **Blocker** for exact security pin; plain `PyJWT==2.15.1` without `[crypto]` resolves pure-Python |
+| `firecrawl-anydoc==0.2.4` | **FAIL** | **FAIL** | Native `_anydoc.abi3.so`: 0 Android wheels on PyPI or Chaquopy | Core dep for document extraction (`read_file` PDF/Office); lazy-imported at runtime |
+| `httptools>=0.6.3,<0.9` | **FAIL** | **FAIL** | C `llhttp` extension (`0.8.0`): 0 Android wheels on PyPI or Chaquopy | Declared core dep; `uvicorn` falls back cleanly to pure-Python `h11` |
+| `watchfiles>=0.20,<2` | **FAIL** | **FAIL** | Rust `notify` extension (`1.3.0`): 0 Android wheels on PyPI or Chaquopy | Declared core dep; dev reload only (unneeded in mobile runtime) |
+| `Pillow==13.0.0` | **FAIL** | **FAIL** (`13.0.0`) | C image codecs: 0 Android wheels on PyPI; Chaquopy only has `pillow==11.0.0` (`cp313`-only) | Vision image resize recovery |
+| `browser-harness==0.1.13` | **FAIL** | **FAIL** | Hard-pins `pillow==12.3.0` (0 Android wheels) | Desktop browser tool (unsupported on phone V1) |
+| `pillow-heif>=1.4.0,<2` | **FAIL (+ GPLv2 FLAG)** | **FAIL (+ GPLv2 FLAG)** | C/C++ `libheif`/`libde265`/`libx265`: 0 Android wheels **AND binary wheels are GPLv2 + LGPLv3** | HEIC/AVIF vision decode; **must not be bundled without GPLv2 clearance** |
+| `resvg-py==0.5.0` | **RESOLVES, FAILS ON-DEVICE** | **RESOLVES, FAILS ON-DEVICE** | Publishes `resvg_py-0.5.0-cp310-abi3-android_24_arm64_v8a.whl`, **but `resvg_py.abi3.so` omits `DT_NEEDED: libpython3.so` (crashes `dlopen` on `PyBool_Type`) AND uses `0x1000` alignment (fails Android 15+ 16 KB page size)** | SVG icon generation (`scripts/generate_icons.py`); not needed at phone runtime |
+| **25 other direct core deps** (`aiohttp==3.14.5`, `jinja2`/`MarkupSafe==3.0.4`, `requests`/`charset-normalizer`, `uvicorn`, `starlette`, `httpx[socks]`, `websockets`, `ruamel.yaml`, `truststore`, `certifi`, `PyJWT` (no `[crypto]`), `rich`, `prompt_toolkit`, `croniter`, `snowballstemmer`, `packaging`, `Markdown`, `python-dotenv`, `fire`, `tomli-w`, `urllib3`, `qrcode`, `pathspec`, `python-multipart`, `ptyprocess`) | **PASS (50 wheels locked)** | **PASS** | `aiohttp`, `MarkupSafe`, and `charset-normalizer` ship valid PEP 738 `cp314-cp314-android_24_arm64_v8a` wheels with `0x4000` (16 KB) ELF alignment; remaining 47 wheels are pure-Python (`py3-none-any` / `py2.py3-none-any`) | Verified loaded and working on `emulator-5580` |
+
+---
+
+## 4. Dependency Licence Audit & Copyleft Flags
+
+Full machine-generated audit across all 72 Android-relevant packages in Hermes `v0.23.6` `uv.lock`: `build/local-runtime/evidence/hermes-v0.23.6-core-licences.json`.
+
+### 4.1 Mandatory Copyleft Flags (Action Required Before Adoption)
+
+1. **`pillow-heif==1.8.1` — HARD FLAG (`GPL-2.0-only` + `LGPL-3.0-only` binary wheels):**
+   - PyPI top-level metadata lists `BSD-3-Clause` (for the Python wrapper only).
+   - Direct inspection of `pillow_heif-1.8.1.dist-info/licenses/LICENSES_bundled.txt` inside the official PyPI wheel explicitly states:
+     > `License for "pillow-heif" binary wheels: GPLv2, due to base library licenses.`
+     > Bundles `libx265` (GPLv2), `libheif` (LGPLv3), and `libde265` (LGPLv3).
+   - **Rule compliance:** Do **not** adopt `pillow-heif` into Ares's Android core runtime without explicit user approval (or exclude it on Android / use Android platform `ImageDecoder` if HEIF decoding is ever needed).
+2. **Weak copyleft (`MPL-2.0`) packages in Hermes core closure (notice & source-availability tracking required):**
+   - `certifi==2026.10.19` (`MPL-2.0`)
+   - `pathspec==1.1.1` (`MPL-2.0`)
+   - `tqdm==4.70.1` (`MPL-2.0 AND MIT`, transitive dep of `openai`)
+   - `resvg-py==0.5.0` (Python binding `LICENSE` is MIT; statically linked Rust `resvg` crate is `MPL-2.0` — and wheel is currently broken on Android anyway).
+3. **Permissive core runtime stack:** Hermes Agent (`MIT`), Chaquopy (`MIT`), CPython (`PSF-2.0`), `pydantic` / `pydantic-core` (`MIT`), `openai` (`Apache-2.0`), `jiter` (`MIT`), `fastapi` (`MIT`), `uvicorn` (`BSD-3-Clause`), `starlette` (`BSD-3-Clause`), `aiohttp` (`Apache-2.0 AND MIT`), `cryptography` (`Apache-2.0 OR BSD-3-Clause`), `psutil` (`BSD-3-Clause`), `httpx` (`BSD-3-Clause`), `requests` (`Apache-2.0`), `truststore` (`MIT`), `ruamel.yaml` (`MIT`), `websockets` (`BSD-3-Clause`), `Pillow` (`MIT-CMU`), `firecrawl-anydoc` (`MIT`), `httptools` (`MIT`), `watchfiles` (`MIT`).
+
+No other GPL or AGPL packages were found in the 72-package Hermes `v0.23.6` Android core closure.
+
+---
+
+## 5. Actual Commands, Return Codes & Evidence Paths
+
+All evidence files live under `/Volumes/Storage/Hermes/workspace/ares-local-hermes-feasibility/build/local-runtime/evidence/` (gitignored).
+
+| # | Command / Experiment | Exit Code | Outcome | Evidence Path |
+|---|---|---|---|---|
+| 1 | `env -u PYTHONPATH /opt/homebrew/bin/python3.14 -m unittest python_tests.test_local_runtime_probe_lock -v` (RED before `probe_lock.py`, then GREEN) | RED: `1`<br>GREEN: `0` | 7/7 lock/wheel-tag/licence/staging tests pass | [`python_tests/test_local_runtime_probe_lock.py`](../../python_tests/test_local_runtime_probe_lock.py) |
+| 2 | `env -u PYTHONPATH /opt/homebrew/bin/python3.14 -m tools.local_runtime.probe_lock validate-lock --hermes-lock android/local-runtime/hermes.lock.json --requirements-lock android/local-runtime/requirements-probe-android-314.lock` | `0` | Validated immutable Hermes `v0.23.6` SHA-256 lock + 50 SHA-256 wheel pins | [`android/local-runtime/hermes.lock.json`](../../android/local-runtime/hermes.lock.json) |
+| 3 | `env -u PYTHONPATH /opt/homebrew/bin/python3.14 -m tools.local_runtime.probe_lock stage-hermes --archive build/local-runtime/scratch/hermes-a6d60eda2aa6d0bf59189a79647ca8e35600a141.tar.gz --hermes-lock android/local-runtime/hermes.lock.json --output build/local-runtime/hermes-v0.23.6-py` | `0` | Verified tarball SHA-256 & safely staged `3,353` runtime Python/data files (`60 MB`; full tarball had `29,702` members) | `build/local-runtime/evidence/hermes-a6d60eda2aa6d0bf59189a79647ca8e35600a141.tar.gz.sha256` |
+| 4 | Per-package + combined `pip install --dry-run --only-binary :all: --platform android_24_arm64_v8a --extra-index-url https://chaquo.com/pypi-13.1` for Python `3.14` and `3.13` across all 36 active Hermes deps | Combined `3.14`: `1`<br>Combined `3.13`: `1` | Proved exact 10 blocked native packages on both `3.14` and `3.13` | `build/local-runtime/evidence/pip-combined-3.14.log`, `pip-combined-3.13.log`, `pip-per-package-audit.json` |
+| 5 | Real Chaquopy 17.2.0 Gradle build (`-PprobeMode=hermes-full-314`): `gradle -p tools/local_runtime/probe-android :app:generateDebugPythonRequirements -PprobeMode=hermes-full-314 --no-daemon` | `1` | `:app:installDebugPythonRequirements FAILED` (`No matching distribution found for firecrawl-anydoc==0.2.4`; pip exits on first missing wheel) | `build/local-runtime/evidence/gradle-hermes-full-314.log` |
+| 6 | Real Chaquopy 17.2.0 Gradle build alternate (`-PprobeMode=hermes-full-313`): `gradle -p tools/local_runtime/probe-android :app:generateDebugPythonRequirements -PprobeMode=hermes-full-313 --no-daemon` | `1` | `:app:installDebugPythonRequirements FAILED` (same wheel gap on Python 3.13) | `build/local-runtime/evidence/gradle-hermes-full-313.log` |
+| 7 | Real Chaquopy 17.2.0 + AGP 9.5.3 + CPython 3.14.8 APK build & instrumentation suite on `emulator-5580`: `ANDROID_SERIAL=emulator-5580 gradle -p tools/local_runtime/probe-android :app:assembleDebug :app:connectedDebugAndroidTest -PprobeMode=probe-314 --no-daemon` | `0` | **6/6 instrumentation tests passed** (`0` failures, `0` errors, `4.567s`) on `emulator-5580` (`arm64-v8a`, API 35) | `build/local-runtime/evidence/gradle-probe-314-connected.log`, `build/local-runtime/evidence/androidTest-results/TEST-MedScriptAudit35(AVD) - 15.xml`, `build/local-runtime/evidence/emulator-5580-probe-logcat.txt` |
+| 8 | APK 16 KB ELF LOAD alignment audit (`llvm-readelf -lW`) on built `app-debug.apk` (`70,834,173 B`, SHA-256 `8fedd6fb0f01f33eb7c6c44ea39a7f99e8ae64749dbcc5f50482f4ec9911d04f`) | `0` | All 19 APK `.so`s + 48 CPython stdlib `.so`s + `aiohttp`/`markupsafe`/`charset-normalizer` `.so`s are `0x4000` (16 KB OK). `resvg_py.abi3.so` is `0x1000` (`16KB_OK=False`) and lacks `DT_NEEDED: libpython3.so`. | `build/local-runtime/evidence/apk-elf-16kb-audit.txt`, `build/local-runtime/evidence/probe-apk.sha256` |
+
+---
+
+## 6. On-Device Execution Inventory (`emulator-5580`, `arm64-v8a`, API 35)
+
+### 6.1 Imported & Verified Working On-Device
+
+- **Interpreter & SQLite (`pythonReportsAndroid314AndSqliteFts5`):**
+  - CPython `3.14.8` (Clang 18.0.4 Android NDK), `sys.platform == "android"`, `platform.machine() == "aarch64"`, `platform.release() == "15"`.
+  - SQLite `3.53.4` with `ENABLE_FTS5` compiled and verified via `CREATE VIRTUAL TABLE ... USING fts5` + `MATCH`.
+- **Unmodified Hermes `v0.23.6` SQLite Persistence (`hermesPersistenceAssemblyWorksOnAndroid`):**
+  - `persistence_assembly.open_persistence(profile_scope(home=...))` created `/data/data/com.hermesagent.ares.localprobe/files/local-hermes-probe-home/state.db` (`344,064 B`), wrote a session and 2 messages, closed all stores, reopened cold, and read both messages back verbatim. (Required explicit repository module registration when loaded from Chaquopy's zip importer — see Section 7.2.)
+- **Unmodified Hermes `v0.23.6` TLS & Secure Randomness (`tlsAndSecureRandomWorkOnAndroid`):**
+  - `agent.ssl_verify.install_truststore()` imported and returned `true`.
+  - Default `urllib.request` HTTPS (`https://pypi.org/simple/certifi/`) returned `200`, `httpx` + `certifi` returned `200`, untrusted certificate context raised `SSLCertVerificationError`, and `secrets.token_bytes(32)` produced 32 non-zero random bytes.
+- **Native & Pure Wheels (`resolvingHermesNativeWheelsLoadOnArm64`):**
+  - Native `android_24_arm64_v8a` `cp314` wheels: `aiohttp==3.14.5`, `MarkupSafe==3.0.4` (`_speedups` active), `charset-normalizer==3.5.3` (all 16 KB aligned).
+  - Pure-Python wheels: `uvicorn==0.54.0`, `starlette==1.9.0`, `httpx==0.28.1`, `requests==2.34.2`, `websockets==15.0.1`, `jinja2==3.1.6`, `ruamel.yaml==0.18.16`, `rich==14.3.4`, `prompt_toolkit==3.0.53`, `croniter==6.2.4`, `snowballstemmer==3.1.1`, `packaging==26.3`, `markdown==3.11.2`, `PyJWT==2.15.1`, `truststore==0.10.5`, `certifi==2026.10.19`, `python-multipart==0.0.32`, `ptyprocess==0.7.0`.
+- **Separate-Process Loopback Transport Substrate (`separateProcessUvicornLoopbackAuthAndCleanStop`):**
+  - Private non-exported service `:local_hermes_probe` ran in separate PID (`worker_pid=6057` vs `main_pid=6000`), bound OS-assigned `127.0.0.1:33915` with zero probe-rebind race, returned `401` (no header), `401` (wrong bearer), `200` (valid 32-byte bearer token), and stopped cooperatively in `244 ms` without terminating the caller process. *(Substrate proof only; not Hermes dashboard A4.)*
+
+### 6.2 Blocked On-Device (Honest Failure Tracebacks Captured)
+
+- **`run_agent.AIAgent`:** Failed on-device with `ModuleNotFoundError: No module named 'psutil'` at `terminal_backends/file_sync.py:27` (eagerly imported from `run_agent.py:105 -> terminal_backends/lifecycle.py -> backends.py -> modal.py -> file_sync.py`). Even past `psutil`, `AIAgent` hard-requires `openai` (`jiter`) and `pydantic` (`pydantic-core`).
+- **`hermes_cli.web_server.app`:** Failed on-device with `ModuleNotFoundError: No module named 'fastapi'` at `hermes_cli/pty_session.py:17` (`fastapi` blocked because Pydantic v2 requires `pydantic-core`).
+- **`hermes_cli.web_routers.local_models.router`:** Failed on-device with `ModuleNotFoundError: No module named 'fastapi'` at `hermes_cli/web_routers/local_models.py:27` (line 28 also imports `pydantic.BaseModel`).
+- **`resvg_py==0.5.0`:** Official PyPI `android_24_arm64_v8a` wheel failed `dlopen` on-device with `ImportError: dlopen failed: cannot locate symbol "PyBool_Type"` (omits `DT_NEEDED: libpython3.so`) and failed 16 KB alignment (`0x1000`).
+
+### 6.3 Not Attempted
+
+- Real `hermes_cli.web_server` `app_lifespan` / `start_server` execution and real JSON-RPC session create/stream/resume against a deterministic test inference boundary (blocked on `pydantic-core`, `jiter`, `psutil`).
+- Native `llama.cpp` JNI compilation/loading (`A5`), GGUF inference, and integrated Hermes + local model (`A6`).
+- Any physical Android phone testing or Ares Dart/Flutter UI changes.
+
+---
+
+## 7. Discovered Auth, Process-Model, and Android Packaging Pitfalls
+
+Every pitfall below was observed directly in Hermes `v0.23.6` source and/or reproduced on `emulator-5580`:
+
+1. **`sys.executable` on Chaquopy Android is `/system/bin/app_process64` (NOT Python):**
+   - Verified on-device: `sys.executable == "/system/bin/app_process64"`, `os.path.exists == True`, `os.access(..., X_OK) == True`.
+   - Any code invoking `subprocess.Popen([sys.executable, "-m", ...])` will pass Python flags to ART's Zygote launcher and fail.
+   - Affected upstream sites in `v0.23.6`:
+     - `tui_gateway/host_supervisor.py:157` (`[sys.executable, "-m", "tui_gateway.compute_host"]`) — gated by `dashboard.turn_isolation` (default `False` in `hermes_cli/config_defaults.py:987`, so **must remain `False` on Android**).
+     - `tui_gateway/slash_worker_client.py:58` (`[sys.executable, "-P", "-m", "tui_gateway.slash_worker", ...]`) — needs an in-process Android fallback or disabled slash-worker subprocess mode.
+     - `tui_gateway/methods_tools.py:460` (`[sys.executable, "-P", "-m", "hermes_cli.main", ...]`) — CLI subprocess tool runner must be disabled on Android.
+     - `hermes_cli/web_server.py:707` / `web_server_gateway.py` — gateway restart/action subprocess spawning must be disabled on Android.
+2. **Chaquopy zip `AssetFinder` breaks `Path(__file__).parent.rglob("*.py")` discovery:**
+   - Verified on-device: `persistence/sqlite/__init__.py:33` relies on `Path(__file__).parent.rglob("*.py")` to auto-register `SQLiteStore` repositories (`sessions`, `messages`, `search`, etc.). Inside Chaquopy's zip importer (`app.imy`), `rglob` returned **0 files**, causing `AttributeError: 'SQLiteStore' object has no attribute 'sessions'`.
+   - **Fix required in architecture:** Extract verified Hermes source snapshots as **real files on disk** under `Context.filesDir/local-hermes/snapshots/<commit>/source/` and prepend that directory to `sys.path` (which already matches the plan's Section 4.3 directory layout).
+3. **Android API 28+ Network Security Config blocks cleartext HTTP to `127.0.0.1`:**
+   - Reproduced on `emulator-5580` (`targetSdk = 36`): Java/Kotlin `HttpURLConnection` threw `java.io.IOException: Cleartext HTTP traffic to 127.0.0.1 not permitted` until a `network_security_config.xml` explicitly allowed cleartext **only** for `127.0.0.1` (`<base-config cleartextTrafficPermitted="false" />`). Native health probes / Android clients talking to loopback must keep global cleartext disabled while whitelisting `127.0.0.1` only.
+4. **Loopback auth & public paths in `hermes_cli/web_server.py`:**
+   - Observed upstream startup entry: `start_server(...)` -> `_start_server_runtime(host="127.0.0.1", port=..., headless=True, isolated=True, ssh_session_token=<32B token>, open_browser=False)` using `uvicorn.Server` with `lifespan=app_lifespan` (`hermes_cli/web_server_app.py:240`).
+   - Session token comes from `HERMES_DASHBOARD_SESSION_TOKEN` (or `file:<path>`) via `resolve_session_token()`, validated via `X-Hermes-Session-Token` or `Authorization: Bearer <token>`, plus `host_header_middleware` (`app.state.bound_host`).
+   - **Pitfall:** `hermes_cli/dashboard_auth/public_paths.py` exempts 8 `/api/*` paths (`/api/health`, `/api/status`, `/api/config/defaults`, `/api/config/schema`, `/api/model/info`, `/api/dashboard/themes`, `/api/dashboard/plugins`, `/api/cron/fire`) from loopback token auth. On multi-app Android (where any app with `INTERNET` can connect to `127.0.0.1`), review whether `/api/status` or `/api/model/info` exposes undesired metadata to peer apps and tighten/gate if required.
+   - **Pitfall:** `_publish_host_rendezvous` writes the live `_SESSION_TOKEN` to a rendezvous record on disk unless suppressed/isolated in app-private `HERMES_HOME`, and `standalone_lifespan` boots `_boot_local_runtime()` (desktop `llama-server` supervisor) and `_start_desktop_cron_ticker()` unless gated by the Android adapter.
+5. **In-memory download job state in `hermes_cli/web_routers/local_models.py`:**
+   - Verified in `v0.23.6` lines 49–51: `_JOBS` and `_RUNNING` are **process-memory dictionaries only**. When Android kills `:local_hermes` (Doze / LMK / stop), active download jobs vanish from `/api/local-models/jobs` unless persisted to durable state alongside `pm/downloader.py` partials.
+6. **Silent resolver downgrade trap with `fastapi`:**
+   - Resolving `fastapi>=0.104.0,<1` without an exact `pydantic==2.14.1` pin silently downgraded `fastapi` to `0.125.0`, `pydantic` to `1.10.27` (v1), and `starlette` to `0.50.0` (vulnerable to `CVE-2026-48710`). Android lock tooling must always enforce exact pins, `--require-hashes`, and explicit wheel-tag validation (`tools/local_runtime/probe_lock.py`).
+
+---
+
+## 8. Upstream Pending Runtime Changes & Observations
+
+- **Hermes `pyproject.toml` is strictly Python 3.14:** All 47 dependencies carry `; python_version >= '3.14'`. Supporting Android on Python 3.13 is not an upstream-supported configuration.
+- **Hermes's existing Android work targets Termux, not embedded app runtimes:** `pm/lock.json` (`linux-arm64-bionic`) and `pm/termux_libs.py` pin rolling Termux `.deb` packages (`python_3.14.6-1_aarch64.deb`, `nodejs`, `ffmpeg`, `uv`) built for `/data/data/com.termux/files/usr`. There is no upstream PEP 738 / Chaquopy Android wheel pipeline or Android `llama.cpp` pin in `pm/lock.json`.
+- **Android `psutil` pin is an unbuilt Git commit:** `pyproject.toml:139` pins `psutil @ git+https://github.com/giampaolo/psutil.git@380bd2b59c67b0e1b04bbf3a90b11744f4f96644` until upstream `psutil` cuts a release containing `#2891` and publishes PEP 738 Android wheels.
+- **AGP 10.0 deprecation notice:** Both Ares and the probe app currently rely on `android.newDsl=false` and `android.builtInKotlin=false` under AGP `9.5.3`; Chaquopy `17.2.0` still calls legacy `applicationVariants` / `testVariants` APIs (warned by AGP `9.5.3` for removal in AGP `10.0`).
+- **Source archive sizing:** Upstream GitHub source tarball for `v0.23.6` is `94 MB` compressed (`29,702` tar members). Pruning to the runtime packages declared in `[tool.setuptools.packages.find]` reduces this to `3,353` files (`60 MB` uncompressed; probe APK with CPython 3.14.8 + 50 wheels + staged Hermes source was `68 MB` debug).
+
+---
+
+## 9. Recommended Architecture & Actionable Unblock Path
+
+The embedded CPython 3.14 + Chaquopy 17.2.0 + separate `:local_hermes` service architecture is **technically sound at the Android OS, ABI, 16 KB page-size, SQLite FTS5, TLS, and loopback transport layers**, **IF AND ONLY IF** the missing Android ARM64 `cp314` wheel closure is solved cleanly.
+
+### Concrete Unblock Path (Required Before Re-testing A2–A4 or Starting Phase B)
+
+1. **Build and maintain a minimal, reproducible, 16 KB-aligned Android ARM64 `cp314` wheel CI pipeline (4 core wheels only — do NOT port desktop-only extras):**
+   - `pydantic-core==2.50.1` (Rust/PyO3 + `maturin` + Android NDK `aarch64-linux-android24`, `-Wl,-z,max-page-size=16384`, linked against `libpython3.14.so` / `libpython3.so`)
+   - `jiter==0.17.0` (Rust/PyO3 + `maturin`, same target)
+   - `psutil` at Hermes's pinned Android commit `380bd2b59c67b0e1b04bbf3a90b11744f4f96644` (C extension cross-compiled with Android NDK) — OR upstream Hermes lazy-importing `psutil` / `terminal_backends.modal` out of `run_agent.py` import path (note `psutil` is still imported by `local_runtime/processes.py` & `recovery.py`, so building the small C wheel is cleaner)
+   - `cryptography==50.0.2` + `cffi==2.1.1` (only if `PyJWT[crypto]` / crypto paths are exercised on Android; verify whether Hermes core agent/dashboard imports `cryptography` at runtime first)
+2. **Exclude desktop-only / GPLv2 native dependencies from the Android mobile profile (upstream or thin compatibility manifest):**
+   - **Exclude `pillow-heif`** (GPLv2/LGPLv3 binary wheels + no Android wheel).
+   - **Exclude `resvg-py`** (broken `dlopen` + `0x1000` 4 KB alignment; only used for icon generation scripts).
+   - **Exclude `browser-harness`, `watchfiles`, `httptools`, `firecrawl-anydoc`, `Pillow`** from the initial Android V1 text-chat runtime (or make `Pillow` / `firecrawl-anydoc` optional with explicit capability reporting; `uvicorn` already runs on pure-Python `h11`).
+3. **Keep Hermes source on the real filesystem (`Context.filesDir/local-hermes/snapshots/<commit>/source/`), never only inside Chaquopy's zip importer**, so `persistence/sqlite/__init__.py` `rglob` and `hermes_cli` path lookups work unmodified.
+4. **Integrate Chaquopy in a dedicated optional Android library module (`android/local-runtime-android/`)** gated by the ARM64 local-runtime build flag so Ares's existing remote-only multi-ABI / Play / Automotive builds remain completely unaffected.
+5. **Re-run A2–A4 in `tools/local_runtime/probe-android` on `emulator-5580` once those 3–4 wheels are built:** Prove unmodified `run_agent.AIAgent`, `hermes_cli.web_server.app` + `app_lifespan`, `local_models.router`, and real JSON-RPC session create/stream/persist/restart against a deterministic test inference server **before** authorizing Phase B–E UI work.
