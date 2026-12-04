@@ -237,21 +237,16 @@ class _StartupRecoveryApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final look = NextGenLook.instance;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: preferredSupportedLocales(),
       locale: LocalePreference.read(prefs),
       localeListResolutionCallback: resolvePreferredLocale,
-      themeMode: ThemePreferenceStore(prefs).readMode(),
-      theme: hermesTheme(
-        Brightness.light,
-        palette: ThemePreferenceStore(prefs).readPalette(),
-      ),
-      darkTheme: hermesTheme(
-        Brightness.dark,
-        palette: ThemePreferenceStore(prefs).readPalette(),
-      ),
+      themeMode: look.themeMode,
+      theme: nextGenTheme(Brightness.light, look),
+      darkTheme: nextGenTheme(Brightness.dark, look),
       builder: (context, child) => HermesSystemUi(child: child!),
       home: Builder(
         key: _rootKey,

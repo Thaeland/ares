@@ -62,6 +62,9 @@ class NgScope extends InheritedWidget {
     return scope!;
   }
 
+  static NgScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NgScope>();
+
   @override
   bool updateShouldNotify(NgScope oldWidget) =>
       oldWidget.gateway != gateway || oldWidget.connections != connections;

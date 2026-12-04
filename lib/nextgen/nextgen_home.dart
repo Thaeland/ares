@@ -986,6 +986,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         connManager: _manager,
         firstRun: true,
         onConnected: (saved) => _reload(select: saved.id),
+        onRestored: () => unawaited(_reload(force: true)),
       );
     }
     return NgScope(

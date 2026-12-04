@@ -2,11 +2,15 @@
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../nextgen/nextgen_preferences.dart';
 import '../l10n/service_strings.dart';
+import 'auto_speak_replies.dart';
+import 'barge_in_preference.dart';
 import 'chat_density_preference.dart';
 import 'client_certificate_service.dart';
 import 'config_backup.dart';
 import 'connection_manager.dart';
+import 'hands_free_preference.dart';
 import 'local_chat_pin_store.dart';
 import 'session_source_filter_preference.dart';
 import 'theme_preference.dart';
@@ -81,6 +85,16 @@ class ConfigBackupService {
     'voice_locale',
     'app_text_size_preference',
     'chat_density',
+    NextGenPreferences.themeModeKey,
+    NextGenPreferences.accentKey,
+    NextGenPreferences.pureBlackKey,
+    NextGenPreferences.glowKey,
+    NextGenPreferences.reopenKey,
+    NextGenPreferences.starredModelsKey,
+    NextGenPreferences.recentModelsKey,
+    HandsFreePreferenceStore.storageKey,
+    AutoSpeakRepliesStore.storageKey,
+    BargeInPreferenceStore.storageKey,
   };
 
   /// Prefixes for per-connection and per-chat preferences, which are keyed by
@@ -265,6 +279,14 @@ class ConfigBackupService {
     // time and would otherwise keep showing the pre-import value.
     ChatDensityStore(_preferences).read();
     VerboseModePreferenceStore.read(_preferences);
+    final hf = _preferences.getBool(HandsFreePreferenceStore.storageKey);
+    if (hf != null) handsFreeEnabled.value = hf;
+    final autoSpeak = _preferences.getBool(AutoSpeakRepliesStore.storageKey);
+    if (autoSpeak != null) autoSpeakRepliesEnabled.value = autoSpeak;
+    final bargeIn = _preferences.getBool(BargeInPreferenceStore.storageKey);
+    if (bargeIn != null) bargeInEnabled.value = bargeIn;
+    await NextGenPreferences.migrateFromClassic(_preferences);
+    NextGenPreferences.load(_preferences);
     sessionSourceFilterChanges.value++;
 
     return ConfigImportResult(

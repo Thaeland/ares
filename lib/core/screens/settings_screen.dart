@@ -45,6 +45,7 @@ import '../theme/hermes_theme.dart';
 import '../presentation/presentation_settings.dart';
 import '../../main.dart';
 import '../../nextgen/nextgen_preferences.dart';
+import '../../nextgen/ui/nextgen_scope.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../services/legal_links.dart';
 import '../desktop/desktop_integration_card.dart';
@@ -560,10 +561,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       mode,
     );
     if (mounted) {
-      // Re-read palette, brightness and text size without replacing any routes.
+      // Re-read palette, brightness, text size, and gateways without replacing routes.
       context
           .findAncestorStateOfType<HermesAppState>()
           ?.refreshAppearancePreferences();
+      final scope = NgScope.maybeOf(context);
+      if (scope != null) {
+        unawaited(scope.reload());
+      }
     }
     return result;
   }
