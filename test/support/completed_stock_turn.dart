@@ -1,12 +1,19 @@
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+
+typedef CompletedStockSubmit =
+    Future<void> Function({
+      required String sessionId,
+      required String text,
+      required StreamCallback onEvent,
+      required void Function() onSent,
+    });
 
 /// These older fixtures model the entire completed transport operation, not a
 /// bare RPC ack. Model a correlated lifecycle, not ambiguous ID-less terminal
 /// evidence (which needs real resume/history and is covered by wire tests).
 int _nextCompletedTurn = 0;
 
-TestRemotePromptSubmit? completedStockTurn(TestRemotePromptSubmit? submit) {
+CompletedStockSubmit? completedStockTurn(CompletedStockSubmit? submit) {
   if (submit == null) return null;
   return ({
     required sessionId,
