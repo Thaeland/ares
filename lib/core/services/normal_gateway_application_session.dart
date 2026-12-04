@@ -58,6 +58,44 @@ typedef NormalGatewayHistory =
 typedef NormalGatewaySteer =
     Future<bool> Function({required String sessionId, required String text});
 
+/// Controls observed work by the exact server binding, not a local admission.
+typedef NormalGatewayObservedControl =
+    Future<bool> Function({
+      required String runtimeSessionId,
+      required int? executionGeneration,
+      String? text,
+    });
+
+class NormalGatewayBindingObservation {
+  NormalGatewayBindingObservation._(
+    this.owner,
+    this.stored,
+    this.generation,
+    this.observation,
+    this.transportCurrent,
+  );
+  final NormalGatewayChatOwner owner;
+  final String stored;
+  final int generation;
+  final int observation;
+  final bool Function() transportCurrent;
+  bool get _ownerCurrent =>
+      owner._redirect == null &&
+      owner._session.hasCurrentAccount &&
+      !owner._session._closed &&
+      owner._generation == generation &&
+      owner.storedSessionId == stored &&
+      transportCurrent();
+  bool get isCurrent =>
+      _ownerCurrent && owner._bindingObservation == observation;
+}
+
+class _ObservedGatewayBinding {
+  _ObservedGatewayBinding(this.read, this.result);
+  final NormalGatewayBindingObservation read;
+  final ResumedGatewaySession result;
+}
+
 enum NormalGatewayTurnPhase {
   idle,
   preparing,
@@ -114,6 +152,7 @@ class NormalGatewayChatSnapshot {
   final String? storedSessionId;
   final NormalGatewayTurnPhase phase;
   final bool wireEmitted;
+  final bool observedRemoteWork;
   final bool steering;
   final int? rowFloor;
   final List<Map<String, dynamic>> displayRows;
@@ -150,6 +189,7 @@ class NormalGatewayChatSnapshot {
     required this.storedSessionId,
     required this.phase,
     required this.wireEmitted,
+    this.observedRemoteWork = false,
     this.steering = false,
     required this.rowFloor,
     required this.displayRows,
@@ -194,6 +234,8 @@ class NormalGatewayApplicationSession {
   final int Function() _activityNowEpochMs;
   final NormalGatewayPromptSubmit _submit;
   final NormalGatewaySteer? _steer;
+  final NormalGatewayObservedControl? observedSteer;
+  final NormalGatewayObservedControl? observedInterrupt;
   final bool _usesClientSubmit;
   final NormalGatewayResume _resume;
   final NormalGatewayAllocate? allocate;
@@ -234,6 +276,8 @@ class NormalGatewayApplicationSession {
     int Function()? activityNowEpochMs,
     NormalGatewayPromptSubmit? submit,
     NormalGatewaySteer? steer,
+    this.observedSteer,
+    this.observedInterrupt,
     NormalGatewayResume? resume,
     this.allocate,
     NormalGatewayHistory? history,
@@ -917,6 +961,8 @@ class NormalGatewayChatOwner {
   bool _ownedSuccessfulCompletion = false;
   int? _floor;
   int _generation = 0;
+  int _bindingObservation = 0;
+  _ObservedGatewayBinding? _observedBinding;
   Object? _reservation;
   NormalGatewayPendingMarker? _marker;
   final Map<String, NormalGatewayPendingMarker> _additionalRestoredMarkers = {};
@@ -1041,7 +1087,10 @@ class NormalGatewayChatOwner {
       : NormalGatewayChatSnapshot(
           turnId: turnId,
           storedSessionId: storedSessionId,
-          phase: phase,
+          phase: _observedBinding != null
+              ? NormalGatewayTurnPhase.running
+              : phase,
+          observedRemoteWork: _observedBinding != null,
           wireEmitted: wireEmitted,
           terminal: _voiceTerminal,
           steering: _steerFlight != null,
@@ -1733,6 +1782,128 @@ class NormalGatewayChatOwner {
     return _current(generation);
   }
 
+  /// Capture immediately before physical resume, after choosing the exact
+  /// authenticated socket. Neither issuing nor accepting a read emits locally.
+  NormalGatewayBindingObservation beginBindingObservation({
+    required String storedSessionId,
+    required bool Function() transportCurrent,
+  }) => _root._beginBindingObservation(storedSessionId, transportCurrent);
+
+  NormalGatewayBindingObservation _beginBindingObservation(
+    String stored,
+    bool Function() transportCurrent,
+  ) => NormalGatewayBindingObservation._(
+    this,
+    stored,
+    _generation,
+    ++_bindingObservation,
+    transportCurrent,
+  );
+
+  bool observeBinding(
+    NormalGatewayBindingObservation read,
+    ResumedGatewaySession result,
+  ) {
+    if (_redirect != null) return _root.observeBinding(read, result);
+    if (!identical(read.owner, this) ||
+        !read.isCurrent ||
+        result.runtimeSessionId.isEmpty ||
+        (result.snapshot['stored_session_id'] != null &&
+            result.snapshot['stored_session_id'] != read.stored))
+      return false;
+    // An idle read can never settle, replace or revoke an admitted operation.
+    if (const {
+      NormalGatewayTurnPhase.preparing,
+      NormalGatewayTurnPhase.submitting,
+      NormalGatewayTurnPhase.running,
+      NormalGatewayTurnPhase.reconciling,
+    }.contains(phase))
+      return false;
+    final busy =
+        result.running == true ||
+        const {
+          'running',
+          'queued',
+          'pending',
+          'streaming',
+        }.contains(result.status);
+    if (busy) {
+      if (_observedBinding == null) {
+        _priorDisplay.addAll(_display);
+        _display.clear();
+        _tools.clear();
+        _wireTurnId = result.snapshot['turn_id'] as String?;
+        _sawResponseActivity = false;
+        turnId = null;
+        wireEmitted = false;
+        _voiceTerminal = null;
+      }
+      _observedBinding = _ObservedGatewayBinding(read, result);
+    } else if (result.running == false) {
+      _finishObservedBinding();
+    } else {
+      return false; // unknown is not idle authority
+    }
+    _notify();
+    return true;
+  }
+
+  void _finishObservedBinding() {
+    if (_observedBinding == null) return;
+    _observedBinding = null;
+    ++_bindingObservation;
+    final scopes = _display
+        .map((r) => r['_normal_projection_id'])
+        .whereType<String>()
+        .toSet();
+    if (scopes.isNotEmpty)
+      _receivedOutcomes.add(
+        ReceivedScopeOutcome(
+          id: const Uuid().v4(),
+          scopes: scopes,
+          outcome: ReceivedLifecycleOutcome.unknown,
+        ),
+      );
+    for (final row in _display) row['_gateway_pending_response'] = false;
+    _status = null;
+  }
+
+  bool _observedEventCurrent(StreamEvent event) {
+    final binding = _observedBinding!;
+    return binding.read._ownerCurrent &&
+        event.sessionId == binding.result.runtimeSessionId &&
+        (binding.result.executionGeneration == null ||
+            (event.envelope['execution_generation'] ??
+                    event.data['execution_generation']) ==
+                binding.result.executionGeneration);
+  }
+
+  Future<bool> _controlObserved(
+    NormalGatewayObservedControl? send, {
+    String? text,
+  }) async {
+    final binding = _observedBinding;
+    if (binding == null ||
+        !binding.read._ownerCurrent ||
+        send == null ||
+        _steerFlight != null)
+      return false;
+    final flight = _steerFlight = Object();
+    try {
+      final result = await send(
+        runtimeSessionId: binding.result.runtimeSessionId,
+        executionGeneration: binding.result.executionGeneration,
+        text: text,
+      );
+      return result &&
+          identical(binding, _observedBinding) &&
+          binding.read._ownerCurrent;
+    } finally {
+      if (identical(_steerFlight, flight)) _steerFlight = null;
+      _notify();
+    }
+  }
+
   /// Synchronous admission across duplicate routes and both durable/local ids.
   Object? reserve() {
     if (_redirect != null) return _root.reserve();
@@ -1776,6 +1947,10 @@ class NormalGatewayChatOwner {
 
   bool get canSteer => _redirect != null
       ? _root.canSteer
+      : _observedBinding != null
+      ? _observedBinding!.read._ownerCurrent &&
+            _session.observedSteer != null &&
+            _steerFlight == null
       : _session.hasCurrentAccount &&
             phase == NormalGatewayTurnPhase.running &&
             wireEmitted &&
@@ -1803,6 +1978,10 @@ class NormalGatewayChatOwner {
   /// prompt reservation, completion receipt or permission to resend.
   Future<bool> steer(String text) async {
     if (_redirect != null) return _root.steer(text);
+    if (_observedBinding != null)
+      return text.trim().isEmpty
+          ? false
+          : _controlObserved(_session.observedSteer, text: text.trim());
     final guidance = text.trim();
     if (!canSteer || guidance.isEmpty) return false;
     final send = _session._steer;
@@ -1857,6 +2036,8 @@ class NormalGatewayChatOwner {
   /// the terminal event or an authoritative resume/history reconciliation.
   Future<bool> interrupt() async {
     if (_redirect != null) return _root.interrupt();
+    if (_observedBinding != null)
+      return _controlObserved(_session.observedInterrupt);
     if (!snapshot.hasActiveTurn || !wireEmitted) return false;
     return await _session.client?.interruptPrompt(sessionId: localSessionId) ??
         false;
@@ -2181,6 +2362,8 @@ class NormalGatewayChatOwner {
 
   void _event(StreamEvent event) {
     if (_session._closed) return;
+    final observingRemote = _observedBinding != null;
+    if (observingRemote && !_observedEventCurrent(event)) return;
     // Context compression moved the chat to a continuation session: its
     // Kanban dock must count cards stamped with the new id as well. Told at
     // once, because an idle chat's session.info goes no further below.
@@ -2314,7 +2497,7 @@ class NormalGatewayChatOwner {
     }
     if (!snapshot.hasActiveTurn ||
         phase == NormalGatewayTurnPhase.preparing ||
-        !wireEmitted ||
+        (!wireEmitted && !observingRemote) ||
         _settling ||
         _terminalReceipt != null) {
       return;
@@ -2531,7 +2714,7 @@ class NormalGatewayChatOwner {
             provenCompletion &&
             ownsResponse &&
             isSuccessfulResponseReceipt(event.data);
-        _capturePersistedTurn(event.data);
+        if (!observingRemote) _capturePersistedTurn(event.data);
         // This is the admitted operation's live completion, not a history row.
         // Preserve explicit empty/hidden public delivery instead of borrowing
         // an older same-text assistant from a retained presentation.
@@ -2623,6 +2806,17 @@ class NormalGatewayChatOwner {
     final failure = _failure(event.data);
     _tools.removeWhere(_timeline.excludesTool);
     _boundSettledPresentation();
+    if (observingRemote) {
+      // Observed response activity is not a local admitted operation. Even a
+      // matching lifecycle end cannot manufacture a local success/notification.
+      if (wireTurn != null &&
+          wireTurn == _wireTurnId &&
+          const {'turn.end', 'turn.error'}.contains(event.type)) {
+        _finishObservedBinding();
+      }
+      _notify(meaningfulActivity: !terminal);
+      return;
+    }
     final ownedLifecycleTerminal =
         wireTurn != null &&
         wireTurn == _wireTurnId &&

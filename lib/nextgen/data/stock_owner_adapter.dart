@@ -53,6 +53,8 @@ class NgStockOwnerAdapter {
       resume: _resume,
       history: _history,
       steer: _steer,
+      observedSteer: _steerObserved,
+      observedInterrupt: _interruptObserved,
     );
     _events = gateway.events.listen(_receive);
     gateway.addListener(_connectionChanged);
@@ -84,11 +86,31 @@ class NgStockOwnerAdapter {
   String? runtimeFor(NormalGatewayChatOwner chat) =>
       _bindings[chat.storedSessionId]?.runtime;
 
-  Future<void> attach(NormalGatewayChatOwner chat) async {
+  final Map<NormalGatewayChatOwner, Future<void>> _attaches = {};
+  Future<void> attach(NormalGatewayChatOwner chat) =>
+      _attaches[chat] ??= _attachBinding(chat).whenComplete(() {
+        _attaches.remove(chat);
+      });
+
+  Future<void> _attachBinding(NormalGatewayChatOwner chat) async {
     final stored = chat.storedSessionId;
     if (stored == null) return;
-    // Recovery is a retained-owner operation, including its generation check.
-    await _resume(localSessionId: chat.localSessionId, storedSessionId: stored);
+    final socket = await _connected();
+    final epoch = socket.socketEpoch;
+    final read = chat.beginBindingObservation(
+      storedSessionId: stored,
+      transportCurrent: () =>
+          _current &&
+          identical(socket, gateway.socket) &&
+          socket.isConnected &&
+          socket.socketEpoch == epoch,
+    );
+    final result = await _resume(
+      localSessionId: chat.localSessionId,
+      storedSessionId: stored,
+      mayBind: () => read.isCurrent,
+    );
+    if (read.isCurrent) chat.observeBinding(read, result);
     chat.requestRecovery();
   }
 
@@ -250,11 +272,17 @@ class NgStockOwnerAdapter {
   Future<ResumedGatewaySession> _resume({
     required String localSessionId,
     required String storedSessionId,
+    bool Function()? mayBind,
   }) async {
     final socket = await _connected();
     final known = gateway.openRequestIdsFor([storedSessionId]);
     final result = await socket.resumeSessionDetails(storedSessionId);
     _check(socket);
+    if (mayBind?.call() == false) return result;
+    if (result.snapshot['stored_session_id'] != null &&
+        result.snapshot['stored_session_id'] != storedSessionId) {
+      throw StateError('Resume returned a different durable identity.');
+    }
     _remember(
       socket,
       result.runtimeSessionId,
@@ -318,6 +346,54 @@ class NgStockOwnerAdapter {
       onEvent: (_) {}, // ONLY gateway.events feeds the core reducer below
       maySend: () => maySend() && identical(gateway.socket, binding.socket),
     );
+  }
+
+  Future<bool> _steerObserved({
+    required String runtimeSessionId,
+    required int? executionGeneration,
+    String? text,
+  }) => _controlObserved(
+    'session.steer',
+    runtimeSessionId,
+    executionGeneration,
+    text,
+  );
+  Future<bool> _interruptObserved({
+    required String runtimeSessionId,
+    required int? executionGeneration,
+    String? text,
+  }) => _controlObserved(
+    'session.interrupt',
+    runtimeSessionId,
+    executionGeneration,
+    null,
+  );
+
+  Future<bool> _controlObserved(
+    String method,
+    String runtime,
+    int? generation,
+    String? text,
+  ) async {
+    final binding = _bindings.values
+        .where((b) => b.runtime == runtime)
+        .firstOrNull;
+    if (binding == null) return false;
+    _check(binding.socket);
+    if (gateway.sessionAuthority &&
+        (generation == null ||
+            binding.socket.executionGenerationFor(runtime) != generation))
+      return false;
+    final response = await binding.socket.send(method, {
+      'session_id': runtime,
+      if (gateway.sessionAuthority) 'execution_generation': generation,
+      if (text != null) 'text': text,
+    });
+    _check(binding.socket);
+    final error = response['error'];
+    if (error != null) throw JsonRpcError(method, error.toString());
+    final result = response['result'];
+    return text == null || (result is Map && result['status'] == 'queued');
   }
 
   Future<bool> _steer({required String sessionId, required String text}) async {

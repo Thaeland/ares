@@ -179,8 +179,7 @@ void main() {
         await server.close();
       });
       await chat.open();
-      // The retained core has no public fenced idle-resume observation port:
-      // a running session without this application's WAL currently stays idle.
+      // Remote work is busy without manufacturing a local emitted admission.
       expect(chat.running, isTrue);
       expect(await chat.send('must not race a remote turn'), isFalse);
       expect(server.prompts, isEmpty);
