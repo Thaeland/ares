@@ -3,9 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_l10n.dart';
@@ -18,10 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/mtls_fixture.dart';
 
 void main() {
-  for (final classic in [true, false]) {
-    testWidgets(
-      '${classic ? 'Classic' : 'NextGen'} More opens capability controls',
-      (tester) async {
+  testWidgets('NextGen More opens capability controls', (tester) async {
         SharedPreferences.setMockInitialValues({});
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(480, 1200);
@@ -152,50 +147,29 @@ void main() {
         }
 
         await withPlatformTrust(() async {
-          if (!classic) gateway = NextGenGateway(connection);
+          gateway = NextGenGateway(connection);
           await tester.pumpWidget(
             MaterialApp(
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              theme: classic
-                  ? hermesTheme(Brightness.dark)
-                  : nextGenTheme(Brightness.dark, NextGenLook.instance),
-              builder: (context, child) => classic
-                  ? child!
-                  : NgLocalizationScope(
-                      child: NgScope(
-                        connManager: ConnectionManager(preferences),
-                        gateway: gateway!,
-                        connections: [connection],
-                        switchTo: (_) async {},
-                        addGateway: () async {},
-                        signOut: (_) async {},
-                        reload: () async {},
-                        signInAgain: () async {},
-                        child: child!,
-                      ),
-                    ),
-              home: classic
-                  ? WorkspaceScreen(
-                      connection: connection,
-                      sessionsLoader: () async => [],
-                    )
-                  : NgMorePage(onOpenSession: (_) {}),
+              theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+              builder: (context, child) => NgLocalizationScope(
+                child: NgScope(
+                  connManager: ConnectionManager(preferences),
+                  gateway: gateway!,
+                  connections: [connection],
+                  switchTo: (_) async {},
+                  addGateway: () async {},
+                  signOut: (_) async {},
+                  reload: () async {},
+                  signInAgain: () async {},
+                  child: child!,
+                ),
+              ),
+              home: NgMorePage(onOpenSession: (_) {}),
             ),
           );
           await tester.pump();
-          if (classic) {
-            await waitFor(find.text('More'));
-            await tester.tap(find.text('More').last);
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 300));
-            final menu = find.byType(Scrollable).last;
-            await tester.scrollUntilVisible(
-              find.text('Capabilities'),
-              240,
-              scrollable: menu,
-            );
-          }
           await tester.tap(find.text('Capabilities').first);
           await tester.pump();
           await waitFor(find.text('fixture-skill'));
@@ -225,9 +199,7 @@ void main() {
           });
           await tester.pump(const Duration(seconds: 6));
         });
-      },
-    );
-  }
+      });
 }
 
 Object _rpcResult(Object? method) {

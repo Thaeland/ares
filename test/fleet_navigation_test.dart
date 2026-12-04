@@ -3,10 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/screens/fleet_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/gateway_fleet.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
@@ -28,10 +26,9 @@ class _Support extends PathProviderPlatform {
 }
 
 void main() {
-  for (final classic in [true, false]) {
-    testWidgets(
-      '${classic ? 'Classic' : 'NextGen'} More manages the remote Webapp and discovers an organisation without contacting the new agent',
-      (tester) async {
+  testWidgets(
+    'NextGen More manages the remote Webapp and discovers an organisation without contacting the new agent',
+    (tester) async {
         SharedPreferences.setMockInitialValues({});
         final manager = ConnectionManager(
           await SharedPreferences.getInstance(),
@@ -76,42 +73,29 @@ void main() {
 
         try {
           await withPlatformTrust(() async {
-            if (!classic) ng = NextGenGateway(c);
+            ng = NextGenGateway(c);
             await tester.pumpWidget(
               MaterialApp(
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
-                theme: classic
-                    ? hermesTheme(Brightness.dark)
-                    : nextGenTheme(Brightness.dark, NextGenLook.instance),
+                theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
                 builder: (context, child) => FleetScope(
                   fleet: fleet,
-                  child: classic
-                      ? child!
-                      : NgScope(
-                          connManager: manager,
-                          gateway: ng!,
-                          connections: [c],
-                          switchTo: (_) async {},
-                          addGateway: () async {},
-                          signOut: (_) async {},
-                          reload: () async {},
-                          signInAgain: () async {},
-                          child: child!,
-                        ),
+                  child: NgScope(
+                    connManager: manager,
+                    gateway: ng!,
+                    connections: [c],
+                    switchTo: (_) async {},
+                    addGateway: () async {},
+                    signOut: (_) async {},
+                    reload: () async {},
+                    signInAgain: () async {},
+                    child: child!,
+                  ),
                 ),
-                home: classic
-                    ? WorkspaceScreen(
-                        connection: c,
-                        sessionsLoader: () async => [],
-                      )
-                    : NgMorePage(onOpenSession: (_) {}),
+                home: NgMorePage(onOpenSession: (_) {}),
               ),
             );
-            if (classic) {
-              await tap('More');
-              await tester.pumpAndSettle();
-            }
             await tap('Gateway fleet');
             await tester.pumpAndSettle();
             await tap('Gateway-managed SSH');
@@ -211,5 +195,4 @@ void main() {
         }
       },
     );
-  }
 }
