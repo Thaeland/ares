@@ -1,986 +1,943 @@
+// NextGen replaced Classic's many WorkspaceSessionView projections with one
+// session model, sidebar filters and dedicated Unassigned/Archived pages.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/dashboard_api_client.dart';
+import 'package:hermes_android/core/services/quick_chat_store.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:hermes_android/nextgen/ui/unassigned_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/l10n_test_utils.dart';
-
-final _now = DateTime.fromMillisecondsSinceEpoch(1750010000000);
+import 'support/ng_migration_d4_nav_fixture.dart';
 
 Session _chat(
   String id, {
-  String source = 'cli',
-  double lastActive = 1750000000,
+  String? title,
+  String source = 'desktop',
+  bool active = false,
   bool archived = false,
-}) => Session(
-  id: id,
-  title: id,
-  source: source,
-  model: 'model',
-  messageCount: 12,
-  isActive: false,
-  preview: 'Preview of $id',
-  startedAt: 1750000000,
-  lastActive: lastActive,
-  archived: archived,
+  bool pinned = false,
+  bool unread = false,
+  double lastActive = 2000,
+}) => Session.fromJson(
+  ngNavSession(
+    id,
+    title: title ?? id,
+    source: source,
+    active: active,
+    archived: archived,
+    pinned: pinned,
+    unread: unread,
+    lastActive: lastActive,
+  ),
 );
 
-List<Session> _rows(String prefix, {bool archived = false}) => [
-  for (var i = 0; i < 8; i++)
-    _chat(
-      '$prefix-$i',
-      lastActive: 1750000000 - i.toDouble(),
-      archived: archived,
-    ),
-];
+class _Api extends DashboardApiClient {
+  _Api(super.dashboard) : super.withDashboard();
 
-class _Flight {
-  final done = Completer<WorkspaceSessionsData>();
-  late void Function(WorkspaceSessionsData) emit;
+  final calls = <({int offset, String? title, String? excluded})>[];
+  final replies = <Completer<SessionListPage>>[];
 
-  Future<WorkspaceSessionsData> load(
-    void Function(WorkspaceSessionsData) onProgress,
-  ) {
-    emit = onProgress;
-    return done.future;
+  @override
+  Future<bool?> showSubagentSessions({String? profile}) async => false;
+
+  @override
+  Future<SessionListPage> getSessionsPage({
+    int limit = 50,
+    int offset = 0,
+    String? title,
+    String? excludeSources,
+    bool Function()? maySendSearch,
+    Duration timeout = ApiClient.requestTimeout,
+  }) {
+    calls.add((offset: offset, title: title, excluded: excludeSources));
+    final reply = Completer<SessionListPage>();
+    replies.add(reply);
+    return reply.future;
+  }
+
+  void answer(int index, List<Session> rows, {bool more = false}) {
+    replies[index].complete(SessionListPage(sessions: rows, hasMore: more));
   }
 }
 
-Widget _browser({
-  required WorkspaceProgressiveSessionsLoader progressive,
-  WorkspaceProgressiveSessionsLoader? withoutArchives,
-  WorkspaceSessionsLoader? load,
-  WorkspaceSessionsData? initialData,
-  GlobalKey<WorkspaceSessionsScreenState>? stateKey,
-  WorkspaceSessionView view = WorkspaceSessionView.all,
-  bool embedded = true,
-  WorkspaceSessionRenamer? rename,
-  WorkspaceSessionPromoter? move,
-  ValueChanged<Session>? open,
-  Duration? refreshInterval,
-  bool visible = true,
-}) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  theme: hermesTheme(Brightness.dark),
-  home: Scaffold(
-    body: HermesPaneVisibility(
-      active: visible,
-      child: WorkspaceSessionsScreen(
-        key: stateKey,
-        title: 'Chats',
-        view: view,
-        embedded: embedded,
-        now: _now,
-        initialData: initialData,
-        load: load ?? () => throw StateError('Legacy loader must not run'),
-        loadProgressively: progressive,
-        loadWithoutArchives: withoutArchives,
-        onOpenSession: open ?? (_) {},
-        onRename: rename,
-        onPromote: move,
-        refreshInterval: refreshInterval,
+Future<({NgMigrationD4NavFixture fixture, NgSessionsModel model, _Api api})>
+_model({SavedConnection? connection}) async {
+  final fixture = await NgMigrationD4NavFixture.create(connection: connection);
+  final api = _Api(fixture.gateway.dashboard);
+  fixture.gateway.api = api;
+  final model = NgSessionsModel(fixture.scope(const SizedBox()));
+  addTearDown(() {
+    for (final reply in api.replies) {
+      if (!reply.isCompleted) {
+        reply.complete(const SessionListPage(sessions: [], hasMore: false));
+      }
+    }
+  });
+  addTearDown(() {
+    try {
+      model.dispose();
+    } catch (_) {
+      // The disposal-fence probe deliberately closes it first.
+    }
+  });
+  return (fixture: fixture, model: model, api: api);
+}
+
+Future<void> _mountSidebar(
+  WidgetTester tester,
+  NgMigrationD4NavFixture fixture,
+  NgSessionsModel model,
+) => tester.pumpWidget(
+  fixture.app(
+    Scaffold(
+      body: NgSessionsSidebar(
+        model: model,
+        currentSessionId: null,
+        onOpen: (_) {},
+        onNewChat: () {},
+        onDestination: (_) {},
+        docked: true,
       ),
     ),
   ),
 );
 
-void _largeViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1000, 4000);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-void _expectRows(List<String> titles) {
-  expect(find.byType(HermesCard), findsNWidgets(titles.length));
-  for (final title in titles) {
-    expect(find.text(title), findsOneWidget);
-  }
-}
-
 void main() {
-  late AppLocalizations l10n;
-  setUpAll(() async => l10n = await loadTestL10n());
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test(
-    'standalone Unassigned excludes server archives as well as machine runs',
-    () {
-      final human = _chat('human');
-      final archived = _chat('server-archive', archived: true);
-      final machine = _chat('machine', source: 'cron');
-      final claimed = _chat('claimed');
-      expect(
-        filterWorkspaceSessions(
-          sessions: [human, archived, machine, claimed],
-          view: WorkspaceSessionView.unassigned,
-          claimedSessionIds: {claimed.id},
-        ),
-        [human],
-      );
-    },
-  );
-
-  test(
-    'standalone Archived Quick excludes machine sources despite expiry metadata',
-    () {
-      final human = _chat('human');
-      final machines = [
-        for (final source in kMachineSessionSources)
-          _chat(source, source: source),
+  testWidgets(
+    'sidebar All, Running, Needs you and Crons keep disjoint semantics',
+    (tester) async {
+      final f = await _model();
+      f.model.sessions = [
+        _chat('human', title: 'Human chat'),
+        _chat('running', title: 'Running chat', active: true),
+        _chat('waiting', title: 'Waiting chat'),
+        _chat('cron', title: 'Cron run', source: 'cron'),
+        _chat('tool', title: 'Tool run', source: 'tool'),
       ];
-      expect(
-        filterWorkspaceSessions(
-          sessions: [human, ...machines],
-          view: WorkspaceSessionView.archivedQuick,
-          archivedQuickChatIds: {human.id, ...machines.map((s) => s.id)},
+      f.fixture.gateway.debugRequest(
+        GatewayServerRequest.forTesting(
+          id: 'needs-user',
+          method: 'approval.request',
+          params: {'session_id': 'waiting'},
+          respond: (_) => true,
         ),
-        [human],
       );
+      await _mountSidebar(tester, f.fixture, f.model);
+      await tester.pump();
+      expect(find.text('Human chat'), findsOneWidget);
+      expect(find.text('Cron run'), findsNothing);
+      expect(find.text('Tool run'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Running'));
+      await tester.pump();
+      expect(find.text('Running chat'), findsOneWidget);
+      expect(find.text('Human chat'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Needs you · 1'));
+      await tester.pump();
+      expect(find.text('Waiting chat'), findsOneWidget);
+      expect(find.text('Cron run'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Crons'));
+      await tester.pump();
+      expect(find.text('Cron run'), findsOneWidget);
+      expect(find.text('Waiting chat'), findsNothing);
+    },
+  );
+
+  testWidgets('Recent projection remains available for time-scoped browsing', (
+    tester,
+  ) async {
+    final f = await _model();
+    final now = DateTime.now().millisecondsSinceEpoch / 1000;
+    f.model.sessions = [
+      _chat('fresh', title: 'Fresh chat', lastActive: now),
+      _chat(
+        'old',
+        title: 'Old chat',
+        lastActive: now - const Duration(days: 30).inSeconds,
+      ),
+    ];
+    await _mountSidebar(tester, f.fixture, f.model);
+    await tester.pump();
+
+    final recent = find.widgetWithText(ChoiceChip, 'Recent');
+    final recentAvailable = recent.evaluate().length == 1;
+    var freshVisible = false;
+    var oldVisible = true;
+    if (recentAvailable) {
+      await tester.tap(recent);
+      await tester.pump();
+      freshVisible = find.text('Fresh chat').evaluate().isNotEmpty;
+      oldVisible = find.text('Old chat').evaluate().isNotEmpty;
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    expect(
+      recentAvailable,
+      isTrue,
+      reason: 'the old Recent scope was behavioral, not duplicate layout',
+    );
+    expect(freshVisible, isTrue);
+    expect(oldVisible, isFalse);
+  });
+
+  testWidgets('Unassigned excludes archived, machine and claimed chats', (
+    tester,
+  ) async {
+    late NgMigrationD4ProjectsGateway gateway;
+    final fixture = await NgMigrationD4NavFixture.create(
+      gatewayFactory: (connection, dashboard) {
+        gateway = NgMigrationD4ProjectsGateway(
+          connection,
+          dashboard: dashboard,
+        );
+        return gateway;
+      },
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/sessions')) {
+          return ngNavSessions([
+            ngNavSession('human', title: 'Human unassigned'),
+            ngNavSession('archived', title: 'Archived human', archived: true),
+            ngNavSession('cron', title: 'Cron machine', source: 'cron'),
+            ngNavSession('tool', title: 'Tool machine', source: 'tool'),
+          ]);
+        }
+        return ngNavJson({});
+      },
+    );
+    await tester.pumpWidget(
+      fixture.app(NgUnassignedPage(onOpenSession: (_) {})),
+    );
+    await pumpNgNav(tester, frames: 20);
+    expect(find.text('Human unassigned'), findsOneWidget);
+    expect(find.text('Archived human'), findsNothing);
+    expect(find.text('Cron machine'), findsNothing);
+    expect(find.text('Tool machine'), findsNothing);
+    expect(
+      gateway.calls.where((call) => call.method == 'projects.tree'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('Archived excludes machine sources despite archive metadata', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    final fixture = await NgMigrationD4NavFixture.create(
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/sessions')) {
+          expect(request.url.queryParameters['archived'], 'only');
+          if (request.url.queryParameters['offset'] != '0') {
+            return ngNavSessions(const []);
+          }
+          return ngNavSessions([
+            ngNavSession('human', title: 'Archived human', archived: true),
+            ngNavSession(
+              'cron',
+              title: 'Archived cron',
+              source: 'cron',
+              archived: true,
+            ),
+            ngNavSession(
+              'tool',
+              title: 'Archived tool',
+              source: 'tool',
+              archived: true,
+            ),
+          ]);
+        }
+        return ngNavJson({});
+      },
+    );
+    await tester.pumpWidget(
+      fixture.app(
+        NgArchivedPage(onOpenSession: (session) => opened.add(session.id)),
+      ),
+    );
+    await pumpNgNav(tester);
+    expect(find.text('Archived human'), findsOneWidget);
+    expect(find.text('Archived cron'), findsNothing);
+    expect(find.text('Archived tool'), findsNothing);
+    await tester.tap(find.text('Archived human'));
+    expect(opened, ['human']);
+  });
+
+  testWidgets('expired Quick chats remain reachable without machine runs', (
+    tester,
+  ) async {
+    final fixture = await NgMigrationD4NavFixture.create(
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/config')) {
+          return ngNavJson({
+            'sessions': {'show_subagents': false},
+          });
+        }
+        if (request.url.path.endsWith('/api/sessions')) {
+          if (request.url.queryParameters['archived'] == 'only') {
+            return ngNavSessions(const []);
+          }
+          return ngNavSessions([
+            ngNavSession('quick-human', title: 'Expired Quick chat'),
+            ngNavSession(
+              'quick-cron',
+              title: 'Expired Quick cron',
+              source: 'cron',
+            ),
+          ]);
+        }
+        return ngNavJson({});
+      },
+    );
+    final quick = QuickChatStore(
+      fixture.preferences,
+      connectionId: fixture.connection.id,
+    );
+    final expired = DateTime.now().subtract(const Duration(days: 1));
+    await quick.record('quick-human', expiresAt: expired);
+    await quick.record('quick-cron', expiresAt: expired);
+
+    await tester.pumpWidget(fixture.app(const NgMainPage(coldStart: false)));
+    await pumpNgNav(tester, frames: 20);
+    await tester.tap(find.text('Archived'));
+    await pumpNgNav(tester);
+
+    expect(find.byType(NgArchivedPage), findsOneWidget);
+    expect(
+      find.text('Expired Quick chat'),
+      findsOneWidget,
+      reason: 'expiry must not make a Quick chat unreachable',
+    );
+    expect(find.text('Expired Quick cron'), findsNothing);
+    expect(
+      (await quick.load()).expiries.keys,
+      unorderedEquals(['quick-human', 'quick-cron']),
+    );
+  });
+
+  test('refresh preserves rows through error and a later retry', () async {
+    final f = await _model();
+    var refresh = f.model.refresh();
+    await pumpEventQueue();
+    f.api.answer(0, [for (var i = 0; i < 8; i++) _chat('old-$i')]);
+    await refresh;
+
+    refresh = f.model.refresh();
+    await pumpEventQueue();
+    f.api.replies[1].completeError(StateError('offline'));
+    await refresh;
+    expect(f.model.sessions, hasLength(8));
+    expect(f.model.error, 'Bad state: offline');
+
+    refresh = f.model.refresh();
+    await pumpEventQueue();
+    f.api.answer(2, [_chat('fresh')]);
+    await refresh;
+    expect(f.model.sessions.single.id, 'fresh');
+    expect(f.model.error, isNull);
+  });
+
+  test(
+    'later page is exposed progressively while the final page is held',
+    () async {
+      final f = await _model();
+      final refresh = f.model.refresh();
+      await pumpEventQueue();
+      f.api.answer(0, [_chat('preview')], more: true);
+      await pumpEventQueue();
+      expect(f.api.calls, hasLength(2));
+      expect(
+        f.model.sessions.map((row) => row.id),
+        ['preview'],
+        reason: 'NextGen must keep the usable progressive preview visible',
+      );
+      f.api.answer(1, [_chat('final')]);
+      await refresh;
+    },
+  );
+
+  test('cold later-page failure keeps the completed first page', () async {
+    final f = await _model();
+    final refresh = f.model.refresh();
+    await pumpEventQueue();
+    f.api.answer(0, [_chat('partial')], more: true);
+    await pumpEventQueue();
+    f.api.replies[1].completeError(StateError('later page offline'));
+    await refresh;
+
+    expect(
+      f.model.sessions.map((row) => row.id),
+      ['partial'],
+      reason: 'a later failure must not discard an already completed page',
+    );
+    expect(f.model.error, 'Bad state: later page offline');
+    expect(f.model.loading, isFalse);
+  });
+
+  test(
+    'a bounded machine-only scan keeps honest continuation authority',
+    () async {
+      final f = await _model();
+      final refresh = f.model.refresh();
+      await pumpEventQueue();
+      for (var page = 0; page < 10; page++) {
+        f.api.answer(page, [
+          for (var row = 0; row < 60; row++)
+            _chat('cron-${page * 60 + row}', source: 'cron'),
+        ], more: true);
+        await pumpEventQueue();
+      }
+      await refresh;
+      expect(f.model.sessions.where(f.model.includesChat), isEmpty);
+      expect(f.model.hasMore, isTrue);
+      expect(f.api.calls, hasLength(10));
     },
   );
 
   test(
-    'Archived chip ignores active server pin backfill and ended-only rows',
-    () {
-      final activePin = Session.fromJson({
-        'id': 'active-pin',
-        'pinned': true,
-        'archived': false,
-        'source': 'cli',
-        'ended_at': 1750001000,
-      });
-      final archived = _chat('archive', archived: true);
-      expect(
-        filterChats(
-          sessions: [activePin, archived],
-          filter: WorkspaceChatsFilter.archived,
-        ),
-        [archived],
-      );
-      expect(
-        filterChats(sessions: [activePin], filter: WorkspaceChatsFilter.all),
-        [activePin],
-      );
+    'rename revision is not overwritten by an older refresh snapshot',
+    () async {
+      final f = await _model();
+      var refresh = f.model.refresh();
+      await pumpEventQueue();
+      f.api.answer(0, [_chat('chat', title: 'Original')]);
+      await refresh;
+
+      refresh = f.model.refresh();
+      await pumpEventQueue();
+      f.model.replace(_chat('chat', title: 'Renamed locally'));
+      f.api.answer(1, [_chat('chat', title: 'Original')]);
+      await refresh;
+      expect(f.model.sessions.single.title, 'Renamed locally');
     },
   );
 
-  for (final filter in WorkspaceChatsFilter.values) {
-    testWidgets('synchronous ${filter.name} progress caps five matching rows', (
-      tester,
-    ) async {
-      _largeViewport(tester);
-      final flight = _Flight();
-      final matching = _rows(
-        'match',
-        archived: filter == WorkspaceChatsFilter.archived,
-      );
-      final noise = switch (filter) {
-        WorkspaceChatsFilter.all => _chat(
-          'cron-noise',
-          source: 'cron',
-          lastActive: 1750009000,
-        ),
-        WorkspaceChatsFilter.recent => _chat('old-noise', lastActive: 1),
-        WorkspaceChatsFilter.unassigned => _chat(
-          'filed-noise',
-          lastActive: 1750009000,
-        ),
-        WorkspaceChatsFilter.archived => _chat(
-          'active-noise',
-          lastActive: 1750009000,
-        ),
-      };
-      final snapshot = WorkspaceSessionsData(
-        sessions: [
-          noise,
-          if (filter != WorkspaceChatsFilter.archived) ...matching,
-        ],
-        archivedSessions: filter == WorkspaceChatsFilter.archived
-            ? matching
-            : const [],
-        claimedSessionIds: const {'filed-noise'},
-        isPartial: true,
-        archivedIsPartial: filter == WorkspaceChatsFilter.archived,
-      );
-      var legacyLoads = 0;
-      await tester.pumpWidget(
-        _browser(
-          load: () async {
-            legacyLoads++;
-            return const WorkspaceSessionsData();
-          },
-          progressive: (onProgress) {
-            final result = flight.load(onProgress);
-            onProgress(snapshot);
-            return result;
-          },
-        ),
-      );
-      if (filter != WorkspaceChatsFilter.all) {
-        await tester.tap(find.widgetWithText(ChoiceChip, filter.label(l10n)));
-        await tester.pump();
+  test('removal during a refresh fences the obsolete returned row', () async {
+    final f = await _model();
+    var refresh = f.model.refresh();
+    await pumpEventQueue();
+    f.api.answer(0, [_chat('chat')]);
+    await refresh;
+
+    refresh = f.model.refresh();
+    await pumpEventQueue();
+    f.model.remove('chat');
+    f.api.answer(1, [_chat('chat')]);
+    await refresh;
+    expect(f.model.sessions, isEmpty);
+  });
+
+  test('queued refresh coalesces and the trailing snapshot wins', () async {
+    final f = await _model();
+    final first = f.model.refresh();
+    await pumpEventQueue();
+    expect(identical(first, f.model.refresh()), isTrue);
+    expect(identical(first, f.model.refresh()), isTrue);
+    f.api.answer(0, [_chat('obsolete')]);
+    await pumpEventQueue();
+    expect(f.api.calls, hasLength(2));
+    f.api.answer(1, [_chat('final')]);
+    await first;
+    expect(f.model.sessions.single.id, 'final');
+  });
+
+  test('scope replacement clears rows and fences the departed owner', () async {
+    final first = await _model(
+      connection: ngNavConnection(id: 'first', profile: 'work'),
+    );
+    final held = first.model.refresh();
+    await pumpEventQueue();
+    final second = await NgMigrationD4NavFixture.create(
+      connection: ngNavConnection(id: 'second', profile: 'personal'),
+    );
+    final secondApi = _Api(second.gateway.dashboard);
+    second.gateway.api = secondApi;
+    addTearDown(() {
+      for (final reply in secondApi.replies) {
+        if (!reply.isCompleted) {
+          reply.complete(const SessionListPage(sessions: [], hasMore: false));
+        }
       }
-      expect(legacyLoads, 0);
-      _expectRows([for (var i = 0; i < 5; i++) 'match-$i']);
-      expect(find.text(noise.title), findsNothing);
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(find.text(l10n.loading), findsOneWidget);
-      expect(find.byType(EmptyState), findsNothing);
-      flight.done.complete(
-        WorkspaceSessionsData(
-          sessions: snapshot.sessions,
-          archivedSessions: snapshot.archivedSessions,
-          claimedSessionIds: snapshot.claimedSessionIds,
-        ),
-      );
-      await tester.pumpAndSettle();
-      _expectRows(matching.map((s) => s.title).toList());
-      expect(find.byType(LinearProgressIndicator), findsNothing);
     });
-  }
+    first.model.scope = second.scope(const SizedBox());
+    expect(first.model.sessions, isEmpty);
+    first.api.answer(0, [_chat('foreign', title: 'Departed profile row')]);
+    await held;
+    expect(first.model.sessions, isEmpty);
 
-  for (final view in WorkspaceSessionView.values) {
-    testWidgets(
-      'standalone ${view.name} caps after view and search filtering',
-      (tester) async {
-        _largeViewport(tester);
-        final flight = _Flight();
-        final matching = _rows('match');
-        final noise = _chat(
-          'filed-noise',
-          source: view == WorkspaceSessionView.all ? 'cron' : 'cli',
-        );
-        final snapshot = WorkspaceSessionsData(
-          sessions: [noise, ...matching],
-          claimedSessionIds: const {'filed-noise'},
-          archivedQuickChatIds: matching.map((s) => s.id).toSet(),
-          isPartial: true,
-        );
-        await tester.pumpWidget(
-          _browser(
-            embedded: false,
-            view: view,
-            progressive: (onProgress) {
-              final future = flight.load(onProgress);
-              onProgress(snapshot);
-              return future;
-            },
-          ),
-        );
-        if (view == WorkspaceSessionView.search) {
-          await tester.enterText(
-            find.byKey(kWorkspaceSessionSearchKey),
-            'match',
-          );
-          await tester.pump();
-        }
-        _expectRows([for (var i = 0; i < 5; i++) 'match-$i']);
-        expect(find.text('match-5'), findsNothing);
-        expect(find.byType(LinearProgressIndicator), findsOneWidget);
-        await tester.pumpWidget(const SizedBox());
-        flight.done.complete(snapshot);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+    final current = first.model.refresh();
+    await pumpEventQueue();
+    secondApi.answer(0, [_chat('current', title: 'Current profile row')]);
+    await current;
+    expect(first.model.sessions.single.title, 'Current profile row');
+  });
+
+  test('dispose fences held success and queued work', () async {
+    final f = await _model();
+    final held = f.model.refresh();
+    await pumpEventQueue();
+    f.model.refresh();
+    f.model.dispose();
+    f.api.answer(0, [_chat('late')]);
+    await held;
+    expect(f.api.calls, hasLength(1));
+    expect(f.model.sessions, isEmpty);
+  });
+
+  test('dispose fences held failure and queued work', () async {
+    final f = await _model();
+    final held = f.model.refresh();
+    await pumpEventQueue();
+    f.model.refresh();
+    f.model.dispose();
+    f.api.replies.single.completeError(StateError('disposed read'));
+    await held;
+    expect(f.api.calls, hasLength(1));
+    expect(f.model.sessions, isEmpty);
+    expect(f.model.error, isNull);
+  });
 
   testWidgets(
-    'later pages fill a machine-only preview and search has its own five',
+    'background pause suppresses socket-driven refresh until visible',
     (tester) async {
-      _largeViewport(tester);
-      final flight = _Flight();
-      final machine = _chat('machine', source: 'kanban');
-      await tester.pumpWidget(
-        _browser(
-          progressive: (onProgress) {
-            final future = flight.load(onProgress);
-            onProgress(
-              WorkspaceSessionsData(sessions: [machine], isPartial: true),
-            );
-            return future;
-          },
-        ),
+      final f = await _model();
+      var refresh = f.model.refresh();
+      await tester.runAsync(pumpEventQueue);
+      f.api.answer(0, [_chat('initial')]);
+      await refresh;
+      final baseline = f.api.calls.length;
+
+      f.model.paused = true;
+      f.fixture.gateway.debugEmit(
+        StreamEvent(type: 'sessions.changed', data: {}),
       );
-      expect(find.byType(HermesCard), findsNothing);
-      expect(find.byType(EmptyState), findsNothing);
-      expect(find.text(l10n.loading), findsOneWidget);
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      final rows = [..._rows('new'), ..._rows('needle')];
-      flight.emit(
-        WorkspaceSessionsData(sessions: [machine, ...rows], isPartial: true),
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(f.api.calls, hasLength(baseline));
+
+      f.model.paused = false;
+      f.fixture.gateway.debugEmit(
+        StreamEvent(type: 'sessions.changed', data: {}),
       );
-      await tester.pump();
-      expect(find.byType(HermesCard), findsNWidgets(5));
-      await tester.enterText(find.byKey(kWorkspaceSessionSearchKey), 'needle');
-      await tester.pump();
-      _expectRows([for (var i = 0; i < 5; i++) 'needle-$i']);
-      flight.done.complete(WorkspaceSessionsData(sessions: rows));
-      await tester.pumpAndSettle();
-      _expectRows(_rows('needle').map((s) => s.title).toList());
+      await tester.pump(const Duration(seconds: 6));
+      expect(f.api.calls, hasLength(baseline + 1));
+      f.api.answer(baseline, [_chat('caught-up')]);
+      await tester.runAsync(pumpEventQueue);
+      expect(f.model.sessions.single.id, 'caught-up');
     },
   );
 
-  for (final archived in [false, true]) {
-    for (final embedded in [false, true]) {
-      testWidgets(
-        '${embedded ? 'chip' : 'standalone'} ${archived ? 'archive' : 'unassigned'} unknown stays loading then shows retry',
-        (tester) async {
-          final first = _Flight();
-          final retry = _Flight();
-          final key = GlobalKey<WorkspaceSessionsScreenState>();
-          var reads = 0;
-          WorkspaceSessionsData unknown({required bool partial}) =>
-              WorkspaceSessionsData(
-                isPartial: partial,
-                archivedIsPartial: archived && partial,
-                projectsLoading: !archived && partial,
-                projectsKnown: archived,
-                archivesKnown: !archived,
-              );
-          await tester.pumpWidget(
-            _browser(
-              stateKey: key,
-              embedded: embedded,
-              view: embedded
-                  ? WorkspaceSessionView.all
-                  : (archived
-                        ? WorkspaceSessionView.archivedQuick
-                        : WorkspaceSessionView.unassigned),
-              progressive: (onProgress) {
-                final flight = ++reads == 1 ? first : retry;
-                final result = flight.load(onProgress);
-                onProgress(unknown(partial: true));
-                return result;
-              },
-            ),
-          );
-          if (embedded) {
-            await tester.tap(
-              find.widgetWithText(
-                ChoiceChip,
-                archived ? l10n.archived : l10n.unassigned,
-              ),
-            );
-            await tester.pump();
+  testWidgets('Unassigned membership error is explicit and refresh retries', (
+    tester,
+  ) async {
+    late NgMigrationD4ProjectsGateway gateway;
+    final fixture = await NgMigrationD4NavFixture.create(
+      gatewayFactory: (connection, dashboard) {
+        gateway = NgMigrationD4ProjectsGateway(
+          connection,
+          dashboard: dashboard,
+        );
+        return gateway;
+      },
+      handler: (request) async => request.url.path.endsWith('/api/sessions')
+          ? ngNavSessions([ngNavSession('chat', title: 'Recovered chat')])
+          : ngNavJson({}),
+    );
+    gateway.failProjectTrees = true;
+    await tester.pumpWidget(
+      fixture.app(NgUnassignedPage(onOpenSession: (_) {})),
+    );
+    await pumpNgNav(tester);
+    expect(find.byKey(const Key('ng-unassigned-error')), findsOneWidget);
+    expect(find.text('Recovered chat'), findsNothing);
+
+    gateway.failProjectTrees = false;
+    await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
+    await pumpNgNav(tester);
+    expect(
+      gateway.calls.where((call) => call.method == 'projects.tree'),
+      hasLength(2),
+    );
+    expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
+    expect(find.text('Recovered chat'), findsOneWidget);
+  });
+
+  testWidgets('Unassigned session error is explicit and refresh retries', (
+    tester,
+  ) async {
+    var failSessions = true;
+    late NgMigrationD4ProjectsGateway gateway;
+    final fixture = await NgMigrationD4NavFixture.create(
+      gatewayFactory: (connection, dashboard) {
+        gateway = NgMigrationD4ProjectsGateway(
+          connection,
+          dashboard: dashboard,
+        );
+        return gateway;
+      },
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/sessions')) {
+          return failSessions
+              ? ngNavJson({'error': 'session read refused'}, status: 503)
+              : ngNavSessions([
+                  ngNavSession('chat', title: 'Recovered session row'),
+                ]);
+        }
+        return ngNavJson({});
+      },
+    );
+    await tester.pumpWidget(
+      fixture.app(NgUnassignedPage(onOpenSession: (_) {})),
+    );
+    await pumpNgNav(tester);
+    expect(find.byKey(const Key('ng-unassigned-error')), findsOneWidget);
+    expect(find.text('Recovered session row'), findsNothing);
+
+    failSessions = false;
+    await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
+    await pumpNgNav(tester);
+    expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
+    expect(find.text('Recovered session row'), findsOneWidget);
+    expect(
+      gateway.calls.where((call) => call.method == 'projects.tree'),
+      hasLength(2),
+    );
+  });
+
+  testWidgets(
+    'Unassigned failed refresh retains classified rows beside its error',
+    (tester) async {
+      var failSessions = false;
+      final fixture = await NgMigrationD4NavFixture.create(
+        gatewayFactory: (connection, dashboard) =>
+            NgMigrationD4ProjectsGateway(connection, dashboard: dashboard),
+        handler: (request) async {
+          if (request.url.path.endsWith('/api/sessions')) {
+            return failSessions
+                ? ngNavJson({'error': 'refresh refused'}, status: 503)
+                : ngNavSessions([
+                    ngNavSession('kept', title: 'Classified unassigned row'),
+                  ]);
           }
-          expect(find.byType(LinearProgressIndicator), findsOneWidget);
-          expect(find.text(l10n.could_not_load_conversations), findsNothing);
-          expect(find.byType(EmptyState), findsNothing);
-          first.done.complete(unknown(partial: false));
-          await tester.pumpAndSettle();
-          expect(find.byType(LinearProgressIndicator), findsNothing);
-          expect(find.text(l10n.could_not_load_conversations), findsOneWidget);
-          expect(find.text(l10n.retry), findsOneWidget);
-          expect(find.byType(EmptyState), findsNothing);
-          await tester.tap(find.text(l10n.retry));
-          await tester.pump();
-          expect(reads, 2);
-          expect(find.byType(LinearProgressIndicator), findsOneWidget);
-          expect(find.text(l10n.could_not_load_conversations), findsNothing);
-          retry.done.complete(const WorkspaceSessionsData());
-          await tester.pumpAndSettle();
-          expect(find.byType(EmptyState), findsOneWidget);
-          expect(find.byType(LinearProgressIndicator), findsNothing);
-          expect(find.text(l10n.retry), findsNothing);
+          return ngNavJson({});
         },
       );
-    }
-  }
-
-  testWidgets(
-    'refresh preserves eight rows through short progress, error and retry',
-    (tester) async {
-      _largeViewport(tester);
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      final refreshFlight = _Flight();
-      final retry = _Flight();
-      final rows = _rows('kept');
-      var reads = 0;
       await tester.pumpWidget(
-        _browser(
-          stateKey: key,
-          progressive: (onProgress) {
-            reads++;
-            if (reads == 1) {
-              return Future.value(WorkspaceSessionsData(sessions: rows));
-            }
-            return (reads == 2 ? refreshFlight : retry).load(onProgress);
-          },
-        ),
+        fixture.app(NgUnassignedPage(onOpenSession: (_) {})),
       );
-      await tester.pumpAndSettle();
-      _expectRows(rows.map((s) => s.title).toList());
-      final refreshed = key.currentState!.refresh();
-      refreshFlight.emit(
-        WorkspaceSessionsData(sessions: [rows.first], isPartial: true),
+      await pumpNgNav(tester);
+      expect(find.text('Classified unassigned row'), findsOneWidget);
+
+      failSessions = true;
+      await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
+      await pumpNgNav(tester);
+      expect(find.byKey(const Key('ng-unassigned-error')), findsOneWidget);
+      expect(
+        find.text('Classified unassigned row'),
+        findsOneWidget,
+        reason: 'a failed reconciliation must not blank a usable projection',
       );
-      await tester.pump();
-      _expectRows(rows.map((s) => s.title).toList());
-      refreshFlight.done.completeError(
-        StateError('Held progressive read failed'),
-      );
-      await refreshed;
-      await tester.pumpAndSettle();
-      _expectRows(rows.map((s) => s.title).toList());
-      expect(find.text(l10n.retry), findsOneWidget);
-      expect(find.byType(EmptyState), findsNothing);
-      refreshFlight.emit(const WorkspaceSessionsData());
-      await tester.pump();
-      _expectRows(rows.map((s) => s.title).toList());
-      await tester.tap(find.text(l10n.retry));
-      await tester.pump();
-      retry.emit(const WorkspaceSessionsData(isPartial: true));
-      await tester.pump();
-      _expectRows(rows.map((s) => s.title).toList());
-      retry.done.complete(WorkspaceSessionsData(sessions: [rows.first]));
-      await tester.pumpAndSettle();
-      _expectRows([rows.first.title]);
     },
   );
 
-  testWidgets('cold progress error keeps its preview and exposes retry', (
+  testWidgets('Archived failure has an explicit operational retry', (
     tester,
   ) async {
-    _largeViewport(tester);
-    final flight = _Flight();
-    await tester.pumpWidget(
-      _browser(
-        progressive: (onProgress) {
-          final result = flight.load(onProgress);
-          onProgress(
-            WorkspaceSessionsData(sessions: _rows('partial'), isPartial: true),
-          );
-          return result;
-        },
-      ),
-    );
-    flight.done.completeError(StateError('Cold scan failed'));
-    await tester.pumpAndSettle();
-    _expectRows([for (var i = 0; i < 5; i++) 'partial-$i']);
-    expect(find.text(l10n.retry), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.byType(EmptyState), findsNothing);
-  });
-
-  testWidgets(
-    'unknown refresh metadata retains classified rows, not newly unproven chats',
-    (tester) async {
-      _largeViewport(tester);
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      final flight = _Flight();
-      final rows = _rows('known');
-      var reads = 0;
-      await tester.pumpWidget(
-        _browser(
-          stateKey: key,
-          progressive: (onProgress) => ++reads == 1
-              ? Future.value(WorkspaceSessionsData(sessions: rows))
-              : flight.load(onProgress),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.unassigned));
-      await tester.pumpAndSettle();
-      final refresh = key.currentState!.refresh();
-      flight.emit(
-        WorkspaceSessionsData(
-          sessions: [_chat('unproven')],
-          isPartial: true,
-          projectsKnown: false,
-          archivesKnown: false,
-        ),
-      );
-      await tester.pump();
-      _expectRows(rows.map((s) => s.title).toList());
-      expect(find.text('unproven'), findsNothing);
-      flight.done.completeError(StateError('metadata failed'));
-      await refresh;
-      await tester.pumpAndSettle();
-      _expectRows(rows.map((s) => s.title).toList());
-      expect(find.text(l10n.retry), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'archive failure preserves old and newly paged rows beside notice',
-    (tester) async {
-      _largeViewport(tester);
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      final flight = _Flight();
-      final old = _chat('old archive', archived: true);
-      final fresh = _chat('fresh archive', archived: true);
-      var reads = 0;
-      await tester.pumpWidget(
-        _browser(
-          stateKey: key,
-          progressive: (onProgress) => ++reads == 1
-              ? Future.value(WorkspaceSessionsData(archivedSessions: [old]))
-              : flight.load(onProgress),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.archived));
-      await tester.pumpAndSettle();
-      final refresh = key.currentState!.refresh();
-      flight.emit(
-        WorkspaceSessionsData(
-          archivedSessions: [fresh],
-          archivesKnown: false,
-          archivedIsPartial: true,
-          isPartial: true,
-        ),
-      );
-      await tester.pump();
-      _expectRows([old.title, fresh.title]);
-      expect(find.text(l10n.retry), findsNothing);
-      flight.done.complete(
-        WorkspaceSessionsData(archivedSessions: [fresh], archivesKnown: false),
-      );
-      await refresh;
-      await tester.pumpAndSettle();
-      _expectRows([old.title, fresh.title]);
-      expect(find.text(l10n.retry), findsOneWidget);
-      expect(find.byType(EmptyState), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'Home bootstrap cannot replace newer progressive project metadata',
-    (tester) async {
-      final flight = _Flight();
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      final chat = _chat('chat');
-      Widget browser(WorkspaceSessionsData? initial) => _browser(
-        stateKey: key,
-        initialData: initial,
-        progressive: flight.load,
-      );
-      await tester.pumpWidget(browser(null));
-      await tester.pumpWidget(
-        browser(
-          WorkspaceSessionsData(
-            sessions: [chat],
-            isPartial: true,
-            projectsKnown: false,
-          ),
-        ),
-      );
-      expect(find.text(chat.title), findsOneWidget);
-      flight.emit(
-        WorkspaceSessionsData(
-          sessions: [chat],
-          isPartial: true,
-          claimedSessionIds: {chat.id},
-          projectLabels: {chat.id: 'Progressive Project'},
-        ),
-      );
-      await tester.pump();
-      await tester.pumpWidget(
-        browser(
-          WorkspaceSessionsData(
-            sessions: [chat],
-            isPartial: true,
-            projectsKnown: false,
-          ),
-        ),
-      );
-      expect(find.text('Progressive Project'), findsOneWidget);
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.unassigned));
-      await tester.pump();
-      expect(find.text(chat.title), findsNothing);
-      expect(find.byType(EmptyState), findsNothing);
-      flight.done.complete(
-        WorkspaceSessionsData(sessions: [chat], claimedSessionIds: {chat.id}),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(EmptyState), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'rename and move revisions guard every progress and final archive snapshot',
-    (tester) async {
-      _largeViewport(tester);
-      final flight = _Flight();
-      final chat = _chat('original', archived: true);
-      final initial = WorkspaceSessionsData(
-        archivedSessions: [chat],
-        archivesKnown: false,
-        projectLabels: {chat.id: 'Old Project'},
-        claimedSessionIds: {chat.id},
-        isPartial: true,
-      );
-      final opened = <Session>[];
-      await tester.pumpWidget(
-        _browser(
-          initialData: initial,
-          progressive: flight.load,
-          rename: (_, title) async => title,
-          move: (_) async => 'Saved Project',
-          open: opened.add,
-        ),
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.archived));
-      await tester.pump();
-      PopupMenuButton<String> menu() => tester.widget<PopupMenuButton<String>>(
-        find.byType(PopupMenuButton<String>),
-      );
-      menu().onSelected!('rename');
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pump();
-      await tester.enterText(find.byType(TextFormField), 'Saved title');
-      await tester.tap(find.widgetWithText(FilledButton, l10n.rename));
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pump();
-      menu().onSelected!('move');
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pump();
-      flight.emit(initial);
-      await tester.pump();
-      expect(find.text('Saved title'), findsOneWidget);
-      expect(find.text('Saved Project'), findsOneWidget);
-      expect(find.text('Old Project'), findsNothing);
-      flight.done.complete(
-        WorkspaceSessionsData(
-          archivedSessions: [chat],
-          archivesKnown: false,
-          projectLabels: {chat.id: 'Old Project'},
-          claimedSessionIds: {chat.id},
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Saved title'), findsOneWidget);
-      expect(find.text('Saved Project'), findsOneWidget);
-      // Both mutation copy helpers must preserve archivesKnown=false.
-      expect(find.text(l10n.retry), findsOneWidget);
-      await tester.tap(find.text('Saved title'));
-      expect(opened.single.title, 'Saved title');
-      expect(opened.single.archived, isTrue);
-      expect(opened.single.messageCount, chat.messageCount);
-      // A read begun after both saves remains authoritative, not patched forever.
-      final subsequent = _Flight();
-      final key = tester.state<WorkspaceSessionsScreenState>(
-        find.byType(WorkspaceSessionsScreen),
-      );
-      await tester.pumpWidget(
-        _browser(
-          progressive: subsequent.load,
-          rename: (_, title) async => title,
-          move: (_) async => 'Saved Project',
-        ),
-      );
-      final refresh = key.refresh();
-      subsequent.done.complete(WorkspaceSessionsData(archivedSessions: [chat]));
-      await refresh;
-      await tester.pumpAndSettle();
-      expect(find.text('original'), findsOneWidget);
-      expect(find.text('Saved title'), findsNothing);
-      expect(find.text(l10n.retry), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'queued refresh coalesces ticks and fences settled and obsolete progress',
-    (tester) async {
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      final first = _Flight();
-      final second = _Flight();
-      var reads = 0;
-      await tester.pumpWidget(
-        _browser(
-          stateKey: key,
-          refreshInterval: const Duration(seconds: 10),
-          progressive: (onProgress) =>
-              (++reads == 1 ? first : second).load(onProgress),
-        ),
-      );
-      final refresh = key.currentState!.refresh();
-      final duplicate = key.currentState!.refresh();
-      expect(identical(refresh, duplicate), isTrue);
-      await tester.pump(const Duration(seconds: 30));
-      expect(reads, 1);
-      first.done.complete(WorkspaceSessionsData(sessions: [_chat('first')]));
-      await tester.pump();
-      expect(reads, 2);
-      first.emit(
-        WorkspaceSessionsData(sessions: [_chat('obsolete')], isPartial: true),
-      );
-      second.emit(
-        WorkspaceSessionsData(sessions: [_chat('second')], isPartial: true),
-      );
-      await tester.pump();
-      expect(find.text('obsolete'), findsNothing);
-      expect(find.text('second'), findsOneWidget);
-      second.done.complete(WorkspaceSessionsData(sessions: [_chat('final')]));
-      await Future.wait([refresh, duplicate]);
-      second.emit(
-        WorkspaceSessionsData(sessions: [_chat('late')], isPartial: true),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('final'), findsOneWidget);
-      expect(find.text('late'), findsNothing);
-      expect(reads, 2);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
-
-  for (final fails in [false, true]) {
-    testWidgets(
-      'dispose fences progress, final ${fails ? 'error' : 'success'}, queued refresh and timer',
-      (tester) async {
-        final key = GlobalKey<WorkspaceSessionsScreenState>();
-        final flight = _Flight();
-        var reads = 0;
-        await tester.pumpWidget(
-          _browser(
-            stateKey: key,
-            refreshInterval: const Duration(seconds: 10),
-            progressive: (onProgress) {
-              reads++;
-              return flight.load(onProgress);
-            },
-          ),
-        );
-        final state = key.currentState!;
-        final refresh = state.refresh();
-        await tester.pumpWidget(const SizedBox());
-        flight.emit(const WorkspaceSessionsData(isPartial: true));
-        if (fails) {
-          flight.done.completeError(StateError('Disposed read'));
-        } else {
-          flight.done.complete(const WorkspaceSessionsData());
+    var fail = true;
+    var reads = 0;
+    final fixture = await NgMigrationD4NavFixture.create(
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/sessions') &&
+            request.url.queryParameters['archived'] == 'only') {
+          reads++;
+          return fail
+              ? ngNavJson({'error': 'archive read refused'}, status: 503)
+              : ngNavSessions([
+                  ngNavSession(
+                    'archive',
+                    title: 'Recovered archive',
+                    archived: true,
+                  ),
+                ]);
         }
-        await refresh;
-        await state.refresh();
-        await tester.pump(const Duration(seconds: 30));
-        expect(reads, 1);
-        expect(tester.takeException(), isNull);
+        return ngNavJson({});
       },
     );
-  }
+    await tester.pumpWidget(fixture.app(NgArchivedPage(onOpenSession: (_) {})));
+    await pumpNgNav(tester);
+    expect(find.text("Couldn't load archived chats"), findsOneWidget);
+    expect(reads, 1);
 
-  testWidgets(
-    'progressive polling stays paused behind hidden pane and background lifecycle',
-    (tester) async {
-      var reads = 0;
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      Widget browser({required bool visible}) => _browser(
-        stateKey: key,
-        visible: visible,
-        refreshInterval: const Duration(seconds: 10),
-        progressive: (_) async {
+    fail = false;
+    expect(
+      find.text('Retry'),
+      findsOneWidget,
+      reason: 'archive read failures need an explicit retry action',
+    );
+    await tester.tap(find.text('Retry'));
+    await pumpNgNav(tester);
+    expect(reads, 2);
+    expect(find.text('Recovered archive'), findsOneWidget);
+  });
+
+  testWidgets('visible Archived page catches up when the app resumes', (
+    tester,
+  ) async {
+    var reads = 0;
+    final fixture = await NgMigrationD4NavFixture.create(
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/sessions') &&
+            request.url.queryParameters['archived'] == 'only') {
           reads++;
-          return WorkspaceSessionsData(sessions: [_chat('chat')]);
-        },
-      );
-      await tester.pumpWidget(browser(visible: false));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 30));
-      expect(reads, 1);
-      await tester.pumpWidget(browser(visible: true));
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pump();
-      expect(reads, 2);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump(const Duration(seconds: 30));
-      expect(reads, 2);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pump();
-      expect(reads, 3);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+          return ngNavSessions([
+            ngNavSession(
+              'archive-$reads',
+              title: reads == 1 ? 'Old archive' : 'Fresh archive',
+              archived: true,
+            ),
+          ]);
+        }
+        return ngNavJson({});
+      },
+    );
+    await tester.pumpWidget(fixture.app(NgArchivedPage(onOpenSession: (_) {})));
+    await pumpNgNav(tester);
+    expect(find.text('Old archive'), findsOneWidget);
 
-  // Issue #149: the visible-pane tick must read only the authority the
-  // selected filter renders, without narrowing anything the user asked for.
-  testWidgets(
-    'a scoped tick reads without archives while refresh keeps the full read',
-    (tester) async {
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      var full = 0;
-      var scoped = 0;
-      await tester.pumpWidget(
-        _browser(
-          stateKey: key,
-          refreshInterval: const Duration(seconds: 10),
-          progressive: (_) async {
-            full++;
-            return WorkspaceSessionsData(sessions: [_chat('chat')]);
-          },
-          withoutArchives: (_) async {
-            scoped++;
-            return WorkspaceSessionsData(sessions: [_chat('chat')]);
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(full, 1, reason: 'the first load stays complete');
-      expect(scoped, 0);
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pump();
-      expect(scoped, 1, reason: 'the tick drops the archive authority');
-      expect(full, 1);
-      await key.currentState!.refresh();
-      await tester.pumpAndSettle();
-      expect(full, 2, reason: 'an explicit refresh keeps its full scope');
-      expect(scoped, 1);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await pumpNgNav(tester);
+    expect(reads, 2);
+    expect(find.text('Fresh archive'), findsOneWidget);
+    expect(find.text('Old archive'), findsNothing);
+  });
 
-  testWidgets('an explicit refresh is never satisfied by a scoped tick', (
+  testWidgets('visible Archived page polls and unmounted page stops polling', (
     tester,
   ) async {
-    final key = GlobalKey<WorkspaceSessionsScreenState>();
-    final firstFull = _Flight();
-    final tick = _Flight();
-    final queuedFull = _Flight();
-    var full = 0;
-    var scoped = 0;
-    await tester.pumpWidget(
-      _browser(
-        stateKey: key,
-        refreshInterval: const Duration(seconds: 10),
-        progressive: (onProgress) =>
-            (++full == 1 ? firstFull : queuedFull).load(onProgress),
-        withoutArchives: (onProgress) {
-          scoped++;
-          return tick.load(onProgress);
-        },
-      ),
+    var reads = 0;
+    final fixture = await NgMigrationD4NavFixture.create(
+      handler: (request) async {
+        if (request.url.path.endsWith('/api/sessions') &&
+            request.url.queryParameters['archived'] == 'only') {
+          reads++;
+          return ngNavSessions([
+            ngNavSession(
+              'archive-$reads',
+              title: 'Archive revision $reads',
+              archived: true,
+            ),
+          ]);
+        }
+        return ngNavJson({});
+      },
     );
-    firstFull.done.complete(WorkspaceSessionsData(sessions: [_chat('first')]));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(fixture.app(NgArchivedPage(onOpenSession: (_) {})));
+    await pumpNgNav(tester);
+    expect(reads, 1);
+
     await tester.pump(const Duration(seconds: 10));
-    await tester.pump();
-    expect(scoped, 1);
-    expect(full, 1);
-    var refreshed = false;
-    final refresh = key.currentState!.refresh().then((_) => refreshed = true);
-    await tester.pump();
-    expect(full, 1, reason: 'the queued full read waits for the scoped tick');
-    tick.done.complete(WorkspaceSessionsData(sessions: [_chat('ticked')]));
-    await tester.pump();
-    await tester.pump();
+    await pumpNgNav(tester);
+    final visibleReads = reads;
+    final latestVisible = find.text('Archive revision 2').evaluate().isNotEmpty;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 30));
+
     expect(
-      refreshed,
-      isFalse,
-      reason: 'a scoped tick cannot complete an explicit full refresh',
+      visibleReads,
+      2,
+      reason: 'the visible archive authority must refresh on its cadence',
     );
-    expect(full, 2, reason: 'the refresh owns its own complete read');
-    queuedFull.done.complete(WorkspaceSessionsData(sessions: [_chat('final')]));
-    await refresh;
-    await tester.pumpAndSettle();
-    expect(refreshed, isTrue);
-    expect(find.text('final'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
+    expect(latestVisible, isTrue);
+    expect(reads, visibleReads, reason: 'disposed archive polling must stop');
   });
 
-  testWidgets('overlapping scoped ticks share one scan and a newer page wins', (
-    tester,
-  ) async {
-    final key = GlobalKey<WorkspaceSessionsScreenState>();
-    final firstFull = _Flight();
-    final tick = _Flight();
-    final later = _Flight();
-    var full = 0;
-    var scoped = 0;
-    await tester.pumpWidget(
-      _browser(
-        stateKey: key,
-        refreshInterval: const Duration(seconds: 10),
-        progressive: (onProgress) =>
-            (++full == 1 ? firstFull : later).load(onProgress),
-        withoutArchives: (onProgress) {
-          scoped++;
-          return tick.load(onProgress);
+  testWidgets(
+    'Archived resume failure retains old rows behind a retryable notice',
+    (tester) async {
+      var fail = false;
+      var reads = 0;
+      final fixture = await NgMigrationD4NavFixture.create(
+        handler: (request) async {
+          if (request.url.path.endsWith('/api/sessions') &&
+              request.url.queryParameters['archived'] == 'only') {
+            reads++;
+            return fail
+                ? ngNavJson({'error': 'refresh refused'}, status: 503)
+                : ngNavSessions([
+                    ngNavSession(
+                      'archive',
+                      title: 'Retained archive',
+                      archived: true,
+                    ),
+                  ]);
+          }
+          return ngNavJson({});
         },
-      ),
-    );
-    firstFull.done.complete(WorkspaceSessionsData(sessions: [_chat('first')]));
-    await tester.pumpAndSettle();
-    for (var pass = 0; pass < 3; pass++) {
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pump();
-    }
-    expect(
-      scoped,
-      1,
-      reason: 'overlapping scans still share in-flight work (PR #156)',
-    );
-    final refresh = key.currentState!.refresh();
-    await tester.pump();
-    tick.done.complete(WorkspaceSessionsData(sessions: [_chat('ticked')]));
-    await tester.pump();
-    await tester.pump();
-    expect(full, 2);
-    later.emit(
-      WorkspaceSessionsData(sessions: [_chat('newer')], isPartial: true),
-    );
-    await tester.pump();
-    tick.emit(
-      WorkspaceSessionsData(sessions: [_chat('stale')], isPartial: true),
-    );
-    await tester.pump();
-    expect(
-      find.text('newer'),
-      findsOneWidget,
-      reason: 'a newer first page survives an older shared scan',
-    );
-    expect(find.text('stale'), findsNothing);
-    later.done.complete(WorkspaceSessionsData(sessions: [_chat('final')]));
-    await refresh;
-    await tester.pumpAndSettle();
-    expect(find.text('final'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
+      );
+      await tester.pumpWidget(
+        fixture.app(NgArchivedPage(onOpenSession: (_) {})),
+      );
+      await pumpNgNav(tester);
+      expect(find.text('Retained archive'), findsOneWidget);
 
-  testWidgets('a scoped tick carries the archive authority forward', (
+      fail = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpNgNav(tester);
+      expect(reads, 2);
+      expect(find.text("Couldn't load archived chats"), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(
+        find.text('Retained archive'),
+        findsOneWidget,
+        reason: 'a failed archive poll must retain the last usable rows',
+      );
+    },
+  );
+
+  testWidgets('Archived rows are fenced to the selected profile owner', (
     tester,
   ) async {
-    _largeViewport(tester);
-    await tester.pumpWidget(
-      _browser(
-        refreshInterval: const Duration(seconds: 10),
-        progressive: (_) async => WorkspaceSessionsData(
-          sessions: [_chat('active')],
-          archivedSessions: [_chat('filed-away', archived: true)],
-        ),
-        // The archive-free loader reports an empty archive that the default
-        // constructor rule would otherwise call "known", exactly as
-        // _loadWorkspaceSessionsData(includeArchives: false) does.
-        withoutArchives: (_) async =>
-            WorkspaceSessionsData(sessions: [_chat('active')]),
-      ),
+    final held = Completer<http.Response>();
+    addTearDown(() {
+      if (!held.isCompleted) held.complete(ngNavSessions(const []));
+    });
+    final first = await NgMigrationD4NavFixture.create(
+      connection: ngNavConnection(id: 'owner', profile: 'work'),
+      handler: (request) async {
+        expect(request.url.queryParameters['profile'], 'work');
+        return ngNavSessions([
+          ngNavSession('work', title: 'Work archive', archived: true),
+        ]);
+      },
     );
-    await tester.pumpAndSettle();
-    for (var pass = 0; pass < 3; pass++) {
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pump();
-    }
-    await tester.tap(find.widgetWithText(ChoiceChip, l10n.archived));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(first.app(NgArchivedPage(onOpenSession: (_) {})));
+    await pumpNgNav(tester);
+    expect(find.text('Work archive'), findsOneWidget);
+
+    final second = await NgMigrationD4NavFixture.create(
+      connection: ngNavConnection(id: 'owner', profile: 'personal'),
+      handler: (request) {
+        expect(request.url.queryParameters['profile'], 'personal');
+        return held.future;
+      },
+    );
+    await tester.pumpWidget(second.app(NgArchivedPage(onOpenSession: (_) {})));
+    await tester.pump();
     expect(
-      find.text('filed-away'),
-      findsOneWidget,
-      reason: 'an active-only tick must not blank the archive collection',
+      find.text('Work archive'),
+      findsNothing,
+      reason: 'a departed profile must clear before its replacement answers',
     );
-    expect(find.byType(EmptyState), findsNothing);
-    expect(find.widgetWithText(TextButton, l10n.retry), findsNothing);
-    await tester.pumpWidget(const SizedBox());
+    held.complete(
+      ngNavSessions([
+        ngNavSession('personal', title: 'Personal archive', archived: true),
+      ]),
+    );
+    await pumpNgNav(tester);
+    expect(find.text('Work archive'), findsNothing);
+    expect(find.text('Personal archive'), findsOneWidget);
+  });
+
+  test('project move fences a held membership overview revision', () async {
+    late NgMigrationD4ProjectsGateway gateway;
+    final fixture = await NgMigrationD4NavFixture.create(
+      gatewayFactory: (connection, dashboard) {
+        gateway = NgMigrationD4ProjectsGateway(
+          connection,
+          dashboard: dashboard,
+          projectRows: const [
+            {
+              'id': 'destination-project',
+              'slug': 'destination',
+              'name': 'Destination',
+              'primary_path': '/srv/destination',
+              'folders': <Object?>[],
+            },
+          ],
+        );
+        return gateway;
+      },
+    );
+    final repository = gateway.projects(fixture.preferences).repository;
+    await repository.refresh();
+    final heldTree = Completer<Map<String, dynamic>>();
+    gateway.projectTreeReplies.add(heldTree.future);
+    gateway.projectTreeResult = const {
+      'projects': <Object?>[
+        {
+          'id': 'destination-project',
+          'label': 'Destination',
+          'sessionIds': <String>['chat'],
+        },
+      ],
+      'scoped_session_ids': <String>['chat'],
+    };
+
+    final heldOverview = repository.overview(refresh: true);
+    await pumpEventQueue();
+    expect(
+      gateway.calls.where((call) => call.method == 'projects.tree'),
+      hasLength(1),
+    );
+    await repository.moveSessionToProject('chat', 'destination-project');
+    heldTree.complete(const {
+      'projects': <Object?>[
+        {
+          'id': 'old-project',
+          'label': 'Old project',
+          'sessionIds': <String>['chat'],
+        },
+      ],
+      'scoped_session_ids': <String>['chat'],
+    });
+    final accepted = await heldOverview;
+
+    expect(
+      gateway.calls.where((call) => call.method == 'projects.tree'),
+      hasLength(2),
+    );
+    expect(accepted.sessionProjects['chat'], 'destination-project');
+    expect(
+      gateway.calls
+          .where((call) => call.method == 'session.workspace.move')
+          .single
+          .params,
+      {'session_key': 'chat', 'cwd': '/srv/destination'},
+    );
+  });
+
+  testWidgets('Unassigned search filters only the classified projection', (
+    tester,
+  ) async {
+    final fixture = await NgMigrationD4NavFixture.create(
+      gatewayFactory: (connection, dashboard) =>
+          NgMigrationD4ProjectsGateway(connection, dashboard: dashboard),
+      handler: (request) async => request.url.path.endsWith('/api/sessions')
+          ? ngNavSessions([ngNavSession('chat', title: 'Recovered chat')])
+          : ngNavJson({}),
+    );
+    await tester.pumpWidget(
+      fixture.app(NgUnassignedPage(onOpenSession: (_) {})),
+    );
+    await pumpNgNav(tester);
+    await tester.enterText(
+      find.byKey(const Key('ng-unassigned-search')),
+      'absent',
+    );
+    await tester.pump();
+    expect(find.text('Recovered chat'), findsNothing);
   });
 }
