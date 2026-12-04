@@ -1,16 +1,95 @@
 package com.hermesagent.ares.localruntime
 
-import com.sun.net.httpserver.HttpServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.net.InetSocketAddress
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+
+/** Minimal stdlib-only loopback HTTP/1.1 test server (no com.sun.* dependency). */
+private class LoopbackHttpTestServer(
+    private val handler: (reqHeaders: Map<String, String>, callNum: Int) -> HttpResponseSpec,
+) : AutoCloseable {
+    data class HttpResponseSpec(
+        val status: Int,
+        val headers: Map<String, String> = emptyMap(),
+        val body: ByteArray = ByteArray(0),
+    )
+
+    private val server = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
+    private val running = AtomicBoolean(true)
+    private val counter = AtomicInteger(0)
+    val port: Int get() = server.localPort
+    val requestCount: Int get() = counter.get()
+
+    private val thread = Thread {
+        while (running.get()) {
+            val socket = try {
+                server.accept()
+            } catch (_: Throwable) {
+                break
+            }
+            try {
+                socket.use { s ->
+                    val reader = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.ISO_8859_1))
+                    reader.readLine() ?: return@use
+                    val headers = mutableMapOf<String, String>()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        val idx = line.indexOf(':')
+                        if (idx > 0) {
+                            headers[line.substring(0, idx).trim().lowercase()] = line.substring(idx + 1).trim()
+                        }
+                    }
+                    val resp = handler(headers, counter.incrementAndGet())
+                    val out = s.getOutputStream()
+                    val reason = when (resp.status) {
+                        200 -> "OK"
+                        206 -> "Partial Content"
+                        302 -> "Found"
+                        416 -> "Range Not Satisfiable"
+                        else -> "Status"
+                    }
+                    val sb = StringBuilder()
+                    sb.append("HTTP/1.1 ${resp.status} $reason\r\n")
+                    sb.append("Connection: close\r\n")
+                    if (!resp.headers.keys.any { it.equals("Content-Length", ignoreCase = true) }) {
+                        sb.append("Content-Length: ${resp.body.size}\r\n")
+                    }
+                    for ((k, v) in resp.headers) {
+                        sb.append("$k: $v\r\n")
+                    }
+                    sb.append("\r\n")
+                    out.write(sb.toString().toByteArray(Charsets.ISO_8859_1))
+                    if (resp.body.isNotEmpty()) {
+                        out.write(resp.body)
+                    }
+                    out.flush()
+                }
+            } catch (_: Throwable) {
+                // Ignore client disconnect during tests.
+            }
+        }
+    }.apply {
+        isDaemon = true
+        start()
+    }
+
+    override fun close() {
+        running.set(false)
+        runCatching { server.close() }
+        thread.join(2000)
+    }
+}
 
 class LocalModelDownloaderTest {
 
@@ -38,18 +117,16 @@ class LocalModelDownloaderTest {
     @Test
     fun downloadsVerifiesSha256AndPublishesAtomically() {
         val payload = ByteArray(128 * 1024) { (it % 251).toByte() }
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/model.gguf") { ex ->
-            ex.responseHeaders.add("ETag", "\"etag-v1\"")
-            ex.sendResponseHeaders(200, payload.size.toLong())
-            ex.responseBody.use { it.write(payload) }
-        }
-        server.start()
-        try {
+        LoopbackHttpTestServer { _, _ ->
+            LoopbackHttpTestServer.HttpResponseSpec(
+                status = 200,
+                headers = mapOf("ETag" to "\"etag-v1\""),
+                body = payload,
+            )
+        }.use { server ->
             val paths = LocalRuntimePaths(tempFolder.newFolder("files"))
             val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
-            val url = "http://127.0.0.1:${server.address.port}/model.gguf"
-            val model = makeModel(payload, url)
+            val model = makeModel(payload, "http://127.0.0.1:${server.port}/model.gguf")
 
             val snap = downloader.downloadBlocking(model)
             assertEquals(LocalModelDownloader.State.READY, snap.state)
@@ -57,26 +134,20 @@ class LocalModelDownloaderTest {
             assertTrue(paths.modelFile(model).isFile)
             assertFalse(paths.modelPartialFile(model).exists())
             assertTrue(downloader.verifyInstalledModel(model))
-        } finally {
-            server.stop(0)
         }
     }
 
     @Test
     fun rejectsSha256MismatchAndNeverClaimsReady() {
         val payload = "corrupted-model-bytes".toByteArray()
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/bad.gguf") { ex ->
-            ex.sendResponseHeaders(200, payload.size.toLong())
-            ex.responseBody.use { it.write(payload) }
-        }
-        server.start()
-        try {
+        LoopbackHttpTestServer { _, _ ->
+            LoopbackHttpTestServer.HttpResponseSpec(status = 200, body = payload)
+        }.use { server ->
             val paths = LocalRuntimePaths(tempFolder.newFolder("files-sha"))
             val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
             val model = makeModel(
                 payload,
-                "http://127.0.0.1:${server.address.port}/bad.gguf",
+                "http://127.0.0.1:${server.port}/bad.gguf",
                 shaOverride = "0".repeat(64),
             )
 
@@ -86,38 +157,37 @@ class LocalModelDownloaderTest {
             assertFalse(paths.modelFile(model).exists())
             assertFalse(paths.modelPartialFile(model).exists())
             assertFalse(downloader.verifyInstalledModel(model))
-        } finally {
-            server.stop(0)
         }
     }
 
     @Test
     fun resumesFromPartialWith206AndMatchingEtag() {
         val payload = ByteArray(96 * 1024) { ((it * 7) % 256).toByte() }
-        val requests = AtomicInteger(0)
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/resume.gguf") { ex ->
-            requests.incrementAndGet()
-            val range = ex.requestHeaders.getFirst("Range")
-            ex.responseHeaders.add("ETag", "\"strong-1\"")
+        LoopbackHttpTestServer { headers, _ ->
+            val range = headers["range"]
             if (range != null && range.startsWith("bytes=")) {
                 val start = range.removePrefix("bytes=").removeSuffix("-").toInt()
                 val slice = payload.copyOfRange(start, payload.size)
-                ex.responseHeaders.add("Content-Range", "bytes $start-${payload.size - 1}/${payload.size}")
-                ex.sendResponseHeaders(206, slice.size.toLong())
-                ex.responseBody.use { it.write(slice) }
+                LoopbackHttpTestServer.HttpResponseSpec(
+                    status = 206,
+                    headers = mapOf(
+                        "ETag" to "\"strong-1\"",
+                        "Content-Range" to "bytes $start-${payload.size - 1}/${payload.size}",
+                    ),
+                    body = slice,
+                )
             } else {
-                ex.sendResponseHeaders(200, payload.size.toLong())
-                ex.responseBody.use { it.write(payload) }
+                LoopbackHttpTestServer.HttpResponseSpec(
+                    status = 200,
+                    headers = mapOf("ETag" to "\"strong-1\""),
+                    body = payload,
+                )
             }
-        }
-        server.start()
-        try {
+        }.use { server ->
             val paths = LocalRuntimePaths(tempFolder.newFolder("files-resume"))
             val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
-            val model = makeModel(payload, "http://127.0.0.1:${server.address.port}/resume.gguf")
+            val model = makeModel(payload, "http://127.0.0.1:${server.port}/resume.gguf")
 
-            // Seed a durable partial + matching ETag metadata (simulating a prior pause).
             paths.modelsDir.mkdirs()
             val half = payload.size / 2
             paths.modelPartialFile(model).writeBytes(payload.copyOfRange(0, half))
@@ -127,39 +197,36 @@ class LocalModelDownloaderTest {
 
             val snap = downloader.downloadBlocking(model)
             assertEquals(LocalModelDownloader.State.READY, snap.state)
-            assertEquals(1, requests.get())
+            assertEquals(1, server.requestCount)
             assertTrue(paths.modelFile(model).readBytes().contentEquals(payload))
-        } finally {
-            server.stop(0)
         }
     }
 
     @Test
     fun restartsCleanlyFromZeroOnEtagMismatchOrMalformedRange() {
         val payload = ByteArray(64 * 1024) { ((it * 13) % 256).toByte() }
-        val requests = AtomicInteger(0)
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/etag-change.gguf") { ex ->
-            val call = requests.incrementAndGet()
-            val range = ex.requestHeaders.getFirst("Range")
-            ex.responseHeaders.add("ETag", "\"new-etag-v2\"")
-            if (call == 1 && range != null) {
-                // Return malformed Content-Range + changed ETag -> must restart from 0!
-                ex.responseHeaders.add("Content-Range", "bytes 0-10/999999")
-                ex.sendResponseHeaders(206, 11)
-                ex.responseBody.use { it.write(ByteArray(11)) }
+        LoopbackHttpTestServer { headers, call ->
+            if (call == 1 && headers.containsKey("range")) {
+                LoopbackHttpTestServer.HttpResponseSpec(
+                    status = 206,
+                    headers = mapOf(
+                        "ETag" to "\"new-etag-v2\"",
+                        "Content-Range" to "bytes 0-10/999999",
+                    ),
+                    body = ByteArray(11),
+                )
             } else {
-                ex.sendResponseHeaders(200, payload.size.toLong())
-                ex.responseBody.use { it.write(payload) }
+                LoopbackHttpTestServer.HttpResponseSpec(
+                    status = 200,
+                    headers = mapOf("ETag" to "\"new-etag-v2\""),
+                    body = payload,
+                )
             }
-        }
-        server.start()
-        try {
+        }.use { server ->
             val paths = LocalRuntimePaths(tempFolder.newFolder("files-etag"))
             val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
-            val model = makeModel(payload, "http://127.0.0.1:${server.address.port}/etag-change.gguf")
+            val model = makeModel(payload, "http://127.0.0.1:${server.port}/etag-change.gguf")
 
-            // Seed stale partial from old ETag.
             paths.modelsDir.mkdirs()
             paths.modelPartialFile(model).writeBytes(ByteArray(1024) { 0x55 })
             paths.modelMetaFile(model).writeText(
@@ -168,10 +235,79 @@ class LocalModelDownloaderTest {
 
             val snap = downloader.downloadBlocking(model)
             assertEquals(LocalModelDownloader.State.READY, snap.state)
-            assertEquals(2, requests.get())
+            assertEquals(2, server.requestCount)
             assertTrue(paths.modelFile(model).readBytes().contentEquals(payload))
-        } finally {
-            server.stop(0)
+        }
+    }
+
+    @Test
+    fun pausesWithDurablePartialAndFreshDownloaderResumesRealHttp() {
+        val payload = ByteArray(1024 * 1024) { (it % 251).toByte() }
+        LoopbackHttpTestServer { headers, _ ->
+            val offset = headers["range"]?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
+            LoopbackHttpTestServer.HttpResponseSpec(
+                status = if (offset > 0) 206 else 200,
+                headers = if (offset > 0) mapOf("ETag" to "\"pause-v1\"",
+                    "Content-Range" to "bytes $offset-${payload.size - 1}/${payload.size}")
+                    else mapOf("ETag" to "\"pause-v1\""),
+                body = payload.copyOfRange(offset, payload.size),
+            )
+        }.use { server ->
+            val paths = LocalRuntimePaths(tempFolder.newFolder("files-pause"))
+            val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
+            val model = makeModel(payload, "http://127.0.0.1:${server.port}/pause.gguf")
+            val paused = downloader.downloadBlocking(model) { progress ->
+                if (progress.state == LocalModelDownloader.State.DOWNLOADING && progress.downloadedBytes > 0) {
+                    downloader.pause()
+                }
+            }
+            assertEquals(LocalModelDownloader.State.PAUSED, paused.state)
+            assertTrue(paths.modelPartialFile(model).length() > 0)
+            assertFalse(paths.modelFile(model).exists())
+            val resumed = LocalModelDownloader(paths, allowLoopbackHttpForTests = true).downloadBlocking(model)
+            assertEquals(LocalModelDownloader.State.READY, resumed.state)
+            assertEquals(2, server.requestCount)
+            assertTrue(paths.modelFile(model).readBytes().contentEquals(payload))
+        }
+    }
+
+    @Test
+    fun cancelDuringRealHttpRemovesPartialAndNeverPublishes() {
+        val payload = ByteArray(1024 * 1024) { (it % 251).toByte() }
+        LoopbackHttpTestServer { _, _ ->
+            LoopbackHttpTestServer.HttpResponseSpec(200, body = payload)
+        }.use { server ->
+            val paths = LocalRuntimePaths(tempFolder.newFolder("files-cancel"))
+            val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
+            val model = makeModel(payload, "http://127.0.0.1:${server.port}/cancel.gguf")
+            val result = downloader.downloadBlocking(model) { progress ->
+                if (progress.state == LocalModelDownloader.State.DOWNLOADING && progress.downloadedBytes > 0) {
+                    downloader.cancel(model)
+                }
+            }
+            assertEquals(LocalModelDownloader.State.IDLE, result.state)
+            assertFalse(paths.modelFile(model).exists())
+            assertFalse(paths.modelPartialFile(model).exists())
+            assertFalse(paths.modelMetaFile(model).exists())
+        }
+    }
+
+    @Test
+    fun interruptedHttpPreservesPartialButNeverClaimsReady() {
+        val payload = ByteArray(128 * 1024) { (it % 251).toByte() }
+        LoopbackHttpTestServer { _, _ ->
+            LoopbackHttpTestServer.HttpResponseSpec(200,
+                headers = mapOf("Content-Length" to payload.size.toString(), "ETag" to "\"interrupted\""),
+                body = payload.copyOfRange(0, payload.size / 2))
+        }.use { server ->
+            val paths = LocalRuntimePaths(tempFolder.newFolder("files-interrupted"))
+            val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
+            val model = makeModel(payload, "http://127.0.0.1:${server.port}/interrupted.gguf")
+            val result = downloader.downloadBlocking(model)
+            assertEquals(LocalModelDownloader.State.ERROR, result.state)
+            assertTrue(paths.modelPartialFile(model).length() > 0)
+            assertFalse(paths.modelFile(model).exists())
+            assertFalse(downloader.verifyInstalledModel(model))
         }
     }
 
