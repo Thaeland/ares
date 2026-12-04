@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_b_chat.dart';
+import 'support/ng_migration_d3_app.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/core/widgets/chat_context_header.dart';
 import 'package:hermes_android/core/widgets/hermes_components.dart';
@@ -23,15 +28,6 @@ Widget _app(ThemeData theme, Widget child) => MaterialApp(
   ),
 );
 
-BoxDecoration _bubbleDecoration(WidgetTester tester, Key key) {
-  final container = tester.widget<Container>(
-    find
-        .descendant(of: find.byKey(key), matching: find.byType(Container))
-        .first,
-  );
-  return container.decoration! as BoxDecoration;
-}
-
 List<Color> _codeColors(SelectableText code) {
   final colors = <Color>[];
   void visit(TextSpan span, Color inherited) {
@@ -46,6 +42,36 @@ List<Color> _codeColors(SelectableText code) {
   return colors;
 }
 
+List<Color> _transcriptCodeColors(WidgetTester tester) {
+  final rich = tester
+      .widgetList<RichText>(
+        find.descendant(
+          of: find.byType(MarkdownCodeBlock),
+          matching: find.byType(RichText),
+        ),
+      )
+      .singleWhere((w) => w.text.toPlainText().contains('final value'));
+  final colors = <Color>[];
+  void visit(InlineSpan span, Color? inherited) {
+    final ink = span.style?.color ?? inherited;
+    if (span is TextSpan) {
+      if (span.text?.isNotEmpty == true) {
+        expect(ink, isNotNull);
+        colors.add(ink!);
+      }
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        visit(child, ink);
+      }
+    }
+  }
+
+  visit(
+    rich.text,
+    DefaultTextStyle.of(tester.element(find.byWidget(rich))).style.color,
+  );
+  return colors;
+}
+
 void main() {
   for (final palette in HermesPalette.values) {
     for (final brightness in Brightness.values) {
@@ -53,80 +79,107 @@ void main() {
       final theme = hermesTheme(brightness, palette: palette);
       final tokens = theme.extension<HermesTokens>()!;
 
-      testWidgets('$label message prose and inline code use paired tokens', (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          _app(
-            theme,
-            const Column(
-              children: [
-                MessageBubble(
-                  key: Key('themed-user'),
-                  content: 'User **prose** and `code`.',
-                  isUser: true,
-                ),
-                MessageBubble(
-                  key: Key('themed-assistant'),
-                  content: 'Assistant **prose** and `code`.',
-                  isUser: false,
-                ),
-              ],
-            ),
-          ),
-        );
-        expect(
-          _bubbleDecoration(tester, const Key('themed-user')).color,
-          tokens.accent,
-        );
-        expect(
-          _bubbleDecoration(tester, const Key('themed-assistant')).color,
-          tokens.raised,
-        );
-        for (final isUser in [true, false]) {
-          final key = Key(isUser ? 'themed-user' : 'themed-assistant');
-          final markdown = tester.widget<MarkdownBody>(
-            find.descendant(
-              of: find.byKey(key),
-              matching: find.byType(MarkdownBody),
+      testWidgets(
+        '$label NextGen prose and inline code keep readable paired tokens',
+        (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          final prefs = await SharedPreferences.getInstance();
+          await NextGenPreferences.setAccent(
+            prefs,
+            NextGenPreferences.mapClassicPalette(palette),
+          );
+          final ngTheme = nextGenTheme(brightness, NextGenLook.instance);
+          final colors = ngTheme.extension<NgColors>()!;
+          final fixture = await NgMigrationBChat.create(
+            history: [
+              {
+                'id': 1,
+                'role': 'user',
+                'content': 'User **prose** and `code`.',
+              },
+              {
+                'id': 2,
+                'role': 'assistant',
+                'content': 'Assistant **prose** and `code`.',
+                'finish_reason': 'stop',
+              },
+            ],
+          );
+          await tester.pumpWidget(
+            ngD3App(
+              preferences: prefs,
+              gateway: fixture.gateway,
+              theme: ngTheme,
+              child: NgChatView(chat: fixture.chat),
             ),
           );
-          final sheet = markdown.styleSheet!;
-          final foreground = isUser ? tokens.onAccent : tokens.onSurface;
-          final background = isUser ? tokens.accent : tokens.raised;
-          for (final style in [
-            sheet.p,
-            sheet.h1,
-            sheet.h2,
-            sheet.h3,
-            sheet.h4,
-            sheet.h5,
-            sheet.h6,
-            sheet.em,
-            sheet.strong,
-            sheet.del,
-            sheet.blockquote,
-            sheet.checkbox,
-            sheet.listBullet,
-            sheet.tableHead,
-            sheet.tableBody,
+          await tester.pumpAndSettle();
+          final user = find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.key is ValueKey<String> &&
+                (w.key as ValueKey<String>).value.startsWith('ng-user-bubble-'),
+          );
+          expect(user, findsOneWidget);
+          expect(
+            (tester.widget<Container>(user).decoration! as BoxDecoration).color,
+            colors.userBubble,
+          );
+          final userMarkdown = tester.widget<MarkdownBody>(
+            find.descendant(of: user, matching: find.byType(MarkdownBody)),
+          );
+          final assistantMarkdown = tester
+              .widgetList<MarkdownBody>(find.byType(MarkdownBody))
+              .singleWhere((w) => w.data.startsWith('Assistant'));
+          for (final (markdown, foreground, background) in [
+            (userMarkdown, colors.onUserBubble, colors.userBubble),
+            (assistantMarkdown, colors.text, colors.background),
           ]) {
-            expect(style?.color, foreground);
+            final sheet = markdown.styleSheet!;
+            for (final (name, style) in [
+              ('p', sheet.p),
+              ('h1', sheet.h1),
+              ('h2', sheet.h2),
+              ('h3', sheet.h3),
+              ('h4', sheet.h4),
+              ('h5', sheet.h5),
+              ('h6', sheet.h6),
+              ('em', sheet.em),
+              ('strong', sheet.strong),
+              ('del', sheet.del),
+              ('blockquote', sheet.blockquote),
+              ('checkbox', sheet.checkbox),
+              ('listBullet', sheet.listBullet),
+              ('tableHead', sheet.tableHead),
+              ('tableBody', sheet.tableBody),
+            ]) {
+              // NextGen leaves inherited Markdown variants unset; resolve the
+              // same paragraph ink the renderer inherits, not null as a color.
+              final ink = style?.color ?? sheet.p!.color!;
+              expect(
+                ink,
+                foreground,
+                reason:
+                    '${markdown.data.startsWith('User') ? 'user' : 'assistant'} $name must keep the role-specific paired ink',
+              );
+              expect(contrastRatio(ink, background), greaterThanOrEqualTo(4.5));
+            }
+            expect(sheet.code!.color, isNotNull);
             expect(
-              contrastRatio(style!.color!, background),
+              contrastRatio(
+                sheet.code!.color!,
+                sheet.code!.backgroundColor ?? background,
+              ),
+              greaterThanOrEqualTo(4.5),
+            );
+            expect(
+              contrastRatio(sheet.a!.color!, background),
               greaterThanOrEqualTo(4.5),
             );
           }
-          expect(sheet.code!.backgroundColor, tokens.accentContainer);
-          expect(sheet.code!.color, tokens.onAccentContainer);
-          expect(
-            contrastRatio(sheet.code!.color!, sheet.code!.backgroundColor!),
-            greaterThanOrEqualTo(4.5),
-          );
-          expect(sheet.a!.color, isUser ? tokens.onAccent : tokens.accent);
-        }
-        expect(tester.takeException(), isNull);
-      });
+          expect(tester.takeException(), isNull);
+        },
+      );
 
       testWidgets('$label fenced code syntax is theme-derived and readable', (
         tester,
@@ -211,50 +264,54 @@ void main() {
   }
 
   testWidgets(
-    'mounted bubbles and cached code recolour within one brightness',
+    'mounted NextGen bubbles and cached code recolour without remount',
     (tester) async {
-      const child = Column(
-        children: [
-          MessageBubble(
-            key: Key('persistent-user'),
-            content: 'A `code` message.',
-            isUser: true,
-          ),
-          MarkdownCodeBlock(
-            key: Key('persistent-code'),
-            code: 'final value = "Hermes";',
-            language: 'dart',
-          ),
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final fixture = await NgMigrationBChat.create(
+        history: [
+          {'id': 1, 'role': 'user', 'content': 'A `code` message.'},
+          {
+            'id': 2,
+            'role': 'assistant',
+            'content': '```dart\nfinal value = "Hermes";\n```',
+            'finish_reason': 'stop',
+          },
         ],
       );
-      final blue = hermesTheme(Brightness.dark, palette: HermesPalette.blue);
-      await tester.pumpWidget(_app(blue, child));
+      Future<void> show(NgAccent accent) async {
+        await NextGenPreferences.setAccent(prefs, accent);
+        await tester.pumpWidget(
+          ngD3App(
+            preferences: prefs,
+            gateway: fixture.gateway,
+            theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+            child: NgChatView(key: ObjectKey(fixture.chat), chat: fixture.chat),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await show(NgAccent.blue);
       await tester.tap(find.byTooltip('Wrap lines'));
       await tester.pump();
-      final previousState = tester.state(
-        find.byKey(const Key('persistent-code')),
-      );
-      final previousColors = _codeColors(
-        tester.widget<SelectableText>(find.byType(SelectableText)),
-      );
-
-      final pink = hermesTheme(Brightness.dark, palette: HermesPalette.pink);
-      await tester.pumpWidget(_app(pink, child));
-      await tester.pump();
-      final tokens = pink.extension<HermesTokens>()!;
-      expect(
-        tester.state(find.byKey(const Key('persistent-code'))),
-        same(previousState),
-      );
+      final previousState = tester.state(find.byType(MarkdownCodeBlock));
+      final previousColors = _transcriptCodeColors(tester);
+      await show(NgAccent.pink);
+      expect(tester.state(find.byType(MarkdownCodeBlock)), same(previousState));
       expect(find.byTooltip('Scroll horizontally'), findsOneWidget);
+      final user = find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.key is ValueKey<String> &&
+            (w.key as ValueKey<String>).value.startsWith('ng-user-bubble-'),
+      );
+      final colors = NgColors.of(tester.element(user));
       expect(
-        _bubbleDecoration(tester, const Key('persistent-user')).color,
-        tokens.accent,
+        (tester.widget<Container>(user).decoration! as BoxDecoration).color,
+        colors.userBubble,
       );
-      final colors = _codeColors(
-        tester.widget<SelectableText>(find.byType(SelectableText)),
-      );
-      expect(colors, isNot(previousColors));
+      expect(_transcriptCodeColors(tester), isNot(previousColors));
       expect(tester.takeException(), isNull);
     },
   );

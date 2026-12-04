@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/client_certificate.dart';
-import 'package:hermes_android/core/screens/model_management_screen.dart';
+import 'package:hermes_android/nextgen/data/model_settings_controller.dart';
+import 'package:hermes_android/nextgen/ui/models_page.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'support/ng_migration_d3_app.dart';
 import 'package:hermes_android/core/screens/settings_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/widgets/auxiliary_models.dart';
-import 'package:hermes_android/main.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -141,25 +143,37 @@ class ModelFixture {
   );
 }
 
-Future<void> reveal(WidgetTester tester, Finder target) async {
-  await tester.scrollUntilVisible(
-    target,
-    180,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.pumpAndSettle();
-  await tester.ensureVisible(target);
-  await tester.pumpAndSettle();
+Future<NgModelSettingsController> loaded(ModelFixture fixture) async {
+  final c = NgModelSettingsController(fixture.client);
+  addTearDown(c.dispose);
+  addTearDown(fixture.client.close);
+  await c.load();
+  return c;
 }
 
-Future<void> changeMain(WidgetTester tester) async {
-  final provider = find.byType(DropdownButtonFormField<String>).first;
-  await tester.tap(provider);
+Future<void> mount(
+  WidgetTester tester,
+  ModelFixture f, {
+  double scale = 1,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final gateway = NextGenGateway(connection, dashboard: f.client);
+  addTearDown(gateway.dispose);
+  await tester.pumpWidget(
+    ngD3App(
+      preferences: await SharedPreferences.getInstance(),
+      gateway: gateway,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: NgModelsPage(connection: connection, client: f.client),
+        ),
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('other').last);
-  await tester.pumpAndSettle();
-  await reveal(tester, find.text('Set profile default'));
-  await tester.tap(find.text('Set profile default'));
 }
 
 void main() {
@@ -177,12 +191,10 @@ void main() {
     'openai-codex',
     'deepseek',
   ]) {
-    testWidgets(
+    test(
       'backend canonical $slug stays editable before and after save',
-      (tester) async {
+      () async {
         final snapshots = backend[slug] as Map<String, dynamic>;
-        final before = snapshots['before'] as Map<String, dynamic>;
-        final after = snapshots['after'] as Map<String, dynamic>;
         var saved = false;
         final writes = <Map<String, dynamic>>[];
         final reads = <String>[];
@@ -210,7 +222,8 @@ void main() {
               saved = true;
               return http.Response('{"ok":true}', 200);
             }
-            final snapshot = saved ? after : before;
+            final snapshot =
+                snapshots[saved ? 'after' : 'before'] as Map<String, dynamic>;
             final Object payload;
             if (path.endsWith('/info')) {
               reads.add(saved ? 'after-info' : 'before-info');
@@ -237,23 +250,11 @@ void main() {
           }),
         );
         addTearDown(client.close);
-        await tester.pumpWidget(
-          testAppWithL10n(
-            ModelManagementScreen(
-              connection: connection,
-              dashboardClient: client,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Set profile default'), findsOneWidget);
-        await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('new-model').last);
-        await tester.pumpAndSettle();
-        await reveal(tester, find.text('Set profile default'));
-        await tester.tap(find.text('Set profile default'));
-        await tester.pumpAndSettle();
+        final c = NgModelSettingsController(client);
+        addTearDown(c.dispose);
+        await c.load();
+        expect(c.canChangeMain, isTrue);
+        expect(await c.setMain(slug, 'new-model'), isA<NgModelSaved>());
         expect(writes, hasLength(1));
         expect(
           reads,
@@ -264,39 +265,37 @@ void main() {
             'after-route',
           ]),
         );
-        expect(find.textContaining('Profile default set to'), findsOneWidget);
-        expect(find.text('Set profile default'), findsOneWidget);
-        await tester.tap(find.widgetWithIcon(IconButton, Icons.refresh));
-        await tester.pumpAndSettle();
-        expect(find.text('Set profile default'), findsOneWidget);
+        expect(c.canChangeMain, isTrue);
+        await c.load();
+        expect(c.canChangeMain, isTrue);
+      },
+    );
+  }
+  for (final key in ['override', 'unknown', 'custom', 'named']) {
+    testWidgets(
+      'backend $key route remains read-only and private endpoint absent',
+      (tester) async {
+        final snapshot = backend[key] as Map<String, dynamic>;
+        final f = ModelFixture()
+          ..main = Map<String, dynamic>.from(snapshot['info'] as Map)
+          ..routeOverride = Map<String, dynamic>.from(snapshot['route'] as Map);
+        final c = await loaded(f);
+        expect(c.canChangeMain, isFalse);
+        expect(
+          await c.setMain('other', 'other-model'),
+          isA<NgModelSaveFailed>(),
+        );
+        await mount(tester, f);
+        expect(
+          find.byKey(const ValueKey('ng-models-change-default')),
+          findsNothing,
+        );
+        expect(find.textContaining('private.example'), findsNothing);
+        expect(f.writes, isEmpty);
         expect(tester.takeException(), isNull);
       },
     );
   }
-
-  for (final key in ['override', 'unknown', 'custom', 'named']) {
-    testWidgets('backend $key route remains read-only', (tester) async {
-      final snapshot = backend[key] as Map<String, dynamic>;
-      final fixture = ModelFixture()
-        ..main = Map<String, dynamic>.from(snapshot['info'] as Map)
-        ..routeOverride = Map<String, dynamic>.from(snapshot['route'] as Map);
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          ModelManagementScreen(
-            connection: connection,
-            dashboardClient: fixture.client,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Set profile default'), findsNothing);
-      expect(fixture.writes, isEmpty);
-      expect(find.textContaining('private.example'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
   for (final scenario in [
     'builtin endpoint override',
     'named endpoint',
@@ -304,19 +303,14 @@ void main() {
     'metadata malformed',
     'metadata mismatched',
   ]) {
-    testWidgets('actual info without base_url protects $scenario', (
-      tester,
-    ) async {
-      final fixture = ModelFixture();
+    test('actual info without base_url protects $scenario', () async {
+      final f = ModelFixture();
       if (scenario == 'builtin endpoint override') {
-        fixture.endpoint = 'https://private.example/v1';
+        f.endpoint = 'https://private.example/v1';
       } else if (scenario == 'named endpoint') {
-        fixture.main = {
-          'provider': 'research-server',
-          'model': 'private-model',
-        };
-        fixture.routeOverride = {
-          'current': {...fixture.main, 'base_url': ''},
+        f.main = {'provider': 'research-server', 'model': 'private-model'};
+        f.routeOverride = {
+          'current': {...f.main, 'base_url': ''},
           'endpoints': [
             {
               'id': 'research-server',
@@ -327,14 +321,14 @@ void main() {
           ],
         };
       } else if (scenario == 'metadata unavailable') {
-        fixture.routeStatus = 404;
+        f.routeStatus = 404;
       } else if (scenario == 'metadata malformed') {
-        fixture.routeOverride = {
-          'current': {...fixture.main},
+        f.routeOverride = {
+          'current': {...f.main},
           'endpoints': [],
         };
       } else {
-        fixture.routeOverride = {
+        f.routeOverride = {
           'current': {
             'provider': 'openai',
             'model': 'different',
@@ -343,44 +337,24 @@ void main() {
           'endpoints': [],
         };
       }
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          ModelManagementScreen(
-            connection: connection,
-            dashboardClient: fixture.client,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(fixture.main.containsKey('base_url'), isFalse);
-      expect(find.text('Set profile default'), findsNothing);
-      expect(find.byKey(const ValueKey('main:Provider:openai')), findsNothing);
-      expect(find.textContaining('private.example'), findsNothing);
-      expect(find.textContaining('<redacted>'), findsNothing);
-      expect(fixture.writes, isEmpty);
-      // Metadata failure does not block independent auxiliary controls, and a
-      // fresh authoritative empty endpoint re-enables a valid standard route.
+      final c = await loaded(f);
+      expect(f.main.containsKey('base_url'), isFalse);
+      expect(c.canChangeMain, isFalse);
+      expect(await c.setMain('other', 'other-model'), isA<NgModelSaveFailed>());
+      expect(f.writes, isEmpty);
       if (scenario.startsWith('metadata')) {
-        final task = find.byKey(const ValueKey('vision'));
-        expect(
-          find.descendant(of: task, matching: find.text('Save')),
-          findsOneWidget,
-        );
-        fixture.routeStatus = 200;
-        fixture.routeOverride = null;
-        await tester.tap(find.widgetWithIcon(IconButton, Icons.refresh));
-        await tester.pumpAndSettle();
-        expect(find.text('Set profile default'), findsOneWidget);
+        expect(c.canEditAux, isTrue);
+        f.routeStatus = 200;
+        f.routeOverride = null;
+        await c.load();
+        expect(c.canChangeMain, isTrue);
       }
-      expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets(
-    'api_url and user-defined catalogue rows are excluded from both pickers',
-    (tester) async {
-      final fixture = ModelFixture()
+  test(
+    'api_url and user-defined catalogue rows cannot be assigned in either scope',
+    () async {
+      final f = ModelFixture()
         ..extraProviders = [
           {
             'slug': 'private-server',
@@ -399,246 +373,110 @@ void main() {
             'is_user_defined': true,
           },
         ];
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          ModelManagementScreen(
-            connection: connection,
-            dashboardClient: fixture.client,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final main = tester.widget<DropdownButtonFormField<String>>(
-        find.byType(DropdownButtonFormField<String>).first,
-      );
-      // Open the main picker to inspect the actual menu, not rendered lazy rows.
-      expect(main.onChanged, isNotNull);
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
-      await tester.pumpAndSettle();
-      expect(find.text('other'), findsWidgets);
-      for (final slug in ['private-server', 'legacy-server', 'named-server']) {
-        expect(find.text(slug), findsNothing);
+      final c = await loaded(f);
+      for (final pair in [
+        ('private-server', 'secret-model'),
+        ('legacy-server', 'legacy-model'),
+        ('named-server', 'named-model'),
+      ]) {
+        expect(
+          c.catalog!.assignable.map((p) => p.slug),
+          isNot(contains(pair.$1)),
+        );
+        expect(await c.setMain(pair.$1, pair.$2), isA<NgModelSaveFailed>());
+        expect(
+          await c.setAux('vision', pair.$1, pair.$2),
+          isA<NgModelSaveFailed>(),
+        );
       }
-      await tester.tap(find.text('openai').last);
-      await tester.pumpAndSettle();
-      final task = find.byKey(const ValueKey('vision'));
-      await reveal(tester, task);
-      await tester.tap(
-        find
-            .descendant(
-              of: task,
-              matching: find.byType(DropdownButtonFormField<String>),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      for (final slug in ['private-server', 'legacy-server', 'named-server']) {
-        expect(find.text(slug), findsNothing);
-      }
-      expect(fixture.writes, isEmpty);
+      expect(f.writes, isEmpty);
     },
   );
-
-  testWidgets(
-    'readback endpoint override cannot report a successful standard assignment',
-    (tester) async {
-      final fixture = ModelFixture()
+  test(
+    'readback endpoint override cannot report successful standard assignment',
+    () async {
+      final f = ModelFixture()
         ..endpointAfterWrite = 'https://private.example/v1';
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          ModelManagementScreen(
-            connection: connection,
-            dashboardClient: fixture.client,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await changeMain(tester);
-      await tester.pumpAndSettle();
-      expect(fixture.writes, hasLength(1));
-      expect(find.textContaining('Profile default set to'), findsNothing);
-      expect(find.text('Set profile default'), findsNothing);
-      expect(tester.takeException(), isNull);
+      final c = await loaded(f);
+      expect(await c.setMain('other', 'other-model'), isA<NgModelSaveFailed>());
+      expect(c.canChangeMain, isFalse);
+      expect(f.writes, hasLength(1));
     },
   );
-
-  testWidgets('auxiliary save locks main and refresh through readback', (
-    tester,
-  ) async {
-    final fixture = ModelFixture()..heldWrite = Completer<http.Response>();
-    addTearDown(fixture.client.close);
-    await tester.pumpWidget(
-      testAppWithL10n(
-        ModelManagementScreen(
-          connection: connection,
-          dashboardClient: fixture.client,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final task = find.byKey(const ValueKey('vision'));
-    final save = find.descendant(of: task, matching: find.text('Save'));
-    await reveal(tester, save);
-    await tester.tap(save);
-    await tester.pump();
-    final main = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Set profile default'),
-    );
-    expect(main.onPressed, isNull);
-    expect(
-      tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.refresh))
-          .onPressed,
-      isNull,
-    );
-    fixture.heldWrite!.complete(http.Response('{"ok":true}', 200));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Set profile default'),
-          )
-          .onPressed,
-      isNotNull,
-    );
-    expect(fixture.writes.single['scope'], 'auxiliary');
-    expect(tester.takeException(), isNull);
+  test('auxiliary save locks main and refresh through readback', () async {
+    final f = ModelFixture()..heldWrite = Completer<http.Response>();
+    final c = await loaded(f);
+    final save = c.setAux('vision', 'auto', '');
+    expect(c.saving, isTrue);
+    expect(c.canChangeMain, isFalse);
+    final reads = f.requests.length;
+    await c.load();
+    expect(f.requests.length, reads);
+    f.heldWrite!.complete(http.Response('{"ok":true}', 200));
+    expect(await save, isA<NgModelSaved>());
+    expect(c.saving, isFalse);
+    expect(c.canChangeMain, isTrue);
+    expect(f.writes.single['scope'], 'auxiliary');
   });
-
-  testWidgets('discovery failure retries without assignment writes', (
-    tester,
-  ) async {
-    final fixture = ModelFixture()..fail = true;
-    addTearDown(fixture.client.close);
-    await tester.pumpWidget(
-      testAppWithL10n(
-        ModelManagementScreen(
-          connection: connection,
-          dashboardClient: fixture.client,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final retry = find.text('Retry').first;
-    expect(retry, findsOneWidget);
-    fixture.fail = false;
-    await tester.tap(retry);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('old-model  \nvia `openai`'), findsOneWidget);
-    expect(fixture.writes, isEmpty);
-    expect(tester.takeException(), isNull);
+  test('discovery failure retries without assignment writes', () async {
+    final f = ModelFixture()..fail = true;
+    final c = await loaded(f);
+    expect(c.mainFailed, isTrue);
+    expect(c.catalogFailed, isTrue);
+    f.fail = false;
+    await c.load();
+    expect(c.main!.model, 'old-model');
+    expect(c.main!.provider, 'openai');
+    expect(c.canChangeMain, isTrue);
+    expect(f.writes, isEmpty);
   });
-
   for (final outcome in ['saved', 'rejected', 'mismatch']) {
-    testWidgets(
+    test(
       'main changed provider/model $outcome requires exact readback',
-      (tester) async {
-        final fixture = ModelFixture()
+      () async {
+        final f = ModelFixture()
           ..accepted = outcome != 'rejected'
           ..persist = outcome != 'mismatch';
-        addTearDown(fixture.client.close);
-        await tester.pumpWidget(
-          testAppWithL10n(
-            ModelManagementScreen(
-              connection: connection,
-              dashboardClient: fixture.client,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await changeMain(tester);
-        await tester.pumpAndSettle();
-        expect(fixture.writes.single, {
+        final c = await loaded(f);
+        final result = await c.setMain('other', 'other-model');
+        expect(result is NgModelSaved, outcome == 'saved');
+        expect(f.writes.single, {
           'scope': 'main',
           'provider': 'other',
           'model': 'other-model',
           'profile': 'research & development',
         });
-        for (final request in fixture.requests.where(
-          (r) => r.method == 'GET',
-        )) {
+        for (final request in f.requests.where((r) => r.method == 'GET')) {
           if (request.url.path == '/proxy/openapi.json') {
             expect(request.url.queryParameters, isEmpty);
-            continue;
+          } else {
+            expect(request.url.path, startsWith('/proxy/api/'));
+            expect(
+              request.url.queryParameters['profile'],
+              'research & development',
+            );
           }
-          expect(request.url.path, startsWith('/proxy/api/'));
-          expect(
-            request.url.queryParameters['profile'],
-            'research & development',
-          );
         }
-        if (outcome == 'saved') {
-          await reveal(tester, find.textContaining('Profile default set to'));
-          expect(find.textContaining('Profile default set to'), findsOneWidget);
-          expect(fixture.main, {'provider': 'other', 'model': 'other-model'});
-        } else {
-          expect(find.textContaining('Profile default set to'), findsNothing);
-          expect(fixture.main, {'provider': 'openai', 'model': 'old-model'});
-          final l10n = await loadTestL10n();
-          await reveal(tester, find.text(l10n.model_management_unavailable));
-          expect(find.text(l10n.model_management_unavailable), findsOneWidget);
-        }
-        expect(tester.takeException(), isNull);
+        expect(
+          f.main,
+          outcome == 'saved'
+              ? {'provider': 'other', 'model': 'other-model'}
+              : {'provider': 'openai', 'model': 'old-model'},
+        );
       },
     );
   }
-
-  testWidgets(
-    'all server auxiliary tasks including unknown IDs are exposed and editable',
-    (tester) async {
-      final fixture = ModelFixture();
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          ModelManagementScreen(
-            connection: connection,
-            dashboardClient: fixture.client,
-          ),
-        ),
+  test(
+    'all server auxiliary tasks including unknown IDs editable but custom endpoints protected',
+    () async {
+      final f = ModelFixture();
+      final c = await loaded(f);
+      expect(c.auxTasks!.map((t) => t.task), f.tasks.map((t) => t['task']));
+      expect(
+        await c.setAux('future_custom_task', 'other', 'other-model'),
+        isA<NgModelSaved>(),
       );
-      await tester.pumpAndSettle();
-      for (final task in fixture.tasks) {
-        await reveal(
-          tester,
-          find.byKey(ValueKey<String>(task['task'] as String)),
-        );
-        expect(
-          find.byKey(ValueKey<String>(task['task'] as String)),
-          findsOneWidget,
-        );
-      }
-      final task = find.byKey(const ValueKey('future_custom_task'));
-      await reveal(tester, task);
-      await tester.tap(
-        find
-            .descendant(
-              of: task,
-              matching: find.byType(DropdownButtonFormField<String>),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('other').last);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find
-            .descendant(
-              of: task,
-              matching: find.byType(DropdownButtonFormField<String>),
-            )
-            .last,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('other-model').last);
-      await tester.pumpAndSettle();
-      final save = find.descendant(of: task, matching: find.text('Save'));
-      await tester.ensureVisible(save);
-      await tester.pumpAndSettle();
-      await tester.tap(save);
-      await tester.pumpAndSettle();
-      expect(fixture.writes.single, {
+      expect(f.writes.single, {
         'scope': 'auxiliary',
         'task': 'future_custom_task',
         'provider': 'other',
@@ -647,115 +485,81 @@ void main() {
         'profile': 'research & development',
       });
       expect(
-        fixture.tasks.singleWhere(
-          (t) => t['task'] == 'future_custom_task',
-        )['model'],
+        f.tasks.singleWhere((t) => t['task'] == 'future_custom_task')['model'],
         'other-model',
       );
-      final custom = find.byKey(const ValueKey('custom_route'));
-      await reveal(tester, custom);
       expect(
-        find.descendant(of: custom, matching: find.byType(FilledButton)),
-        findsNothing,
+        await c.setAux('custom_route', 'other', 'other-model'),
+        isA<NgModelSaveFailed>(),
       );
-      expect(
-        find.descendant(
-          of: custom,
-          matching: find.text('custom / private-model'),
-        ),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
+      expect(f.writes, hasLength(1));
     },
   );
-
   testWidgets(
-    'compact viewport large text and unknown current main remain safe',
+    'compact large text unknown current main and helper tasks stay usable',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final fixture = ModelFixture()
+      final f = ModelFixture()
         ..main = {
           'provider': 'retired-provider',
           'model': 'unlisted-model-with-a-very-long-name',
         };
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(1.6)),
-              child: ModelManagementScreen(
-                connection: connection,
-                dashboardClient: fixture.client,
-              ),
-            ),
-          ),
-        ),
+      await mount(tester, f, scale: 1.6);
+      expect(
+        find.textContaining('unlisted-model-with-a-very-long-name'),
+        findsWidgets,
       );
-      await tester.pumpAndSettle();
-      await reveal(tester, find.text('Set profile default'));
-      await reveal(tester, find.byKey(const ValueKey('future_custom_task')));
-      expect(tester.takeException(), isNull);
-      expect(fixture.writes, isEmpty);
-    },
-  );
-
-  testWidgets('custom main endpoint is preserved read-only', (tester) async {
-    final fixture = ModelFixture()
-      ..main = {'provider': 'custom', 'model': 'private-model'}
-      ..endpoint = 'https://private.example/v1';
-    addTearDown(fixture.client.close);
-    await tester.pumpWidget(
-      testAppWithL10n(
-        ModelManagementScreen(
-          connection: connection,
-          dashboardClient: fixture.client,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Set profile default'), findsNothing);
-    expect(find.text('private-model  \nvia `custom`'), findsOneWidget);
-    expect(fixture.writes, isEmpty);
-  });
-
-  testWidgets(
-    'disposal fences a held main write without closing injected client',
-    (tester) async {
-      final fixture = ModelFixture()..heldWrite = Completer<http.Response>();
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          ModelManagementScreen(
-            connection: connection,
-            dashboardClient: fixture.client,
-          ),
-        ),
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('ng-aux-future_custom_task')),
+        180,
+        scrollable: find.byType(Scrollable).first,
       );
-      await tester.pumpAndSettle();
-      await changeMain(tester);
-      await tester.pump();
-      final reads = fixture.requests
-          .where((r) => r.url.path.endsWith('/info'))
-          .length;
-      await tester.pumpWidget(const SizedBox());
-      fixture.heldWrite!.complete(http.Response('{"ok":true}', 200));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ng-aux-future_custom_task')),
+      );
       await tester.pumpAndSettle();
       expect(
-        fixture.requests.where((r) => r.url.path.endsWith('/info')),
-        hasLength(reads),
+        find.byKey(const ValueKey('ng-aux-future_custom_task')).hitTestable(),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+      expect(f.writes, isEmpty);
     },
   );
-
-  testWidgets('missing mTLS identity is safely retryable and disposable', (
-    tester,
-  ) async {
+  test('custom main endpoint is preserved read-only', () async {
+    final f = ModelFixture()
+      ..main = {'provider': 'custom', 'model': 'private-model'}
+      ..endpoint = 'https://private.example/v1';
+    final c = await loaded(f);
+    expect(c.canChangeMain, isFalse);
+    expect(c.main!.model, 'private-model');
+    expect(await c.setMain('other', 'other-model'), isA<NgModelSaveFailed>());
+    expect(f.writes, isEmpty);
+  });
+  test(
+    'disposal fences held main write without closing injected client',
+    () async {
+      final f = ModelFixture()..heldWrite = Completer<http.Response>();
+      final c = NgModelSettingsController(f.client);
+      addTearDown(f.client.close);
+      await c.load();
+      final save = c.setMain('other', 'other-model');
+      final reads = f.requests
+          .where((r) => r.url.path.endsWith('/info'))
+          .length;
+      c.dispose();
+      f.heldWrite!.complete(http.Response('{"ok":true}', 200));
+      expect(await save, isA<NgModelSaveFailed>());
+      expect(
+        f.requests.where((r) => r.url.path.endsWith('/info')),
+        hasLength(reads),
+      );
+      expect(await f.client.getModelInfo(), isNotEmpty);
+    },
+  );
+  test('missing mTLS identity is safely retryable and disposable', () async {
     final missing = connection.copyWith(
       clientCertificate: const ClientCertificateConfig(
         label: 'Missing test identity',
@@ -763,55 +567,55 @@ void main() {
         privateKeyPemPath: '/nonexistent-model-test/key.pem',
       ),
     );
+    late DashboardClient client;
+    expect(
+      () {
+        client = DashboardClient.fromConnection(missing);
+      },
+      returnsNormally,
+      reason:
+          'Missing identity must reach retryable model UI, not throw at construction.',
+    );
+    addTearDown(client.close);
+    final c = NgModelSettingsController(client);
+    addTearDown(c.dispose);
+    for (var i = 0; i < 2; i++) {
+      await c.load();
+      expect(c.mainFailed, isTrue);
+      expect(c.canChangeMain, isFalse);
+    }
+  });
+  testWidgets('Settings does not build editors or perform model discovery', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final f = ModelFixture();
+    addTearDown(f.client.close);
     await tester.pumpWidget(
-      testAppWithL10n(ModelManagementScreen(connection: missing)),
+      testAppWithL10n(
+        SettingsScreen(
+          connectionManager: ConnectionManager(
+            await SharedPreferences.getInstance(),
+          ),
+          connection: connection,
+          dashboardClient: f.client,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    for (var i = 0; i < 2; i++) {
-      expect(find.text('Retry'), findsOneWidget);
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+    final scroll = find
+        .descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    for (var i = 0; i < 12; i++) {
+      expect(find.byType(AuxiliaryModels), findsNothing);
+      expect(find.byType(NgModelsPage), findsNothing);
+      await tester.drag(scroll, const Offset(0, -350));
+      await tester.pump(const Duration(seconds: 1));
     }
-    await tester.pumpWidget(const SizedBox());
+    expect(f.requests, isEmpty);
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'Settings no longer builds model editors or performs model discovery',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final fixture = ModelFixture();
-      addTearDown(fixture.client.close);
-      await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
-      await tester.pumpAndSettle();
-      unawaited(
-        Navigator.of(tester.element(find.byType(HomeScreen))).push(
-          MaterialPageRoute<void>(
-            builder: (_) => SettingsScreen(
-              connection: connection,
-              dashboardClient: fixture.client,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final scroll = find
-          .descendant(
-            of: find.byType(SettingsScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first;
-      for (var i = 0; i < 12; i++) {
-        expect(find.byType(AuxiliaryModels), findsNothing);
-        expect(find.text('Set profile default'), findsNothing);
-        expect(find.text('Profile default model'), findsNothing);
-        await tester.drag(scroll, const Offset(0, -350));
-        await tester.pump(const Duration(seconds: 1));
-      }
-      expect(fixture.requests, isEmpty);
-      expect(tester.takeException(), isNull);
-    },
-  );
 }

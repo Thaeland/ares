@@ -1,23 +1,26 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/widgets/background_report_card.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
+import 'support/fake_voice_recorder.dart';
 import 'support/cron_task_prompt_fixture.dart';
 import 'support/internal_background_message_fixture.dart';
 import 'support/lcm_summary_fixture.dart';
 import 'support/preserved_task_list_fixture.dart';
+
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/core/services/verbose_mode_preference.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
+import 'support/ng_migration_d3_app.dart';
+import 'support/ng_migration_a_chat.dart';
 
 const _quote =
     '[ASYNC DELEGATION COMPLETE] I am quoting a report, not sending one.';
@@ -25,36 +28,160 @@ const _body =
     ' \r\n<untrusted_tool_result>raw output</untrusted_tool_result>'
     '\n literal \\n\n  FINAL_MARKER  \n ';
 
+class _Rig {
+  _Rig(this.history, this.gateway, this.chat);
+  final _History history;
+  final NextGenGateway gateway;
+  final NgChatController chat;
+  static Future<_Rig> open(
+    WidgetTester tester,
+    _History history, {
+    String id = 'stored-reports',
+    SavedConnection? connection,
+  }) async {
+    final gateway = NextGenGateway(
+      connection ?? history.connection,
+      restHttpClient: MockClient(history.respond),
+    );
+    final chat = NgChatController(gateway, sessionId: id);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      chat.dispose();
+      gateway.dispose();
+    });
+    final rig = _Rig(history, gateway, chat);
+    await chat.open();
+    await rig.mount(tester);
+    return rig;
+  }
+
+  Future<void> mount(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ngD3App(
+        preferences: await SharedPreferences.getInstance(),
+        gateway: gateway,
+        child: NgChatView(
+          chat: chat,
+          voiceComposerAdapter: FakeVoiceComposerAdapter(),
+          voiceRecorder: FakeRecorder(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> refresh(WidgetTester tester) async {
+    await chat.reloadTranscript();
+    await tester.pumpAndSettle();
+  }
+
+  Finder row(NgItem item) => find.byKey(ValueKey(item.key));
+  Finder report(String body) => row(
+    chat.items.whereType<NgSystemItem>().singleWhere(
+      (item) => item.body == body,
+    ),
+  );
+  bool expanded(WidgetTester tester, Finder row) => find
+      .descendant(of: row, matching: find.byType(SelectableText))
+      .evaluate()
+      .isNotEmpty;
+}
+
+Finder get _composer => find.byKey(const ValueKey('ng-composer-field'));
+String _draft(WidgetTester tester) =>
+    tester.widget<TextField>(_composer).controller!.text;
+Future<void> _editAndRetry(WidgetTester tester, _Rig rig, String text) async {
+  final human = rig.chat.items.whereType<NgUserItem>().singleWhere(
+    (u) => u.text == text,
+  );
+  final row = rig.row(human);
+  final edit = find.descendant(
+    of: row,
+    matching: find.byKey(const Key('ng-user-edit')),
+  );
+  await tester.ensureVisible(edit);
+  await tester.tap(edit);
+  await tester.pumpAndSettle();
+  // NextGen edits in a confirmation dialog rather than overwriting a draft.
+  final editor = find.descendant(
+    of: find.byType(Dialog),
+    matching: find.byType(TextField),
+  );
+  expect(tester.widget<TextField>(editor).controller!.text, text);
+  expect(rig.history.submits, 0);
+  await tester.tap(find.text('Cancel').last);
+  await tester.pumpAndSettle();
+  await tester.enterText(_composer, 'Unsent draft');
+  final retry = find.byTooltip('Retry');
+  await tester.ensureVisible(retry);
+  await tester.tap(retry);
+  await pumpNgMigrationA(tester);
+  expect(rig.history.submits, 1);
+  expect(
+    rig.history.submittedTexts.single,
+    '$text${AndroidPromptContext.suffix}',
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const picker = MethodChannel('plugins.flutter.io/image_picker');
-  setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, (_) async => null);
-  });
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, null);
-  });
-
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   final internalFixtures = internalBackgroundMessageFixtures();
   for (final verbose in [false, true]) {
     testWidgets(
-      'cron setup preserves real follow-up edit and retry verbose=$verbose',
+      'cron setup preserves real follow-up edit/retry verbose=$verbose',
       (tester) async {
-        SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
-        await tester.binding.setSurfaceSize(const Size(1000, 1400));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final fixture = _History();
+        final prior = verboseModeEnabled.value;
+        verboseModeEnabled.value = verbose;
+        addTearDown(() => verboseModeEnabled.value = prior);
+        tester.view.physicalSize = const Size(1000, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
         final task = Map<String, dynamic>.from(
           cronTaskPromptFixtures()['legacy_skills']!['api'] as Map,
         );
+        final f = _History()..rows.clear();
         const followup = 'Please explain this scheduled result.';
-        fixture.rows
-          ..clear()
-          ..addAll([
-            {...task, 'id': 1},
-            {...task, 'id': 2, 'content': followup},
+        f.rows.addAll([
+          {...task, 'id': 1},
+          {...task, 'id': 2, 'content': followup},
+          {
+            'id': 3,
+            'role': 'assistant',
+            'content': 'Answer',
+            'finish_reason': 'stop',
+          },
+        ]);
+        final rig = await _Rig.open(tester, f);
+        expect(rig.chat.items.whereType<NgUserItem>().map((u) => u.text), [
+          followup,
+        ]);
+        await _editAndRetry(tester, rig, followup);
+        expect(
+          f.submittedTexts.single,
+          isNot(contains('[IMPORTANT: The user has invoked')),
+        );
+      },
+    );
+  }
+  for (final entry in mergedInternalBackgroundMessageFixtures().entries) {
+    for (final verbose in [false, true]) {
+      testWidgets(
+        'merged ${entry.key} retains human edit/retry verbose=$verbose',
+        (tester) async {
+          final prior = verboseModeEnabled.value;
+          verboseModeEnabled.value = verbose;
+          addTearDown(() => verboseModeEnabled.value = prior);
+          tester.view.physicalSize = const Size(1000, 1800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final row = Map<String, dynamic>.from(entry.value['api'] as Map)
+            ..['id'] = 2;
+          final body = row['content'] as String;
+          final f = _History()..rows.clear();
+          f.rows.addAll([
+            {'id': 1, 'role': 'user', 'content': 'Unrelated older question'},
+            row,
             {
               'id': 3,
               'role': 'assistant',
@@ -62,163 +189,18 @@ void main() {
               'finish_reason': 'stop',
             },
           ]);
-        final controller = GatewayTurnApplicationController();
-        try {
-          await tester.pumpWidget(_app(fixture, controller));
-          await tester.pumpAndSettle();
+          final rig = await _Rig.open(tester, f);
+          expect(rig.chat.items.whereType<NgSystemItem>(), isEmpty);
           expect(
-            find.byType(BackgroundReportCard),
-            verbose ? findsOneWidget : findsNothing,
+            rig.chat.items.whereType<NgUserItem>().map((u) => u.text),
+            contains(body),
           );
-          final human = find.byWidgetPredicate(
-            (widget) =>
-                widget is MessageBubble &&
-                widget.isUser &&
-                widget.content == followup,
-          );
-          expect(human, findsOneWidget);
-          expect(
-            tester
-                .widgetList<MessageBubble>(find.byType(MessageBubble))
-                .where((bubble) => bubble.isUser),
-            hasLength(1),
-          );
-          final target = find.descendant(
-            of: human,
-            matching: find.byKey(const Key('message-bubble')),
-          );
-          await tester.ensureVisible(target);
-          await tester.pumpAndSettle();
-          expect(target.hitTestable(), findsOneWidget);
-          await tester.longPress(target);
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Edit and resend'));
-          await tester.pumpAndSettle();
-          expect(_draft(tester), followup);
-          expect(fixture.submits, 0);
-          await tester.enterText(find.byType(TextField), 'Unsent draft');
-          final answer = find.byWidgetPredicate(
-            (widget) =>
-                widget is MessageBubble &&
-                !widget.isUser &&
-                widget.content == 'Answer',
-          );
-          final answerTarget = find.descendant(
-            of: answer,
-            matching: find.byKey(const Key('message-bubble')),
-          );
-          await tester.ensureVisible(answerTarget);
-          await tester.pumpAndSettle();
-          expect(answerTarget.hitTestable(), findsOneWidget);
-          await tester.longPress(answerTarget);
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Regenerate response'));
-          for (var i = 0; i < 10 && fixture.submits == 0; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(fixture.submits, 1);
-          expect(fixture.submittedTexts.single, startsWith(followup));
-          expect(
-            fixture.submittedTexts.single,
-            isNot(contains('[IMPORTANT: The user has invoked')),
-          );
-          expect(tester.takeException(), isNull);
-        } finally {
-          await tester.pumpWidget(const SizedBox.shrink());
-          await controller.close();
-          await tester.pump();
-        }
-      },
-    );
-  }
-  for (final entry in mergedInternalBackgroundMessageFixtures().entries) {
-    for (final verbose in [false, true]) {
-      testWidgets(
-        'merged ${entry.key} keeps real human edit and retry verbose=$verbose',
-        (tester) async {
-          SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
-          await tester.binding.setSurfaceSize(const Size(1000, 1800));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final row = Map<String, dynamic>.from(entry.value['api'] as Map)
-            ..['id'] = 2;
-          final body = row['content'] as String;
-          final fixture = _History();
-          fixture.rows
-            ..clear()
-            ..addAll([
-              {'id': 1, 'role': 'user', 'content': 'Unrelated older question'},
-              row,
-              {
-                'id': 3,
-                'role': 'assistant',
-                'content': 'Answer',
-                'finish_reason': 'stop',
-              },
-            ]);
-          final controller = GatewayTurnApplicationController();
-          try {
-            await tester.pumpWidget(_app(fixture, controller));
-            await tester.pumpAndSettle();
-            expect(find.byType(BackgroundReportCard), findsNothing);
-            final human = find.byWidgetPredicate(
-              (widget) =>
-                  widget is MessageBubble &&
-                  widget.isUser &&
-                  widget.content == body,
-            );
-            expect(human, findsOneWidget);
-            expect(fixture.submits, 0);
-            final humanTarget = find.descendant(
-              of: human,
-              matching: find.byKey(const Key('message-bubble')),
-            );
-            await tester.ensureVisible(humanTarget);
-            await tester.pumpAndSettle();
-            expect(humanTarget.hitTestable(), findsOneWidget);
-            await tester.longPress(humanTarget);
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('Edit and resend'));
-            await tester.pumpAndSettle();
-            expect(_draft(tester), body);
-            expect(fixture.submits, 0);
-
-            await tester.enterText(find.byType(TextField), 'Unsent draft');
-            final answer = find.byWidgetPredicate(
-              (widget) =>
-                  widget is MessageBubble &&
-                  !widget.isUser &&
-                  widget.content == 'Answer',
-            );
-            final answerTarget = find.descendant(
-              of: answer,
-              matching: find.byKey(const Key('message-bubble')),
-            );
-            await tester.ensureVisible(answerTarget);
-            await tester.pumpAndSettle();
-            expect(answerTarget.hitTestable(), findsOneWidget);
-            await tester.longPress(answerTarget);
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('Regenerate response'));
-            for (var i = 0; i < 10 && fixture.submits == 0; i++) {
-              await tester.pump(const Duration(milliseconds: 100));
-            }
-            expect(fixture.submits, 1);
-            expect(fixture.submittedTexts.single, startsWith(body));
-            expect(
-              fixture.submittedTexts.single,
-              contains(entry.value['human']),
-            );
-            expect(tester.takeException(), isNull);
-          } finally {
-            await tester.pumpWidget(const SizedBox.shrink());
-            await controller.close();
-            await tester.pump();
-          }
+          await _editAndRetry(tester, rig, body);
+          expect(f.submittedTexts.single, contains(entry.value['human']));
         },
       );
     }
   }
-
   final taskCases = {
     for (final entry in cronTaskPromptFixtures().entries)
       'cron_${entry.key}': Map<String, dynamic>.from(entry.value['api'] as Map),
@@ -237,450 +219,229 @@ void main() {
     ])
       name: Map<String, dynamic>.from(internalFixtures[name]!['row'] as Map),
   };
-  for (final snapshotCase in taskCases.entries) {
+  for (final entry in taskCases.entries) {
     for (final verbose in [false, true]) {
       for (final arrivesOnRefresh in [false, true]) {
         testWidgets(
-          'internal task ${snapshotCase.key} follows quiet/verbose card policy '
-          'verbose=$verbose arrivesOnRefresh=$arrivesOnRefresh',
+          'internal task ${entry.key} quiet/verbose body and scope stability verbose=$verbose arrivesOnRefresh=$arrivesOnRefresh',
           (tester) async {
-            SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
-            await tester.binding.setSurfaceSize(const Size(1000, 1400));
-            addTearDown(() => tester.binding.setSurfaceSize(null));
-            final snapshot = snapshotCase.value;
-            final body = snapshot['content'] as String;
-            final fixture = _History();
-            fixture.rows
-              ..clear()
-              ..addAll([
-                {'id': 1, 'role': 'user', 'content': 'Real user prompt'},
-                {
-                  'id': 2,
-                  'role': 'assistant',
-                  'content': 'Ordinary answer',
-                  'finish_reason': 'stop',
-                },
-                if (!arrivesOnRefresh) {...snapshot, 'id': 3},
-              ]);
-            final controller = GatewayTurnApplicationController();
-            try {
-              await tester.pumpWidget(_app(fixture, controller));
-              await tester.pumpAndSettle();
-              if (arrivesOnRefresh) {
-                expect(find.byType(BackgroundReportCard), findsNothing);
-                fixture.rows.add({...snapshot, 'id': 3});
-                await _refresh(tester);
-              }
-              final card = find.byType(BackgroundReportCard);
-              expect(card, verbose ? findsOneWidget : findsNothing);
-              expect(
-                find.text('Background task'),
-                verbose ? findsOneWidget : findsNothing,
-              );
-              if (verbose) expect(_expanded(tester, card), isFalse);
-              expect(find.text(body, skipOffstage: false), findsNothing);
-              expect(find.text('Ordinary answer'), findsOneWidget);
-              final humans = tester
-                  .widgetList<MessageBubble>(find.byType(MessageBubble))
-                  .where((bubble) => bubble.isUser)
-                  .toList();
-              expect(humans.map((bubble) => bubble.content), [
-                'Real user prompt',
-              ]);
-              expect(humans.single.onEdit, isNotNull);
-              expect(humans.single.verbose, verbose);
-              await tester.enterText(find.byType(TextField), 'Keep this draft');
-              if (verbose) {
-                await tester.tap(
-                  find.descendant(
-                    of: card,
-                    matching: find.text('Expand report'),
-                  ),
-                );
-                await tester.pumpAndSettle();
-                expect(_expanded(tester, card), isTrue);
-                expect(find.text(body), findsOneWidget);
-                expect(
-                  find.descendant(
-                    of: card,
-                    matching: find.byType(MessageBubble),
-                  ),
-                  findsNothing,
-                );
-              }
-              final key = verbose ? tester.widget(card).key : null;
-              await _refresh(tester);
-              if (verbose) {
-                expect(tester.widget(card).key, key);
-                expect(_expanded(tester, card), isTrue);
-              } else {
-                expect(card, findsNothing);
-                expect(find.text(body, skipOffstage: false), findsNothing);
-                expect(find.text('Ordinary answer'), findsOneWidget);
-              }
-              expect(_draft(tester), 'Keep this draft');
-              final canonical = controller
-                  .normalSessionFor(fixture.connection)
-                  .findChat('stored-reports')!
-                  .snapshot
-                  .historyRows
-                  .singleWhere((row) => row['id'] == 3);
-              expect(canonical['role'], snapshot['role']);
-              expect(canonical['content'], body);
-              expect(canonical['display_kind'], snapshot['display_kind']);
-              await tester.pumpWidget(const SizedBox.shrink());
-              await tester.pumpWidget(_app(fixture, controller));
-              await tester.pumpAndSettle();
-              expect(card, verbose ? findsOneWidget : findsNothing);
-              if (verbose) expect(_expanded(tester, card), isFalse);
-              expect(find.text(body, skipOffstage: false), findsNothing);
-              expect(fixture.submits, 0);
-              expect(
-                fixture.requests.every((request) => request.method == 'GET'),
-                isTrue,
-              );
-              expect(tester.takeException(), isNull);
-            } finally {
-              await tester.pumpWidget(const SizedBox.shrink());
-              await controller.close();
-              await tester.pump();
+            final prior = verboseModeEnabled.value;
+            verboseModeEnabled.value = verbose;
+            addTearDown(() => verboseModeEnabled.value = prior);
+            tester.view.physicalSize = const Size(1000, 1400);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            final body = entry.value['content'] as String;
+            final f = _History()..rows.clear();
+            f.rows.addAll([
+              {'id': 1, 'role': 'user', 'content': 'Real user prompt'},
+              {
+                'id': 2,
+                'role': 'assistant',
+                'content': 'Ordinary answer',
+                'finish_reason': 'stop',
+              },
+              if (!arrivesOnRefresh) {...entry.value, 'id': 3},
+            ]);
+            final rig = await _Rig.open(tester, f);
+            if (arrivesOnRefresh) {
+              expect(rig.chat.items.whereType<NgSystemItem>(), isEmpty);
+              f.rows.add({...entry.value, 'id': 3});
+              await rig.refresh(tester);
             }
+            final system = rig.chat.items.whereType<NgSystemItem>().single;
+            expect(system.body, body);
+            expect(rig.chat.items.whereType<NgUserItem>().map((u) => u.text), [
+              'Real user prompt',
+            ]);
+            final report = rig.row(system);
+            // Quiet hides model-facing task reports; verbose starts collapsed. These
+            // are intentional parity assertions, not obsolete Classic widget types.
+            expect(report, verbose ? findsOneWidget : findsNothing);
+            if (verbose) {
+              expect(rig.expanded(tester, report), isFalse);
+            }
+            expect(find.text(body, skipOffstage: false), findsNothing);
+            await tester.enterText(_composer, 'Keep this draft');
+            if (verbose) {
+              await tester.tap(report);
+              await tester.pumpAndSettle();
+              expect(rig.expanded(tester, report), isTrue);
+              expect(find.text(body), findsOneWidget);
+            }
+            final key = system.key;
+            await rig.refresh(tester);
+            expect(rig.chat.items.whereType<NgSystemItem>().single.key, key);
+            if (verbose) {
+              expect(rig.expanded(tester, report), isTrue);
+            } else {
+              expect(report, findsNothing);
+            }
+            expect(_draft(tester), 'Keep this draft');
+            expect(rig.chat.items.whereType<NgSystemItem>().single.body, body);
+            await tester.pumpWidget(const SizedBox());
+            await rig.mount(tester);
+            if (verbose) {
+              expect(rig.expanded(tester, report), isFalse);
+            }
+            expect(find.text(body, skipOffstage: false), findsNothing);
+            expect(f.submits, 0);
+            expect(f.requests.every((r) => r.method == 'GET'), isTrue);
+            expect(tester.takeException(), isNull);
           },
         );
       }
     }
   }
-
   for (final width in [400.0, 1000.0]) {
     for (final verbose in [false, true]) {
       testWidgets(
-        'fetched USER reports, ordinary gold bubble, refresh and lazy pins '
-        'width=$width verbose=$verbose',
+        'fetched user reports lazy eviction keeps expansion and exact raw body width=$width verbose=$verbose',
         (tester) async {
-          SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
-          await tester.binding.setSurfaceSize(Size(width, 1400));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final fixture = _History();
-          final controller = GatewayTurnApplicationController();
-          try {
-            await tester.pumpWidget(_app(fixture, controller));
-            await tester.pumpAndSettle();
-            expect(fixture.reads, greaterThan(0));
-            expect(fixture.requests.every((r) => r.method == 'GET'), isTrue);
-            expect(
-              find.byType(BackgroundReportCard),
-              verbose ? findsNWidgets(2) : findsNothing,
-            );
-            final screen = tester.state(find.byType(ChatScreen));
-            final report = _report('Task summary');
-            final other = _report('Process summary');
-            final key = verbose ? tester.widget(report).key : null;
-            if (verbose) {
-              expect(_expanded(tester, report), isFalse);
-              expect(_expanded(tester, other), isFalse);
-            }
-            expect(find.text(_body, skipOffstage: false), findsNothing);
-            expect(
-              find.text('Issues reported — expand for details.'),
-              verbose ? findsOneWidget : findsNothing,
-            );
-            expect(find.text('Ordinary answer'), findsOneWidget);
-            final humans = tester
-                .widgetList<MessageBubble>(find.byType(MessageBubble))
-                .where((bubble) => bubble.isUser)
-                .toList();
-            expect(humans, hasLength(1));
-            expect(humans.single.content, _quote);
-            expect(humans.single.onEdit, isNotNull);
-            expect(humans.single.verbose, verbose);
-            expect(
-              find.descendant(
-                of: find.byWidget(humans.single),
-                matching: find.byWidgetPredicate(
-                  (w) =>
-                      w is Container &&
-                      w.decoration is BoxDecoration &&
-                      (w.decoration! as BoxDecoration).color ==
-                          HermesTokens.of(
-                            tester.element(find.byWidget(humans.single)),
-                          ).accent,
-                ),
-              ),
-              findsWidgets,
-            );
-            await tester.enterText(
-              find.byType(TextField),
-              'Unsent draft stays here',
-            );
-            if (verbose) {
-              await tester.tap(
-                find.descendant(
-                  of: report,
-                  matching: find.text('Expand report'),
-                ),
-              );
-              await tester.pumpAndSettle();
-              expect(find.text(_body), findsOneWidget);
-              expect(_expanded(tester, other), isFalse);
-              expect(
-                find.descendant(
-                  of: report,
-                  matching: find.byType(SelectionArea),
-                ),
-                findsOneWidget,
-              );
-              expect(
-                find.descendant(
-                  of: report,
-                  matching: find.byType(MessageBubble),
-                ),
-                findsNothing,
-              );
-            }
-            await _refresh(tester);
-            expect(tester.state(find.byType(ChatScreen)), same(screen));
-            if (verbose) {
-              expect(tester.widget(report).key, key);
-              expect(_expanded(tester, report), isTrue);
-              expect(_expanded(tester, other), isFalse);
-            } else {
-              expect(find.byType(BackgroundReportCard), findsNothing);
-              expect(find.text(_body, skipOffstage: false), findsNothing);
-              expect(find.text(_quote), findsOneWidget);
-              expect(find.text('Ordinary answer'), findsOneWidget);
-            }
-            expect(_draft(tester), 'Unsent draft stays here');
-
-            // Real lazy sliver eviction (not just a widget rebuilt at one index).
-            fixture.rows.add({
-              'id': 5,
-              'role': 'user',
-              'content': 'Filler prompt',
-            });
-            fixture.rows.add({
+          final prior = verboseModeEnabled.value;
+          verboseModeEnabled.value = verbose;
+          addTearDown(() => verboseModeEnabled.value = prior);
+          tester.view.physicalSize = Size(width, 1400);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final f = _History();
+          final rig = await _Rig.open(tester, f);
+          expect(f.reads, greaterThan(0));
+          final systems = rig.chat.items.whereType<NgSystemItem>().toList();
+          expect(systems, hasLength(2));
+          expect(systems.first.body, _body);
+          expect(systems.first.summary, 'Task summary');
+          expect(systems.first.hasIssues, isTrue);
+          expect(systems.last.summary, 'Process summary');
+          expect(rig.chat.items.whereType<NgUserItem>().single.text, _quote);
+          final report = rig.row(systems.first);
+          final other = rig.row(systems.last);
+          if (!verbose) {
+            expect(report, findsNothing);
+            return;
+          }
+          expect(rig.expanded(tester, report), isFalse);
+          expect(rig.expanded(tester, other), isFalse);
+          await tester.tap(report);
+          await tester.pumpAndSettle();
+          expect(find.text(_body), findsOneWidget);
+          expect(rig.expanded(tester, other), isFalse);
+          await tester.enterText(_composer, 'Unsent draft stays here');
+          await rig.refresh(tester);
+          expect(rig.expanded(tester, report), isTrue);
+          f.rows.addAll([
+            {'id': 5, 'role': 'user', 'content': 'Filler prompt'},
+            {
               'id': 6,
               'role': 'assistant',
               'content': List.generate(
                 200,
                 (i) => 'Filler line $i',
               ).join('\n\n'),
-            });
-            await _refresh(tester);
-            final scroll = tester
-                .widget<ListView>(find.byType(ListView).first)
-                .controller!;
-            scroll.jumpTo(scroll.position.maxScrollExtent);
-            await tester.pumpAndSettle();
-            expect(report, findsNothing);
-            scroll.jumpTo(0);
-            await tester.pumpAndSettle();
-            if (verbose) {
-              expect(_expanded(tester, report), isTrue);
-              expect(_expanded(tester, other), isFalse);
-              expect(tester.widget(report).key, key);
-            } else {
-              expect(find.byType(BackgroundReportCard), findsNothing);
-              expect(find.text(_quote), findsOneWidget);
-              expect(find.text('Ordinary answer'), findsOneWidget);
-            }
-            expect(tester.state(find.byType(ChatScreen)), same(screen));
-            expect(_draft(tester), 'Unsent draft stays here');
-            if (verbose) {
-              await tester.tap(
-                find.descendant(
-                  of: report,
-                  matching: find.text('Collapse report'),
-                ),
-              );
-              await tester.pumpAndSettle();
-              expect(_expanded(tester, report), isFalse);
-            }
-            expect(find.text(_body, skipOffstage: false), findsNothing);
-            final canonical = controller
-                .normalSessionFor(fixture.connection)
-                .findChat('stored-reports')!
-                .snapshot
-                .historyRows;
-            expect(canonical.first['role'], 'user');
-            expect(canonical.first['content'], _body);
-            expect(
-              canonical.first['display_kind'],
-              'async_delegation_complete',
-            );
-            expect(fixture.submits, 0);
-            expect(tester.takeException(), isNull);
-          } finally {
-            await tester.pumpWidget(const SizedBox.shrink());
-            await controller.close();
-            await tester.pump();
-          }
+              'finish_reason': 'stop',
+            },
+          ]);
+          await rig.refresh(tester);
+          final scroll = tester
+              .widget<ListView>(find.byType(ListView).first)
+              .controller!;
+          scroll.jumpTo(0);
+          await tester.pumpAndSettle();
+          expect(report, findsNothing);
+          scroll.jumpTo(scroll.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          expect(rig.expanded(tester, report), isTrue);
+          expect(rig.expanded(tester, other), isFalse);
+          expect(_draft(tester), 'Unsent draft stays here');
+          await tester.tap(report);
+          await tester.pumpAndSettle();
+          expect(find.text(_body), findsNothing);
+          expect(f.submits, 0);
+          expect(tester.takeException(), isNull);
         },
       );
     }
   }
-
   testWidgets(
-    'same-State scope replacement and actual new visits start collapsed',
+    'same-State alias, route cover, scope replacement and new visit preserve correct report owner',
     (tester) async {
-      SharedPreferences.setMockInitialValues({'verbose_mode': true});
-      await tester.binding.setSurfaceSize(const Size(1000, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final fixture = _History();
-      final controller = GatewayTurnApplicationController();
-      try {
-        await tester.pumpWidget(_app(fixture, controller));
-        await tester.pumpAndSettle();
-        final report = _report('Task summary');
-        final screen = tester.state(find.byType(ChatScreen));
-        await tester.tap(
-          find.descendant(of: report, matching: find.text('Expand report')),
-        );
-        await tester.pumpAndSettle();
-        expect(_expanded(tester, report), isTrue);
-        controller
-            .presentationFor(fixture.connection)
-            .bind('stored-reports', 'canonical-reports');
-        await tester.pumpWidget(
-          _app(fixture, controller, id: 'canonical-reports'),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.state(find.byType(ChatScreen)), same(screen));
-        expect(_expanded(tester, report), isTrue);
-        final navigator = Navigator.of(tester.element(find.byType(ChatScreen)));
-        final covered = navigator.push<void>(
-          MaterialPageRoute(
-            builder: (_) => const Scaffold(body: Text('Covered route')),
+      final prior = verboseModeEnabled.value;
+      verboseModeEnabled.value = false;
+      addTearDown(() => verboseModeEnabled.value = prior);
+      final f = _History();
+      final rig = await _Rig.open(tester, f);
+      final state = tester.state(find.byType(NgChatView));
+      final report = rig.report(_body);
+      await tester.tap(report);
+      await tester.pumpAndSettle();
+      expect(rig.expanded(tester, report), isTrue);
+      rig.gateway.draftPresentation.bind('stored-reports', 'canonical-reports');
+      rig.chat.storedId = 'canonical-reports';
+      await rig.refresh(tester);
+      expect(tester.state(find.byType(NgChatView)), same(state));
+      expect(rig.expanded(tester, report), isTrue);
+      final nav = Navigator.of(tester.element(find.byType(NgChatView)));
+      nav.push<void>(
+        MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Cover'))),
+      );
+      await tester.pumpAndSettle();
+      nav.pop();
+      await tester.pumpAndSettle();
+      expect(rig.expanded(tester, report), isTrue);
+      final other = NgChatController(rig.gateway, sessionId: 'other-chat');
+      addTearDown(other.dispose);
+      await other.open();
+      await tester.pumpWidget(
+        ngD3App(
+          preferences: await SharedPreferences.getInstance(),
+          gateway: rig.gateway,
+          child: NgChatView(
+            chat: other,
+            voiceComposerAdapter: FakeVoiceComposerAdapter(),
+            voiceRecorder: FakeRecorder(),
           ),
-        );
-        await tester.pumpAndSettle();
-        navigator.pop();
-        await covered;
-        await tester.pumpAndSettle();
-        expect(tester.state(find.byType(ChatScreen)), same(screen));
-        expect(_expanded(tester, report), isTrue);
-        // Keep the State and row ID while switching the actual chat preference scope.
-        await tester.pumpWidget(_app(fixture, controller, id: 'other-chat'));
-        await tester.pumpAndSettle();
-        expect(tester.state(find.byType(ChatScreen)), same(screen));
-        expect(_expanded(tester, report), isFalse);
-        await tester.tap(
-          find.descendant(of: report, matching: find.text('Expand report')),
-        );
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpWidget(_app(fixture, controller));
-        await tester.pumpAndSettle();
-        expect(tester.state(find.byType(ChatScreen)), isNot(same(screen)));
-        expect(_expanded(tester, report), isFalse);
-      } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await controller.close();
-        await tester.pump();
-      }
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(NgChatView)), same(state));
+      expect(find.text(_body), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await rig.mount(tester);
+      expect(tester.state(find.byType(NgChatView)), isNot(same(state)));
+      expect(find.text(_body), findsNothing);
     },
   );
   testWidgets(
-    'same-State account/controller replacement resets report controllers only',
+    'same-State account and controller replacement reset report expansion',
     (tester) async {
-      SharedPreferences.setMockInitialValues({'verbose_mode': true});
-      await tester.binding.setSurfaceSize(const Size(1000, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final fixture = _History();
-      final original = GatewayTurnApplicationController();
-      final replacement = GatewayTurnApplicationController();
-      final account = SavedConnection(
-        id: fixture.connection.id,
-        label: 'Replacement',
-        host: 'fixture.invalid',
-        port: 8642,
+      final prior = verboseModeEnabled.value;
+      verboseModeEnabled.value = false;
+      addTearDown(() => verboseModeEnabled.value = prior);
+      final f = _History();
+      final rig = await _Rig.open(tester, f);
+      final state = tester.state(find.byType(NgChatView));
+      await tester.tap(rig.report(_body));
+      await tester.pumpAndSettle();
+      expect(find.text(_body), findsOneWidget);
+      final account = f.connection.copyWith(
         apiKey: 'different-fixture-account',
       );
-      try {
-        await tester.pumpWidget(_app(fixture, original));
-        await tester.pumpAndSettle();
-        final report = _report('Task summary');
-        final screen = tester.state(find.byType(ChatScreen));
-        for (final controller in [original, replacement]) {
-          await tester.tap(
-            find.descendant(of: report, matching: find.text('Expand report')),
-          );
-          await tester.pumpAndSettle();
-          expect(_expanded(tester, report), isTrue);
-          await tester.pumpWidget(
-            _app(fixture, controller, connection: account),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.state(find.byType(ChatScreen)), same(screen));
-          expect(_expanded(tester, report), isFalse);
-          expect(tester.takeException(), isNull);
-        }
-      } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await original.close();
-        await replacement.close();
-        await tester.pump();
-      }
+      final other = await _Rig.open(tester, f, connection: account);
+      expect(tester.state(find.byType(NgChatView)), same(state));
+      expect(other.chat.gateway.connection.apiKey, 'different-fixture-account');
+      expect(find.text(_body), findsNothing);
+      await tester.tap(other.report(_body));
+      await tester.pumpAndSettle();
+      final replacement = await _Rig.open(tester, f, connection: account);
+      expect(
+        replacement.chat,
+        same(tester.widget<NgChatView>(find.byType(NgChatView)).chat),
+      );
+      expect(find.text(_body), findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 }
-
-Finder _report(String summary) => find.byWidgetPredicate(
-  (w) => w is BackgroundReportCard && w.report.summary == summary,
-);
-bool _expanded(WidgetTester tester, Finder card) => tester
-    .widget<ExpansionTile>(
-      find.descendant(of: card, matching: find.byType(ExpansionTile)),
-    )
-    .controller!
-    .isExpanded;
-String _draft(WidgetTester tester) =>
-    tester.widget<TextField>(find.byType(TextField)).controller!.text;
-Future<void> _refresh(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Chat actions'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Refresh'));
-  await tester.pumpAndSettle();
-}
-
-Widget _app(
-  _History fixture,
-  GatewayTurnApplicationController controller, {
-  String id = 'stored-reports',
-  SavedConnection? connection,
-}) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: ChatScreen(
-    connection: connection ?? fixture.connection,
-    session: Session(
-      id: id,
-      title: 'Report fixture',
-      model: 'fixture',
-      source: 'api_server',
-      messageCount: 4,
-      isActive: false,
-      preview: '',
-      startedAt: 1,
-    ),
-    turnApplicationController: controller,
-    testApiClient: ApiClient(
-      baseUrl: fixture.connection.baseUrl,
-      apiKey: 'fixture',
-      httpClient: MockClient(fixture.respond),
-    ),
-    testRemotePromptSubmit:
-        ({
-          required sessionId,
-          required text,
-          required onEvent,
-          required onSent,
-        }) async {
-          fixture.submits++;
-          fixture.submittedTexts.add(text);
-        },
-    testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-  ),
-);
 
 class _History {
   int reads = 0;
@@ -720,6 +481,19 @@ class _History {
   ];
   Future<http.Response> respond(http.Request request) async {
     requests.add(request);
+    if (request.method == 'POST' &&
+        request.url.path == '/v1/chat/completions') {
+      expect(request.headers['Authorization'], 'Bearer fixture');
+      expect(request.headers['X-Hermes-Session-Id'], isNotEmpty);
+      submits++;
+      final payload = jsonDecode(request.body) as Map;
+      submittedTexts.add(payload['messages'].last['content'] as String);
+      return http.Response(
+        'data: {"choices":[{"delta":{"content":"Done"}}]}\n\ndata: [DONE]\n\n',
+        200,
+        headers: {'content-type': 'text/event-stream'},
+      );
+    }
     if (!request.url.path.endsWith('/messages')) {
       return http.Response('{}', 404);
     }

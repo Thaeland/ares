@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:hermes_android/core/services/verbose_mode_preference.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/classic_parallel_chat_pane.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/parallel_chat_pane.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'support/ng_migration_d3_app.dart';
+import 'support/ng_migration_a_chat.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,10 +18,13 @@ import 'support/parallel_workspace_fixture.dart';
 
 void main() {
   testWidgets(
-    'two native Classic panes send concurrent turns with distinct session headers',
+    'two native NextGen panes send concurrent turns with distinct session headers',
     (tester) async {
       // Classic deliberately withholds partial prose in quiet mode.
       SharedPreferences.setMockInitialValues({'verbose_mode': true});
+      final priorVerbose = verboseModeEnabled.value;
+      verboseModeEnabled.value = true;
+      addTearDown(() => verboseModeEnabled.value = priorVerbose);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1600, 940);
       addTearDown(tester.view.reset);
@@ -28,11 +33,17 @@ void main() {
       addTearDown(roster.close);
       final rows = (await roster.getSessionsPage()).sessions;
       final streams = <String, StreamController<List<int>>>{};
-      ApiClient paneApi() => ApiClient.forConnection(
+      final gateway = NextGenGateway(
         f.connection,
-        httpClient: MockClient.streaming((req, body) async {
+        restHttpClient: MockClient.streaming((req, body) async {
           if (req.method == 'POST' && req.url.path == '/v1/chat/completions') {
             final id = req.headers['X-Hermes-Session-Id']!;
+            final payload =
+                jsonDecode(utf8.decode(await body.toBytes())) as Map;
+            expect(
+              payload['messages'].last['content'],
+              'Prompt $id${AndroidPromptContext.suffix}',
+            );
             final stream = StreamController<List<int>>();
             streams[id] = stream;
             return http.StreamedResponse(
@@ -48,22 +59,18 @@ void main() {
           );
         }),
       );
-      final turnOwner = GatewayTurnApplicationController();
-      addTearDown(turnOwner.close);
+      addTearDown(gateway.dispose);
       await tester.pumpWidget(
-        MaterialApp(
-          theme: hermesTheme(Brightness.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Row(
+        ngD3App(
+          preferences: await SharedPreferences.getInstance(),
+          gateway: gateway,
+          child: Row(
             children: [
               for (final row in rows)
                 Expanded(
-                  child: ClassicParallelChatPane(
-                    connection: f.connection,
+                  child: NgParallelChatPane(
+                    gateway: gateway,
                     session: row,
-                    controller: turnOwner,
-                    testClientFactory: paneApi,
                     close: () {},
                   ),
                 ),
@@ -75,20 +82,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       Finder within(String id, Finder what) => find.descendant(
         of: find.byWidgetPredicate(
-          (w) => w is ClassicParallelChatPane && w.session.id == id,
+          (w) => w is NgParallelChatPane && w.session.id == id,
         ),
         matching: what,
       );
       for (final id in ['alpha', 'beta']) {
         await tester.enterText(
-          within(id, find.byKey(const Key('chat-message-composer'))),
+          within(id, find.byKey(const Key('ng-composer-field'))),
           'Prompt $id',
         );
         await tester.pump();
-        await tester.tap(
-          within(id, find.byKey(const Key('chat-send-message'))),
-        );
-        await tester.pump();
+        await tester.tap(within(id, find.byTooltip('Send')));
+        await pumpNgMigrationA(tester);
       }
       expect(streams.keys, unorderedEquals(['alpha', 'beta']));
       for (final id in ['beta', 'alpha']) {
@@ -98,8 +103,8 @@ void main() {
           ),
         );
       }
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
+      await pumpNgMigrationA(tester);
+      await tester.pump(const Duration(milliseconds: 100));
       for (final id in ['alpha', 'beta']) {
         expect(
           within(id, find.text('Stream $id', findRichText: true)),
@@ -110,12 +115,14 @@ void main() {
           ..add(utf8.encode('data: [DONE]\n\n'))
           ..close();
       }
-      // Joining the stream cancellation may complete in the root async zone.
-      for (var i = 0; turnOwner.hasActiveTurn && i < 12; i++) {
+      bool active() => tester
+          .widgetList<NgChatView>(find.byType(NgChatView))
+          .any((view) => view.chat.running);
+      for (var i = 0; active() && i < 12; i++) {
         await tester.pump();
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       }
-      expect(turnOwner.hasActiveTurn, isFalse);
+      expect(active(), isFalse);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       expect(tester.takeException(), isNull);
