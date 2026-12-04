@@ -2181,8 +2181,23 @@ class _NgChatViewState extends State<NgChatView>
       }
       return;
     }
+    final source = chat;
+    final raw = _input.text;
     _input.clear();
-    await chat.send(text);
+    final writer = _draftWriter, cleared = writer.revision;
+    await source.send(
+      text,
+      onRestFailure: () {
+        if (!mounted || !identical(source, chat)) return;
+        if (source.draftOwnerCurrent &&
+            identical(writer, _draftWriter) &&
+            writer.isCurrent &&
+            writer.revision == cleared &&
+            _input.text.isEmpty) {
+          _setComposer(raw);
+        }
+      },
+    );
   }
 
   /// `/resume`, `/btw`, `/background` and `/handoff`, run the way Desktop
@@ -3640,8 +3655,7 @@ class _NgChatViewState extends State<NgChatView>
           SetupBeatCard(
             key: ValueKey(card.requestId),
             request: card,
-            onAnswer: (result) async =>
-                chat.sendSetupBeat(card.requestId, result),
+            onAnswer: _setupAnswer(chat, chat.request!),
           ),
         if (chat.request != null &&
             chat.request!.kind != NgRequestKind.setupBeat)
@@ -3956,6 +3970,21 @@ class _NgChatViewState extends State<NgChatView>
     }
   }
 
+  Future<SetupBeatSend> Function(Map<String, dynamic>) _setupAnswer(
+    NgChatController owner,
+    NgInputRequest expected,
+  ) => (result) async {
+    final outcome = owner.sendSetupBeat(
+      expected.request.id,
+      result,
+      expected: expected,
+    );
+    if (outcome == SetupBeatSend.closed && mounted) {
+      ngToast(context, context.sharedL10n.setup_beat_not_waiting);
+    }
+    return outcome;
+  };
+
   NgQueued? _queuedByKey(String id) {
     for (final row in chat.queued) {
       if (row.key == id) return row;
@@ -3972,6 +4001,7 @@ class _NgChatViewState extends State<NgChatView>
           id: row.key,
           text: row.display ?? row.text,
           canEdit: row.display == null,
+          deliveryUncertain: row.uncertainTurnId != null,
         ),
     ],
     onResume: () => chat.setLocalQueuePaused(false),
@@ -5972,6 +6002,7 @@ class _InputPanelState extends State<_InputPanel> {
   void didUpdateWidget(covariant _InputPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.request != widget.request) {
+      _saveClarify(oldWidget.request);
       for (final a in _answers) {
         a.dispose();
       }
@@ -5981,15 +6012,24 @@ class _InputPanelState extends State<_InputPanel> {
     }
   }
 
+  void _saveClarify(NgInputRequest request) {
+    if (request.kind != NgRequestKind.clarify) return;
+    request.pickedDraft = _picked.map((v) => Set<String>.of(v)).toList();
+    request.answerDraft = _answers.map((v) => v.text).toList();
+  }
+
   void _reset() {
-    _picked = [for (final _ in widget.request.questions) <String>{}];
+    final r = widget.request;
+    _picked = r.pickedDraft ?? [for (final _ in r.questions) <String>{}];
     _answers = [
-      for (final _ in widget.request.questions) TextEditingController(),
+      for (var i = 0; i < r.questions.length; i++)
+        TextEditingController(text: r.answerDraft?[i]),
     ];
   }
 
   @override
   void dispose() {
+    _saveClarify(widget.request);
     _text.dispose();
     _user.dispose();
     for (final a in _answers) {
@@ -6097,6 +6137,7 @@ class _InputPanelState extends State<_InputPanel> {
   }
 
   List<Widget> _body(NgColors c, NgInputRequest r) {
+    final owner = widget.chat;
     switch (r.kind) {
       case NgRequestKind.setupBeat:
         // Drawn by SetupBeatCard instead of this panel.
@@ -6115,7 +6156,7 @@ class _InputPanelState extends State<_InputPanel> {
                           shape: const StadiumBorder(),
                         ),
                         onPressed: () =>
-                            _done(widget.chat.answerApproval(choice)),
+                            _done(owner.answerApproval(choice, expected: r)),
                         child: _choiceChild(choice),
                       )
                     : FilledButton(
@@ -6129,7 +6170,7 @@ class _InputPanelState extends State<_InputPanel> {
                           shape: const StadiumBorder(),
                         ),
                         onPressed: () =>
-                            _done(widget.chat.answerApproval(choice)),
+                            _done(owner.answerApproval(choice, expected: r)),
                         child: _choiceChild(choice),
                       ),
             ],
@@ -6174,7 +6215,7 @@ class _InputPanelState extends State<_InputPanel> {
           Row(
             children: [
               TextButton(
-                onPressed: () => _done(widget.chat.cancelClarify()),
+                onPressed: () => _done(owner.cancelClarify(expected: r)),
                 child: Text(ngL.ng_skip),
               ),
               const Spacer(),
@@ -6184,14 +6225,17 @@ class _InputPanelState extends State<_InputPanel> {
                   foregroundColor: c.onAccent,
                   shape: const StadiumBorder(),
                 ),
-                onPressed: () => _done(
-                  widget.chat.answerClarify([
-                    for (var i = 0; i < r.questions.length; i++)
-                      _answers[i].text.trim().isNotEmpty
-                          ? [_answers[i].text.trim()]
-                          : _picked[i].toList(),
-                  ]),
-                ),
+                onPressed: () {
+                  if (!identical(owner.request, r)) return;
+                  _done(
+                    owner.answerClarify([
+                      for (var i = 0; i < r.questions.length; i++)
+                        _answers[i].text.trim().isNotEmpty
+                            ? [_answers[i].text.trim()]
+                            : _picked[i].toList(),
+                    ], expected: r),
+                  );
+                },
                 child: Text(ngL.ng_answer),
               ),
             ],
@@ -6204,7 +6248,7 @@ class _InputPanelState extends State<_InputPanel> {
           Row(
             children: [
               TextButton(
-                onPressed: () => _done(widget.chat.answerValue('')),
+                onPressed: () => _done(owner.answerValue('', expected: r)),
                 child: Text(ngL.ng_cancel),
               ),
               const Spacer(),
@@ -6214,7 +6258,8 @@ class _InputPanelState extends State<_InputPanel> {
                   foregroundColor: c.onAccent,
                   shape: const StadiumBorder(),
                 ),
-                onPressed: () => _done(widget.chat.answerValue(_text.text)),
+                onPressed: () =>
+                    _done(owner.answerValue(_text.text, expected: r)),
                 child: Text(ngL.ng_send),
               ),
             ],
@@ -6229,7 +6274,8 @@ class _InputPanelState extends State<_InputPanel> {
           Row(
             children: [
               TextButton(
-                onPressed: () => _done(widget.chat.answerSaveLogin('', '')),
+                onPressed: () =>
+                    _done(owner.answerSaveLogin('', '', expected: r)),
                 child: Text(ngL.ng_not_now),
               ),
               const Spacer(),
@@ -6240,7 +6286,11 @@ class _InputPanelState extends State<_InputPanel> {
                   shape: const StadiumBorder(),
                 ),
                 onPressed: () => _done(
-                  widget.chat.answerSaveLogin(_user.text.trim(), _text.text),
+                  owner.answerSaveLogin(
+                    _user.text.trim(),
+                    _text.text,
+                    expected: r,
+                  ),
                 ),
                 child: Text(ngL.ng_save),
               ),

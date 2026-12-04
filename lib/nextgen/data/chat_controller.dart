@@ -397,7 +397,8 @@ class NgQueued {
 
   /// What to show instead of [text] (a command's send/skill directive).
   final String? display;
-  NgQueued(this.key, this.text, {this.display});
+  String? uncertainTurnId;
+  NgQueued(this.key, this.text, {this.display, this.uncertainTurnId});
 }
 
 /// What running a typed command came to (see [NgChatController.runCommand]).
@@ -467,6 +468,11 @@ class NgInputRequest {
   final List<String> choices;
   final List<NgClarifyQuestion> questions;
   final bool masked;
+
+  // Unsent clarify edits survive a temporarily intervening request. Never
+  // retain secrets or login values here.
+  List<Set<String>>? pickedDraft;
+  List<String>? answerDraft;
 
   /// The onboarding card, for [NgRequestKind.setupBeat].
   final SetupBeatRequest? setupBeat;
@@ -736,6 +742,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
        draftKey = sessionId ?? ComposerDraftStore.newLocalKey(),
        attachmentService = attachmentService ?? AttachmentDraftService() {
     _initialText = initialText;
+    _heldOwnerKey = _localQueueScope;
+    _heldOwners[_heldOwnerKey] = _heldOwner;
+    unawaited(_restoreLocalQueue());
     _subs.add(gateway.events.listen(_onEvent));
     _subs.add(gateway.serverRequests.listen(_onServerRequest));
     _subs.add(gateway.reconnected.listen((_) => unawaited(_reattach())));
@@ -845,6 +854,117 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// rows in their original order.
   String? editingLocalKey;
   bool _drainScheduled = false;
+  bool _heldLoaded = false;
+  String? _heldSaved;
+  static final Map<String, Object> _heldOwners = {};
+  final Object _heldOwner = Object();
+  late String _heldOwnerKey;
+  String get _localQueueScope => jsonEncode([
+    gateway.connection.id,
+    gateway.profile,
+    storedId ?? draftKey,
+  ]);
+  bool get _ownsLocalQueue {
+    if (!draftOwnerCurrent ||
+        !identical(_heldOwners[_heldOwnerKey], _heldOwner)) {
+      return false;
+    }
+    final key = _localQueueScope;
+    if (key != _heldOwnerKey) {
+      if (_heldOwners.containsKey(key)) return false;
+      _heldOwners.remove(_heldOwnerKey);
+      _heldOwnerKey = key;
+      _heldOwners[key] = _heldOwner;
+    }
+    return true;
+  }
+
+  Future<void> _heldWrite = Future<void>.value();
+  NgQueued? _sendingLocal;
+  final Map<String, NgInputRequest> _pendingRequests = {};
+
+  Future<void> _restoreLocalQueue() async {
+    final entries = await ComposerDraftStore.readHeldPromptDisplayEntries(
+      connectionId: gateway.connection.id,
+      profile: gateway.profile,
+      sessionId: storedId ?? draftKey,
+    );
+    if (!_ownsLocalQueue) return;
+    queued.insertAll(0, [
+      for (final entry in entries)
+        NgQueued(
+          _key('q'),
+          entry.text,
+          uncertainTurnId: entry.uncertainTurnId,
+          display: entry.display,
+        ),
+    ]);
+    _heldLoaded = true;
+    if (entries.isNotEmpty) localQueuePaused = true;
+    _changed();
+    _scheduleLocalDrain();
+  }
+
+  Future<void> _persistLocalQueue() {
+    if (!_heldLoaded || !_ownsLocalQueue) return _heldWrite;
+    final signature = jsonEncode([
+      storedId ?? draftKey,
+      for (final row in queued) [row.text, row.uncertainTurnId, row.display],
+    ]);
+    if (_heldSaved == signature) return _heldWrite;
+    _heldSaved = signature;
+    _heldWrite = ComposerDraftStore.saveHeldPrompts(
+      connectionId: gateway.connection.id,
+      profile: gateway.profile,
+      sessionId: storedId ?? draftKey,
+      texts: [for (final row in queued) row.text],
+      uncertainTurnIds: [for (final row in queued) row.uncertainTurnId],
+      displays: [for (final row in queued) row.display],
+    );
+    return _heldWrite;
+  }
+
+  Future<void> _dispatchLocal(NgQueued row) async {
+    if (_sendingLocal != null ||
+        !_ownsLocalQueue ||
+        row.uncertainTurnId != null ||
+        running ||
+        request != null) {
+      return;
+    }
+    _sendingLocal = row;
+    // Persist before dispatch: disposal or lost acknowledgement must never
+    // reopen an admission as a fresh automatically sendable prompt.
+    row.uncertainTurnId = const Uuid().v4();
+    await _persistLocalQueue();
+    if (!_ownsLocalQueue) return;
+    if (!queued.contains(row) ||
+        running ||
+        request != null ||
+        localQueuePaused) {
+      row.uncertainTurnId = null; // no transport call was made
+      _sendingLocal = null;
+      _changed();
+      return;
+    }
+    final sent = await send(
+      row.text,
+      display: row.display,
+      submissionId: row.uncertainTurnId,
+      heldPrompt: row,
+    );
+    if (!_ownsLocalQueue) return;
+    if (gateway.isRestOnly && sent) return; // terminal SSE callbacks own it
+    _sendingLocal = null;
+    if (sent) {
+      queued.remove(row);
+    } else {
+      localQueuePaused = true;
+    }
+    _persistLocalQueue();
+    _changed();
+  }
+
   bool _running = false;
   @override
   bool get running => _running;
@@ -905,6 +1025,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       ),
     );
   }
+
   String? historyError;
   @override
   String? status;
@@ -1031,6 +1152,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// Terminal events (turn end, errors, requests) use [_changedNow] instead.
   bool _framePending = false;
   void _changed() {
+    _persistLocalQueue();
     if (_disposed || _framePending) return;
     _framePending = true;
     SchedulerBinding.instance.scheduleFrameCallback((_) {
@@ -1041,6 +1163,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   /// Immediate notification for terminal/lifecycle events.
   void _changedNow() {
+    _persistLocalQueue();
     if (_disposed) return;
     _framePending = false;
     notifyListeners();
@@ -2465,14 +2588,17 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   // from the owner. Recheck at dispatch: a pause/removal may win the tick.
   NgQueued? _nextLocalDrain() {
     for (final row in queued) {
-      if (row.key == editingLocalKey) continue;
+      if (row.key == editingLocalKey || row.uncertainTurnId != null) continue;
       return row;
     }
     return null;
   }
 
   void _scheduleLocalDrain() {
-    if (_drainScheduled ||
+    if (!_heldLoaded ||
+        _sendingLocal != null ||
+        request != null ||
+        _drainScheduled ||
         localQueuePaused ||
         running ||
         _nextLocalDrain() == null) {
@@ -2481,11 +2607,12 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     _drainScheduled = true;
     scheduleMicrotask(() {
       _drainScheduled = false;
-      if (!draftOwnerCurrent || localQueuePaused || running) return;
+      if (!_ownsLocalQueue || localQueuePaused || running || request != null) {
+        return;
+      }
       final next = _nextLocalDrain();
       if (next == null) return;
-      queued.remove(next);
-      unawaited(send(next.text, display: next.display));
+      unawaited(_dispatchLocal(next));
     });
   }
 
@@ -2521,26 +2648,44 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       }
       return;
     }
-    queued[index] = NgQueued(original.key, text.trim());
+    queued[index] = NgQueued(
+      original.key,
+      text.trim(),
+      uncertainTurnId: original.uncertainTurnId,
+    );
     _changed();
   }
 
   /// Drops the request [id] once it was answered elsewhere (a notification,
   /// another device) or withdrawn.
   void forgetRequest(String id) {
+    _pendingRequests.remove(id);
     if (request?.request.id != id) return;
     request = null;
+    _restorePendingRequest();
     gateway.noteChatActivityChanged();
     _changed();
   }
 
+  void _restorePendingRequest() {
+    _pendingRequests.removeWhere(
+      (id, pending) =>
+          !identical(gateway.openRequests[id]?.raw, pending.request.raw),
+    );
+    request = _pendingRequests.values.lastOrNull;
+  }
+
   void _onServerRequest(NgServerRequest req) {
-    if (_disposed) return;
+    if (!draftOwnerCurrent) return;
     final id = req.sessionId;
     if (id == null || (id != runtimeId && id != storedId)) return;
     final parsed = NgInputRequest.parse(req);
     if (parsed == null) return;
-    request = parsed;
+    final retained = _pendingRequests[req.id];
+    request = retained != null && identical(retained.request.raw, req.raw)
+        ? retained
+        : parsed;
+    _pendingRequests[req.id] = request!;
     gateway.noteChatActivityChanged();
     _changedNow();
   }
@@ -2886,7 +3031,12 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     bool hidden = false,
     WorkspaceTarget? fleetTarget,
     Map<String, Object> promptParams = const {},
+    VoidCallback? onRestFailure,
+    NgQueued? heldPrompt,
   }) async {
+    if (heldPrompt != null && !identical(_sendingLocal, heldPrompt)) {
+      return false;
+    }
     final trimmed = text.trim();
     if (fleetTarget != null && promptParams.isNotEmpty) return false;
     // A fleet send is text only, on the exact bound route and runtime.
@@ -2935,7 +3085,13 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     turnStartedAt = DateTime.now();
     _changed();
     if (gateway.isRestOnly) {
-      return _sendRest(trimmed, item: item, attachments: attachments);
+      return _sendRest(
+        trimmed,
+        item: item,
+        attachments: attachments,
+        onFailure: onRestFailure,
+        held: heldPrompt,
+      );
     }
     final queued = <String>[];
     PreparedImageCapture? capture;
@@ -3147,7 +3303,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// [item] now and leaves the rest to follow.
   Future<void> sendQueuedNow(NgQueued item) async {
     final index = queued.indexOf(item);
-    if (!draftOwnerCurrent || index < 0 || item.key == editingLocalKey) {
+    if (!_ownsLocalQueue ||
+        index < 0 ||
+        item.key == editingLocalKey ||
+        item.uncertainTurnId != null) {
       return;
     }
     if (index > 0) {
@@ -3161,15 +3320,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       return;
     }
     if (queued.isEmpty || !identical(queued.first, item)) return;
-    queued.removeAt(0);
-    if (queued.isEmpty) localQueuePaused = false;
-    await send(item.text, display: item.display);
+    await _dispatchLocal(item);
   }
 
   Future<bool> _sendRest(
     String trimmed, {
     required NgUserItem? item,
     required List<AttachmentDraft> attachments,
+    VoidCallback? onFailure,
+    NgQueued? held,
   }) async {
     final restChat = gateway.restChat;
     if (restChat == null || _disposed) {
@@ -3229,17 +3388,17 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         history: history,
         imageDataUrl: imageDataUrl,
         onToken: (token) {
-          if (_disposed) return;
+          if (!draftOwnerCurrent || storedId != sessionId) return;
           reply.text += token;
           _changed();
         },
         onReasoning: (chunk) {
-          if (_disposed) return;
+          if (!draftOwnerCurrent || storedId != sessionId) return;
           reply.reasoning += chunk;
           _changed();
         },
         onToolProgress: (progress) {
-          if (_disposed) return;
+          if (!draftOwnerCurrent || storedId != sessionId) return;
           final name = progress['tool']?.toString() ?? 'tool';
           final detail = progress['detail']?.toString();
           final existing = reply.tools
@@ -3261,14 +3420,26 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           _changed();
         },
         onDone: () {
-          if (_disposed) return;
+          if (!draftOwnerCurrent || storedId != sessionId) return;
+          if (held != null) {
+            queued.remove(held);
+            if (identical(_sendingLocal, held)) _sendingLocal = null;
+          }
           _finishTurn();
           _changedNow();
         },
         onError: (err) {
-          if (_disposed) return;
-          error = err;
+          if (!draftOwnerCurrent || storedId != sessionId) return;
+          error = ngL.send_failed(err);
+          if (held != null) {
+            if (identical(_sendingLocal, held)) _sendingLocal = null;
+            localQueuePaused = true;
+          } else if (item != null) {
+            // The view restores only its unchanged cleared composer revision.
+            item.failure = err;
+          }
           _finishTurn(failed: true);
+          onFailure?.call();
           _changedNow();
         },
       ),
@@ -3284,6 +3455,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (parkLocalQueue && queued.isNotEmpty) setLocalQueuePaused(true);
     if (gateway.isRestOnly) {
       await gateway.restChat?.cancelActiveMessage();
+      // Cancellation mutes the stream's terminal callbacks. Its uncertain
+      // held row stays parked, but must no longer monopolize dispatch.
+      _sendingLocal = null;
       if (running && !_disposed) {
         _finishTurn();
         _changedNow();
@@ -3886,18 +4060,49 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     return sent;
   }
 
-  bool _answer(Map<String, dynamic> result) {
+  bool _ownsRequest(
+    NgInputRequest current,
+    NgRequestKind kind,
+    NgInputRequest? expected,
+  ) =>
+      draftOwnerCurrent &&
+      current.kind == kind &&
+      (expected == null || identical(current, expected)) &&
+      (current.request.sessionId == storedId ||
+          current.request.sessionId == runtimeId) &&
+      identical(
+        gateway.openRequests[current.request.id]?.raw,
+        current.request.raw,
+      );
+
+  bool _answer(
+    Map<String, dynamic> result,
+    NgRequestKind kind,
+    NgInputRequest? expected,
+  ) {
     final current = request;
-    if (current == null) return false;
-    final ok = current.request.raw.respond(result);
-    gateway.forgetRequest(current.request.id);
+    if (current == null || !_ownsRequest(current, kind, expected)) return false;
+    // Retire before the synchronous responder: a reentrant callback cannot
+    // answer twice or clear a newer request installed during respond().
+    _pendingRequests.remove(current.request.id);
     request = null;
+    final ok = current.request.raw.respond(result);
+    if (ok) {
+      gateway.forgetRequest(current.request.id);
+    } else if (identical(
+      gateway.openRequests[current.request.id]?.raw,
+      current.request.raw,
+    )) {
+      _pendingRequests[current.request.id] = current;
+    }
+    if (request == null) _restorePendingRequest();
     gateway.noteChatActivityChanged();
     _changed();
     return ok;
   }
 
-  bool answerApproval(String choice) => _answer({'choice': choice});
+  bool answerApproval(String choice, {NgInputRequest? expected}) =>
+      _answer({'choice': choice}, NgRequestKind.approval, expected);
 
   /// Answers this chat's waiting setup card [requestId] on the socket it
   /// arrived on. False when that card is no longer the one waiting here
@@ -3909,20 +4114,25 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// Sends [result] for this chat's waiting setup card [requestId]. The
   /// card closes only once the answer went out; a send that failed keeps it
   /// to be answered again, as the Desktop's setup-beat store does.
-  SetupBeatSend sendSetupBeat(String requestId, Map<String, dynamic> result) {
+  SetupBeatSend sendSetupBeat(
+    String requestId,
+    Map<String, dynamic> result, {
+    NgInputRequest? expected,
+  }) {
     final current = request;
     if (current == null ||
         current.kind != NgRequestKind.setupBeat ||
         current.request.id != requestId ||
-        !gateway.openRequests.containsKey(requestId)) {
+        (expected != null && !identical(current, expected))) {
       return SetupBeatSend.closed;
     }
-    if (!current.request.raw.respond(result)) return SetupBeatSend.failed;
-    gateway.forgetRequest(current.request.id);
-    request = null;
-    gateway.noteChatActivityChanged();
-    _changed();
-    return SetupBeatSend.sent;
+    if (!_ownsRequest(current, NgRequestKind.setupBeat, current)) {
+      forgetRequest(requestId);
+      return SetupBeatSend.closed;
+    }
+    return _answer(result, NgRequestKind.setupBeat, current)
+        ? SetupBeatSend.sent
+        : SetupBeatSend.failed;
   }
 
   /// A message sent while a setup card waits closes it unanswered with
@@ -3938,9 +4148,12 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         SetupBeatSend.sent;
   }
 
-  bool answerClarify(List<List<String>> answers) {
+  bool answerClarify(List<List<String>> answers, {NgInputRequest? expected}) {
     final current = request;
-    if (current == null) return false;
+    if (current == null ||
+        !_ownsRequest(current, NgRequestKind.clarify, expected)) {
+      return false;
+    }
     final texts = answers
         .map(
           (picked) => switch (picked.length) {
@@ -3962,18 +4175,30 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
               },
             }
           : {'answer': texts.isEmpty ? '' : texts.first},
+      NgRequestKind.clarify,
+      expected,
     );
   }
 
-  bool cancelClarify() => _answer(const {});
+  bool cancelClarify({NgInputRequest? expected}) =>
+      _answer(const {}, NgRequestKind.clarify, expected);
 
-  bool answerValue(String value) => _answer({'value': value});
+  bool answerValue(String value, {NgInputRequest? expected}) =>
+      _answer({'value': value}, NgRequestKind.secret, expected);
 
-  bool answerSaveLogin(String identifier, String password) => _answer({
-    'value': password.isEmpty
-        ? ''
-        : jsonEncode({'identifier': identifier, 'password': password}),
-  });
+  bool answerSaveLogin(
+    String identifier,
+    String password, {
+    NgInputRequest? expected,
+  }) => _answer(
+    {
+      'value': password.isEmpty
+          ? ''
+          : jsonEncode({'identifier': identifier, 'password': password}),
+    },
+    NgRequestKind.saveLogin,
+    expected,
+  );
 
   String? _modelConfirmationToken;
   String? _modelConfirmationKey;
@@ -4289,6 +4514,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   @override
   void dispose() {
+    unawaited(_persistLocalQueue());
+    if (identical(_heldOwners[_heldOwnerKey], _heldOwner)) {
+      _heldOwners.remove(_heldOwnerKey);
+    }
     _disposed = true;
     gateway.unregisterChat(this);
     SystemSleepGate.instance.removeListener(_onSleepGate);

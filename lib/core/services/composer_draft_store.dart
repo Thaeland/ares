@@ -749,6 +749,23 @@ abstract final class ComposerDraftStore {
     required String connectionId,
     String? profile,
     required String sessionId,
+  }) async => [
+    for (final entry in await readHeldPromptDisplayEntries(
+      connectionId: connectionId,
+      profile: profile,
+      sessionId: sessionId,
+    ))
+      (text: entry.text, uncertainTurnId: entry.uncertainTurnId),
+  ];
+
+  /// Like [readHeldPromptEntries], retaining a command's public display line
+  /// separately from its model-facing prompt. Older string/object rows remain
+  /// readable and existing callers keep their original record shape.
+  static Future<List<({String text, String? uncertainTurnId, String? display})>>
+  readHeldPromptDisplayEntries({
+    required String connectionId,
+    String? profile,
+    required String sessionId,
   }) async {
     final storageId = scopeId(connectionId, profile: profile);
     try {
@@ -759,22 +776,30 @@ abstract final class ComposerDraftStore {
           _heldStorageKey(_resolve(prefs, storageId, sessionId)),
         );
         if (raw == null || raw.isEmpty) {
-          return const <({String text, String? uncertainTurnId})>[];
+          return const <
+            ({String text, String? uncertainTurnId, String? display})
+          >[];
         }
         final decoded = jsonDecode(raw);
         if (decoded is! List) {
-          return const <({String text, String? uncertainTurnId})>[];
+          return const <
+            ({String text, String? uncertainTurnId, String? display})
+          >[];
         }
-        final entries = <({String text, String? uncertainTurnId})>[];
+        final entries =
+            <({String text, String? uncertainTurnId, String? display})>[];
         for (final item in decoded) {
           if (item is String && item.trim().isNotEmpty) {
-            entries.add((text: item, uncertainTurnId: null));
+            entries.add((text: item, uncertainTurnId: null, display: null));
           } else if (item is Map) {
             final text = item['text'];
             final turnId = item[_heldUncertainKey];
             if (text is! String || text.trim().isEmpty) continue;
             entries.add((
               text: text,
+              display: item['display'] is String
+                  ? item['display'] as String
+                  : null,
               uncertainTurnId: turnId is String && turnId.isNotEmpty
                   ? turnId
                   : null,
@@ -784,7 +809,9 @@ abstract final class ComposerDraftStore {
         return entries;
       });
     } catch (_) {
-      return const <({String text, String? uncertainTurnId})>[];
+      return const <
+        ({String text, String? uncertainTurnId, String? display})
+      >[];
     }
   }
 
@@ -795,6 +822,7 @@ abstract final class ComposerDraftStore {
     required String sessionId,
     required List<String> texts,
     List<String?> uncertainTurnIds = const [],
+    List<String?> displays = const [],
   }) async {
     final storageId = scopeId(connectionId, profile: profile);
     try {
@@ -808,10 +836,16 @@ abstract final class ComposerDraftStore {
           final turnId = index < uncertainTurnIds.length
               ? uncertainTurnIds[index]
               : null;
+          final display = index < displays.length ? displays[index] : null;
           body.add(
-            turnId == null || turnId.isEmpty
+            (turnId == null || turnId.isEmpty) && display == null
                 ? text
-                : <String, String>{'text': text, _heldUncertainKey: turnId},
+                : <String, String>{
+                    'text': text,
+                    if (turnId != null && turnId.isNotEmpty)
+                      _heldUncertainKey: turnId,
+                    'display': ?display,
+                  },
           );
         }
         if (body.isEmpty) {

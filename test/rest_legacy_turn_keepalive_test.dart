@@ -61,6 +61,36 @@ void main() {
     },
   );
 
+  testWidgets('REST disconnect never overwrites a newer composer revision', (
+    tester,
+  ) async {
+    final client = _SseClient();
+    await _pumpApiChat(tester, client, 'newer-draft');
+    final field = find.byKey(const ValueKey('ng-composer-field'));
+    await tester.enterText(field, 'Original interrupted prompt');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    // The active NextGen turn animates indefinitely: wait only for its wire
+    // admission, not global animation idle.
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    expect(client.started.isCompleted, isTrue);
+    expect(client.requests, 1);
+    await tester.enterText(field, 'Newer unsent draft');
+    await tester.pump();
+    client.stream.addError(http.ClientException('Connection closed'));
+    client.stream.close();
+    await pumpChatUpdates(tester);
+    expect(nextGenOngoingActivities.value, isEmpty);
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'Newer unsent draft',
+    );
+    expect(client.requests, 1);
+  });
+
   testWidgets('mid-turn SSE disconnect releases the REST turn registration', (
     tester,
   ) async {

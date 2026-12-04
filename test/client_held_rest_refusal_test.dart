@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/widgets/client_held_queue_bar.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -131,6 +132,154 @@ void main() {
     expect(composer.controller?.text, 'newer typing');
     await _finishAll(tester, client);
   });
+
+  testWidgets(
+    'stopping an admitted held row does not block later safe intent',
+    (tester) async {
+      final client = _RestStreams();
+      final fixture = await startAndQueue(tester, client, [
+        'interrupted',
+        'next safe',
+      ]);
+      await _complete(tester, client.streams[0]);
+      expect(client.prompts, hasLength(2));
+      final stopped = fixture.chat.stop();
+      await _pump(tester); // join the root-zone subscription cancellation
+      await stopped;
+      expect(fixture.chat.localQueuePaused, isTrue);
+      expect(fixture.chat.queued.first.uncertainTurnId, isNotNull);
+      fixture.chat.setLocalQueuePaused(false);
+      await _pump(tester);
+      expect(client.prompts, hasLength(3));
+      expect(jsonEncode(client.prompts.last), contains('next safe'));
+      await _finishAll(tester, client);
+      expect(fixture.chat.queued.map((row) => row.text), ['interrupted']);
+      expect(client.prompts, hasLength(3));
+    },
+  );
+
+  testWidgets(
+    'a superseded controller cannot overwrite the reopened held queue',
+    (tester) async {
+      final client = _RestStreams();
+      final original = await startAndQueue(tester, client, [
+        'old retained prompt',
+      ]);
+      final reopened = await _pumpNextGen(tester, client);
+      expect(reopened.chat.queued.single.text, 'old retained prompt');
+      reopened.chat.unqueue(reopened.chat.queued.single);
+      await _pump(tester);
+      original.dispose(); // its stale in-memory row must not be written back
+      await _pump(tester);
+      expect(
+        await ComposerDraftStore.readHeldPrompts(
+          connectionId: _connection.id,
+          sessionId: _session.id,
+        ),
+        isEmpty,
+      );
+      expect(client.prompts, hasLength(1));
+      await _finishAll(tester, client);
+    },
+  );
+
+  testWidgets(
+    'an interrupted held admission reopens uncertain and never replays',
+    (tester) async {
+      final client = _RestStreams();
+      final original = await startAndQueue(tester, client, [
+        'possibly admitted',
+      ]);
+      await _complete(tester, client.streams[0]);
+      expect(client.prompts, hasLength(2));
+      expect(original.chat.queued.single.uncertainTurnId, isNotNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      original.dispose();
+      await _pump(tester);
+      await _finishAll(tester, client);
+      final reopened = await _pumpNextGen(tester, client);
+      expect(reopened.chat.queued.single.text, 'possibly admitted');
+      expect(reopened.chat.queued.single.uncertainTurnId, isNotNull);
+      expect(reopened.chat.localQueuePaused, isTrue);
+      reopened.chat.setLocalQueuePaused(false);
+      await _pump(tester);
+      await reopened.chat.sendQueuedNow(reopened.chat.queued.single);
+      await _pump(tester);
+      expect(client.prompts, hasLength(2));
+      expect(reopened.chat.queued.single.text, 'possibly admitted');
+      expect(
+        tester
+            .widget<ClientHeldQueueBar>(find.byType(ClientHeldQueueBar))
+            .rows
+            .single
+            .deliveryUncertain,
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets('restored command prompts retain separate public display text', (
+    tester,
+  ) async {
+    await ComposerDraftStore.saveHeldPrompts(
+      connectionId: _connection.id,
+      sessionId: _session.id,
+      texts: ['PRIVATE MODEL DIRECTIVE'],
+      displays: ['Public command label'],
+    );
+    final client = _RestStreams();
+    final fixture = await _pumpNextGen(tester, client);
+    expect(fixture.chat.queued.single.text, 'PRIVATE MODEL DIRECTIVE');
+    expect(fixture.chat.queued.single.display, 'Public command label');
+    expect(find.text('Public command label'), findsOneWidget);
+    expect(find.textContaining('PRIVATE MODEL DIRECTIVE'), findsNothing);
+    expect(client.prompts, isEmpty);
+    await fixture.chat.sendQueuedNow(fixture.chat.queued.single);
+    await _pump(tester);
+    expect(client.prompts, hasLength(1));
+    expect(
+      jsonEncode(client.prompts.single),
+      contains('PRIVATE MODEL DIRECTIVE'),
+    );
+    expect(find.textContaining('PRIVATE MODEL DIRECTIVE'), findsNothing);
+    await _finishAll(tester, client);
+  });
+
+  testWidgets(
+    'held persistence keeps sibling profile and session buckets isolated',
+    (tester) async {
+      await ComposerDraftStore.saveHeldPrompts(
+        connectionId: _connection.id,
+        profile: 'other-profile',
+        sessionId: _session.id,
+        texts: ['other profile secret'],
+      );
+      await ComposerDraftStore.saveHeldPrompts(
+        connectionId: _connection.id,
+        sessionId: 'other-session',
+        texts: ['other session secret'],
+      );
+      final client = _RestStreams();
+      final fixture = await _pumpNextGen(tester, client);
+      expect(fixture.chat.queued, isEmpty);
+      expect(client.prompts, isEmpty);
+      expect(
+        await ComposerDraftStore.readHeldPrompts(
+          connectionId: _connection.id,
+          profile: 'other-profile',
+          sessionId: _session.id,
+        ),
+        ['other profile secret'],
+      );
+      expect(
+        await ComposerDraftStore.readHeldPrompts(
+          connectionId: _connection.id,
+          sessionId: 'other-session',
+        ),
+        ['other session secret'],
+      );
+    },
+  );
 
   testWidgets(
     'a NextGen held prompt is restored parked and is not sent on reopen',

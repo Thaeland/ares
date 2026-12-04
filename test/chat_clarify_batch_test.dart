@@ -257,6 +257,73 @@ void main() {
     },
   );
 
+  testWidgets('a stale approval callback cannot answer a newer approval', (
+    tester,
+  ) async {
+    final f = _Fixture();
+    await f.pump(tester);
+    f.approval();
+    await tester.pumpAndSettle();
+    final stale = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Allow once'))
+        .onPressed!;
+    f.request('approval-2', 'approval', {
+      'description': 'New approval',
+      'choices': ['once', 'deny'],
+    });
+    await tester.idle();
+    stale();
+    await tester.pumpAndSettle();
+    expect(f.answers, isEmpty);
+    expect(f.view.chat.request?.request.id, 'approval-2');
+    // A rejected stale callback can display transient feedback above the row.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Allow once'));
+    await tester.pumpAndSettle();
+    _expectAnswers(f, [
+      ('approval-2', {'choice': 'once'}),
+    ]);
+    expect(f.view.chat.request?.request.id, 'approval-1');
+  });
+
+  testWidgets(
+    'a replaced raw clarify with the same ID rejects the old callback',
+    (tester) async {
+      final f = _Fixture();
+      await f.pump(tester);
+      f.batch();
+      await tester.pumpAndSettle();
+      await _chooseBatch(tester);
+      final stale = tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Answer'))
+          .onPressed!;
+      f.batch(); // same spelling, different immutable raw request
+      await tester.idle();
+      stale();
+      await tester.pumpAndSettle();
+      expect(f.answers, isEmpty);
+      expect(f.view.chat.request?.request.id, 'r1');
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'One B'))
+            .selected,
+        isFalse,
+      );
+      await _chooseBatch(tester);
+      await tester.tap(find.text('Answer'));
+      await tester.pumpAndSettle();
+      _expectAnswers(f, [
+        (
+          'r1',
+          {
+            'answers': {'q1': 'One B', 'q2': 'Two A'},
+          },
+        ),
+      ]);
+    },
+  );
+
   testWidgets('a stale clarify callback cannot answer a newer approval', (
     tester,
   ) async {
