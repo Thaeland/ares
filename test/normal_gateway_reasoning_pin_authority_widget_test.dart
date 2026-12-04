@@ -1,217 +1,190 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/widgets/gateway_insight_card.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/services/hermes_deeplink.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d5_binding.dart';
+import 'support/ng_migration_d5_root.dart';
+import 'support/ng_migration_d5_pump.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
-import 'normal_gateway_alias_handoff_wire_test.dart'
-    show BindingServer, send, widgetUntil;
-import 'support/fake_voice_composer_adapter.dart';
+NgChatController _chat(WidgetTester tester) =>
+    tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+Finder _card(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget.runtimeType.toString() == '_AssistantBlock' &&
+      (widget as dynamic).item.reasoning == text,
+);
+bool _expanded(String text) => find
+    .descendant(of: _card(text), matching: find.text(text))
+    .evaluate()
+    .isNotEmpty;
+Future<void> _toggle(WidgetTester tester, String text) async {
+  final header = find
+      .descendant(
+        of: _card(text),
+        matching: find.textContaining(RegExp('Thought|Thinking')),
+      )
+      .first;
+  await tester.tap(header);
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> _until(WidgetTester tester, bool Function() ready) async {
+  for (var i = 0; i < 80 && !ready(); i++) {
+    await pumpNgD5(tester);
+  }
+  expect(
+    ready(),
+    isTrue,
+    reason: 'the actual NextGen wire barrier must complete',
+  );
+}
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  HttpOverrides? previous;
-  const picker = MethodChannel('plugins.flutter.io/image_picker');
   setUp(() {
-    SharedPreferences.setMockInitialValues({'verbose_mode': true});
-    previous = HttpOverrides.current;
-    HttpOverrides.global = null;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, (_) async => null);
+    // NextGen expands by default in Verbose. Start closed, then pin both
+    // explicit outcomes; live Verbose consumption has separate settings tests.
+    SharedPreferences.setMockInitialValues({'verbose_mode': false});
+    mockChatImageRecovery();
+    HermesDeepLinkService.shared.resetForTesting();
   });
-  tearDown(() {
-    HttpOverrides.global = previous;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, null);
-  });
-
+  tearDown(() => HermesDeepLinkService.shared.resetForTesting());
   for (final width in [400.0, 1000.0]) {
     for (final keepOpen in [false, true]) {
-      testWidgets(
-        'mounted reasoning pin survives import and lazy eviction width=$width open=$keepOpen',
-        (tester) async {
-          await tester.binding.setSurfaceSize(Size(width, 1400));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final (wire, controller, session, source, original) = (await tester
-              .runAsync(() async {
-                final wire = await _Wire.start();
-                final controller = GatewayTurnApplicationController();
-                final session = controller.normalSessionFor(wire.connection);
-                await session.ready;
-                final source = session.chatFor('local', title: 'Original');
-                final original = send(source, 'Current prompt')..ignore();
-                await wire.createEntered.future;
-                return (wire, controller, session, source, original);
-              }))!;
-          addTearDown(() async {
-            await controller.close();
-            await wire.close();
-            await original;
-          });
-          try {
-            await widgetUntil(tester, () => wire.createEntered.isCompleted);
-            wire.rows.add({
-              'id': 37,
-              'role': 'assistant',
-              'content': 'Old context',
-            });
-            await tester.pumpWidget(
-              MaterialApp(
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: ChatScreen(
-                  connection: wire.connection,
-                  session: const Session(
-                    id: 'stored',
-                    title: 'Canonical',
-                    model: 'fixture',
-                    source: 'test',
-                    messageCount: 1,
-                    isActive: false,
-                    preview: '',
-                    startedAt: 1,
-                  ),
-                  turnApplicationController: controller,
-                  testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-                ),
-              ),
-            );
-            final donor = session.findChat('stored')!;
-            await widgetUntil(
-              tester,
-              () => donor.snapshot.historyRows.isNotEmpty,
-            );
-            final mounted = tester.state(find.byType(ChatScreen));
-            send(donor, 'Donor prompt').ignore();
-            await widgetUntil(tester, () => wire.prompts.length == 1);
-            wire.event('message.start', {}, turnId: 'wire-1');
-            wire.event('reasoning.delta', {
-              'text': 'Donor reasoning',
-            }, turnId: 'wire-1');
-            final reads = wire.reads;
-            wire.finishReceived('Donor answer');
-            await widgetUntil(
-              tester,
-              () => !donor.snapshot.hasActiveTurn && wire.reads > reads,
-            );
-            await widgetUntil(
-              tester,
-              () => _card('Donor reasoning').evaluate().isNotEmpty,
-            );
-            final beforeId = tester
-                .widget<GatewayReasoningCard>(_card('Donor reasoning'))
-                .id;
-            expect(_expanded(tester, 'Donor reasoning'), isFalse);
-            await tester.tap(
-              find.descendant(
-                of: _card('Donor reasoning'),
-                matching: find.text('Reasoning'),
-              ),
-            );
-            await tester.pump(const Duration(milliseconds: 300));
-            if (!keepOpen) {
-              await tester.tap(
-                find.descendant(
-                  of: _card('Donor reasoning'),
-                  matching: find.text('Reasoning'),
-                ),
-              );
-              await tester.pump(const Duration(milliseconds: 300));
-            }
-            expect(_expanded(tester, 'Donor reasoning'), keepOpen);
-            wire.releaseCreate();
-            await widgetUntil(tester, () => wire.prompts.length == 2);
-            wire.event('message.start', {}, turnId: 'wire-2');
-            wire.event('reasoning.delta', {
-              'text': 'Current reasoning',
-            }, turnId: 'wire-2');
-            await widgetUntil(
-              tester,
-              () => _card('Current reasoning').evaluate().isNotEmpty,
-            );
-            expect(tester.state(find.byType(ChatScreen)), same(mounted));
-            expect(
-              tester.widget<GatewayReasoningCard>(_card('Donor reasoning')).id,
-              beforeId,
-            );
-            expect(_expanded(tester, 'Donor reasoning'), keepOpen);
-            expect(_expanded(tester, 'Current reasoning'), isFalse);
-            await tester.tap(
-              find.descendant(
-                of: _card('Current reasoning'),
-                matching: find.text('Reasoning'),
-              ),
-            );
-            await tester.pump(const Duration(milliseconds: 300));
-            expect(_expanded(tester, 'Current reasoning'), isTrue);
-            // A real sliver must dispose both cards; a stable key alone is not a
-            // lazy-list expansion authority. No route is replaced or reopened.
-            final scroll = tester
-                .widget<ListView>(
-                  find
-                      .ancestor(
-                        of: _card('Donor reasoning'),
-                        matching: find.byType(ListView),
-                      )
-                      .first,
-                )
-                .controller!;
-            wire.event('message.delta', {
-              'text': List.generate(240, (i) => 'Line $i').join('\n\n'),
-            }, turnId: 'wire-2');
-            await widgetUntil(
-              tester,
-              () => source.snapshot.displayRows.last['content']
-                  .toString()
-                  .contains('Line 239'),
-            );
-            await tester.pump(const Duration(seconds: 1));
-            scroll.jumpTo(scroll.position.maxScrollExtent);
-            await tester.pump();
-            expect(_card('Donor reasoning'), findsNothing);
-            expect(_card('Current reasoning'), findsNothing);
-            scroll.jumpTo(0);
-            await tester.pump();
-            expect(_expanded(tester, 'Donor reasoning'), keepOpen);
-            expect(_expanded(tester, 'Current reasoning'), isTrue);
-            expect(tester.state(find.byType(ChatScreen)), same(mounted));
-            final ids = source.snapshot.timeline.runs
-                .map((run) => run.id)
-                .toList();
-            expect(source.snapshot.timeline.runs.map((run) => run.id), ids);
-            expect(wire.prompts.map((prompt) => prompt['text']), [
-              'Donor prompt',
-              'Current prompt',
-            ]);
-          } finally {
-            await tester.pumpWidget(const SizedBox.shrink());
-            await controller.close();
-            await tester.runAsync(wire.close);
-            await tester.pump(const Duration(seconds: 16));
-          }
-        },
-      );
+      testWidgets('actual NextGen reasoning pin survives import, owner binding '
+          'and lazy eviction width=$width open=$keepOpen', (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 1400));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final previous = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previous);
+        final wire = (await tester.runAsync(_Wire.start))!;
+        final gateway = NextGenGateway(wire.connection);
+        addTearDown(() async {
+          if (wire.createEntered.isCompleted) wire.releaseCreate();
+          await tester.pumpWidget(const SizedBox.shrink());
+          if (!gateway.isDisposed) gateway.dispose();
+          await tester.runAsync(wire.close);
+          await tester.pump(const Duration(seconds: 21));
+        });
+        await tester.runAsync(() async {
+          gateway.start();
+          await gateway.connected();
+        });
+        await mountNgD5Root(tester, gateway);
+        final source = _chat(tester);
+        await tester.enterText(
+          find.byKey(const Key('ng-composer-field')),
+          'Current prompt',
+        );
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send'));
+        await _until(tester, () => wire.createEntered.isCompleted);
+        wire.rows.add({
+          'id': 37,
+          'role': 'assistant',
+          'content': 'Old context',
+        });
+        HermesDeepLinkService.shared.handleRawLink('hermes://session/stored');
+        await _until(tester, () => _chat(tester).storedId == 'stored');
+        final donor = _chat(tester);
+        final mounted = tester.state(find.byType(NgChatView));
+        await tester.enterText(
+          find.byKey(const Key('ng-composer-field')),
+          'Donor prompt',
+        );
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send'));
+        await _until(tester, () => wire.prompts.length == 1);
+        wire.event('message.start', {}, turnId: 'wire-1');
+        wire.event('reasoning.delta', {
+          'text': 'Donor reasoning',
+        }, turnId: 'wire-1');
+        wire.finishReceived('Donor answer');
+        await _until(
+          tester,
+          () =>
+              !donor.running && _card('Donor reasoning').evaluate().isNotEmpty,
+        );
+        final before = donor.items
+            .whereType<NgAssistantItem>()
+            .singleWhere((i) => i.reasoning == 'Donor reasoning')
+            .key;
+        expect(_expanded('Donor reasoning'), isFalse);
+        await _toggle(tester, 'Donor reasoning');
+        if (!keepOpen) await _toggle(tester, 'Donor reasoning');
+        expect(_expanded('Donor reasoning'), keepOpen);
+        // Import an older canonical snapshot through real HTTP on this mounted
+        // route: received reasoning must not vanish or borrow another pin.
+        final reads = wire.reads;
+        resumeNgD5Root(tester);
+        await _until(tester, () => wire.reads > reads);
+        expect(_card('Donor reasoning'), findsOneWidget);
+        expect(_expanded('Donor reasoning'), keepOpen);
+        wire.releaseCreate();
+        await _until(tester, () => wire.prompts.length == 2);
+        wire.event('message.start', {}, turnId: 'wire-2');
+        wire.event('reasoning.delta', {
+          'text': 'Current reasoning',
+        }, turnId: 'wire-2');
+        await _until(
+          tester,
+          () => _card('Current reasoning').evaluate().isNotEmpty,
+        );
+        expect(tester.state(find.byType(NgChatView)), same(mounted));
+        expect(
+          donor.items
+              .whereType<NgAssistantItem>()
+              .singleWhere((i) => i.reasoning == 'Donor reasoning')
+              .key,
+          before,
+        );
+        expect(_expanded('Donor reasoning'), keepOpen);
+        expect(_expanded('Current reasoning'), isFalse);
+        await _toggle(tester, 'Current reasoning');
+        expect(_expanded('Current reasoning'), isTrue);
+        final list = find.byKey(const Key('ng-transcript'));
+        final scroll = tester.widget<ListView>(list).controller!;
+        wire.event('message.delta', {
+          'text': List.generate(240, (i) => 'Line $i').join('\n\n'),
+        }, turnId: 'wire-2');
+        await _until(
+          tester,
+          () => source.items.whereType<NgAssistantItem>().any(
+            (i) => i.text.contains('Line 239'),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        final ids = donor.items.map((i) => i.key).toList();
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pump();
+        expect(_card('Donor reasoning'), findsNothing);
+        expect(
+          _card('Current reasoning'),
+          findsNothing,
+          reason:
+              'the real sliver must evict the reasoning widget, not merely clip it',
+        );
+        scroll.jumpTo(0);
+        await tester.pump();
+        expect(_expanded('Donor reasoning'), keepOpen);
+        expect(_expanded('Current reasoning'), isTrue);
+        expect(tester.state(find.byType(NgChatView)), same(mounted));
+        expect(donor.items.map((i) => i.key), ids);
+        expect(wire.prompts.map((p) => p['text']), [
+          'Donor prompt',
+          'Current prompt',
+        ]);
+      });
     }
   }
 }
 
-Finder _card(String text) => find.byWidgetPredicate(
-  (widget) => widget is GatewayReasoningCard && widget.text == text,
-);
-bool _expanded(WidgetTester tester, String text) => tester
-    .widget<ExpansionTile>(
-      find.descendant(of: _card(text), matching: find.byType(ExpansionTile)),
-    )
-    .controller!
-    .isExpanded;
-
-class _Wire extends BindingServer {
+class _Wire extends NgD5BindingServer {
   _Wire(super.server);
   int reads = 0;
   static Future<_Wire> start() async {

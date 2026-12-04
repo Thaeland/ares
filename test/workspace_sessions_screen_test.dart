@@ -1,1609 +1,925 @@
 import 'dart:async';
-
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/services/session_search_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/models/session_search_hit.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
-import 'support/l10n_test_utils.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/services/session_search_preferences.dart';
+import 'package:hermes_android/core/services/quick_chat_store.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/widgets/session_organisation.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:hermes_android/nextgen/ui/unassigned_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d5_sidebar.dart';
+import 'support/ng_migration_d5_chat.dart';
+import 'support/ng_migration_d5_pump.dart';
 
-Session _session(
+Map<String, dynamic> _row(
   String id,
   String title, {
-  double? lastActive,
-  bool archived = false,
-  bool isActive = false,
-  bool pinned = false,
   String source = 'gateway',
-}) => Session(
-  id: id,
-  title: title,
-  model: 'claude-opus-5',
-  source: source,
-  messageCount: 1,
-  isActive: isActive,
-  preview: 'preview $title',
-  startedAt: 1750000000,
-  lastActive: lastActive ?? 1750000000,
-  archived: archived,
-  pinned: pinned,
+  bool archived = false,
+  bool pinned = false,
+  bool active = false,
+}) => {
+  'id': id,
+  'title': title,
+  'model': 'custom-model',
+  'source': source,
+  'message_count': 42,
+  'is_active': active,
+  'preview': 'A preview that stays unchanged',
+  'started_at': 1749999000,
+  'last_active': 1750000000,
+  'ended_at': 1750000001,
+  'pinned': pinned,
+  'archived': archived,
+  'lineage_root_id': 'root-$id',
+};
+http.Response _json(Object data, {int status = 200}) => http.Response(
+  jsonEncode(data),
+  status,
+  headers: {'content-type': 'application/json'},
 );
 
+class _Wire {
+  final filed = <String>{'s1'};
+  List<Map<String, dynamic>> rows = [
+    _row('s1', 'Original title', pinned: true),
+    _row('s2', 'Unrelated'),
+  ];
+  List<Map<String, dynamic>> archives = [
+    _row('s9', 'Archived on server', archived: true),
+  ];
+  final reads = <Uri>[];
+  int get listReads => reads.where((u) => u.path.endsWith('/sessions')).length;
+  final writes = <http.Request>[];
+  final rpcCalls = <(String, Map<String, dynamic>)>[];
+  Future<http.Response> Function(http.Request)? onRead;
+  Future<http.Response> Function(http.Request)? onWrite;
+  late final client = MockClient((r) async {
+    if (r.method != 'GET') {
+      writes.add(r);
+      if (onWrite != null) return onWrite!(r);
+      final data = jsonDecode(r.body) as Map;
+      for (final row in [...rows, ...archives]) {
+        if (r.url.path.endsWith('/${row['id']}')) {
+          row.addAll(Map<String, dynamic>.from(data));
+        }
+      }
+      final id = r.url.path.split('/').last;
+      final saved = [
+        ...rows,
+        ...archives,
+      ].where((row) => row['id'] == id).firstOrNull;
+      return _json({'ok': true, 'session': ?saved});
+    }
+    reads.add(r.url);
+    if (r.url.path.endsWith('/config')) {
+      return _json({
+        'sessions': {'show_subagents': false},
+      });
+    }
+    if (r.url.path.endsWith('/mutation-snapshot')) {
+      return http.Response('route not found', 404);
+    }
+    if (r.url.path.endsWith('/sessions') ||
+        r.url.path.endsWith('/sessions/search')) {
+      if (onRead != null) return onRead!(r);
+      final archived = r.url.queryParameters['archived'];
+      final selected = archived == 'only' ? archives : rows;
+      return _json({
+        'sessions': selected,
+        'data': selected,
+        'has_more': false,
+        'total': selected.length,
+      });
+    }
+    final id = r.url.path.split('/').last;
+    final row = [...rows, ...archives].where((s) => s['id'] == id).firstOrNull;
+    if (row != null) return _json({'session': row});
+    return _json({'data': [], 'sessions': [], 'config': {}});
+  });
+  Future<Map<String, dynamic>> rpc(String m, Map<String, dynamic> p) async {
+    rpcCalls.add((m, p));
+    if (m == 'session.workspace.move') {
+      filed.add(p['session_key'] as String);
+      return {'ok': true};
+    }
+    if (m == 'projects.list') {
+      return {
+        'projects': [
+          {
+            'id': 'research',
+            'name': 'Research',
+            'slug': 'research',
+            'primary_path': '/srv/research',
+          },
+        ],
+      };
+    }
+    if (m == 'projects.tree') {
+      return {
+        'projects': [
+          {
+            'id': 'research',
+            'label': 'Research',
+            'path': '/srv/research',
+            'sessionIds': filed.toList(),
+            'sessionCount': filed.length,
+            'previewSessions': [],
+          },
+        ],
+        'scoped_session_ids': filed.toList(),
+      };
+    }
+    return ngD5RpcReply(m, p);
+  }
+
+  Future<NgD5SidebarFixture> mount(
+    WidgetTester t, {
+    ValueChanged<Session>? onOpen,
+    bool wait = true,
+    bool rest = false,
+  }) => NgD5SidebarFixture.mount(
+    t,
+    active: client,
+    rpc: rest ? null : rpc,
+    onOpen: onOpen,
+    waitForInitialRead: wait,
+  );
+}
+
+Future<void> _menu(WidgetTester t, String title) async {
+  await t.longPress(find.text(title).first);
+  await pumpNgD5(t);
+  await t.pump(const Duration(milliseconds: 400));
+}
+
+Future<void> _rename(WidgetTester t, String title) async {
+  await _menu(t, title);
+  await t.tap(find.text('Rename').last);
+  await pumpNgD5(t);
+  await t.pump(const Duration(milliseconds: 400));
+  expect(find.byType(AlertDialog), findsOneWidget);
+}
+
+Future<void> _submit(WidgetTester t, String title) async {
+  await t.enterText(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    ),
+    title,
+  );
+  await t.testTextInput.receiveAction(TextInputAction.done);
+  await pumpNgD5(t);
+  await t.pump(const Duration(milliseconds: 400));
+}
+
+void _metadata(Session actual, Session before) {
+  expect(
+    (
+      actual.id,
+      actual.model,
+      actual.source,
+      actual.messageCount,
+      actual.preview,
+      actual.startedAt,
+      actual.lastActive,
+      actual.endedAt,
+      actual.pinned,
+      actual.archived,
+      actual.lineageRootId,
+    ),
+    (
+      before.id,
+      before.model,
+      before.source,
+      before.messageCount,
+      before.preview,
+      before.startedAt,
+      before.lastActive,
+      before.endedAt,
+      before.pinned,
+      before.archived,
+      before.lineageRootId,
+    ),
+  );
+}
+
 void main() {
-  late AppLocalizations l10n;
-
-  setUpAll(() async {
-    l10n = await loadTestL10n();
-  });
-  test('Unassigned excludes every server-scoped session', () {
-    final result = filterWorkspaceSessions(
-      sessions: [_session('s1', 'Filed'), _session('s2', 'Inbox')],
-      view: WorkspaceSessionView.unassigned,
-      claimedSessionIds: const {'s1'},
-    );
-    expect(result.map((session) => session.id), ['s2']);
-  });
-
+  _archiveParityContracts();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets(
-    'active Classic search merges current content hits and ignores superseded replies',
+    'active NextGen search merges current content hits and ignores superseded replies',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final connection = SavedConnection(
-        id: 'search',
-        label: 'Search',
-        host: 'test.invalid',
-        port: 8642,
-        apiKey: '',
-      );
+      final w = _Wire();
+      final opened = <Session>[];
+      final f = await w.mount(tester, onOpen: opened.add);
       await (await SessionSearchPreferences.open()).saveMode(
-        connectionIdentity: sessionSearchIdentity(connection),
+        connectionIdentity: sessionSearchIdentity(f.gateway.connection),
         mode: SessionSearchMode.server,
       );
-      final held = Completer<List<SessionSearchHit>>();
-      Session? opened;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: WorkspaceSessionsScreen(
-              title: 'Chats',
-              view: WorkspaceSessionView.all,
-              embedded: true,
-              load: () async => WorkspaceSessionsData(
-                sessions: [_session('a', 'Pinned title', pinned: true)],
-              ),
-              searchScope: connection,
-              searchMessages: (q, _) => q == 'old'
-                  ? held.future
-                  : Future.value([
-                      SessionSearchHit(
-                        session: _session('a', 'Sparse title'),
-                        snippet: 'Excerpt: current',
-                      ),
-                    ]),
-              onOpenSession: (s) => opened = s,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final field = find.byKey(kWorkspaceSessionSearchKey);
+      final held = Completer<http.Response>();
+      var oldEntered = false;
+      w.onRead = (r) async {
+        final q = r.url.queryParameters['q'];
+        if (q == 'old') {
+          oldEntered = true;
+          return held.future;
+        }
+        return _json({
+          'results': [
+            {..._row('s1', 'Sparse title'), 'snippet': 'Excerpt: current'},
+          ],
+          'q': q,
+        });
+      };
+      final field = find.byKey(const Key('ng-session-search'));
+      await pumpNgD5(tester);
       await tester.enterText(field, 'old');
       await tester.pump(const Duration(milliseconds: 310));
+      await pumpNgD5(tester);
+      expect(oldEntered, isTrue);
       await tester.enterText(field, 'current');
       await tester.pump(const Duration(milliseconds: 310));
-      held.completeError(StateError('old failure'));
-      await tester.pumpAndSettle();
-      expect(find.text('Pinned title'), findsOneWidget);
+      await pumpNgD5(tester);
+      held.complete(http.Response('old failure', 503));
+      await pumpNgD5(tester);
+      expect(find.text('Original title'), findsOneWidget);
       expect(find.text('Sparse title'), findsNothing);
       expect(find.text('Excerpt: current'), findsOneWidget);
-      expect(find.byIcon(Icons.push_pin), findsOneWidget);
-      await tester.tap(find.text('Pinned title'));
-      expect(opened?.id, 'a');
-      await tester.tap(find.byTooltip(l10n.clear_search));
-      await tester.pump();
+      await tester.tap(find.text('Original title'));
+      expect(opened.single.id, 's1');
+      expect(opened.single.pinned, isTrue);
+      await tester.tap(find.byKey(const Key('ng-clear-search')));
+      await pumpNgD5(tester);
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
-      expect(find.text('Excerpt: current'), findsNothing);
+      expect(f.model.excerpts, isEmpty);
     },
   );
-
-  testWidgets(
-    'Classic groups by project without moving pins into project sections',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(700, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: WorkspaceSessionsScreen(
-              title: 'Chats',
-              view: WorkspaceSessionView.all,
-              embedded: true,
-              load: () async => WorkspaceSessionsData(
-                sessions: [
-                  _session('a', 'Alpha'),
-                  _session('b', 'Pinned finding', pinned: true),
-                ],
-                claimedSessionIds: const {'a', 'b'},
-                projectLabels: const {'a': 'Research', 'b': 'Research'},
-              ),
-              onOpenSession: (_) {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Organise chats'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<Object>, 'Group by project'),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Research'), findsNWidgets(3));
-      expect(
-        tester.getTopLeft(find.text('Pinned finding')).dy,
-        lessThan(tester.getTopLeft(find.text('Alpha')).dy),
-      );
-    },
-  );
-
-  group('WorkspaceChatsFilter', () {
-    test('declares the four validated chip filters in order', () {
-      expect(WorkspaceChatsFilter.values, [
-        WorkspaceChatsFilter.all,
-        WorkspaceChatsFilter.recent,
-        WorkspaceChatsFilter.unassigned,
-        WorkspaceChatsFilter.archived,
-      ]);
-      for (final filter in WorkspaceChatsFilter.values) {
-        expect(filter.label(l10n), isNotEmpty);
-      }
-    });
-
-    test('All keeps every non-archived session', () {
-      final result = filterChats(
-        sessions: [_session('s1', 'A'), _session('s2', 'B')],
-        filter: WorkspaceChatsFilter.all,
-        now: DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000),
-      );
-      expect(result.map((s) => s.id), ['s1', 's2']);
-    });
-
-    test('All, Recent and Unassigned hide server-archived sessions', () {
-      // The Chats browser feeds the filter the union of the gateway's
-      // active list and the dashboard's archived list; the non-archived
-      // chips must therefore exclude archived rows explicitly or the
-      // union would leak them.
-      final live = _session('s1', 'Live');
-      final archived = _session('s2', 'Archived', archived: true);
-      final now = DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000);
-
-      for (final filter in [
-        WorkspaceChatsFilter.all,
-        WorkspaceChatsFilter.recent,
-        WorkspaceChatsFilter.unassigned,
-      ]) {
-        final result = filterChats(
-          sessions: [live, archived],
-          filter: filter,
-          now: now,
-        );
-        expect(result.map((s) => s.id), ['s1'], reason: filter.label(l10n));
-      }
-    });
-
-    test('Recent keeps only sessions active within seven days', () {
-      final now = DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000);
-      final recent = _session('s1', 'Fresh', lastActive: 1750000000);
-      final old = _session('s2', 'Stale', lastActive: 1745000000);
-
-      final result = filterChats(
-        sessions: [old, recent],
-        filter: WorkspaceChatsFilter.recent,
-        now: now,
-      );
-
-      expect(result.map((s) => s.id), ['s1']);
-    });
-
-    test('Unassigned excludes claimed sessions', () {
-      final result = filterChats(
-        sessions: [_session('s1', 'Filed'), _session('s2', 'Inbox')],
-        filter: WorkspaceChatsFilter.unassigned,
-        claimedSessionIds: const {'s1'},
-        now: DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000),
-      );
-      expect(result.map((s) => s.id), ['s2']);
-    });
-
-    test('Unassigned hides machine-generated sessions', () {
-      // projects.tree never claims cron/kanban/oneshot rows, so without
-      // this exclusion every automated run piles up as unfilable
-      // "unassigned" noise the filing engine can never answer for.
-      final human = _session('s1', 'Human chat');
-      final cron = _session('s2', 'Cron run', source: 'cron');
-      final kanban = _session('s3', 'Kanban run', source: 'kanban');
-      final oneshot = _session('s4', 'Oneshot run', source: 'oneshot');
-
-      final result = filterChats(
-        sessions: [human, cron, kanban, oneshot],
-        filter: WorkspaceChatsFilter.unassigned,
-        now: DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000),
-      );
-      expect(result.map((s) => s.id), ['s1']);
-    });
-
-    test('All and Recent hide machine sessions (desktop parity)', () {
-      // Cron/kanban/oneshot runs are excluded from every chat chip, not
-      // just Unassigned — the desktop sidebar drops these sources from
-      // recents entirely so the scheduler's always-newest sessions can't
-      // crowd human chats out. Cron runs are browsed per-job from the
-      // Cron screen instead.
-      final human = _session('s1', 'Human chat');
-      final cron = _session('s2', 'Cron run', source: 'cron');
-      final kanban = _session('s3', 'Kanban run', source: 'kanban');
-      final now = DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000);
-
-      final all = filterChats(
-        sessions: [human, cron, kanban],
-        filter: WorkspaceChatsFilter.all,
-        now: now,
-      );
-      expect(all.map((s) => s.id).toSet(), {'s1'});
-
-      final recent = filterChats(
-        sessions: [human, cron, kanban],
-        filter: WorkspaceChatsFilter.recent,
-        now: now,
-      );
-      expect(recent.map((s) => s.id).toSet(), {'s1'});
-    });
-
-    test('Archived merges server-archived and quick-chat archived ids', () {
-      final server = _session('s1', 'Server archived', archived: true);
-      final quick = _session('s2', 'Quick archived');
-      final live = _session('s3', 'Live');
-
-      final result = filterChats(
-        sessions: [live, server, quick],
-        filter: WorkspaceChatsFilter.archived,
-        archivedQuickChatIds: const {'s2'},
-        now: DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000),
-      );
-
-      expect(result.map((s) => s.id).toSet(), {'s1', 's2'});
-    });
-
-    test('query narrows the active filter', () {
-      final result = filterChats(
-        sessions: [_session('s1', 'Migration'), _session('s2', 'Taxes')],
-        filter: WorkspaceChatsFilter.all,
-        query: 'migration',
-        now: DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000),
-      );
-      expect(result.map((s) => s.id), ['s1']);
-    });
-  });
-
-  group('chatDateBucket', () {
-    final now = DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000);
-    final today = now.millisecondsSinceEpoch / 1000.0;
-    final yesterday =
-        now.subtract(const Duration(days: 1)).millisecondsSinceEpoch / 1000.0;
-    final thisWeek =
-        now.subtract(const Duration(days: 3)).millisecondsSinceEpoch / 1000.0;
-    final earlier =
-        now.subtract(const Duration(days: 20)).millisecondsSinceEpoch / 1000.0;
-
-    test('buckets by age', () {
-      expect(chatDateBucket(now, today), ChatDateBucket.today);
-      expect(chatDateBucket(now, yesterday), ChatDateBucket.yesterday);
-      expect(chatDateBucket(now, thisWeek), ChatDateBucket.thisWeek);
-      expect(chatDateBucket(now, earlier), ChatDateBucket.earlier);
-    });
-
-    test('groupChatsByDate returns buckets in order with labels', () {
-      final groups = groupChatsByDate(now, [
-        _session('s1', 'old', lastActive: earlier),
-        _session('s2', 'fresh', lastActive: today),
-      ]);
-      expect(groups.length, 2);
-      expect(groups[0].key, ChatDateBucket.today);
-      expect(groups[0].value.map((s) => s.id), ['s2']);
-      expect(groups[1].key, ChatDateBucket.earlier);
-      expect(groups[1].value.map((s) => s.id), ['s1']);
-    });
-
-    test('bucket labels are human readable', () {
-      expect(ChatDateBucket.today.label(l10n), 'Today');
-      expect(ChatDateBucket.yesterday.label(l10n), 'Yesterday');
-      expect(ChatDateBucket.thisWeek.label(l10n), 'This week');
-      expect(ChatDateBucket.earlier.label(l10n), 'Earlier');
-    });
-  });
-
-  test(
-    'Archived Quick shows only archived quick chats and stays searchable',
-    () {
-      final sessions = [
-        _session('s1', 'Old research'),
-        _session('s2', 'Current'),
+  for (final source in ['cron', 'kanban', 'oneshot', 'subagent']) {
+    testWidgets('normal browser excludes $source without starving human rows', (
+      tester,
+    ) async {
+      final w = _Wire();
+      w.rows = [
+        _row('machine', 'Machine', source: source),
+        _row('human', 'Human'),
       ];
-      final result = filterWorkspaceSessions(
-        sessions: sessions,
-        view: WorkspaceSessionView.archivedQuick,
-        archivedQuickChatIds: const {'s1'},
-        query: 'research',
+      final f = await w.mount(tester);
+      expect(f.model.sessions.where(f.model.includesChat).map((s) => s.id), [
+        'human',
+      ]);
+      expect(find.text('Human'), findsOneWidget);
+      expect(find.text('Machine'), findsNothing);
+    });
+  }
+  testWidgets(
+    'All hides explicit server archive even if a legacy server leaks it',
+    (tester) async {
+      final w = _Wire();
+      w.rows.add(_row('archived', 'Leaked archived', archived: true));
+      final f = await w.mount(tester);
+      expect(
+        f.model.sessions.where(f.model.includesChat).map((s) => s.id),
+        isNot(contains('archived')),
       );
-      expect(result.map((session) => session.id), ['s1']);
+      expect(find.text('Leaked archived'), findsNothing);
     },
   );
-
-  testWidgets('embedded mode reuses the browser without a nested scaffold', (
+  testWidgets('NextGen grouped project rows never move pins out of Pinned', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceSessionsScreen(
-          title: 'Chats',
-          view: WorkspaceSessionView.all,
-          embedded: true,
-          load: () async =>
-              WorkspaceSessionsData(sessions: [_session('s1', 'Daily driver')]),
-          onOpenSession: (_) {},
-        ),
-      ),
+    final w = _Wire();
+    final f = await w.mount(tester);
+    f.model.group = SessionGroup.project;
+    f.model.replace(f.model.sessions.first);
+    await pumpNgD5(tester);
+    expect(find.text('PINNED'), findsOneWidget);
+    expect(find.text('Research'), findsWidgets);
+    expect(
+      tester.getTopLeft(find.text('Original title')).dy,
+      lessThan(tester.getTopLeft(find.text('Unrelated')).dy),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(Scaffold), findsNothing);
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.byKey(kWorkspaceSessionSearchKey), findsOneWidget);
-    expect(find.text('Daily driver'), findsOneWidget);
   });
-
-  testWidgets('cached chats render while metadata is still loading', (
-    tester,
-  ) async {
-    final metadata = Completer<WorkspaceSessionsData>();
-    final chat = _session('s1', 'Cached conversation');
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceSessionsScreen(
-          title: 'Chats',
-          view: WorkspaceSessionView.all,
-          embedded: true,
-          initialData: WorkspaceSessionsData(
-            sessions: [chat],
-            projectsKnown: false,
-            isPartial: true,
-          ),
-          load: () => metadata.future,
-          onOpenSession: (_) {},
-        ),
-      ),
-    );
-
-    expect(find.text('Cached conversation'), findsOneWidget);
-    expect(find.byType(LoadingSkeleton), findsNothing);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Unassigned'));
-    await tester.pump();
-    expect(find.text('Cached conversation'), findsNothing);
-    expect(find.byType(EmptyState), findsNothing);
-
-    metadata.complete(
-      WorkspaceSessionsData(sessions: [chat], claimedSessionIds: const {}),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Cached conversation'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-  });
-
-  testWidgets('late preview appears but cannot replace completed Chats data', (
-    tester,
-  ) async {
-    final complete = Completer<WorkspaceSessionsData>();
-    final preview = WorkspaceSessionsData(
-      sessions: [_session('s1', 'First chat')],
-      projectsKnown: false,
-      isPartial: true,
-    );
-    Widget browser(WorkspaceSessionsData? initialData) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(Brightness.dark),
-      home: WorkspaceSessionsScreen(
-        key: const ValueKey('chats'),
-        title: 'Chats',
-        view: WorkspaceSessionView.all,
-        embedded: true,
-        initialData: initialData,
-        load: () => complete.future,
-        onOpenSession: (_) {},
-      ),
-    );
-
-    await tester.pumpWidget(browser(null));
-    expect(find.byType(LoadingSkeleton), findsOneWidget);
-    await tester.pumpWidget(browser(preview));
-    expect(find.text('First chat'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
-
-    complete.complete(
-      WorkspaceSessionsData(
-        sessions: [_session('s1', 'First chat'), _session('s2', 'Older chat')],
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Older chat'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    await tester.pumpWidget(browser(preview));
-    expect(find.text('Older chat'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-  });
-
-  group('the Chats chip filters', () {
-    final now = DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000);
-    final recent = _session('s1', 'Fresh', lastActive: 1750000000);
-    final old = _session('s2', 'Stale', lastActive: 1745000000);
-    final claimed = _session('s3', 'Filed');
-    final quickArchived = _session('s4', 'Quick archived');
-
-    Future<void> pumpChats(WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: hermesTheme(Brightness.dark),
-          home: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            now: now,
-            load: () async => WorkspaceSessionsData(
-              sessions: [recent, old, claimed, quickArchived],
-              claimedSessionIds: const {'s3'},
-              archivedQuickChatIds: const {'s4'},
-            ),
-            onOpenSession: (_) {},
-          ),
-        ),
+  testWidgets(
+    'browser is retained without nested scaffolds and cached rows survive held metadata refresh',
+    (tester) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      final held = Completer<http.Response>();
+      w.onRead = (_) => held.future;
+      final read = f.model.refresh();
+      await pumpNgD5(tester);
+      expect(find.byType(NgSessionsSidebar), findsOneWidget);
+      expect(find.byType(Scaffold), findsOneWidget);
+      expect(find.text('Original title'), findsOneWidget);
+      expect(f.model.loading, isTrue);
+      held.complete(
+        _json({
+          'sessions': [
+            _row('s1', 'Fresh full chat'),
+            _row('older', 'Older chat'),
+          ],
+          'has_more': false,
+        }),
       );
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('offers the four validated chips in embedded mode', (
+      await read;
+      await pumpNgD5(tester);
+      expect(find.text('Older chat'), findsOneWidget);
+      expect(find.text('Original title'), findsNothing);
+    },
+  );
+  for (final query in ['Migration', 'Taxes']) {
+    testWidgets('server query narrows current browse scope $query', (
       tester,
     ) async {
-      await pumpChats(tester);
-
-      for (final filter in WorkspaceChatsFilter.values) {
-        expect(
-          find.widgetWithText(ChoiceChip, filter.label(l10n)),
-          findsOneWidget,
-        );
-      }
-    });
-
-    testWidgets('Recent shows only sessions active within the window', (
-      tester,
-    ) async {
-      await pumpChats(tester);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Recent'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Fresh'), findsOneWidget);
-      expect(find.text('Stale'), findsNothing);
-    });
-
-    testWidgets('Unassigned shows only non-claimed sessions', (tester) async {
-      await pumpChats(tester);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Unassigned'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Filed'), findsNothing);
-      expect(find.text('Fresh'), findsOneWidget);
-    });
-
-    testWidgets('Archived shows quick-archived sessions', (tester) async {
-      await pumpChats(tester);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Quick archived'), findsOneWidget);
-      expect(find.text('Fresh'), findsNothing);
-    });
-
-    testWidgets('Archived shows server-archived sessions from the dashboard', (
-      tester,
-    ) async {
-      // The gateway's active list never contains archived rows, so the
-      // dashboard-sourced archivedSessions list is the only way an
-      // explicitly archived chat reaches the chip. It must show under
-      // Archived and stay hidden under All.
-      final serverArchived = _session(
-        's9',
-        'Archived on server',
-        archived: true,
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: hermesTheme(Brightness.dark),
-          home: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            now: now,
-            load: () async => WorkspaceSessionsData(
-              sessions: [recent],
-              archivedSessions: [serverArchived],
-            ),
-            onOpenSession: (_) {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Archived on server'), findsNothing);
-      expect(find.text('Fresh'), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Archived on server'), findsOneWidget);
-      expect(find.text('Fresh'), findsNothing);
-    });
-
-    testWidgets('groups rows under date headers', (tester) async {
-      await pumpChats(tester);
-
-      expect(find.text(ChatDateBucket.today.label(l10n)), findsOneWidget);
-      expect(find.text(ChatDateBucket.earlier.label(l10n)), findsOneWidget);
-    });
-  });
-
-  group('rename conversation', () {
-    final now = DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000);
-    const richSession = Session(
-      id: 's1',
-      title: 'Original title',
-      model: 'custom-model',
-      source: 'mobile',
-      messageCount: 42,
-      isActive: true,
-      preview: 'A preview that stays unchanged',
-      startedAt: 1749999000,
-      endedAt: 1750000001,
-      lastActive: 1750000000,
-      pinned: true,
-      lineageRootId: 'root-s1',
-      isLocalDraft: true,
-    );
-
-    Future<void> pumpBrowser(
-      WidgetTester tester, {
-      required WorkspaceSessionRenamer onRename,
-      bool embedded = true,
-      WorkspaceSessionsData? data,
-      WorkspaceSessionsLoader? load,
-      ValueChanged<Session>? onOpen,
-      WorkspaceSessionPinner? onPin,
-    }) async {
-      final initial =
-          data ??
-          const WorkspaceSessionsData(
-            sessions: [richSession],
-            claimedSessionIds: {'s1'},
-            projectLabels: {'s1': 'Project label'},
-          );
-      final browser = WorkspaceSessionsScreen(
-        title: 'Chats',
-        view: WorkspaceSessionView.all,
-        embedded: embedded,
-        now: now,
-        initialData: initial,
-        load: load ?? () async => initial,
-        onOpenSession: onOpen ?? (_) {},
-        onRename: onRename,
-        onPin: onPin,
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: hermesTheme(Brightness.dark),
-          home: embedded ? Scaffold(body: browser) : browser,
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets(
-      'Copy session ID copies a stored ID but is hidden for a local draft',
-      (tester) async {
-        await pumpBrowser(tester, onRename: (_, _) async => 'unused');
-        await tester.tap(find.byTooltip(l10n.chat_actions));
-        await tester.pumpAndSettle();
-        expect(find.text('Copy session ID'), findsNothing);
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(const SizedBox());
-        await pumpBrowser(
-          tester,
-          onRename: (_, _) async => 'unused',
-          data: WorkspaceSessionsData(
-            sessions: [richSession.withStoredId('server-417')],
-          ),
-        );
-        String? copied;
-        final messenger = tester.binding.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(SystemChannels.platform, (
-          call,
-        ) async {
-          if (call.method == 'Clipboard.setData') {
-            copied = (call.arguments as Map)['text'] as String?;
-          }
-          return null;
+      final w = _Wire();
+      final f = await w.mount(tester);
+      await f.model.searchAccess.setServer(true);
+      await pumpNgD5(tester);
+      expect(f.model.searchAccess.value, isTrue);
+      expect(f.model.searchAccess.mode, SessionSearchMode.server);
+      w.onRead = (r) async {
+        expect(r.url.queryParameters['q'], query);
+        return _json({
+          'results': [_row('hit', query)],
+          'q': query,
         });
-        addTearDown(
-          () =>
-              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-        );
-        await tester.tap(find.byTooltip(l10n.chat_actions));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Copy session ID'));
-        await tester.pumpAndSettle();
-        expect(copied, 'server-417');
-      },
-    );
-
-    Future<void> openRename(WidgetTester tester, {String? rowTitle}) async {
-      final menu = rowTitle == null
-          ? find.byTooltip(l10n.chat_actions).first
-          : find.descendant(
-              of: find.ancestor(
-                of: find.text(rowTitle),
-                matching: find.byType(HermesCard),
-              ),
-              matching: find.byTooltip(l10n.chat_actions),
-            );
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.rename));
-      // The dialog must wait for the popup route to finish tearing down.
-      await tester.pumpAndSettle();
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.rename_chat), findsOneWidget);
-    }
-
-    Finder dialogField() => find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.byType(TextFormField),
-    );
-
-    Future<void> submit(WidgetTester tester, String title) async {
-      await tester.enterText(dialogField(), title);
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-    }
-
-    void expectMetadata(Session actual, Session expected) {
-      expect(actual.id, expected.id);
-      expect(actual.model, expected.model);
-      expect(actual.source, expected.source);
-      expect(actual.messageCount, expected.messageCount);
-      expect(actual.isActive, expected.isActive);
-      expect(actual.preview, expected.preview);
-      expect(actual.startedAt, expected.startedAt);
-      expect(actual.endedAt, expected.endedAt);
-      expect(actual.lastActive, expected.lastActive);
-      expect(actual.pinned, expected.pinned);
-      expect(actual.lineageRootId, expected.lineageRootId);
-      expect(actual.archived, expected.archived);
-      expect(actual.isLocalDraft, expected.isLocalDraft);
-    }
-
-    for (final embedded in [true, false]) {
-      final surface = embedded ? 'embedded' : 'standalone';
-      testWidgets('$surface offers Rename without a pin writer', (
-        tester,
-      ) async {
-        var writes = 0;
-        await pumpBrowser(
-          tester,
-          embedded: embedded,
-          onRename: (_, _) async {
-            writes++;
-            return 'Saved';
-          },
-        );
-        await openRename(tester);
-        expect(
-          tester.widget<TextFormField>(dialogField()).initialValue,
-          richSession.title,
-        );
-        await tester.tap(find.text(l10n.cancel));
-        await tester.pumpAndSettle();
-        expect(writes, 0);
-      });
-
-      testWidgets('$surface keeps server pin action alongside Rename', (
-        tester,
-      ) async {
-        final pins = <(String, bool)>[];
-        var writes = 0;
-        await pumpBrowser(
-          tester,
-          embedded: embedded,
-          data: WorkspaceSessionsData(
-            sessions: [richSession.withStoredId('s1')],
-          ),
-          onPin: (session, pinned) async {
-            pins.add((session.id, pinned));
-            return pinned;
-          },
-          onRename: (_, _) async {
-            writes++;
-            return 'Saved';
-          },
-        );
-        // The row arrives pinned from the server, as Hermes Desktop set it.
-        await tester.tap(find.byTooltip(l10n.chat_actions));
-        await tester.pumpAndSettle();
-        expect(find.text(l10n.rename), findsOneWidget);
-        expect(find.text(l10n.unpin_chat), findsOneWidget);
-        await tester.tap(find.text(l10n.unpin_chat));
-        await tester.pumpAndSettle();
-        expect(pins, [('s1', false)]);
-        expect(writes, 0);
-        await tester.tap(find.byTooltip(l10n.chat_actions));
-        await tester.pumpAndSettle();
-        expect(find.text(l10n.pin_chat), findsOneWidget);
-        expect(find.text(l10n.rename), findsOneWidget);
-        await tester.tap(find.text(l10n.pin_chat));
-        await tester.pumpAndSettle();
-        expect(pins, [('s1', false), ('s1', true)]);
-      });
-    }
-
-    testWidgets(
-      'uses authoritative saved title, retains metadata and searches it',
-      (tester) async {
-        final opened = <Session>[];
-        final requested = <String>[];
-        await pumpBrowser(
-          tester,
-          onOpen: opened.add,
-          data: WorkspaceSessionsData(
-            sessions: [richSession, _session('s2', 'Unrelated')],
-            claimedSessionIds: const {'s1'},
-            projectLabels: const {'s1': 'Project label'},
-            archivedQuickChatIds: const {'s2'},
-            archivedSessions: [_session('s3', 'Archived row', archived: true)],
-          ),
-          onRename: (session, title) async {
-            expect(identical(session, richSession), isTrue);
-            requested.add(title);
-            return 'Authoritative title';
-          },
-        );
-        await openRename(tester, rowTitle: richSession.title);
-        await submit(tester, '  Requested title  ');
-        await tester.pumpAndSettle();
-        expect(requested, ['Requested title']);
-        expect(find.text('Authoritative title'), findsOneWidget);
-        expect(find.text(richSession.title), findsNothing);
-        expect(find.text(richSession.preview), findsOneWidget);
-        expect(find.text('Project label'), findsOneWidget);
-        expect(find.text('Running'), findsOneWidget);
-        expect(find.byIcon(Icons.push_pin), findsOneWidget);
-        expect(find.text('Unrelated'), findsOneWidget);
-        await tester.tap(find.text('Authoritative title'));
-        expect(opened.single.title, 'Authoritative title');
-        expectMetadata(opened.single, richSession);
-
-        await tester.enterText(
-          find.byKey(kWorkspaceSessionSearchKey),
-          'original title',
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Authoritative title'), findsNothing);
-        await tester.enterText(
-          find.byKey(kWorkspaceSessionSearchKey),
-          'authoritative title',
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Authoritative title'), findsOneWidget);
-        await tester.enterText(find.byKey(kWorkspaceSessionSearchKey), '');
-        await tester.tap(find.widgetWithText(ChoiceChip, l10n.filter_recent));
-        await tester.pumpAndSettle();
-        expect(find.text('Authoritative title'), findsOneWidget);
-        await tester.tap(find.widgetWithText(ChoiceChip, l10n.unassigned));
-        await tester.pumpAndSettle();
-        expect(find.text('Authoritative title'), findsNothing);
-        await tester.tap(find.widgetWithText(ChoiceChip, l10n.archived));
-        await tester.pumpAndSettle();
-        expect(find.text('Unrelated'), findsOneWidget);
-        expect(find.text('Archived row'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'cancel, blank keyboard submit and unchanged title never write',
-      (tester) async {
-        var writes = 0;
-        await pumpBrowser(
-          tester,
-          onRename: (_, _) async {
-            writes++;
-            return 'Saved';
-          },
-        );
-        await openRename(tester);
-        await tester.enterText(dialogField(), 'Changed but cancelled');
-        await tester.tap(find.text(l10n.cancel));
-        await tester.pumpAndSettle();
-        expect(writes, 0);
-        await openRename(tester);
-        await submit(tester, '   ');
-        expect(find.byType(AlertDialog), findsOneWidget);
-        expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, l10n.rename),
-              )
-              .onPressed,
-          isNull,
-        );
-        expect(writes, 0);
-        await tester.tap(find.text(l10n.cancel));
-        await tester.pumpAndSettle();
-        await openRename(tester);
-        await submit(tester, '  ${richSession.title}  ');
-        await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.text(richSession.title), findsOneWidget);
-        expect(writes, 0);
-      },
-    );
-
-    testWidgets('failure retains old title and reports localized error', (
-      tester,
-    ) async {
-      final error = StateError('Server rejected rename');
-      var writes = 0;
-      await pumpBrowser(
-        tester,
-        onRename: (_, _) async {
-          writes++;
-          throw error;
-        },
-      );
-      await openRename(tester);
-      await submit(tester, 'Rejected title');
-      await tester.pumpAndSettle();
-      expect(writes, 1);
-      expect(find.text(richSession.title), findsOneWidget);
-      expect(find.text('Rejected title'), findsNothing);
+      };
+      final decoded = await f.gateway.sessionApi.getSessionsPage(title: query);
       expect(
-        find.text(l10n.could_not_rename_chat(error.toString())),
+        decoded.sessions.map((s) => s.id),
+        ['hit'],
+        reason: 'the actual search decoder must accept fixture bytes',
+      );
+      await tester.enterText(find.byKey(const Key('ng-session-search')), query);
+      await tester.pump(const Duration(milliseconds: 310));
+      await pumpNgD5(tester);
+      expect(
+        w.reads.where((u) => u.path.endsWith('/sessions/search')),
+        isNotEmpty,
+        reason: 'physical search must start before testing hits',
+      );
+      expect(
+        f.model.error,
+        isNull,
+        reason:
+            'the actual browser must accept the same bytes its decoder accepted in preflight',
+      );
+      expect(f.model.sessions.map((s) => s.id), ['hit']);
+      expect(
+        find.byWidgetPredicate((w) => w is Text && w.data == query),
         findsOneWidget,
       );
-      // A failed save releases the single-flight guard so it can be retried.
-      await openRename(tester);
-      await tester.tap(find.text(l10n.cancel));
-      await tester.pumpAndSettle();
+      expect(find.text('Unrelated'), findsNothing);
     });
-
-    testWidgets(
-      'late pre-save load cannot revert title or lose fresh row metadata',
-      (tester) async {
-        final staleLoad = Completer<WorkspaceSessionsData>();
-        final opened = <Session>[];
-        var loads = 0;
-        await pumpBrowser(
-          tester,
-          onOpen: opened.add,
-          load: () {
-            loads++;
-            return loads == 1
-                ? staleLoad.future
-                : Future.value(
-                    WorkspaceSessionsData(
-                      sessions: [_session('s1', 'Later server title')],
-                    ),
-                  );
-          },
-          onRename: (_, _) async => 'Saved title',
-        );
-        await openRename(tester);
-        await submit(tester, 'Requested title');
-        await tester.pumpAndSettle();
-        expect(find.text('Saved title'), findsOneWidget);
-        final refreshed = _session(
-          's1',
-          richSession.title,
-          isActive: false,
-          lastActive: 1749999999,
-        );
-        staleLoad.complete(
-          WorkspaceSessionsData(
-            sessions: [refreshed, _session('s2', 'New unrelated row')],
-            projectLabels: const {'s1': 'Refreshed project'},
-            claimedSessionIds: const {'s1'},
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Saved title'), findsOneWidget);
-        expect(find.text(richSession.title), findsNothing);
-        expect(find.text('New unrelated row'), findsOneWidget);
-        expect(find.text('Refreshed project'), findsOneWidget);
-        await tester.tap(find.text('Saved title'));
-        expect(opened.single.title, 'Saved title');
-        expectMetadata(opened.single, refreshed);
-        // Only pre-save reads are fenced; a genuinely fresh server title wins.
-        final refresh = tester.widget<RefreshIndicator>(
-          find.byType(RefreshIndicator),
-        );
-        await refresh.onRefresh();
-        await tester.pumpAndSettle();
-        expect(loads, 2);
-        expect(find.text('Later server title'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'save merges into latest data and disables duplicate renames while pending',
-      (tester) async {
-        final save = Completer<String>();
-        final freshLoad = Completer<WorkspaceSessionsData>();
-        var loads = 0;
-        var writes = 0;
-        final opened = <Session>[];
-        await pumpBrowser(
-          tester,
-          onOpen: opened.add,
-          load: () async {
-            loads++;
-            return loads == 1
-                ? const WorkspaceSessionsData(sessions: [richSession])
-                : freshLoad.future;
-          },
-          onRename: (_, _) {
-            writes++;
-            return save.future;
-          },
-        );
-        await openRename(tester);
-        await submit(tester, 'Requested title');
-        expect(writes, 1);
-        expect(find.text(richSession.title), findsOneWidget);
-        expect(find.text('Requested title'), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        await tester.tap(find.byTooltip(l10n.chat_actions));
-        await tester.pump();
-        await tester.pump(kThemeAnimationDuration);
-        final renameItem = tester.widget<PopupMenuItem<String>>(
-          find.widgetWithText(PopupMenuItem<String>, l10n.rename),
-        );
-        expect(renameItem.enabled, isFalse);
-        await tester.tap(find.text(l10n.rename));
-        await tester.pump();
-        expect(writes, 1);
-        expect(find.byType(AlertDialog), findsNothing);
-        await tester.tapAt(Offset.zero);
-        await tester.pump();
-        await tester.pump(kThemeAnimationDuration);
-
-        final refresh = tester
-            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-            .onRefresh();
-        final latest = _session(
-          's1',
-          richSession.title,
-          lastActive: 1749999999,
-        );
-        freshLoad.complete(
-          WorkspaceSessionsData(
-            sessions: [latest, _session('s2', 'Added during save')],
-            projectLabels: const {'s1': 'New project'},
-          ),
-        );
-        await refresh;
-        await tester.pump();
-        save.complete('Saved title');
-        await tester.pumpAndSettle();
-        expect(find.text('Saved title'), findsOneWidget);
-        expect(find.text('Added during save'), findsOneWidget);
-        expect(find.text('New project'), findsOneWidget);
-        expect(find.byType(CircularProgressIndicator), findsNothing);
-        await tester.tap(find.text('Saved title'));
-        expectMetadata(opened.single, latest);
-      },
-    );
-
-    testWidgets(
-      'renames both active and archived copies without losing archive state',
-      (tester) async {
-        final archived = _session('s1', 'Archived original', archived: true);
-        final opened = <Session>[];
-        final staleLoad = Completer<WorkspaceSessionsData>();
-        await pumpBrowser(
-          tester,
-          onOpen: opened.add,
-          data: WorkspaceSessionsData(
-            sessions: [richSession],
-            archivedSessions: [archived],
-            archivedQuickChatIds: const {'s1'},
-            projectLabels: const {'s1': 'Archived project'},
-          ),
-          load: () => staleLoad.future,
-          onRename: (_, _) async => 'Archived saved',
-        );
-        await tester.tap(find.widgetWithText(ChoiceChip, l10n.archived));
-        await tester.pumpAndSettle();
-        await openRename(tester);
-        await submit(tester, 'Requested archive title');
-        await tester.pumpAndSettle();
-        expect(find.text('Archived saved'), findsOneWidget);
-        expect(find.text('Archived project'), findsOneWidget);
-        await tester.tap(find.text('Archived saved'));
-        expect(opened.single.title, 'Archived saved');
-        expectMetadata(opened.single, archived);
-        // Drop the archived copy via the in-flight response. Its active copy
-        // must also retain the saved title when it becomes visible under All.
-        staleLoad.complete(
-          const WorkspaceSessionsData(sessions: [richSession]),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ChoiceChip, l10n.filter_all));
-        await tester.pumpAndSettle();
-        expect(find.text('Archived saved'), findsOneWidget);
-        expect(find.text(richSession.title), findsNothing);
-      },
-    );
-
-    for (final fails in [false, true]) {
-      testWidgets('disposed pending ${fails ? 'failure' : 'success'} is safe', (
-        tester,
-      ) async {
-        final save = Completer<String>();
-        var writes = 0;
-        await pumpBrowser(
-          tester,
-          onRename: (_, _) {
-            writes++;
-            return save.future;
-          },
-        );
-        await openRename(tester);
-        await submit(tester, 'Requested title');
-        expect(writes, 1);
-        await tester.pumpWidget(const SizedBox());
-        if (fails) {
-          save.completeError(StateError('Late failure'));
-        } else {
-          save.complete('Late success');
+  }
+  testWidgets('Copy session ID copies exact stored identity', (tester) async {
+    final w = _Wire();
+    await w.mount(tester);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
         }
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      });
-    }
-
-    testWidgets('disposed popup teardown never opens a dialog or writes', (
-      tester,
-    ) async {
-      var writes = 0;
-      await pumpBrowser(
-        tester,
-        onRename: (_, _) async {
-          writes++;
-          return 'Saved';
-        },
-      );
-      await tester.tap(find.byTooltip(l10n.chat_actions));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.rename));
-      await tester.pump();
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(kThemeAnimationDuration);
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(writes, 0);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
-  group('the conversation rows', () {
-    final now = DateTime.fromMillisecondsSinceEpoch(1750000000 * 1000);
-
-    Future<void> pumpRows(
-      WidgetTester tester, {
-      List<Session> sessions = const [],
-      Map<String, String> projectLabels = const {},
-    }) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: hermesTheme(Brightness.dark),
-          home: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            now: now,
-            load: () async => WorkspaceSessionsData(
-              sessions: sessions,
-              projectLabels: projectLabels,
-            ),
-            onOpenSession: (_) {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('marks a running session and a finished one', (tester) async {
-      await pumpRows(
-        tester,
-        sessions: [
-          _session('s1', 'Building', isActive: true, lastActive: 1750000000),
-          _session('s2', 'Finished', lastActive: 1749990000),
-        ],
-      );
-
-      expect(find.text('Running'), findsOneWidget);
-      expect(find.text('Done'), findsOneWidget);
-    });
-
-    testWidgets('labels the project when known, Unassigned otherwise', (
-      tester,
-    ) async {
-      await pumpRows(
-        tester,
-        sessions: [
-          _session('s1', 'In project', lastActive: 1750000000),
-          _session('s2', 'Loose', lastActive: 1749990000),
-        ],
-        projectLabels: const {'s1': 'Hermes Android'},
-      );
-
-      expect(find.text('Hermes Android'), findsOneWidget);
-      // The Unassigned chip plus the row meta-chip are both present; the
-      // row-level marker is the inbox icon.
-      expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.folder_outlined), findsOneWidget);
-    });
-
-    testWidgets('shows the pinned marker', (tester) async {
-      await pumpRows(
-        tester,
-        sessions: [
-          _session('s1', 'Pinned chat', lastActive: 1750000000, pinned: true),
-        ],
-      );
-
-      expect(find.byIcon(Icons.push_pin), findsOneWidget);
-      expect(find.text('Pinned'), findsOneWidget);
-    });
-  });
-
-  testWidgets('search opens a result and Archived Quick offers Promote', (
-    tester,
-  ) async {
-    final opened = <String>[];
-    final promoted = <String>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceSessionsScreen(
-          title: 'Archived Quick chats',
-          view: WorkspaceSessionView.archivedQuick,
-          load: () async => WorkspaceSessionsData(
-            sessions: [_session('s1', 'Old research')],
-            archivedQuickChatIds: const {'s1'},
-          ),
-          onOpenSession: (session) => opened.add(session.id),
-          onPromote: (session) async {
-            promoted.add(session.id);
-            return 'Project';
-          },
-        ),
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
       ),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Old research'), findsOneWidget);
-    await tester.enterText(find.byKey(kWorkspaceSessionSearchKey), 'old');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Old research'));
-    expect(opened, ['s1']);
-
-    await tester.tap(find.byTooltip('Promote to project'));
-    await tester.pumpAndSettle();
-    expect(promoted, ['s1']);
-    expect(find.text('Old research'), findsNothing);
+    await _menu(tester, 'Original title');
+    await tester.tap(find.text('Copy session ID'));
+    await pumpNgD5(tester);
+    expect(copied, 's1');
+    expect(w.writes, isEmpty);
   });
-
-  testWidgets('Unassigned rows offer Move to project and drop on move', (
-    tester,
-  ) async {
-    final moved = <String>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceSessionsScreen(
-          title: 'Unassigned chats',
-          view: WorkspaceSessionView.unassigned,
-          load: () async => WorkspaceSessionsData(
-            sessions: [
-              _session('s1', 'Loose chat'),
-              _session('s2', 'Also loose'),
-            ],
-          ),
-          onOpenSession: (_) {},
-          onPromote: (session) async {
-            moved.add(session.id);
-            return 'Project';
-          },
-        ),
+  testWidgets('local draft never exposes Copy session ID', (tester) async {
+    final w = _Wire();
+    w.rows = [_row('local', 'Local draft')];
+    final f = await w.mount(tester);
+    final row = f.model.sessions.single;
+    f.model.replace(
+      Session(
+        id: row.id,
+        title: row.title,
+        model: row.model,
+        source: row.source,
+        messageCount: row.messageCount,
+        isActive: row.isActive,
+        preview: row.preview,
+        startedAt: row.startedAt,
+        isLocalDraft: true,
       ),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Loose chat'), findsOneWidget);
-    await tester.tap(find.byTooltip('Move to project').first);
-    await tester.pumpAndSettle();
-
-    expect(moved, ['s1']);
-    // The moved chat leaves the Unassigned list immediately (claimed);
-    // the other stays.
-    expect(find.text('Loose chat'), findsNothing);
-    expect(find.text('Also loose'), findsOneWidget);
+    await pumpNgD5(tester);
+    await _menu(tester, 'Local draft');
+    expect(find.text('Copy session ID'), findsNothing);
+    expect(w.writes, isEmpty);
   });
-
-  testWidgets('moving a chat updates its project label before showing All', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: Scaffold(
-          body: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            load: () async => WorkspaceSessionsData(
-              sessions: [_session('s1', 'Loose chat')],
-              archivedSessions: [
-                _session('s2', 'Archived chat', archived: true),
-              ],
-            ),
-            onOpenSession: (_) {},
-            onPromote: (_) async => 'Hermes Android',
-          ),
-        ),
-      ),
+  for (final rest in [false, true]) {
+    testWidgets(
+      '${rest ? 'REST' : 'Dashboard'} rename preserves exact metadata and authoritative saved title',
+      (tester) async {
+        final w = _Wire();
+        final opened = <Session>[];
+        final f = await w.mount(tester, rest: rest, onOpen: opened.add);
+        final before = f.model.sessions.first;
+        w.onWrite = (r) async {
+          expect(jsonDecode(r.body), {'title': 'Requested title'});
+          w.rows.first['title'] = 'Authoritative title';
+          return _json({'session': w.rows.first});
+        };
+        await _rename(tester, 'Original title');
+        await _submit(tester, '  Requested title  ');
+        expect(w.writes, hasLength(1));
+        expect(find.text('Authoritative title'), findsOneWidget);
+        expect(find.text('Original title'), findsNothing);
+        await tester.tap(find.text('Authoritative title'));
+        _metadata(opened.single, before);
+        expect(opened.single.title, 'Authoritative title');
+      },
     );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Unassigned'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Move to project'));
-    await tester.pumpAndSettle();
-    expect(find.text('Loose chat'), findsNothing);
-
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-    await tester.pumpAndSettle();
-
-    final row = find.ancestor(
-      of: find.text('Loose chat'),
-      matching: find.byType(HermesCard),
+    testWidgets(
+      '${rest ? 'REST' : 'Dashboard'} keeps server pin alongside Rename',
+      (tester) async {
+        final w = _Wire();
+        final f = await w.mount(tester, rest: rest);
+        await _menu(tester, 'Original title');
+        expect(find.text('Rename'), findsOneWidget);
+        await tester.tap(find.text('Unpin'));
+        await pumpNgD5(tester);
+        expect(jsonDecode(w.writes.single.body), {'pinned': false});
+        expect(f.model.sessions.first.pinned, isFalse);
+        await _menu(tester, 'Original title');
+        await tester.tap(find.text('Pin'));
+        await pumpNgD5(tester);
+        expect(w.writes, hasLength(2));
+        expect(f.model.sessions.first.pinned, isTrue);
+      },
     );
-    expect(row, findsOneWidget);
-    expect(
-      find.descendant(of: row, matching: find.text('Hermes Android')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: row, matching: find.text('Unassigned')),
-      findsNothing,
-    );
-
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-    await tester.pumpAndSettle();
-    expect(find.text('Archived chat'), findsOneWidget);
-  });
-
-  testWidgets('public state refresh updates a retained embedded Chats pane', (
-    tester,
-  ) async {
-    final key = GlobalKey<WorkspaceSessionsScreenState>();
-    var loads = 0;
-    final opened = <Session>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: Scaffold(
-          body: WorkspaceSessionsScreen(
-            key: key,
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            load: () async {
-              loads++;
-              return WorkspaceSessionsData(
-                sessions: [
-                  _session(
-                    's1',
-                    loads == 1 ? 'Before chat' : 'Renamed in chat',
-                  ),
-                ],
-              );
-            },
-            onOpenSession: opened.add,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Before chat'), findsOneWidget);
-    await key.currentState!.refresh();
-    await tester.pumpAndSettle();
-    expect(loads, 2);
-    expect(find.text('Before chat'), findsNothing);
-    expect(find.text('Renamed in chat'), findsOneWidget);
-    await tester.tap(find.text('Renamed in chat'));
-    expect(opened.single.title, 'Renamed in chat');
-  });
-
+  }
+  for (final intent in ['cancel', 'blank', 'unchanged']) {
+    testWidgets('$intent rename never writes', (tester) async {
+      final w = _Wire();
+      await w.mount(tester);
+      await _rename(tester, 'Original title');
+      if (intent == 'cancel') {
+        await tester.tap(find.text('Cancel'));
+        await pumpNgD5(tester);
+      } else {
+        await _submit(tester, intent == 'blank' ? '   ' : '  Original title  ');
+      }
+      expect(w.writes, isEmpty);
+      expect(find.text('Original title'), findsWidgets);
+    });
+  }
   testWidgets(
-    'queued explicit refreshes share one fresh read and await its completion',
+    'failed rename retains old title, exposes localized failure and permits retry',
     (tester) async {
-      final key = GlobalKey<WorkspaceSessionsScreenState>();
-      final staleLoad = Completer<WorkspaceSessionsData>();
-      final freshLoad = Completer<WorkspaceSessionsData>();
-      var loads = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: hermesTheme(Brightness.dark),
-          home: WorkspaceSessionsScreen(
-            key: key,
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            refreshInterval: const Duration(seconds: 10),
-            load: () {
-              loads++;
-              return loads == 1 ? staleLoad.future : freshLoad.future;
-            },
-            onOpenSession: (_) {},
-          ),
-        ),
-      );
-      var refreshCompleted = false;
-      final refresh = key.currentState!.refresh();
-      final secondRefresh = key.currentState!.refresh();
-      expect(identical(refresh, secondRefresh), isTrue);
-      unawaited(refresh.then<void>((_) => refreshCompleted = true));
-      await tester.pump(const Duration(seconds: 30));
-      expect(loads, 1);
-      expect(refreshCompleted, isFalse);
-
-      staleLoad.complete(
-        WorkspaceSessionsData(sessions: [_session('s1', 'Old snapshot')]),
-      );
-      await tester.pump();
-      expect(loads, 2);
-      expect(refreshCompleted, isFalse);
-      await tester.pump(const Duration(seconds: 30));
-      expect(loads, 2);
-
-      freshLoad.complete(
-        WorkspaceSessionsData(
-          sessions: [_session('s1', 'Confirmed new title')],
-        ),
-      );
-      await Future.wait([refresh, secondRefresh]);
-      await tester.pumpAndSettle();
-      expect(refreshCompleted, isTrue);
-      expect(find.text('Confirmed new title'), findsOneWidget);
-      expect(find.text('Old snapshot'), findsNothing);
-      expect(loads, 2);
-      await tester.pumpWidget(const SizedBox());
-      expect(tester.takeException(), isNull);
+      final w = _Wire();
+      await w.mount(tester);
+      w.onWrite = (_) async => http.Response('Server rejected rename', 503);
+      await _rename(tester, 'Original title');
+      await _submit(tester, 'Rejected title');
+      expect(w.writes, hasLength(1));
+      expect(find.text('Original title'), findsOneWidget);
+      expect(find.text('Rejected title'), findsNothing);
+      expect(find.textContaining('503'), findsWidgets);
+      await _rename(tester, 'Original title');
+      await tester.tap(find.text('Cancel'));
+      await pumpNgD5(tester);
     },
   );
-
+  testWidgets(
+    'late pre-save read cannot revert title or discard fresh row metadata',
+    (tester) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      final stale = Completer<http.Response>();
+      var reads = 0;
+      w.onRead = (_) async {
+        reads++;
+        if (reads == 1) return stale.future;
+        return _json({'sessions': w.rows, 'has_more': false});
+      };
+      final old = f.model.refresh();
+      await pumpNgD5(tester);
+      await _rename(tester, 'Original title');
+      await _submit(tester, 'Saved title');
+      expect(w.writes, hasLength(1));
+      stale.complete(
+        _json({
+          'sessions': [
+            {..._row('s1', 'Original title'), 'message_count': 99},
+            _row('new', 'New unrelated row'),
+          ],
+          'has_more': false,
+        }),
+      );
+      await old;
+      await pumpNgD5(tester);
+      expect(find.text('Saved title'), findsOneWidget);
+      expect(find.text('Original title'), findsNothing);
+      expect(f.model.sessions.first.title, 'Saved title');
+      w.rows.first['title'] = 'Later server title';
+      await f.model.refresh();
+      await pumpNgD5(tester);
+      expect(find.text('Later server title'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'held save merges into newest metadata and disables duplicate rename',
+    (tester) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      final save = Completer<http.Response>();
+      w.onWrite = (_) => save.future;
+      await _rename(tester, 'Original title');
+      await _submit(tester, 'Saved title');
+      expect(w.writes, hasLength(1));
+      await _menu(tester, 'Original title');
+      final option = find.text('Rename').last;
+      final list = find.ancestor(of: option, matching: find.byType(ListTile));
+      expect(
+        tester.widget<ListTile>(list).onTap,
+        isNull,
+        reason: 'a pending save cannot admit another rename',
+      );
+      await tester.tapAt(Offset.zero);
+      await pumpNgD5(tester);
+      w.rows = [
+        {..._row('s1', 'Original title'), 'message_count': 99},
+        _row('new', 'Added during save'),
+      ];
+      await f.model.refresh();
+      w.rows.first['title'] = 'Saved title';
+      save.complete(_json({'session': w.rows.first}));
+      await pumpNgD5(tester);
+      expect(f.model.sessions.first.messageCount, 99);
+      expect(find.text('Saved title'), findsOneWidget);
+      expect(find.text('Added during save'), findsOneWidget);
+    },
+  );
   for (final fails in [false, true]) {
     testWidgets(
-      'disposed queued refresh skips new reads after old load ${fails ? 'fails' : 'succeeds'}',
+      'disposed pending rename ${fails ? 'failure' : 'success'} is safe',
       (tester) async {
-        final key = GlobalKey<WorkspaceSessionsScreenState>();
-        final staleLoad = Completer<WorkspaceSessionsData>();
-        var loads = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            theme: hermesTheme(Brightness.dark),
-            home: WorkspaceSessionsScreen(
-              key: key,
-              title: 'Chats',
-              view: WorkspaceSessionView.all,
-              load: () {
-                loads++;
-                return staleLoad.future;
-              },
-              onOpenSession: (_) {},
-            ),
-          ),
+        final w = _Wire();
+        await w.mount(tester);
+        final save = Completer<http.Response>();
+        w.onWrite = (_) => save.future;
+        await _rename(tester, 'Original title');
+        await _submit(tester, 'Requested title');
+        expect(w.writes, hasLength(1));
+        await tester.pumpWidget(const SizedBox.shrink());
+        save.complete(
+          fails
+              ? http.Response('Late failure', 503)
+              : _json({
+                  'session': {...w.rows.first, 'title': 'Late success'},
+                }),
         );
-        final state = key.currentState!;
-        final refresh = state.refresh();
-        await tester.pumpWidget(const SizedBox());
-        if (fails) {
-          staleLoad.completeError(StateError('Late load failure'));
-        } else {
-          staleLoad.complete(const WorkspaceSessionsData());
-        }
-        await refresh;
-        await state.refresh();
-        await tester.pumpAndSettle();
-        expect(loads, 1);
+        await pumpNgD5(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byType(AlertDialog), findsNothing);
+      },
+    );
+    testWidgets(
+      'disposed queued refresh skips new reads after older load fails=$fails',
+      (tester) async {
+        final w = _Wire();
+        final f = await w.mount(tester);
+        final held = Completer<http.Response>();
+        var n = 0;
+        w.onRead = (_) {
+          n++;
+          return held.future;
+        };
+        final first = f.model.refresh();
+        final trailing = f.model.refresh();
+        await pumpNgD5(tester);
+        expect(n, 1);
+        await tester.pumpWidget(const SizedBox.shrink());
+        f.disposeModel();
+        held.complete(
+          fails
+              ? http.Response('Late load failure', 503)
+              : _json({'sessions': w.rows, 'has_more': false}),
+        );
+        await first;
+        await trailing;
+        await pumpNgD5(tester);
+        expect(n, 1);
         expect(tester.takeException(), isNull);
       },
     );
   }
-
+  testWidgets('disposed popup teardown never opens a rename dialog or writes', (
+    tester,
+  ) async {
+    final w = _Wire();
+    await w.mount(tester);
+    await _menu(tester, 'Original title');
+    await tester.tap(find.text('Rename'));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(w.writes, isEmpty);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
-    'refreshes the list on the injected interval and stops on dispose',
+    'queued explicit refreshes share one trailing physical read and await its completion',
     (tester) async {
-      var loads = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: hermesTheme(Brightness.dark),
-          home: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            refreshInterval: const Duration(seconds: 10),
-            load: () async {
-              loads++;
-              return WorkspaceSessionsData(
-                sessions: [_session('s1', 'Daily driver')],
-              );
-            },
-            onOpenSession: (_) {},
-          ),
-        ),
+      final w = _Wire();
+      final f = await w.mount(tester);
+      final old = Completer<http.Response>();
+      final fresh = Completer<http.Response>();
+      var n = 0;
+      w.onRead = (_) {
+        n++;
+        return n == 1 ? old.future : fresh.future;
+      };
+      final first = f.model.refresh();
+      await pumpNgD5(tester);
+      final a = f.model.refresh();
+      final b = f.model.refresh();
+      expect(identical(a, b), isTrue);
+      var done = false;
+      unawaited(a.then((_) => done = true));
+      expect(n, 1);
+      expect(done, isFalse);
+      old.complete(
+        _json({
+          'sessions': [_row('s1', 'Old snapshot')],
+          'has_more': false,
+        }),
       );
-      await tester.pump();
-      expect(loads, 1);
-
-      // The silent refresh keeps running/idle chips honest while visible…
-      await tester.pump(const Duration(seconds: 10));
-      await tester.pump();
-      expect(loads, 2);
-
-      // …and stops with the screen (no pending timer after dispose).
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 10));
-      expect(loads, 2);
+      await pumpNgD5(tester);
+      expect(n, 2);
+      expect(done, isFalse);
+      fresh.complete(
+        _json({
+          'sessions': [_row('s1', 'Confirmed new title')],
+          'has_more': false,
+        }),
+      );
+      await first;
+      await a;
+      await b;
+      await pumpNgD5(tester);
+      expect(done, isTrue);
+      expect(n, 2);
+      expect(find.text('Confirmed new title'), findsOneWidget);
     },
   );
-
-  testWidgets('does not refresh while hidden behind another shell pane', (
-    tester,
-  ) async {
-    var loads = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: HermesPaneVisibility(
-          active: false,
-          child: WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            refreshInterval: const Duration(seconds: 10),
-            load: () async {
-              loads++;
-              return WorkspaceSessionsData(
-                sessions: [_session('s1', 'Daily driver')],
-              );
-            },
-            onOpenSession: (_) {},
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    // The initial fetch still happens…
-    expect(loads, 1);
-
-    // …but a hidden pane must not keep hitting the gateway.
-    await tester.pump(const Duration(seconds: 30));
-    expect(loads, 1);
-  });
-
-  testWidgets('coalesces a tick while a slow load is in flight', (
-    tester,
-  ) async {
-    final gate = Completer<WorkspaceSessionsData>();
-    var loads = 0;
-    Future<WorkspaceSessionsData> load() {
-      loads++;
-      if (loads == 1) return gate.future;
-      return Future.value(
-        WorkspaceSessionsData(sessions: [_session('s1', 'Daily driver')]),
+  testWidgets(
+    'retained model event refresh is debounced, coalesced and background gated',
+    (tester) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      final initial = w.listReads;
+      f.model.paused = true;
+      f.gateway.debugEmit(_changed());
+      await tester.pump(const Duration(seconds: 10));
+      await pumpNgD5(tester);
+      expect(w.listReads, initial);
+      f.model.paused = false;
+      f.gateway.debugEmit(_changed());
+      f.gateway.debugEmit(_changed());
+      await tester.pump(const Duration(seconds: 6));
+      await pumpNgD5(tester);
+      expect(w.listReads, initial + 1);
+    },
+  );
+  testWidgets(
+    'server archive is separate from active, restore writes exact identity',
+    (tester) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      final opened = <Session>[];
+      await mountNgD5Widget(
+        tester,
+        f.gateway,
+        NgArchivedPage(onOpenSession: opened.add),
       );
-    }
+      await pumpNgD5(tester);
+      expect(find.text('Archived on server'), findsOneWidget);
+      expect(find.text('Original title'), findsNothing);
+      await tester.tap(find.text('Restore'));
+      await pumpNgD5(tester);
+      expect(w.writes, hasLength(1));
+      expect(w.writes.single.url.path, endsWith('/s9'));
+      expect(jsonDecode(w.writes.single.body), {'archived': false});
+      expect(find.text('Archived on server'), findsNothing);
+    },
+  );
+  // Missing capabilities stay enabled RED, separately from passing core
+  // operations: old archive search/promote, recent-window filtering and filing.
+  for (final feature in [
+    'Recent',
+    'Archived Quick search',
+    'Promote to project',
+  ]) {
+    testWidgets('actual NextGen preserves $feature browser operation', (
+      tester,
+    ) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      if (feature == 'Recent') {
+        final chip = find.widgetWithText(ChoiceChip, 'Recent');
+        expect(chip, findsOneWidget);
+        await tester.tap(chip);
+        await pumpNgD5(tester);
+        expect(find.text('Unrelated'), findsNothing);
+      } else {
+        await mountNgD5Widget(
+          tester,
+          f.gateway,
+          NgArchivedPage(onOpenSession: (_) {}),
+        );
+        await pumpNgD5(tester);
+        if (feature == 'Archived Quick search') {
+          final field = find.byType(TextField);
+          expect(field, findsOneWidget);
+          await tester.enterText(field, 'does-not-match');
+          await pumpNgD5(tester);
+          expect(find.text('Archived on server'), findsNothing);
+        } else {
+          await tester.tap(find.byTooltip('Promote to project'));
+          await pumpNgD5(tester);
+          expect(w.rpcCalls.where((c) => c.$1.contains('project')), isNotEmpty);
+          expect(find.text('Archived on server'), findsNothing);
+        }
+      }
+    });
+  }
+  testWidgets(
+    'Unassigned excludes filed and machine rows and move removes only captured chat',
+    (tester) async {
+      final w = _Wire();
+      w.rows.add(_row('machine', 'Machine', source: 'cron'));
+      final f = await w.mount(tester);
+      await mountNgD5Widget(
+        tester,
+        f.gateway,
+        NgUnassignedPage(onOpenSession: (_) {}),
+      );
+      await pumpNgD5(tester);
+      expect(find.text('Original title'), findsNothing);
+      expect(find.text('Machine'), findsNothing);
+      expect(find.text('Unrelated'), findsOneWidget);
+      await tester.tap(find.byTooltip('Move to project'));
+      await pumpNgD5(tester);
+      await tester.tap(find.text('Research'));
+      await pumpNgD5(tester);
+      expect(
+        w.rpcCalls
+            .where((c) => c.$1 == 'session.workspace.move')
+            .single
+            .$2['session_key'],
+        's2',
+      );
+      expect(find.text('Unrelated'), findsNothing);
+    },
+  );
+  testWidgets(
+    'actual sidebar move writes captured stored key and refreshes owning project label',
+    (tester) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      await _menu(tester, 'Unrelated');
+      await tester.tap(find.text('Move to project'));
+      await pumpNgD5(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Research').last);
+      await pumpNgD5(tester);
+      expect(
+        w.rpcCalls.where((c) => c.$1 == 'session.workspace.move').single.$2,
+        {'session_key': 's2', 'cwd': '/srv/research'},
+      );
+      expect(w.filed, contains('s2'));
+      f.model.details = true;
+      f.model.replace(f.model.sessions.last);
+      await pumpNgD5(tester);
+      final row = find
+          .ancestor(of: find.text('Unrelated'), matching: find.byType(Material))
+          .first;
+      expect(
+        find.descendant(of: row, matching: find.textContaining('Research')),
+        findsOneWidget,
+      );
+    },
+  );
+  testWidgets(
+    'date grouping retains Today and Earlier ownership instead of a flat recency label',
+    (tester) async {
+      final w = _Wire();
+      final now = DateTime.now().millisecondsSinceEpoch / 1000;
+      w.rows = [
+        {..._row('today', 'Today chat'), 'last_active': now},
+        {
+          ..._row('earlier', 'Earlier chat'),
+          'last_active': now - 20 * 24 * 60 * 60,
+        },
+      ];
+      await w.mount(tester);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Earlier'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Today chat')).dy,
+        lessThan(tester.getTopLeft(find.text('Earlier chat')).dy),
+      );
+    },
+  );
+  testWidgets(
+    'retained visible browser refreshes on bounded silent interval without an event',
+    (tester) async {
+      final w = _Wire();
+      await w.mount(tester);
+      final before = w.listReads;
+      await tester.pump(const Duration(seconds: 30));
+      await pumpNgD5(tester);
+      expect(
+        w.listReads,
+        greaterThan(before),
+        reason:
+            'an idle foreground browser must not leave remote activity stale forever',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      final stopped = w.listReads;
+      await tester.pump(const Duration(seconds: 30));
+      expect(w.listReads, stopped);
+    },
+  );
+}
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceSessionsScreen(
-          title: 'Chats',
-          view: WorkspaceSessionView.all,
-          refreshInterval: const Duration(seconds: 10),
-          load: load,
-          onOpenSession: (_) {},
-        ),
-      ),
+void _archiveParityContracts() {
+  testWidgets(
+    'local Quick archive joins server archives without dropping searchable stored chat',
+    (tester) async {
+      final w = _Wire();
+      final f = await w.mount(tester);
+      final store = QuickChatStore(
+        await SharedPreferences.getInstance(),
+        connectionId: f.gateway.connection.id,
+      );
+      final now = DateTime.now();
+      await store.record(
+        's2',
+        expiresAt: now.subtract(const Duration(hours: 1)),
+      );
+      expect((await store.load()).archivedAt(now), contains('s2'));
+      await mountNgD5Widget(
+        tester,
+        f.gateway,
+        NgArchivedPage(onOpenSession: (_) {}),
+      );
+      await pumpNgD5(tester);
+      expect(find.text('Unrelated'), findsOneWidget);
+      expect(find.text('Archived on server'), findsOneWidget);
+      final search = find.byType(TextField);
+      await tester.enterText(search, 'Unrelated');
+      await pumpNgD5(tester);
+      expect(find.text('Unrelated'), findsOneWidget);
+      expect(find.text('Archived on server'), findsNothing);
+    },
+  );
+  testWidgets('archived copy remains renameable without losing archive state', (
+    tester,
+  ) async {
+    final w = _Wire();
+    final f = await w.mount(tester);
+    await mountNgD5Widget(
+      tester,
+      f.gateway,
+      NgArchivedPage(onOpenSession: (_) {}),
     );
-    await tester.pump();
-    expect(loads, 1);
-
-    // The first load is still in flight: the tick must not overlap it.
-    await tester.pump(const Duration(seconds: 10));
-    expect(loads, 1);
-
-    // Settle the slow load, then the next tick runs normally.
-    gate.complete(
-      WorkspaceSessionsData(sessions: [_session('s1', 'Daily driver')]),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 10));
-    await tester.pump();
-    expect(loads, 2);
+    await pumpNgD5(tester);
+    expect(find.text('Archived on server'), findsOneWidget);
+    await _menu(tester, 'Archived on server');
+    expect(find.text('Rename'), findsOneWidget);
+    await tester.tap(find.text('Rename'));
+    await pumpNgD5(tester);
+    await _submit(tester, 'Archived saved');
+    expect(w.archives.single['archived'], isTrue);
+    expect(w.archives.single['title'], 'Archived saved');
+    expect(find.text('Archived saved'), findsOneWidget);
+    expect(find.text('Archived on server'), findsNothing);
   });
 }
+
+StreamEvent _changed() => StreamEvent(type: 'sessions.changed', data: {});

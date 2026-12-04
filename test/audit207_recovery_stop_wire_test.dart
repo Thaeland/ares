@@ -1,287 +1,272 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
 import 'package:hermes_android/core/services/gateway_turn_journal.dart';
 import 'package:hermes_android/core/services/gateway_turn_recovery.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_c_chat.dart';
+import 'support/ng_migration_d5_pump.dart';
+import 'support/ng_migration_d5_root.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 const _mobileId = '11111111-1111-4111-8111-111111111111';
 const _clientId = '33333333-3333-4333-8333-333333333333';
 const _digest =
     'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-const _send = Key('chat-send-message');
-const _stop = Key('chat-stop-response');
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({'verbose_mode': false});
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/image_picker'),
-          (_) async => null,
-        );
-  });
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/image_picker'),
-          null,
-        );
-  });
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
 
   for (final stopBeforeAck in [false, true]) {
-    testWidgets(
-      '${stopBeforeAck ? 'M3' : 'H1'} real v2 wire keeps one submit, routes Stop '
-      'to turn.interrupt and waits through running reconcile for terminal',
-      (tester) async {
-        final fixture = await tester.runAsync(_WireGateway.start);
-        final gateway = fixture!;
-        final store = _MemoryJournal();
-        final journal = GatewayTurnJournal(store: store);
-        var uuidIndex = 0;
+    // Keep the coordinator's unique durable journal/reconcile contract. It is
+    // shared core, not a deleted UI implementation. The separate actual-UI
+    // probes below prevent these service passes being claimed as shell parity.
+    test(
+      '${stopBeforeAck ? "M3" : "H1"} v2 coordinator preserves one submit, '
+      'deferred Stop, running reconcile and durable terminal journal',
+      () async {
+        final wire = await _WireGateway.start();
+        final journal = GatewayTurnJournal(store: _MemoryJournal());
+        var uuid = 0;
         final coordinator = GatewayTurnCoordinator(
           connectionId: 'audit207-wire',
           endpointDigest: _digest,
           localSessionId: 'local-wire',
           journal: journal,
           clock: DateTime.now,
-          freshSocketFactory: () async => WsClient(gateway.baseUrl),
-          uuidFactory: () => uuidIndex++ == 0 ? _mobileId : _clientId,
+          freshSocketFactory: () async => WsClient(wire.baseUrl),
+          uuidFactory: () => uuid++ == 0 ? _mobileId : _clientId,
         );
-        final ioZone = await tester.runAsync(() async => Zone.current);
-        final session = _CoordinatorSession(coordinator, ioZone!);
-        final owner = GatewayTurnApplicationController();
         addTearDown(() async {
-          if (!gateway.submitAck.isCompleted) gateway.submitAck.complete();
-          await tester.runAsync(() async {
-            await coordinator.close();
-            await gateway.close();
-          });
-          await owner.close();
+          if (!wire.submitAck.isCompleted) wire.submitAck.complete();
+          await coordinator.close();
+          await wire.close();
         });
-        await _mount(tester, session, owner);
-        await _until(tester, () => session.recovered.isCompleted);
-        await _pump(tester);
-        await tester.enterText(
-          find.byKey(const Key('chat-message-composer')),
-          'One wire prompt',
+        final terminal = Completer<GatewayTurnRecoveryState>();
+        await coordinator.recoverPending(
+          onState: (state) {
+            if (state.isTerminal && !terminal.isCompleted) {
+              terminal.complete(state);
+            }
+          },
         );
-        await tester.tap(find.byKey(_send));
-        await _pump(tester);
-        await tester.runAsync(
-          () => gateway.submitSeen.future.timeout(const Duration(seconds: 5)),
+        final submit = coordinator.submit(
+          text: 'One wire prompt',
+          onState: (state) {
+            if (state.isTerminal && !terminal.isCompleted) {
+              terminal.complete(state);
+            }
+          },
         );
+        await wire.submitSeen.future.timeout(const Duration(seconds: 5));
         if (!stopBeforeAck) {
-          gateway.submitAck.complete();
-          await _until(tester, () => session.firstState.isCompleted);
-          await _pump(tester);
+          wire.submitAck.complete();
+          await submit;
         }
-        await tester.tap(find.byKey(_stop));
-        await _pump(tester);
+        final stop = coordinator.interrupt(_clientId);
         if (stopBeforeAck) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
           expect(
-            gateway.requests.where((r) => r['method'] == 'turn.interrupt'),
+            wire.requests.where((r) => r['method'] == 'turn.interrupt'),
             isEmpty,
           );
-          // The queued stop must not fake local terminality before the submit
-          // acknowledgement supplies the coordinator-owned identity.
-          expect(find.byKey(_stop), findsOneWidget);
-          gateway.submitAck.complete();
+          expect(
+            (await journal.loadSnapshot()).entries.single.isTerminal,
+            isFalse,
+          );
+          wire.submitAck.complete();
         }
-        await _until(tester, () => gateway.interruptSeen.isCompleted);
-        await _until(tester, () => session.interruptReturned.isCompleted);
-        await _pump(tester);
-        expect(session.stopState!.isTerminal, isFalse);
-        expect(session.stopState!.isFailClosed, isFalse);
-        expect(session.stopState!.status?.wireValue, 'running');
-        expect(find.byKey(_stop), findsOneWidget);
-        final outstanding = await tester.runAsync(() => journal.loadSnapshot());
-        expect(outstanding!.entries.single.isTerminal, isFalse);
-
-        // Continue emitting while the interruption winds down. Only this real
-        // identified lifecycle terminal is allowed to release the composer.
-        gateway.emit('message.delta', 2, {'text': ' during wind-down'});
-        await tester.runAsync(() => coordinator.waitForIdle());
-        gateway.emit('message.complete', 3, {
+        final stopState = await stop.timeout(const Duration(seconds: 5));
+        await submit;
+        expect(stopState.isTerminal, isFalse);
+        expect(stopState.isFailClosed, isFalse);
+        expect(stopState.status?.wireValue, 'running');
+        expect(
+          (await journal.loadSnapshot()).entries.single.isTerminal,
+          isFalse,
+        );
+        wire.emit('message.delta', 2, {'text': ' during wind-down'});
+        await coordinator.waitForIdle();
+        wire.emit('message.complete', 3, {
           'text': 'Authoritative stopped text',
           'status': 'interrupted',
         });
-        await _until(tester, () => session.terminal.isCompleted);
-        await _pump(tester);
-        expect(find.byKey(_stop), findsNothing);
         expect(
-          tester.widget<IconButton>(find.byKey(_send)).onPressed,
-          isNotNull,
+          (await terminal.future.timeout(
+            const Duration(seconds: 5),
+          )).isTerminal,
+          isTrue,
         );
-        final settled = await tester.runAsync(() => journal.loadSnapshot());
-        expect(settled!.entries.single.status?.wireValue, 'interrupted');
+        await coordinator.waitForIdle();
         expect(
-          gateway.requests.where((r) => r['method'] == 'prompt.submit'),
+          (await journal.loadSnapshot()).entries.single.status?.wireValue,
+          'interrupted',
+        );
+        expect(
+          wire.requests.where((r) => r['method'] == 'prompt.submit'),
           hasLength(1),
         );
         expect(
-          gateway.requests.where((r) => r['method'] == 'prompt.interrupt'),
+          wire.requests.where((r) => r['method'] == 'prompt.interrupt'),
           isEmpty,
         );
-        final interrupt = gateway.requests.singleWhere(
-          (r) => r['method'] == 'turn.interrupt',
+        expect(
+          wire.requests.singleWhere(
+            (r) => r['method'] == 'turn.interrupt',
+          )['params'],
+          {'session_id': 'runtime-wire', 'turn_id': 'turn-wire'},
         );
-        expect(interrupt['params'], {
-          'session_id': 'runtime-wire',
-          'turn_id': 'turn-wire',
-        });
-        await tester.pumpWidget(const SizedBox.shrink());
-        await _pump(tester);
       },
     );
-  }
-}
 
-Future<void> _pump(WidgetTester tester) async {
-  for (var i = 0; i < 6; i++) {
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  }
-}
-
-Future<void> _until(WidgetTester tester, bool Function() ready) async {
-  for (var i = 0; i < 100 && !ready(); i++) {
-    await _pump(tester);
-  }
-  expect(ready(), isTrue, reason: 'The controlled wire barrier must complete.');
-}
-
-Future<void> _mount(
-  WidgetTester tester,
-  _CoordinatorSession session,
-  GatewayTurnApplicationController owner,
-) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'audit207-wire',
-          label: 'Wire fixture',
-          host: 'fixture.invalid',
-          port: 8642,
-          apiKey: 'synthetic',
+    testWidgets('${stopBeforeAck ? "M3" : "H1"} actual NextGen negotiates '
+        'advertised v2 recovery and routes Stop through the owning turn', (
+      tester,
+    ) async {
+      mockChatImageRecovery();
+      mockNgD5PrivatePaths(tester);
+      final previous = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previous);
+      final wire = (await tester.runAsync(_WireGateway.start))!;
+      final connection = SavedConnection(
+        id: 'audit207-ng',
+        label: 'Wire',
+        host: '127.0.0.1',
+        port: wire.server.port,
+        dashboardPortOverride: wire.server.port,
+        apiKey: 'fixture-key',
+        deploymentToken: 'fixture-deployment-token',
+        signInMethod: 'none',
+        dashboardProxied: true,
+        desktopGatewayUrl: wire.baseUrl,
+      );
+      // This wire tests recovery negotiation, not single-login enrollment.
+      // A deployment-token account is a supported real WS bootstrap; an
+      // un-enrolled singleLogin fixture has no persisted authenticated session.
+      final gateway = NextGenGateway(connection);
+      final fixture = NgMigrationCChat.withGateway(gateway);
+      addTearDown(() async {
+        if (!wire.submitAck.isCompleted) wire.submitAck.complete();
+        await tester.pumpWidget(const SizedBox.shrink());
+        fixture.dispose();
+        await tester.runAsync(wire.close);
+        await pumpNgD5(tester);
+      });
+      final phases = <String>[];
+      gateway.addListener(
+        () => phases.add('${gateway.state.phase}:${gateway.state.reason}'),
+      );
+      Object? connectError;
+      await tester.runAsync(() async {
+        try {
+          gateway.start();
+          await gateway.connected();
+        } catch (error) {
+          connectError = error;
+        }
+      });
+      expect(
+        connectError,
+        isNull,
+        reason:
+            'the real recovery wire must connect; reads=${wire.reads}, sockets=${wire.sockets.length}, phases=$phases',
+      );
+      await fixture.pump(tester);
+      await tester.enterText(
+        find.byKey(const Key('ng-composer-field')),
+        'One wire prompt',
+      );
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      for (
+        var i = 0;
+        i < 100 &&
+            !wire.requests.any(
+              (r) =>
+                  r['method'] == 'session.open' ||
+                  r['method'] == 'session.create',
+            );
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(
+        wire.requests.any(
+          (r) =>
+              r['method'] == 'session.open' || r['method'] == 'session.create',
         ),
-        session: const Session(
-          id: 'local-wire',
-          title: 'Wire chat',
-          model: 'fixture',
-          source: 'mobile',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-          isLocalDraft: true,
-        ),
-        turnApplicationController: owner,
-        testTurnApplicationSession: session,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'synthetic',
-          httpClient: MockClient(
-            (_) async => http.Response('{"data":[]}', 200),
-          ),
-        ),
-      ),
-    ),
-  );
-  await _pump(tester);
-}
-
-class _CoordinatorSession extends Fake
-    implements GatewayTurnApplicationSession {
-  _CoordinatorSession(this.coordinator, this.ioZone);
-  final GatewayTurnCoordinator coordinator;
-  final Zone ioZone;
-  final recovered = Completer<void>();
-  final firstState = Completer<void>();
-  final terminal = Completer<void>();
-  final interruptReturned = Completer<void>();
-  GatewayTurnRecoveryState? stopState;
-
-  GatewayTurnStateCallback? _observe(GatewayTurnStateCallback? listener) =>
-      (state) {
-        listener?.call(state);
-        if (!firstState.isCompleted) firstState.complete();
-        if (state.isTerminal && !terminal.isCompleted) terminal.complete();
-      };
-
-  @override
-  Future<List<GatewayTurnRecoveryState>> recoverPending(
-    String id, {
-    GatewayTurnStateCallback? onState,
-  }) async {
-    final result = await ioZone.run(
-      () => coordinator.recoverPending(onState: _observe(onState)),
-    );
-    if (!recovered.isCompleted) recovered.complete();
-    return result;
+        isTrue,
+        reason:
+            'an actual session request must cross the real WS before the negotiation assertion',
+      );
+      await pumpNgD5(tester);
+      expect(
+        wire.requests.where((r) => r['method'] == 'session.open'),
+        hasLength(1),
+        reason:
+            'the ready frame advertises recovery v2; do not use an unsupported creation route',
+      );
+      expect(
+        wire.requests.where((r) => r['method'] == 'prompt.submit'),
+        hasLength(1),
+      );
+      if (!stopBeforeAck) {
+        wire.submitAck.complete();
+        await pumpNgD5(tester);
+      }
+      await tester.tap(find.byTooltip('Stop'));
+      await pumpNgD5(tester);
+      if (stopBeforeAck) {
+        expect(
+          wire.requests.where((r) => r['method'] == 'turn.interrupt'),
+          isEmpty,
+        );
+        expect(fixture.chat.running, isTrue);
+        wire.submitAck.complete();
+        await pumpNgD5(tester);
+      }
+      expect(
+        wire.requests.where((r) => r['method'] == 'prompt.interrupt'),
+        isEmpty,
+      );
+      expect(
+        wire.requests.singleWhere(
+          (r) => r['method'] == 'turn.interrupt',
+        )['params'],
+        {'session_id': 'runtime-wire', 'turn_id': 'turn-wire'},
+      );
+      expect(
+        fixture.chat.running,
+        isTrue,
+        reason: 'running reconcile is not a terminal',
+      );
+      wire.emit('message.delta', 2, {'text': ' during wind-down'});
+      await pumpNgD5(tester);
+      expect(fixture.chat.running, isTrue);
+      wire.emit('message.complete', 3, {
+        'text': 'Authoritative stopped text',
+        'status': 'interrupted',
+      });
+      await pumpNgD5(tester);
+      expect(fixture.chat.running, isFalse);
+      expect(find.byTooltip('Send').hitTestable(), findsOneWidget);
+      expect(
+        wire.requests.where((r) => r['method'] == 'prompt.submit'),
+        hasLength(1),
+      );
+    });
   }
-
-  @override
-  Future<GatewayTurnRecoveryState> submit({
-    required String localSessionId,
-    required String text,
-    List<GatewayTurnAttachmentReceipt> attachments = const [],
-    GatewayTurnStateCallback? onState,
-  }) => ioZone.run(
-    () => coordinator.submit(
-      text: text,
-      attachments: attachments,
-      onState: _observe(onState),
-    ),
-  );
-  @override
-  Future<GatewayTurnRecoveryState> interrupt({
-    required String localSessionId,
-    required String clientTurnId,
-  }) async {
-    stopState = await ioZone.run(() => coordinator.interrupt(clientTurnId));
-    if (!interruptReturned.isCompleted) interruptReturned.complete();
-    return stopState!;
-  }
-
-  @override
-  Object setAsyncEventListener(String id, DesktopAsyncEventCallback listener) =>
-      Object();
-  @override
-  Object setTurnSettledListener(
-    String id,
-    GatewayTurnSettledCallback listener,
-  ) => Object();
-  @override
-  Object setSessionBoundListener(
-    String id,
-    GatewayTurnSessionBoundCallback listener,
-  ) => Object();
-  @override
-  void removeAsyncEventListener(String id, Object registration) {}
-  @override
-  void removeTurnSettledListener(String id, Object registration) {}
-  @override
-  void removeSessionBoundListener(String id, Object registration) {}
 }
 
 class _MemoryJournal implements GatewayTurnJournalStore {
@@ -302,6 +287,7 @@ class _WireGateway {
   _WireGateway(this.server);
   final HttpServer server;
   final requests = <Map<String, dynamic>>[];
+  final reads = <String>[];
   final submitAck = Completer<void>();
   final submitSeen = Completer<void>();
   final interruptSeen = Completer<void>();
@@ -314,6 +300,29 @@ class _WireGateway {
       await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
     );
     fixture.subscription = fixture.server.listen((request) async {
+      fixture.reads.add(
+        '${request.method} ${request.uri} upgrade=${WebSocketTransformer.isUpgradeRequest(request)}',
+      );
+      if (!WebSocketTransformer.isUpgradeRequest(request)) {
+        await request.drain<void>();
+        if (request.uri.path == '/') {
+          request.response.headers.contentType = ContentType.html;
+          request.response.write(
+            'window.__HERMES_SESSION_TOKEN__="fixture-session";',
+          );
+        } else {
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(
+            jsonEncode({
+              'ticket': 'fixture-ticket',
+              'sessions': <Object>[],
+              'messages': <Object>[],
+            }),
+          );
+        }
+        await request.response.close();
+        return;
+      }
       final socket = await WebSocketTransformer.upgrade(request);
       fixture.sockets.add(socket);
       socket.add(
@@ -388,7 +397,17 @@ class _WireGateway {
               ],
             };
           default:
-            throw StateError('Unexpected wire request: ${frame['method']}');
+            socket.add(
+              jsonEncode({
+                'jsonrpc': '2.0',
+                'id': frame['id'],
+                'error': {
+                  'code': -32601,
+                  'message': 'Unknown method: ${frame['method']}',
+                },
+              }),
+            );
+            return;
         }
         socket.add(
           jsonEncode({'jsonrpc': '2.0', 'id': frame['id'], 'result': result}),

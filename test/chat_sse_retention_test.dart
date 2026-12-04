@@ -1,77 +1,70 @@
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/chat_timeline.dart';
-import 'package:hermes_android/core/models/chat_message_time.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-
-import 'package:hermes_android/core/widgets/gateway_activity_card.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
+import 'support/ng_migration_a_chat.dart';
+import 'support/ng_migration_d5_pump.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 void main() {
   setUp(mockChatImageRecovery);
   setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': true}));
 
-  testWidgets('SSE message times survive updates and empty history refresh', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1600));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final client = await _start(tester, 'message-times');
-    final user = _rows(
-      tester,
-    ).whereType<MessageBubble>().singleWhere((b) => b.isUser);
-    final sent = ChatMessageTime.fromRow(user.metadata)!;
-    expect(sent.source, ChatMessageTimeSource.sent);
-    client.emit(
-      _token('A') + _tool('timestamp-tool', 'completed') + _token('B'),
-    );
-    await tester.pump();
-    final received = _rows(tester).whereType<MessageBubble>().last;
-    final at = ChatMessageTime.fromRow(received.metadata)!;
-    expect(at.source, ChatMessageTimeSource.received);
-    expect(
-      find.byKey(const Key('message-timestamp')),
-      findsOneWidget,
-      reason: 'the partial assistant must not show a footer',
-    );
-    // A long tool turn remains alive via the producer's SSE keepalive contract,
-    // not five minutes of body silence (which must now fail as stalled).
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(seconds: 30));
-      client.emit(': keepalive\n\n');
-      await tester.pump();
-    }
-    client.emit('${_token('C')}data: [DONE]\n\n');
-    await pumpChatUpdates(tester);
-    final completed = _rows(tester).whereType<MessageBubble>().last;
-    expect(ChatMessageTime.fromRow(completed.metadata)!.at, at.at);
-    expect(completed.metadata['_chat_response_complete'], isTrue);
-    expect(
-      find.byKey(const Key('message-timestamp')),
-      findsNWidgets(2),
-      reason:
-          'one user footer and one final assistant footer, not per text run',
-    );
-    expect(
-      ChatMessageTime.fromRow(
-        _rows(tester).whereType<MessageBubble>().first.metadata,
-      )!.at,
-      sent.at,
-    );
-    await _finish(tester, client);
-  });
+  testWidgets(
+    'NextGen SSE message times survive updates and empty history refresh',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final client = await _start(tester, 'message-times');
+      final chat = _chat(tester);
+      final sent = chat.items.whereType<NgUserItem>().single.time;
+      expect(sent, isNotNull);
+      client.emit(
+        _token('A') + _tool('timestamp-tool', 'completed') + _token('B'),
+      );
+      await pumpNgD5(tester);
+      final received = chat.items.whereType<NgAssistantItem>().single;
+      final at = received.time;
+      expect(find.byKey(const Key('ng-user-time')), findsOneWidget);
+      expect(
+        find.byKey(const Key('ng-reply-time')),
+        findsNothing,
+        reason: 'a partial assistant must not show a final footer',
+      );
+      // Keep the observation timestamp, not the terminal callback's clock.
+      expect(
+        at,
+        isNotNull,
+        reason: 'receipt time exists when content first arrives',
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(seconds: 30));
+        client.emit(': keepalive\n\n');
+        await tester.pump();
+        expect(chat.running, isTrue);
+      }
+      client.emit('${_token('C')}data: [DONE]\n\n');
+      await pumpNgD5(tester);
+      final completed = chat.items.whereType<NgAssistantItem>().single;
+      expect(completed.time, at);
+      expect(completed.open, isFalse);
+      expect(find.byKey(const Key('ng-user-time')), findsOneWidget);
+      expect(find.byKey(const Key('ng-reply-time')), findsOneWidget);
+      expect(chat.items.whereType<NgUserItem>().single.time, sent);
+      await chat
+          .reloadTranscript(); // the fixture's canonical history is deliberately empty
+      expect(chat.items.whereType<NgAssistantItem>().single.time, at);
+      await _finish(tester, client);
+    },
+  );
 
-  testWidgets('QUALITY SSE retained presentation obeys 1024-run bound', (
+  testWidgets('NextGen SSE retained presentation obeys 1024-run bound', (
     tester,
   ) async {
     final client = await _start(tester, 'run-bound');
@@ -81,40 +74,25 @@ void main() {
       frames.write(_tool('q-$i', 'completed'));
     }
     client.emit(frames.toString());
-    await tester.pump(const Duration(milliseconds: 300));
-    final rows = _rows(tester);
-    debugPrint(
-      'QUALITY SSE retained display rows=${rows.length}; permitted=1024 runs + 1 user',
-    );
-    expect(rows.length, 1025);
-    expect(
-      rows.whereType<MessageBubble>().where((b) => b.isUser),
-      hasLength(1),
-    );
-    final tools = rows.whereType<GatewayActivityCard>().expand(
-      (c) => c.activities,
-    );
-    expect(tools.first.toolId, 'q-8');
-    expect(tools.last.toolId, 'q-519');
-    final retainedKey = rows.last.key;
-    // An evicted completion is not a new receipt; retained updates stay put.
+    await pumpNgD5(tester);
+    final reply = _chat(tester).items.whereType<NgAssistantItem>().single;
+    // 1024 alternating prose/tool runs retain the newest 512 tools. Assert
+    // the actual producer ids, not merely a small count of collapsed widgets.
+    expect(_chat(tester).items.whereType<NgUserItem>(), hasLength(1));
+    expect(reply.tools, hasLength(512));
+    expect(reply.tools.first.id, 'q-8');
+    expect(reply.tools.last.id, 'q-519');
+    final retained = reply.tools.last;
     client.emit(_tool('q-0', 'completed') + _tool('q-519', 'completed'));
-    await tester.pump(const Duration(milliseconds: 300));
-    final updated = _rows(tester);
-    expect(updated.length, 1025);
-    expect(updated.last.key, retainedKey);
-    expect(
-      updated
-          .whereType<GatewayActivityCard>()
-          .expand((c) => c.activities)
-          .any((a) => a.toolId == 'q-0'),
-      isFalse,
-    );
+    await pumpNgD5(tester);
+    expect(reply.tools, hasLength(512));
+    expect(reply.tools.last, same(retained));
+    expect(reply.tools.any((t) => t.id == 'q-0'), isFalse);
     await _finish(tester, client);
   });
 
   testWidgets(
-    'SSE text budget applies before render without full assistant fallback',
+    'NextGen SSE text budget applies before render without full fallback',
     (tester) async {
       final client = await _start(tester, 'text-bound');
       client.emit(
@@ -122,64 +100,62 @@ void main() {
             _tool('separator', 'running') +
             _token('${' ' * 600000}LATEST_SUFFIX'),
       );
-      await tester.pump(const Duration(milliseconds: 300));
-      final prose = _rows(tester)
-          .whereType<MessageBubble>()
-          .where((b) => !b.isUser)
-          .map((b) => b.content)
-          .toList();
-      expect(
-        prose.fold<int>(0, (n, text) => n + text.length),
-        ChatTimeline.maxTextCodeUnits,
-      );
-      expect(prose.join().contains('OLD_PREFIX'), isFalse);
-      expect(prose.last.endsWith('LATEST_SUFFIX'), isTrue);
+      // This is explicitly a pre-render budget contract: inspect the actual
+      // controller after SSE delivery before asking Markdown to lay out an
+      // unbounded hostile payload. A broken cap must fail, not freeze the runner.
+      await tester.idle();
+      final reply = _chat(tester).items.whereType<NgAssistantItem>().single;
+      expect(reply.text.length, ChatTimeline.maxTextCodeUnits);
+      expect(reply.text, isNot(contains('OLD_PREFIX')));
+      expect(reply.text, endsWith('LATEST_SUFFIX'));
       client.emit(_token('tail'));
-      await tester.pump();
-      final next = _rows(tester)
-          .whereType<MessageBubble>()
-          .where((b) => !b.isUser)
-          .map((b) => b.content);
-      expect(
-        next.fold<int>(0, (n, text) => n + text.length),
-        ChatTimeline.maxTextCodeUnits,
-      );
-      expect(next.last.endsWith('tail'), isTrue);
+      await pumpNgD5(tester);
+      expect(reply.text.length, ChatTimeline.maxTextCodeUnits);
+      expect(reply.text, endsWith('tail'));
       await _finish(tester, client);
     },
   );
 
-  testWidgets('SSE retains adjacent groups and card identities', (
-    tester,
-  ) async {
-    final client = await _start(tester, 'groups');
-    client.emit(
-      _token('A') +
-          _tool('t1', 'running') +
-          _tool('t2', 'running') +
-          _token('B') +
-          _tool('t3', 'running') +
-          _token('C'),
-    );
-    await tester.pump();
-    final before = _rows(tester);
-    expect(
-      before.whereType<GatewayActivityCard>().map(
-        (c) => c.activities.map((a) => a.toolId).join(','),
-      ),
-      ['t1,t2', 't3'],
-    );
-    final keys = before.map((w) => w.key).toList();
-    client.emit(_tool('t1', 'completed'));
-    await tester.pump();
-    final after = _rows(tester);
-    expect(after.map((w) => w.key), keys);
-    expect(
-      after.whereType<GatewayActivityCard>().first.activities.first.isTerminal,
-      isTrue,
-    );
-    await _finish(tester, client);
-  });
+  testWidgets(
+    'NextGen SSE retains adjacent tool identities and terminal updates',
+    (tester) async {
+      final client = await _start(tester, 'groups');
+      client.emit(
+        _token('A') +
+            _tool('t1', 'running') +
+            _tool('t2', 'running') +
+            _token('B') +
+            _tool('t3', 'running') +
+            _token('C'),
+      );
+      await pumpNgD5(tester);
+      final reply = _chat(tester).items.whereType<NgAssistantItem>().single;
+      expect(reply.text, 'ABC');
+      // Content order cannot be flattened into one prose block after all tools.
+      // These are the three actual text runs around the two adjacent tool groups.
+      expect(find.text('A'), findsOneWidget);
+      expect(find.text('B'), findsOneWidget);
+      expect(find.text('C'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('A')).dy,
+        lessThan(tester.getTopLeft(find.text('B')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('B')).dy,
+        lessThan(tester.getTopLeft(find.text('C')).dy),
+      );
+      expect(reply.tools.map((t) => t.id), ['t1', 't2', 't3']);
+      final before = reply.tools.toList();
+      final key = reply.key;
+      client.emit(_tool('t1', 'completed'));
+      await pumpNgD5(tester);
+      expect(reply.key, key);
+      expect(reply.tools, orderedEquals(before));
+      expect(reply.tools.first.running, isFalse);
+      expect(reply.tools.skip(1).every((t) => t.running), isTrue);
+      await _finish(tester, client);
+    },
+  );
 }
 
 String _token(String text) =>
@@ -193,60 +169,31 @@ String _token(String text) =>
 String _tool(String id, String status) =>
     'event: hermes.tool.progress\ndata: ${jsonEncode({'tool': 'terminal', 'toolCallId': id, 'status': status})}\n\n';
 
-// Inspect the production ListView delegate, including lazy off-screen rows.
-List<Widget> _rows(WidgetTester tester) {
-  final finder = find.byType(ListView).first;
-  final list = tester.widget<ListView>(finder);
-  final delegate = list.childrenDelegate as SliverChildBuilderDelegate;
-  final context = tester.element(finder);
-  return [
-    for (var i = 0; i < delegate.childCount!; i++)
-      delegate.builder(context, i)!,
-  ];
-}
+NgChatController _chat(WidgetTester tester) =>
+    tester.widget<NgChatView>(find.byType(NgChatView)).chat;
 
 Future<_SseClient> _start(WidgetTester tester, String id) async {
-  final controller = GatewayTurnApplicationController();
-  addTearDown(controller.close);
   final client = _SseClient();
-  final connection = SavedConnection(
-    id: 'sse-$id',
-    label: 'Fixture',
-    host: 'fixture.invalid',
-    port: 8642,
-    apiKey: 'fixture',
-  );
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: connection,
-        session: Session(
-          id: id,
-          title: 'Fixture',
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        turnApplicationController: controller,
-        testApiClient: ApiClient(
-          baseUrl: connection.baseUrl,
-          apiKey: 'fixture',
-          httpClient: client,
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
+  await NgMigrationAChat.mount(
+    tester,
+    connection: SavedConnection(
+      id: 'sse-$id',
+      label: 'Fixture',
+      host: 'fixture.invalid',
+      port: 8642,
+      apiKey: 'fixture-key',
     ),
+    client: client,
+    sessionId: id,
   );
-  await tester.pumpAndSettle();
-  await tester.enterText(find.byType(TextField), 'Long tool turn');
-  await tester.tap(find.byTooltip('Send'));
+  await tester.enterText(
+    find.byKey(const Key('ng-composer-field')),
+    'Long tool turn',
+  );
   await tester.pump();
-  await client.started.future;
+  await tester.tap(find.byTooltip('Send'));
+  await pumpNgD5(tester);
+  expect(client.started.isCompleted, isTrue);
   return client;
 }
 
@@ -255,7 +202,7 @@ Future<void> _finish(WidgetTester tester, _SseClient client) async {
   client.stream
     ..add(utf8.encode('data: [DONE]\n\n'))
     ..close();
-  await pumpChatUpdates(tester);
+  await pumpNgD5(tester);
   expect(client.requests, 1);
 }
 

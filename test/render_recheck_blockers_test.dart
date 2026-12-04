@@ -184,10 +184,18 @@ class _Rest extends http.BaseClient {
   }
 }
 
-Future<void> _pumpRest(WidgetTester tester, SavedConnection connection,
-    String sessionId, _Rest rest) async {
-  await NgMigrationAChat.mount(tester,
-      connection: connection, client: rest, sessionId: sessionId);
+Future<void> _pumpRest(
+  WidgetTester tester,
+  SavedConnection connection,
+  String sessionId,
+  _Rest rest,
+) async {
+  await NgMigrationAChat.mount(
+    tester,
+    connection: connection,
+    client: rest,
+    sessionId: sessionId,
+  );
 }
 
 /// True when some rendered span containing [needle] has a tap recogniser,
@@ -638,13 +646,13 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final launched = _captureLaunches(tester);
       await _pumpRest(
-          tester,
-          _restConnection('cx'),
-          'chat-a',
-          _Rest([
-            {'id': 1, 'role': 'user', 'content': 'find'},
-            {'id': 2, 'role': 'assistant', 'content': reply},
-          ]),
+        tester,
+        _restConnection('cx'),
+        'chat-a',
+        _Rest([
+          {'id': 1, 'role': 'user', 'content': 'find'},
+          {'id': 2, 'role': 'assistant', 'content': reply},
+        ]),
       );
       await pumpNgD5(tester);
       expectPlainLinks(tester);
@@ -797,27 +805,29 @@ void main() {
       );
     });
 
-    testWidgets('W2u NextGen REST: a reply cut off inside a fence copies its end', (
-      tester,
-    ) async {
-      final copied = _captureClipboard(tester);
-      final rest = await startRest(tester);
-      const cut = '${v1}v2:\n\n```html\n$head<p>BETA FINAL</p></body></html>\n';
-      rest.delta(0, cut);
-      rest.rows = [
-        {'id': 1, 'role': 'user', 'content': 'build'},
-        {'id': 2, 'role': 'assistant', 'content': cut},
-      ];
-      rest.finish(0);
-      await pumpNgD5(tester);
-      await pumpNgD5(tester);
-      expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
-      final cards = find.textContaining('Copy Board');
-      expect(
-        await copyCard(tester, copied, cards.last),
-        allOf(contains('BETA FINAL'), isNot(contains('ALPHA'))),
-      );
-    });
+    testWidgets(
+      'W2u NextGen REST: a reply cut off inside a fence copies its end',
+      (tester) async {
+        final copied = _captureClipboard(tester);
+        final rest = await startRest(tester);
+        const cut =
+            '${v1}v2:\n\n```html\n$head<p>BETA FINAL</p></body></html>\n';
+        rest.delta(0, cut);
+        rest.rows = [
+          {'id': 1, 'role': 'user', 'content': 'build'},
+          {'id': 2, 'role': 'assistant', 'content': cut},
+        ];
+        rest.finish(0);
+        await pumpNgD5(tester);
+        await pumpNgD5(tester);
+        expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
+        final cards = find.textContaining('Copy Board');
+        expect(
+          await copyCard(tester, copied, cards.last),
+          allOf(contains('BETA FINAL'), isNot(contains('ALPHA'))),
+        );
+      },
+    );
   });
 
   group('Item 4 no preview chip ships without a working preview', () {
@@ -854,13 +864,13 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(900, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await _pumpRest(
-          tester,
-          _restConnection('cx'),
-          'chat-a',
-          _Rest([
-            {'id': 1, 'role': 'user', 'content': 'start it'},
-            {'id': 2, 'role': 'assistant', 'content': reply},
-          ]),
+        tester,
+        _restConnection('cx'),
+        'chat-a',
+        _Rest([
+          {'id': 1, 'role': 'user', 'content': 'start it'},
+          {'id': 2, 'role': 'assistant', 'content': reply},
+        ]),
       );
       await pumpNgD5(tester);
       expect(_tappableLink(tester, 'the app'), isTrue);

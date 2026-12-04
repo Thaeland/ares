@@ -6,158 +6,103 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'support/ng_migration_d5_root.dart';
+import 'support/ng_migration_d5_pump.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/unreconciled_policy.dart';
-import 'package:hermes_android/core/utils/chat_display_items.dart';
-
 void main() {
-  testWidgets(
-    'real local create and bind does not duplicate first canonical turn',
-    (tester) async {
-      // Keep the wire/source oracle independent of quiet classification: a
-      // saved metadata-free reply is inspectable in Verbose, not proven final.
-      SharedPreferences.setMockInitialValues({'verbose_mode': true});
-      const picker = MethodChannel('plugins.flutter.io/image_picker');
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        picker,
-        (_) async => null,
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          picker,
-          null,
-        ),
-      );
-      final previous = HttpOverrides.current;
-      HttpOverrides.global = null;
-      addTearDown(() => HttpOverrides.global = previous);
-      final gateway = _Gateway();
-      await tester.runAsync(gateway.start);
-      final controller = GatewayTurnApplicationController();
-      addTearDown(() async {
-        await controller.close();
-        await gateway.close();
-      });
-      await tester.binding.setSurfaceSize(const Size(1000, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final connection = gateway.connection;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ChatScreen(
-            connection: connection,
-            session: const Session(
-              id: 'local-first',
-              title: 'First chat',
-              model: 'fixture',
-              source: 'test',
-              messageCount: 0,
-              isActive: false,
-              preview: '',
-              startedAt: 1,
-              isLocalDraft: true,
-            ),
-            projectWorkingDirectory: '/fixture-project',
-            turnApplicationController: controller,
-            testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-          ),
-        ),
-      );
-      await until(tester, () => gateway.messages.isNotEmpty);
-      await tester.enterText(find.byType(TextField), 'First prompt');
-      await tester.tap(find.byTooltip('Send'));
-      await until(
-        tester,
-        () => gateway.requests.any((r) => r['method'] == 'prompt.submit'),
-      );
-      final owner = controller
-          .normalSessionFor(connection)
-          .findChat('stored-first')!;
-      expect(owner.snapshot.storedSessionId, 'stored-first');
-      expect(owner.snapshot.wireEmitted, isTrue);
-      gateway.event('message.delta', {'text': 'First answer'});
-      await until(
-        tester,
-        () => owner.snapshot.displayRows.last['content'] == 'First answer',
-      );
-      gateway.persisted = true;
-      gateway.event('message.complete', {'text': 'First answer'});
-      await until(
-        tester,
-        () =>
-            owner.phase == NormalGatewayTurnPhase.completed &&
-            owner.snapshot.historyRows.length == 2,
-      );
-      for (var i = 0; i < 8; i++) {
-        await tester.pump();
-      }
-      expect(owner.snapshot.historyRows.map((row) => row['content']), [
-        'First prompt',
-        'First answer',
-      ]);
-      expect(
-        tester
-            .widgetList<MessageBubble>(
-              inChatSource(
-                find.byType(MessageBubble),
-                ChatDisplaySource.canonical,
-              ),
-            )
-            .map((b) => b.content),
-        ['First prompt', 'First answer'],
-      );
-      final bubbles = tester
-          .widgetList<MessageBubble>(
-            inChatSource(
-              find.byType(MessageBubble),
-              ChatDisplaySource.received,
-            ),
-          )
-          .map(
-            (b) => {
-              'role': b.isUser ? 'user' : 'assistant',
-              'content': b.content,
-            },
-          )
-          .toList();
-
+  testWidgets('real NextGen local create and bind does not duplicate the first '
+      'canonical turn', (tester) async {
+    SharedPreferences.setMockInitialValues({'verbose_mode': true});
+    mockChatImageRecovery();
+    mockNgD5PrivatePaths(tester);
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previous);
+    final wire = _Gateway();
+    await tester.runAsync(wire.start);
+    final gateway = NextGenGateway(wire.connection);
+    addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(
-        gateway.requests.where((r) => r['method'] == 'session.create'),
-        hasLength(1),
-      );
-      expect(
-        gateway.requests.where((r) => r['method'] == 'prompt.submit'),
-        hasLength(1),
-      );
-      expect(
-        bubbles.where(
-          (b) => b['role'] == 'user' && b['content'] == 'First prompt',
-        ),
-        hasLength(1),
-      );
-      expect(
-        bubbles.where(
-          (b) => b['role'] == 'assistant' && b['content'] == 'First answer',
-        ),
-        hasLength(1),
-      );
-      await controller.close();
-      await tester.runAsync(gateway.close);
-      await tester.pump(const Duration(seconds: 16));
-    },
-  );
+      if (!gateway.isDisposed) gateway.dispose();
+      await tester.runAsync(wire.close);
+      await tester.pump(const Duration(seconds: 21));
+    });
+    await tester.binding.setSurfaceSize(const Size(1000, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.runAsync(() async {
+      gateway.start();
+      await gateway.connected();
+    });
+    await mountNgD5Root(tester, gateway);
+    final owner = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+    expect(owner.startIn('/fixture-project'), isTrue);
+    // NextGen has no invented local server id to hydrate: its baseline is
+    // unknown until create binds the actual stored id. Never read a fake id.
+    expect(wire.messages, isEmpty);
+    await tester.enterText(
+      find.byKey(const Key('ng-composer-field')),
+      'First prompt',
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await until(
+      tester,
+      () => wire.requests.any((r) => r['method'] == 'prompt.submit'),
+    );
+    expect(owner.storedId, 'stored-first');
+    expect(owner.runtimeId, 'runtime-first');
+    expect(owner.items.whereType<NgUserItem>().single.pending, isFalse);
+    wire.event('message.delta', {'text': 'First answer'});
+    await until(
+      tester,
+      () => owner.items.whereType<NgAssistantItem>().any(
+        (r) => r.text == 'First answer',
+      ),
+    );
+    expect(find.text('First prompt'), findsOneWidget);
+    expect(find.text('First answer'), findsOneWidget);
+    wire.persisted = true;
+    wire.event('message.complete', {'text': 'First answer'});
+    await until(tester, () => !owner.running);
+    // The actual root catches canonical history up on foreground resume.
+    // Exercise that production consumer, not a nonexistent Classic menu.
+    resumeNgD5Root(tester);
+    await until(tester, () => wire.messages.any((r) => r['persisted'] == true));
+    await pumpNgD5(tester);
+    expect(owner.items.whereType<NgUserItem>().single.rowId, 1);
+    expect(owner.items.whereType<NgUserItem>().single.text, 'First prompt');
+    expect(
+      owner.items.whereType<NgAssistantItem>().single.text,
+      'First answer',
+    );
+    expect(find.text('First prompt'), findsOneWidget);
+    expect(find.text('First answer'), findsOneWidget);
+    expect(
+      wire.requests.where((r) => r['method'] == 'session.create'),
+      hasLength(1),
+    );
+    expect(
+      wire.requests.where((r) => r['method'] == 'prompt.submit'),
+      hasLength(1),
+    );
+    final create = wire.requests.singleWhere(
+      (r) => r['method'] == 'session.create',
+    );
+    expect((create['params'] as Map)['cwd'], '/fixture-project');
+    expect((create['params'] as Map)['cwd_explicit'], isTrue);
+    final submit = wire.requests.singleWhere(
+      (r) => r['method'] == 'prompt.submit',
+    );
+    expect((submit['params'] as Map)['session_id'], 'runtime-first');
+    expect((submit['params'] as Map)['text'], 'First prompt');
+  });
 }
 
 Future<void> until(WidgetTester tester, bool Function() ready) async {
@@ -188,6 +133,8 @@ class _Gateway {
     apiKey: 'fixture-key',
     dashboardPortOverride: server.port,
     dashboardProxied: true,
+    desktopGatewayUrl: 'http://127.0.0.1:${server.port}',
+    deploymentToken: 'fixture-deployment-token',
   );
   Future<void> start() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -209,7 +156,7 @@ class _Gateway {
         } else {
           request.response.write(
             jsonEncode({
-              'data': persisted
+              'messages': persisted
                   ? [
                       {'id': 1, 'role': 'user', 'content': 'First prompt'},
                       {'id': 2, 'role': 'assistant', 'content': 'First answer'},

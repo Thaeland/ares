@@ -80,20 +80,36 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final prefs = await SharedPreferences.getInstance();
-      final connection = SavedConnection(id: 'nextgen-draft', label: 'Phone',
-          host: 'offline.test', port: 8642, apiKey: 'fixture-key');
+      final connection = SavedConnection(
+        id: 'nextgen-draft',
+        label: 'Phone',
+        host: 'offline.test',
+        port: 8642,
+        apiKey: 'fixture-key',
+      );
       final client = MockClient((req) async {
         if (req.method == 'POST') posts.add(req.url.path);
         final rows = [
-          {'id': 's-alpha', 'title': 'Alpha Investigation', 'source': 'desktop',
-           'model': 'gpt-test', 'message_count': 2, 'started_at': 1700000000},
+          {
+            'id': 's-alpha',
+            'title': 'Alpha Investigation',
+            'source': 'desktop',
+            'model': 'gpt-test',
+            'message_count': 2,
+            'started_at': 1700000000,
+          },
         ];
-        return http.Response(jsonEncode(req.url.path.endsWith('/messages')
-          ? {'data': <Object>[]}
-          : req.url.path.endsWith('/s-alpha')
-            ? {'session': rows.single}
-            : {'data': rows, 'has_more': false}), 200,
-          headers: {'content-type': 'application/json'});
+        return http.Response(
+          jsonEncode(
+            req.url.path.endsWith('/messages')
+                ? {'data': <Object>[]}
+                : req.url.path.endsWith('/s-alpha')
+                ? {'session': rows.single}
+                : {'data': rows, 'has_more': false},
+          ),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
       });
       final gateway = NgD5RestGateway(connection, client: client);
       addTearDown(() async {
@@ -103,17 +119,27 @@ void main() {
           await tester.pump(const Duration(seconds: 21));
         }
       });
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
-        builder: (_, child) => NgLocalizationScope(child: NgScope(
-          connManager: ConnectionManager(prefs), gateway: gateway,
-          connections: [connection], switchTo: (_) async {},
-          addGateway: () async {}, signOut: (_) async {}, reload: () async {},
-          signInAgain: () async {}, child: child!)),
-        home: const NgMainPage(coldStart: false),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+          builder: (_, child) => NgLocalizationScope(
+            child: NgScope(
+              connManager: ConnectionManager(prefs),
+              gateway: gateway,
+              connections: [connection],
+              switchTo: (_) async {},
+              addGateway: () async {},
+              signOut: (_) async {},
+              reload: () async {},
+              signInAgain: () async {},
+              child: child!,
+            ),
+          ),
+          home: const NgMainPage(coldStart: false),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -155,8 +181,11 @@ void main() {
       // Leave the chat; its draft is kept.
       await tester.tap(find.byTooltip('New chat').first);
       await tester.pumpAndSettle();
-      expect(tester.widget<NgChatView>(find.byType(NgChatView)).chat.isNew,
-          isTrue, reason: 'the saved chat left the active root');
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.isNew,
+        isTrue,
+        reason: 'the saved chat left the active root',
+      );
 
       HermesDeepLinkService.shared.handleRawLink(
         'hermes://session/s-alpha?prefill=From+the+link',

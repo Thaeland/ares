@@ -1,718 +1,415 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/more_pane.dart';
-import 'support/l10n_test_utils.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/widgets.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/l10n_test_utils.dart';
+import 'support/ng_migration_d5_chat.dart';
+import 'support/ng_migration_d5_rpc.dart';
+import 'support/ng_migration_d5_pump.dart';
+import 'support/ng_migration_d5_root.dart';
 
-Future<void> _pumpPane(
+// Logical destination identities survive the replacement of MoreEntry: each
+// must still select its real owning page, not a test-side catalog or shim.
+final _destinations = <(String, String Function(AppLocalizations), String)>[
+  ('gateway-fleet', (l) => l.ng_release_more_gateway_fleet, 'FleetScreen'),
+  ('files', (l) => l.files, 'FilesScreen'),
+  ('projects-root', (l) => l.projects_root_title, 'ProjectsRootScreen'),
+  ('assets', (l) => l.assets, 'AssetsScreen'),
+  ('unassigned', (l) => l.unassigned, 'NgUnassignedPage'),
+  (
+    'parallel-workspace',
+    (l) => l.ng_release_more_parallel_workspace,
+    'NgParallelWorkspacePage',
+  ),
+  ('workspace-profiles', (l) => l.ng_profiles, 'WorkspaceProfilesScreen'),
+  ('workspace-workers', (l) => l.workspace_workers, 'WorkspaceWorkersScreen'),
+  ('kanban', (l) => l.ng_more_kanban, 'KanbanBoardScreen'),
+  ('bots', (l) => l.ng_more_bots, 'BotsScreen'),
+  ('model', (l) => l.ng_model_management, 'NgModelsPage'),
+  ('cron', (l) => l.ng_cron_editor, 'CronScreen'),
+  ('skills', (l) => l.ng_skills_library, 'SkillsScreen'),
+  ('capability-admin', (l) => l.ng_capabilities, 'CapabilityAdminScreen'),
+  (
+    'browser-vault',
+    (l) => l.ng_release_more_browser_vault,
+    'BrowserVaultScreen',
+  ),
+  ('agent-policy', (l) => l.ng_release_more_agent_policy, 'AgentPolicyScreen'),
+  ('memory', (l) => l.ng_memory, 'MemoryScreen'),
+  ('host-operations', (l) => l.host, 'HostOperationsScreen'),
+  ('schedule-desk', (l) => l.ng_release_more_schedules, 'ScheduleDeskScreen'),
+  ('memory-graph', (l) => l.ng_release_more_memory_graph, 'MemoryGraphScreen'),
+  ('provider-sign-in', (l) => l.ng_provider_sign_in, 'ProviderOAuthScreen'),
+  ('nous-portal', (l) => l.ng_nous_portal, 'NousPortalScreen'),
+  (
+    'provider-admin',
+    (l) => l.ng_release_more_providers_routes,
+    'ModelAdminScreen',
+  ),
+  ('nous-billing', (l) => l.ng_release_more_credits_plans, 'ModelAdminScreen'),
+  ('openrouter', (_) => 'OpenRouter', 'OpenRouterScreen'),
+  ('openai', (_) => 'OpenAI', 'ProviderScreen'),
+  ('anthropic', (_) => 'Claude (Anthropic)', 'ProviderScreen'),
+  ('deepseek', (_) => 'DeepSeek', 'ProviderScreen'),
+];
+Future<NgD5RpcGateway> _mount(
   WidgetTester tester, {
-  required List<MoreSection> sections,
-  ValueChanged<MoreEntry>? onSelect,
-  // Tall by default so assertions are about content, not scroll position; the
-  // narrow-phone tests below set a real phone height explicitly.
-  Size size = const Size(360, 2800),
-  double textScale = 1.0,
+  Locale? locale,
+  bool rest = false,
   Brightness brightness = Brightness.dark,
 }) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: hermesTheme(brightness),
-      home: Builder(
-        builder: (context) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: Scaffold(
-            body: MorePane(sections: sections, onSelect: onSelect ?? (_) {}),
-          ),
+  final connection = ngD5Connection('ng-d5-more', rpc: !rest);
+  final g = NgD5RpcGateway(
+    connection,
+    dashboard: DashboardClient.fromConnection(
+      connection,
+      httpClient: MockClient(
+        (_) async => http.Response(
+          '{"data":[],"sessions":[],"profiles":[],"projects":[],"jobs":[],"items":[]}',
+          200,
         ),
       ),
     ),
+    respond: (m, p) async => ngD5RpcReply(m, p),
   );
-  await tester.pumpAndSettle();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    g.dispose();
+    await pumpNgD5(tester);
+  });
+  await mountNgD5Widget(
+    tester,
+    g,
+    NgMorePage(onOpenSession: (_) {}),
+    locale: locale,
+    brightness: brightness,
+  );
+  return g;
+}
+
+Finder _row(String title) =>
+    find.byWidgetPredicate((w) => w is NgRow && w.title == title);
+Future<void> _reveal(WidgetTester tester, Finder row) async {
+  for (var i = 0; i < 20; i++) {
+    if (row.evaluate().isNotEmpty) {
+      await tester.ensureVisible(row.first);
+      await tester.pump();
+      return;
+    }
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+    await tester.pump();
+  }
+  expect(
+    row,
+    findsWidgets,
+    reason: 'the real More list must expose this destination',
+  );
 }
 
 void main() {
-  late AppLocalizations l10n;
-
-  setUpAll(() async {
-    l10n = await loadTestL10n();
-  });
-  group('buildMoreSections', () {
-    test(
-      'Model destination is localized and Dashboard gated in every locale',
-      () async {
-        for (final locale in AppLocalizations.supportedLocales) {
-          final localized = await loadTestL10n(locale);
-          for (final online in [true, false]) {
-            final agent = buildMoreSections(
-              dashboardReachable: online,
-              l10n: localized,
-            ).singleWhere((section) => section.title == localized.agent);
-            final entry = agent.entries.singleWhere(
-              (entry) => entry.id == 'model',
-            );
-            expect(entry.title, localized.model);
-            expect(entry.subtitle, localized.model_management_subtitle);
-            expect(entry.subtitle, isNotEmpty);
-            expect(localized.model_management_unavailable, isNotEmpty);
-            if (locale.languageCode != 'en') {
-              expect(entry.subtitle, isNot(l10n.model_management_subtitle));
-            }
-            expect(entry.isSelectable, online);
-            expect(entry.unavailableReason, online ? isNull : isNotEmpty);
-          }
-        }
-      },
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  test('destination identities stay unique and complete', () {
+    expect(
+      _destinations.map((e) => e.$1).toSet(),
+      hasLength(_destinations.length),
     );
-    test('exposes the supported More destinations exactly once', () {
-      final sections = buildMoreSections(dashboardReachable: true, l10n: l10n);
-      final ids = [
-        for (final section in sections)
-          for (final entry in section.entries) entry.id,
-      ];
-
-      expect(ids.toSet(), hasLength(ids.length), reason: 'ids must be unique');
-      expect(
-        ids,
-        unorderedEquals(<String>[
-          'gateway-fleet',
-          'files',
-          'projects-root',
-          'assets',
-          'unassigned',
-          'parallel-workspace',
-          'workspace-profiles',
-          'workspace-workers',
-          'kanban',
-          'bots',
-          'model',
-          'cron',
-          'skills',
-          'capability-admin',
-          'browser-vault',
-          'agent-policy',
-          'memory',
-          'host-operations',
-          'schedule-desk',
-          'memory-graph',
-          'provider-sign-in',
-          'nous-portal',
-          'provider-admin',
-          'nous-billing',
-          'openrouter',
-          'openai',
-          'anthropic',
-          'deepseek',
-          'settings',
-          'dashboard',
-        ]),
-      );
-    });
-
-    for (final catalog in <Set<String>>[
-      {},
-      {'openrouter'},
-      {'openai-codex'},
-      {'openai', 'openai-codex', 'anthropic', 'unsupported'},
-    ]) {
-      for (final online in [true, false]) {
-        test('Usage is stable for catalog $catalog, online: $online', () {
-          final sections = buildMoreSections(
-            dashboardReachable: online,
-            l10n: l10n,
-            providerIds: catalog,
-          );
-          expect(sections.map((section) => section.title), [
-            l10n.workspace,
-            l10n.agent,
-            l10n.usage,
-            l10n.system,
-          ]);
-          final usage = sections.singleWhere((s) => s.title == l10n.usage);
-          expect(usage.entries.map((e) => e.id), [
-            'provider-sign-in',
-            'nous-portal',
-            'provider-admin',
-            'nous-billing',
-            'openrouter',
-            'openai',
-            'anthropic',
-            'deepseek',
-          ]);
-          expect(usage.entries.map((e) => e.title), [
-            'Provider sign-in',
-            'Nous Portal',
-            'Providers and routes',
-            'Credits and plans',
-            'OpenRouter',
-            'OpenAI',
-            'Claude (Anthropic)',
-            'DeepSeek',
-          ]);
-          for (final entry in usage.entries) {
-            expect(entry.isSelectable, online, reason: entry.id);
-            expect(
-              entry.unavailableReason,
-              online
-                  ? isNull
-                  : l10n.needs_a_reachable_hermes_dashboard_check_the_host_port_and,
-              reason: entry.id,
-            );
-          }
-        });
-      }
-    }
-
-    test('Usage heading is localized in every supported locale', () async {
-      const titles = {
-        'ar': 'الاستخدام',
-        'de': 'Nutzung',
-        'en': 'Usage',
-        'es': 'Uso',
-        'fr': 'Utilisation',
-        'ja': '使用状況',
-        'ko': '사용량',
-        'pt': 'Utilização',
-        'pt_BR': 'Uso',
-        'ru': 'Использование',
-        'uk': 'Використання',
-        'zh': '用量',
-        'zh_Hans': '用量',
-        'zh_Hant': '用量',
-      };
-      expect(
-        titles.keys,
-        unorderedEquals(
-          AppLocalizations.supportedLocales.map((locale) => locale.toString()),
-        ),
-      );
-      for (final locale in AppLocalizations.supportedLocales) {
-        final localized = await loadTestL10n(locale);
-        final usage =
-            buildMoreSections(
-              dashboardReachable: true,
-              l10n: localized,
-            ).singleWhere(
-              (section) => section.entries.any((e) => e.id == 'openai'),
-            );
-        expect(usage.title, titles[locale.toString()], reason: '$locale');
-      }
-    });
-
-    test('parallel workspace refuses profile-unqualified legacy history', () {
-      for (final dashboardReachable in [true, false]) {
-        final entry =
-            buildMoreSections(
-                  dashboardReachable: dashboardReachable,
-                  l10n: l10n,
-                  profileScopedHistory: false,
-                )
-                .expand((section) => section.entries)
-                .singleWhere((e) => e.id == 'parallel-workspace');
-        expect(entry.isSelectable, isFalse);
-        expect(entry.unavailableReason, contains('named profile'));
-      }
-    });
-
-    test('archive access stays in Chats rather than More', () {
-      for (final dashboardReachable in [true, false]) {
-        final entries = buildMoreSections(
-          dashboardReachable: dashboardReachable,
-          l10n: l10n,
-        ).expand((section) => section.entries);
-
-        expect(
-          entries.map((entry) => entry.id),
-          isNot(contains('archived-quick')),
-        );
-        expect(
-          entries.map((entry) => entry.title),
-          isNot(contains(l10n.archived_quick_chats)),
-        );
-      }
-    });
-
-    test('Unassigned chats is not mislabeled as the action Inbox', () {
-      final entry = buildMoreSections(dashboardReachable: true, l10n: l10n)
-          .expand((section) => section.entries)
-          .firstWhere((candidate) => candidate.id == 'unassigned');
-
-      expect(entry.title, 'Unassigned chats');
-      expect(entry.subtitle, contains('not assigned to a Project'));
-    });
-
-    test('every section has a title and at least one entry', () {
-      for (final section in buildMoreSections(
-        dashboardReachable: true,
-        l10n: l10n,
-      )) {
-        expect(section.title, isNotEmpty);
-        expect(section.entries, isNotEmpty);
-      }
-    });
-
-    test('dashboard-backed entries are available when the dashboard is', () {
-      final entries = {
-        for (final section in buildMoreSections(
-          dashboardReachable: true,
-          l10n: l10n,
-        ))
-          for (final entry in section.entries) entry.id: entry,
-      };
-
-      for (final id in ['cron', 'skills', 'memory', 'dashboard', 'settings']) {
-        expect(
-          entries[id]!.availability,
-          MoreEntryAvailability.available,
-          reason: '$id must be usable on a reachable dashboard',
-        );
-      }
-    });
-
-    test('a missing dashboard disables its entries with a reason', () {
-      final entries = {
-        for (final section in buildMoreSections(
-          dashboardReachable: false,
-          l10n: l10n,
-        ))
-          for (final entry in section.entries) entry.id: entry,
-      };
-
-      for (final id in ['cron', 'skills', 'memory', 'dashboard']) {
-        final entry = entries[id]!;
-        expect(
-          entry.availability,
-          MoreEntryAvailability.unavailable,
-          reason: '$id needs the dashboard',
-        );
-        expect(
-          entry.unavailableReason,
-          isNotNull,
-          reason: '$id must explain why it is disabled, not just grey out',
-        );
-        expect(entry.unavailableReason, isNotEmpty);
-      }
-    });
-
-    test('local settings stay reachable without a dashboard', () {
-      final entries = {
-        for (final section in buildMoreSections(
-          dashboardReachable: false,
-          l10n: l10n,
-        ))
-          for (final entry in section.entries) entry.id: entry,
-      };
-
-      expect(
-        entries['settings']!.availability,
-        MoreEntryAvailability.available,
-      );
-    });
-
-    for (final dashboardReachable in [true, false]) {
-      test(
-        'omits Organisation placeholders (dashboard: $dashboardReachable)',
-        () {
-          final sections = buildMoreSections(
-            dashboardReachable: dashboardReachable,
-            l10n: l10n,
-          );
-          final ids = sections
-              .expand((section) => section.entries)
-              .map((e) => e.id);
-
-          expect(sections.map((section) => section.title), [
-            'Workspace',
-            'Agent',
-            'Usage',
-            'System',
-          ]);
-          expect(ids, isNot(contains('pin-batch-undo')));
-          expect(ids, isNot(contains('ai-filing')));
-        },
-      );
-    }
-
-    test(
-      'groups Cron, Skills and Memory under Agent in every locale',
-      () async {
-        const titles = {
-          'ar': 'الوكيل',
-          'de': 'Agent',
-          'en': 'Agent',
-          'es': 'Agente',
-          'fr': 'Agent',
-          'ja': 'エージェント',
-          'ko': '에이전트',
-          'pt': 'Agente',
-          'pt_BR': 'Agente',
-          'ru': 'Агент',
-          'uk': 'Агент',
-          'zh': '智能体',
-          'zh_Hans': '智能体',
-          'zh_Hant': '代理程式',
-        };
-        expect(
-          titles.keys,
-          unorderedEquals(
-            AppLocalizations.supportedLocales.map((l) => l.toString()),
-          ),
-        );
-
-        for (final locale in AppLocalizations.supportedLocales) {
-          final localized = await loadTestL10n(locale);
-          final sections = buildMoreSections(
-            dashboardReachable: true,
-            l10n: localized,
-          );
-          final agent = sections.singleWhere(
-            (section) => section.entries.any((entry) => entry.id == 'cron'),
-          );
-
-          expect(agent.title, titles[locale.toString()], reason: '$locale');
-          expect(agent.entries.map((entry) => entry.id), [
-            'workspace-profiles',
-            'workspace-workers',
-            'kanban',
-            'bots',
-            'model',
-            'cron',
-            'skills',
-            'capability-admin',
-            'browser-vault',
-            'agent-policy',
-            'memory',
-            'host-operations',
-            'schedule-desk',
-            'memory-graph',
-          ]);
-        }
-      },
-    );
-
-    test(
-      'native Smart Views are available and only contract gaps are disabled',
-      () {
-        final entries = {
-          for (final section in buildMoreSections(
-            dashboardReachable: true,
-            l10n: l10n,
-          ))
-            for (final entry in section.entries) entry.id: entry,
-        };
-
-        expect(entries['files']!.availability, MoreEntryAvailability.available);
-        expect(
-          entries['unassigned']!.availability,
-          MoreEntryAvailability.available,
-        );
-      },
-    );
-
-    test('Files and Assets follow the dashboard they depend on', () {
-      final entries = {
-        for (final section in buildMoreSections(
-          dashboardReachable: false,
-          l10n: l10n,
-        ))
-          for (final entry in section.entries) entry.id: entry,
-      };
-
-      expect(entries['files']!.availability, MoreEntryAvailability.unavailable);
-      expect(entries['files']!.unavailableReason, isNotNull);
-      expect(
-        entries['assets']!.availability,
-        MoreEntryAvailability.unavailable,
-      );
-      expect(entries['assets']!.unavailableReason, isNotNull);
-    });
-  });
-
-  group('MorePane', () {
-    List<MoreSection> sections({bool dashboardReachable = true}) =>
-        buildMoreSections(dashboardReachable: dashboardReachable, l10n: l10n);
-
-    testWidgets('renders every section title and entry', (tester) async {
-      final built = sections();
-      await _pumpPane(tester, sections: built, size: const Size(360, 4000));
-
-      for (final section in built) {
-        await tester.scrollUntilVisible(
-          find.text(section.title),
-          160,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(find.text(section.title), findsOneWidget);
-      }
-      // Section titles were walked top to bottom, so Cron is now above
-      // the viewport. Search upward; a downward drag cannot rebuild it.
-      await tester.scrollUntilVisible(
-        find.text('Cron'),
-        -160,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Cron'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Settings'),
-        160,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Settings'), findsOneWidget);
-    });
-
-    testWidgets('does not render the redundant archive card', (tester) async {
-      await _pumpPane(tester, sections: sections());
-
-      expect(find.text(l10n.archived_quick_chats), findsNothing);
-      expect(
-        find.text(
-          l10n.review_or_promote_quick_chats_past_their_retention_period,
-        ),
-        findsNothing,
-      );
-      expect(find.byIcon(Icons.archive_outlined), findsNothing);
-      expect(find.text(l10n.unassigned_chats), findsOneWidget);
-      expect(find.text(l10n.files), findsOneWidget);
-      expect(find.text(l10n.assets), findsOneWidget);
-    });
-
-    for (final dashboardReachable in [true, false]) {
-      testWidgets(
-        'renders Agent without Organisation (dashboard: $dashboardReachable)',
-        (tester) async {
-          await _pumpPane(
-            tester,
-            sections: sections(dashboardReachable: dashboardReachable),
-            size: const Size(360, 2400),
-          );
-
-          expect(find.text('Agent'), findsOneWidget);
-          expect(find.text('Automation'), findsNothing);
-          expect(find.text(l10n.organization), findsNothing);
-          expect(find.text(l10n.pin_batch_and_undo), findsNothing);
-          expect(find.text(l10n.ai_assisted_filing), findsNothing);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
-
-    for (final online in [true, false]) {
-      testWidgets('Usage selections and accessibility, online: $online', (
-        tester,
-      ) async {
-        final built = sections(dashboardReachable: online);
-        final usage = built.singleWhere(
-          (section) => section.title == l10n.usage,
-        );
-        final picked = <String>[];
-        await _pumpPane(
-          tester,
-          sections: [usage],
-          onSelect: (entry) => picked.add(entry.id),
-          size: const Size(320, 640),
-          textScale: 1.8,
-        );
-        expect(find.text(l10n.usage), findsOneWidget);
-        expect(find.byType(TextField), findsNothing);
-        for (final entry in usage.entries) {
-          final target = find.text(entry.title);
-          await tester.scrollUntilVisible(
-            target,
-            120,
-            scrollable: find.byType(Scrollable).first,
-          );
-          await tester.pumpAndSettle();
-          final semantics = find.byWidgetPredicate(
-            (widget) =>
-                widget is Semantics && widget.properties.label == entry.title,
-          );
-          expect(semantics, findsOneWidget);
-          expect(
-            tester.widget<Semantics>(semantics).properties.enabled,
-            online,
-          );
-          if (!online) {
-            expect(find.text(entry.unavailableReason!), findsWidgets);
-          }
-          await tester.tap(target);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        }
-        expect(
-          picked,
-          online ? usage.entries.map((entry) => entry.id).toList() : isEmpty,
-        );
-      });
-    }
-
-    testWidgets('Agent entries retain their selection IDs', (tester) async {
-      final picked = <String>[];
-      final agent = sections().singleWhere(
-        (section) => section.entries.any((entry) => entry.id == 'cron'),
-      );
-      await _pumpPane(
-        tester,
-        sections: sections(),
-        onSelect: (entry) => picked.add(entry.id),
-      );
-
-      for (final entry in agent.entries) {
-        await tester.scrollUntilVisible(
-          find.text(entry.title),
-          160,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.tap(find.text(entry.title));
-        await tester.pumpAndSettle();
-      }
-
-      expect(picked, [
+    expect(
+      _destinations.map((e) => e.$1),
+      unorderedEquals([
+        'gateway-fleet',
+        'files',
+        'projects-root',
+        'assets',
+        'unassigned',
+        'parallel-workspace',
+        'workspace-profiles',
+        'workspace-workers',
+        'kanban',
+        'bots',
         'model',
         'cron',
         'skills',
         'capability-admin',
+        'browser-vault',
         'agent-policy',
         'memory',
-      ]);
-    });
-
-    testWidgets('selecting an available entry reports it once', (tester) async {
-      final picked = <String>[];
-      await _pumpPane(
-        tester,
-        sections: sections(),
-        onSelect: (entry) => picked.add(entry.id),
-      );
-
-      await tester.ensureVisible(find.text('Cron'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cron'));
-      await tester.pumpAndSettle();
-
-      expect(picked, ['cron']);
-    });
-
-    testWidgets('an unavailable entry cannot be selected', (tester) async {
-      final picked = <String>[];
-      await _pumpPane(
-        tester,
-        sections: sections(dashboardReachable: false),
-        onSelect: (entry) => picked.add(entry.id),
-      );
-
-      await tester.scrollUntilVisible(
-        find.text('Cron'),
-        160,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Cron'), warnIfMissed: false);
-      await tester.pumpAndSettle();
-
-      expect(picked, isEmpty);
-    });
-
-    testWidgets('an unavailable entry explains why on screen', (tester) async {
-      final built = sections(dashboardReachable: false);
-      await _pumpPane(tester, sections: built);
-
-      final cron = built
-          .expand((section) => section.entries)
-          .firstWhere((entry) => entry.id == 'cron');
-
-      expect(find.text(cron.unavailableReason!), findsWidgets);
-    });
-
-    testWidgets('Assets is selectable and describes its recent-chat scope', (
+        'host-operations',
+        'schedule-desk',
+        'memory-graph',
+        'provider-sign-in',
+        'nous-portal',
+        'provider-admin',
+        'nous-billing',
+        'openrouter',
+        'openai',
+        'anthropic',
+        'deepseek',
+      ]),
+    );
+    // Settings and Dashboard remain obligations on real NextGen entry points;
+    // Settings moved to the root sidebar, not a disabled More placeholder.
+  });
+  for (final destination in _destinations) {
+    testWidgets('${destination.$1} selects its real destination exactly once', (
       tester,
     ) async {
-      final picked = <String>[];
-      await _pumpPane(
-        tester,
-        sections: sections(),
-        onSelect: (entry) => picked.add(entry.id),
-      );
-
-      await tester.tap(find.text('Assets'), warnIfMissed: false);
-      await tester.pumpAndSettle();
-
+      final l = await loadTestL10n();
+      await _mount(tester);
+      final title = destination.$2(l);
+      if (destination.$1 == 'unassigned') {
+        await tester.tap(find.byKey(const Key('ng-more-unassigned')));
+      } else {
+        final row = _row(title);
+        await _reveal(tester, row);
+        expect(
+          tester.widget<NgRow>(row).onTap,
+          isNotNull,
+          reason: destination.$1,
+        );
+        await tester.tap(row);
+      }
+      await pumpNgD5(tester);
+      await tester.pump(const Duration(milliseconds: 400));
       expect(
-        find.text('Find files shared by Hermes in saved chats'),
+        find.byWidgetPredicate(
+          (w) => w.runtimeType.toString() == destination.$3,
+        ),
         findsOneWidget,
+        reason: 'selection must navigate, not only render a title',
       );
-      expect(picked, ['assets']);
+      if (destination.$1 != 'parallel-workspace') {
+        expect(find.byType(NgMorePage), findsNothing);
+      }
+      // Parallel opens inside its entry host; that host retains More underneath.
     });
-
-    testWidgets('survives a large text scale on a narrow phone', (
-      tester,
-    ) async {
-      await _pumpPane(
-        tester,
-        sections: sections(),
-        size: const Size(320, 640),
-        textScale: 1.8,
-      );
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('Unassigned chats'), findsOneWidget);
-    });
-
-    testWidgets('scrolls to the last entry on a real phone height', (
-      tester,
-    ) async {
-      await _pumpPane(tester, sections: sections(), size: const Size(360, 720));
-
-      await tester.scrollUntilVisible(
-        find.text('Settings'),
-        160,
-        scrollable: find.byType(Scrollable).first,
-      );
-
-      expect(find.text('Settings'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('renders in the light theme', (tester) async {
-      await _pumpPane(
-        tester,
-        sections: sections(),
-        brightness: Brightness.light,
-      );
-
-      await tester.scrollUntilVisible(
-        find.text('Settings'),
-        160,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('Settings'), findsOneWidget);
-    });
-
-    testWidgets('every entry is reachable by a screen reader', (tester) async {
-      final built = sections();
-      await _pumpPane(tester, sections: built);
-
-      for (final section in built) {
-        for (final entry in section.entries) {
-          await tester.scrollUntilVisible(
-            find.text(entry.title),
-            120,
-            scrollable: find.byType(Scrollable).first,
-          );
-          expect(
-            find.bySemanticsLabel(RegExp(RegExp.escape(entry.title))),
-            findsWidgets,
-            reason: '${entry.title} must be announced',
-          );
+  }
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets(
+      'localized destination inventory and accessible actions $locale',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 3000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final l = await loadTestL10n(locale);
+        await _mount(tester, locale: locale);
+        final semantics = tester.ensureSemantics();
+        try {
+          for (final d in _destinations.where((d) => d.$1 != 'unassigned')) {
+            final row = _row(d.$2(l));
+            await _reveal(tester, row);
+            // Logical IDs are exercised by the route matrix above; translated
+            // labels can legitimately repeat in separate cards.
+            expect(row, findsWidgets, reason: d.$1);
+            for (final action in tester.widgetList<NgRow>(row)) {
+              expect(action.onTap, isNotNull, reason: d.$1);
+            }
+            final node = tester.getSemantics(row.first);
+            expect(
+              node.getSemanticsData().label,
+              contains(d.$2(l)),
+              reason: d.$1,
+            );
+          }
+          expect(find.text('Organisation'), findsNothing);
+        } finally {
+          semantics.dispose();
         }
+      },
+    );
+  }
+  for (final rest in [false, true]) {
+    testWidgets('Dashboard capability and exact external URL rest=$rest', (
+      tester,
+    ) async {
+      final g = await _mount(tester, rest: rest);
+      final urls = <String>[];
+      await mountNgD5Widget(
+        tester,
+        g,
+        NgMorePage(
+          onOpenSession: (_) {},
+          onOpenDashboard: (url) async => urls.add(url),
+        ),
+      );
+      final action = find.byKey(const Key('ng-more-open-dashboard'));
+      if (rest) {
+        expect(action, findsNothing);
+      } else {
+        await _reveal(tester, action);
+        await tester.tap(action);
+        await pumpNgD5(tester);
+        expect(urls, [g.dashboard.baseUrl]);
       }
     });
+    testWidgets(
+      'model refuses an unavailable Dashboard rather than a dead route rest=$rest',
+      (tester) async {
+        final l = await loadTestL10n();
+        await _mount(tester, rest: rest);
+        final row = _row(l.ng_model_management);
+        await _reveal(tester, row);
+        if (rest) {
+          expect(
+            tester.widget<NgRow>(row).onTap,
+            isNull,
+            reason: 'legacy REST has no Dashboard model administration',
+          );
+          expect(tester.widget<NgRow>(row).subtitle, isNotEmpty);
+        } else {
+          expect(tester.widget<NgRow>(row).onTap, isNotNull);
+        }
+      },
+    );
+  }
+  testWidgets('CLI explains insecure origin and never opens a host shell', (
+    tester,
+  ) async {
+    await _mount(tester);
+    final row = find.byKey(const Key('ng-more-cli-unavailable'));
+    await _reveal(tester, row);
+    final item = tester.widget<NgRow>(row);
+    expect(item.onTap, isNull);
+    expect(item.subtitle, isNotEmpty);
   });
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'last entry reachable with narrow phone large text $brightness',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _mount(tester, brightness: brightness);
+        final row = _row('DeepSeek');
+        await _reveal(tester, row);
+        expect(row.hitTestable(), findsOneWidget);
+        await tester.tap(row);
+        await pumpNgD5(tester);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w.runtimeType.toString() == 'ProviderScreen',
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  testWidgets(
+    'Settings logical destination moved to actual NextGen root and remains selectable',
+    (tester) async {
+      final connection = ngD5Connection('ng-d5-more-settings');
+      final g = NgD5RpcGateway(
+        connection,
+        dashboard: DashboardClient.fromConnection(
+          connection,
+          httpClient: MockClient(
+            (_) async => http.Response('{"sessions":[],"data":[]}', 200),
+          ),
+        ),
+        respond: (m, p) async => ngD5RpcReply(m, p),
+      );
+      await mountNgD5Root(tester, g);
+      if (find.text('Settings').hitTestable().evaluate().isEmpty) {
+        await tester.tap(
+          find.byKey(const Key('ng-sidebar-button')).hitTestable().first,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      expect(find.text('Settings').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Settings').hitTestable());
+      await pumpNgD5(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byWidgetPredicate(
+          (w) => w.runtimeType.toString() == 'NgSettingsPage',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+  testWidgets(
+    'profile-unqualified legacy parallel entry refuses cross-profile history',
+    (tester) async {
+      final l = await loadTestL10n();
+      await _mount(tester, rest: true);
+      final row = _row(l.ng_release_more_parallel_workspace);
+      await _reveal(tester, row);
+      expect(
+        tester.widget<NgRow>(row).onTap,
+        isNull,
+        reason:
+            'a legacy connection cannot claim a named-profile history scope',
+      );
+      expect(tester.widget<NgRow>(row).subtitle, contains('profile'));
+    },
+  );
+  for (final id in [
+    'files',
+    'assets',
+    'cron',
+    'skills',
+    'memory',
+    'provider-sign-in',
+    'nous-portal',
+    'provider-admin',
+    'nous-billing',
+    'openrouter',
+    'openai',
+    'anthropic',
+    'deepseek',
+  ]) {
+    testWidgets(
+      'REST without Dashboard cannot select $id and explains unavailable capability',
+      (tester) async {
+        final l = await loadTestL10n();
+        final gateway = await _mount(tester, rest: true);
+        expect(gateway.isRestOnly, isTrue);
+        final destination = _destinations.singleWhere((d) => d.$1 == id);
+        final row = _row(destination.$2(l));
+        await _reveal(tester, row);
+        final before = List.of(gateway.calls);
+        expect(
+          tester.widget<NgRow>(row).onTap,
+          isNull,
+          reason: '$id depends on an unavailable Dashboard',
+        );
+        expect(
+          tester.widget<NgRow>(row).subtitle,
+          l.needs_a_reachable_hermes_dashboard_check_the_host_port_and,
+        );
+        await tester.tap(row);
+        await pumpNgD5(tester);
+        expect(find.byType(NgMorePage), findsOneWidget);
+        expect(gateway.calls, before);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w.runtimeType.toString() == destination.$3,
+          ),
+          findsNothing,
+        );
+      },
+    );
+  }
+  testWidgets(
+    'Assets explains its saved-chat scope instead of an unexplained media action',
+    (tester) async {
+      final l = await loadTestL10n();
+      await _mount(tester);
+      final row = _row(l.assets);
+      await _reveal(tester, row);
+      expect(tester.widget<NgRow>(row).onTap, isNotNull);
+      expect(
+        tester.widget<NgRow>(row).subtitle,
+        'Find files shared by Hermes in saved chats',
+      );
+    },
+  );
 }

@@ -201,11 +201,22 @@ class _Gateway extends NextGenGateway {
 }
 
 class _RestGateway extends NextGenGateway {
-  _RestGateway(String id, http.Client client) : super(
-    SavedConnection(id: id, label: 'REST $id', host: 'fixture.invalid',
-      port: 8642, apiKey: 'fixture-key'), restHttpClient: client);
+  _RestGateway(String id, http.Client client)
+    : super(
+        SavedConnection(
+          id: id,
+          label: 'REST $id',
+          host: 'fixture.invalid',
+          port: 8642,
+          apiKey: 'fixture-key',
+        ),
+        restHttpClient: client,
+      );
   @override
-  RemoteFilesClient createFilesClient({String? sessionId, int? maxDownloadBytes}) => _Files();
+  RemoteFilesClient createFilesClient({
+    String? sessionId,
+    int? maxDownloadBytes,
+  }) => _Files();
 }
 
 class _History extends http.BaseClient {
@@ -476,15 +487,20 @@ void main() {
     await _flush(tester);
   });
 
-  testWidgets('NextGen REST: a chat remembers its own video speed', (tester) async {
+  testWidgets('NextGen REST: a chat remembers its own video speed', (
+    tester,
+  ) async {
     useTemporaryStorage();
     await tester.binding.setSurfaceSize(const Size(900, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     Future<void> show(String connectionId, String id) async {
-      final gateway = _RestGateway(connectionId, _History([
-        {'id': 1, 'role': 'user', 'content': 'clip'},
-        {'id': 2, 'role': 'assistant', 'content': reply},
-      ]));
+      final gateway = _RestGateway(
+        connectionId,
+        _History([
+          {'id': 1, 'role': 'user', 'content': 'clip'},
+          {'id': 2, 'role': 'assistant', 'content': reply},
+        ]),
+      );
       final fixture = NgMigrationCChat.withGateway(gateway, sessionId: id);
       addTearDown(fixture.dispose);
       await fixture.chat.open();

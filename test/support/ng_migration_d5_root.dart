@@ -25,28 +25,56 @@ Future<void> mountNgD5Root(WidgetTester tester, NextGenGateway gateway) async {
       await tester.pump(const Duration(seconds: 21));
     }
   });
-  await tester.pumpWidget(MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    theme: nextGenTheme(Brightness.light, NextGenLook.instance),
-    builder: (_, child) => NgLocalizationScope(child: NgScope(
-      connManager: ConnectionManager(prefs), gateway: gateway,
-      connections: [gateway.connection], switchTo: (_) async {},
-      addGateway: () async {}, signOut: (_) async {}, reload: () async {},
-      signInAgain: () async {}, child: child!)),
-    home: const NgMainPage(coldStart: false),
-  ));
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+      builder: (_, child) => NgLocalizationScope(
+        child: NgScope(
+          connManager: ConnectionManager(prefs),
+          gateway: gateway,
+          connections: [gateway.connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: child!,
+        ),
+      ),
+      home: const NgMainPage(coldStart: false),
+    ),
+  );
   await tester.pumpAndSettle();
 }
+
 /// Private native-recorder paths for roots whose child view is not injectable.
 void mockNgD5PrivatePaths(WidgetTester tester) {
-  final privateFiles = Directory(Platform.environment['TMPDIR']!)
-      .createTempSync('ng-d5-root-');
+  final privateFiles = Directory(
+    Platform.environment['TMPDIR']!,
+  ).createTempSync('ng-d5-root-');
   const paths = MethodChannel('plugins.flutter.io/path_provider');
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(paths,
-      (_) async => privateFiles.path);
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    paths,
+    (_) async => privateFiles.path,
+  );
   addTearDown(() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(paths, null);
     if (privateFiles.existsSync()) privateFiles.deleteSync(recursive: true);
   });
+}
+
+/// Follow the engine's legal background/foreground transition sequence.
+void resumeNgD5Root(WidgetTester tester) {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
 }

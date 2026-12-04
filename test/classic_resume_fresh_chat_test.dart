@@ -20,31 +20,32 @@ import 'support/pump_chat_updates.dart';
 
 const _composerKey = Key('ng-composer-field');
 
-MockClient _api({void Function(http.Request)? onRequest}) => MockClient((request) async {
-  onRequest?.call(request);
-  final path = request.url.path;
-  Object body = {'data': const <Object>[]};
-  if (path == '/api/sessions') {
-    body = {
-      'data': [
-        for (final id in ['first', 'other'])
-          {
-            'id': id,
-            'title': 'Chat $id',
-            'source': 'desktop',
-            'started_at': 1700000000,
-            'message_count': 1,
-          },
-      ],
-      'has_more': false,
-    };
-  }
-  return http.Response(
-    jsonEncode(body),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-});
+MockClient _api({void Function(http.Request)? onRequest}) =>
+    MockClient((request) async {
+      onRequest?.call(request);
+      final path = request.url.path;
+      Object body = {'data': const <Object>[]};
+      if (path == '/api/sessions') {
+        body = {
+          'data': [
+            for (final id in ['first', 'other'])
+              {
+                'id': id,
+                'title': 'Chat $id',
+                'source': 'desktop',
+                'started_at': 1700000000,
+                'message_count': 1,
+              },
+          ],
+          'has_more': false,
+        };
+      }
+      return http.Response(
+        jsonEncode(body),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 8; i++) {
@@ -63,8 +64,12 @@ Future<void> _command(WidgetTester tester, String text) async {
 }
 
 SavedConnection _connection() => SavedConnection(
-  id: 'resume-fresh', label: 'resume-fresh', host: 'resume.fixture',
-  port: 8642, apiKey: 'fixture-key');
+  id: 'resume-fresh',
+  label: 'resume-fresh',
+  host: 'resume.fixture',
+  port: 8642,
+  apiKey: 'fixture-key',
+);
 
 void main() {
   setUp(() {
@@ -79,10 +84,14 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(900, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final writes = <String>[];
-    final gateway = NgD5RestGateway(_connection(), client:
-      _api(onRequest: (request) {
-        if (request.method != 'GET') writes.add(request.url.path);
-      }));
+    final gateway = NgD5RestGateway(
+      _connection(),
+      client: _api(
+        onRequest: (request) {
+          if (request.method != 'GET') writes.add(request.url.path);
+        },
+      ),
+    );
     HermesDeepLinkService.shared.handleRawLink('hermes://session/first');
     await mountNgD5Root(tester, gateway);
     await _settle(tester);
@@ -94,33 +103,53 @@ void main() {
     expect(draft, isNot(same(original)));
     await _command(tester, '/resume');
     expect(find.text('Resume a chat'), findsOneWidget);
-    expect(find.textContaining('Open the session list to choose a chat'), findsNothing);
+    expect(
+      find.textContaining('Open the session list to choose a chat'),
+      findsNothing,
+    );
     await tester.tap(find.text('Chat other').last);
     await _settle(tester);
     final selected = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
     expect(selected.storedId, 'other');
     expect(selected, isNot(same(draft)));
-    expect(find.byType(NgChatView), findsOneWidget,
-      reason: 'root replaces the draft rather than stacking another chat');
+    expect(
+      find.byType(NgChatView),
+      findsOneWidget,
+      reason: 'root replaces the draft rather than stacking another chat',
+    );
     expect(writes, isEmpty, reason: 'new/resume never dispatch a prompt');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a standalone NextGen host with no open path cannot invent one',
-      (tester) async {
-    final fixture = NgMigrationCChat(connection: _connection(),
-      sessionId: 'first', restClient: _api());
+  testWidgets('a standalone NextGen host with no open path cannot invent one', (
+    tester,
+  ) async {
+    final fixture = NgMigrationCChat(
+      connection: _connection(),
+      sessionId: 'first',
+      restClient: _api(),
+    );
     addTearDown(fixture.dispose);
     await fixture.chat.open();
     await fixture.pump(tester);
     await _command(tester, '/new');
-    expect(tester.widget<NgChatView>(find.byType(NgChatView)).onNewChat, isNull);
+    expect(
+      tester.widget<NgChatView>(find.byType(NgChatView)).onNewChat,
+      isNull,
+    );
     expect(fixture.chat.storedId, 'first');
     await _command(tester, '/resume');
-    expect(tester.widget<NgChatView>(find.byType(NgChatView)).onOpenSessionId, isNull);
+    expect(
+      tester.widget<NgChatView>(find.byType(NgChatView)).onOpenSessionId,
+      isNull,
+    );
     expect(fixture.chat.storedId, 'first');
     expect(find.text('Resume a chat'), findsNothing);
-    expect(fixture.chat.items, isEmpty, reason: 'commands are not sent as prose');
+    expect(
+      fixture.chat.items,
+      isEmpty,
+      reason: 'commands are not sent as prose',
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

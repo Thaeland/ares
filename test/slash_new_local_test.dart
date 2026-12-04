@@ -1,311 +1,258 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/slash_command.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/services/hermes_deeplink.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d5_root.dart';
+import 'support/ng_migration_d5_rpc.dart';
+import 'support/ng_migration_d5_pump.dart';
+import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
-import 'support/completed_stock_turn.dart';
+NgChatController _chat(WidgetTester tester) =>
+    tester.widget<NgChatView>(find.byType(NgChatView)).chat;
 
-const _composerKey = Key('chat-message-composer');
-const _sendKey = Key('chat-send-message');
+Future<void> _command(WidgetTester tester, String line) async {
+  await tester.enterText(find.byKey(const Key('ng-composer-field')), line);
+  await tester.pump();
+  await tester.tap(find.byTooltip('Send'));
+  await pumpNgD5(tester);
+}
 
-/// Records every `slash.exec` the screen attempts so a test can prove a
-/// command was handled locally instead of being sent to the gateway.
-class _RecordingSlashGateway implements SlashCommandGateway {
-  final List<String> executed = [];
+class _Fixture {
+  final rpc = <(String, Map<String, dynamic>)>[];
+  final writes = <http.Request>[];
+  late NextGenGateway gateway;
 
-  @override
-  bool get slashCommandsSupported => true;
-
-  @override
-  Future<SlashCommandCatalog> fetchSlashCommands({String? sessionId}) async {
-    return SlashCommandCatalog.fromResult({
-      'pairs': [
-        ['/new', 'Start a new session'],
-        ['/reset', 'Start a new session'],
-        ['/status', 'Show session status'],
-      ],
-      'canon': {'/reset': '/new'},
-    });
-  }
-
-  @override
-  Future<SlashCommandResult> runSlashCommand({
-    required String sessionId,
-    required String command,
-    void Function()? onSent,
+  Future<void> mount(
+    WidgetTester tester, {
+    bool rest = false,
+    bool stored = true,
   }) async {
-    onSent?.call();
-    executed.add(command);
-    return const SlashCommandResult.exec('command ran');
+    final connection = SavedConnection(
+      id: 'slash-new',
+      label: 'Fixture',
+      host: 'fixture.invalid',
+      port: rest ? 8642 : 9119,
+      apiKey: 'fixture-key',
+      singleLogin: !rest,
+      dashboardProxied: !rest,
+      signInMethod: 'none',
+      desktopGatewayUrl: rest ? null : 'http://fixture.invalid:9119',
+    );
+    final client = MockClient((request) async {
+      if (request.method != 'GET') writes.add(request);
+      final path = request.url.path;
+      return http.Response(
+        jsonEncode(
+          path.endsWith('/messages')
+              ? {'data': <Object>[]}
+              : path.contains('model')
+              ? {'model': 'fixture-model'}
+              : {
+                  (rest ? 'data' : 'sessions'): [
+                    {
+                      'id': 'slash-new-session',
+                      'title': 'Original',
+                      'model': 'fixture-model',
+                      'message_count': 0,
+                      'source': 'desktop',
+                    },
+                  ],
+                  'has_more': false,
+                },
+        ),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    gateway = rest
+        ? NgD5RestGateway(connection, client: client)
+        : NgD5RpcGateway(
+            connection,
+            dashboard: DashboardClient.fromConnection(
+              connection,
+              httpClient: client,
+            ),
+            respond: (method, params) async {
+              rpc.add((method, Map<String, dynamic>.of(params)));
+              return switch (method) {
+                'session.resume' => {
+                  'session_id': 'runtime-original',
+                  'running': false,
+                  'info': {'model': 'fixture-model'},
+                },
+                'slash.list' => {
+                  'pairs': [
+                    ['/new', 'New chat'],
+                    ['/reset', 'New chat'],
+                    ['/status', 'Status'],
+                  ],
+                  'canon': {'/reset': '/new'},
+                },
+                'slash.exec' => {'type': 'text', 'text': 'command ran'},
+                _ => {},
+              };
+            },
+          );
+    if (stored) {
+      HermesDeepLinkService.shared.handleRawLink(
+        'hermes://session/slash-new-session',
+      );
+    }
+    await mountNgD5Root(tester, gateway);
+    await pumpNgD5(tester);
+  }
+
+  void expectNoDispatch() {
+    expect(
+      rpc.where(
+        (c) => {
+          'slash.exec',
+          'command.dispatch',
+          'prompt.submit',
+          'session.create',
+        }.contains(c.$1),
+      ),
+      isEmpty,
+    );
+    expect(writes, isEmpty, reason: 'a local command never leaks as prose');
   }
 }
-
-/// A transport that never advertised slash commands (REST/SSE): the local
-/// `/new` branch must run before this gate is ever consulted.
-class _UnsupportedTransportGateway extends _RecordingSlashGateway {
-  @override
-  bool get slashCommandsSupported => false;
-}
-
-Future<void> _pumpChat(
-  WidgetTester tester, {
-  required _RecordingSlashGateway gateway,
-  required List<String> submitted,
-  String projectName = 'Fixture Project',
-  String projectWorkingDirectory = '/srv/project',
-  TestDesktopConnectionHook? connectionHook,
-}) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'slash-new-local',
-          label: 'Fixture',
-          host: 'fixture.invalid',
-          port: 8642,
-          apiKey: 'fixture-key',
-        ),
-        session: Session(
-          id: 'slash-new-session',
-          title: 'Chat',
-          model: 'fixture-model',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        projectName: projectName,
-        projectWorkingDirectory: projectWorkingDirectory,
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: MockClient((_) async => http.Response('{"data":[]}', 200)),
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        // Records every ordinary prompt send: a locally handled command must
-        // never leak to the model as prose.
-        testRemotePromptSubmit: completedStockTurn(
-          ({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            onSent();
-            submitted.add(text);
-          },
-        ),
-        testSlashGateway: gateway,
-        testDesktopConnectionHook: connectionHook,
-      ),
-    ),
-  );
-  await pumpChatUpdates(tester);
-}
-
-Future<void> _send(WidgetTester tester, String text) async {
-  await tester.enterText(find.byKey(_composerKey), text);
-  await pumpChatUpdates(tester);
-  await tester.tap(find.byKey(_sendKey));
-  await pumpChatUpdates(tester);
-}
-
-List<ChatScreen> _chatScreens(WidgetTester tester) => tester
-    .widgetList<ChatScreen>(find.byType(ChatScreen, skipOffstage: false))
-    .toList();
-
-String _composerText(WidgetTester tester) => tester
-    .widget<TextField>(find.byKey(_composerKey, skipOffstage: false).first)
-    .controller!
-    .text;
 
 void main() {
-  setUp(mockChatImageRecovery);
-  setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({'verbose_mode': false});
+    mockChatImageRecovery();
+    HermesDeepLinkService.shared.resetForTesting();
+  });
+  tearDown(() => HermesDeepLinkService.shared.resetForTesting());
 
-  testWidgets('/new opens a fresh draft chat locally, never slash.exec', (
+  for (final rest in [false, true]) {
+    for (final command in ['/new', '/reset', '//new', '/NEW', '/new ']) {
+      testWidgets('NextGen ${rest ? "REST unsupported" : "RPC"}: $command '
+          'opens a fresh draft locally', (tester) async {
+        final fixture = _Fixture();
+        await fixture.mount(tester, rest: rest);
+        final original = _chat(tester);
+        expect(original.storedId, 'slash-new-session');
+        await _command(tester, command);
+        fixture.expectNoDispatch();
+        final fresh = _chat(tester);
+        expect(fresh, isNot(same(original)));
+        expect(fresh.isNew, isTrue);
+        expect(fresh.storedId, isNull);
+        expect(
+          find.byType(NgChatView),
+          findsOneWidget,
+          reason:
+              'NextGen replaces the active root rather than stacking Classic routes',
+        );
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('ng-composer-field')))
+              .controller!
+              .text,
+          isEmpty,
+        );
+      });
+    }
+  }
+
+  testWidgets('a fresh NextGen draft preserves the parent model', (
     tester,
   ) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '/new');
-
-    expect(gateway.executed, isEmpty);
-    // Handled locally means handled completely: never resubmitted as prose.
-    expect(submitted, isEmpty);
-    final screens = _chatScreens(tester);
-    expect(screens.length, 2, reason: '/new must open a second chat route');
-    final fresh = screens.last.session;
-    expect(fresh.isLocalDraft, isTrue);
-    expect(fresh.id, isNot('slash-new-session'));
-    expect(fresh.model, 'fixture-model');
-    expect(fresh.title, 'New Chat');
-    // The command line is consumed from the originating composer.
-    expect(_composerText(tester), isEmpty);
+    final fixture = _Fixture();
+    await fixture.mount(tester);
+    expect(_chat(tester).model, 'fixture-model');
+    await _command(tester, '/new');
+    fixture.expectNoDispatch();
+    expect(_chat(tester).model, 'fixture-model');
   });
 
-  testWidgets('/new with a title names the fresh draft', (tester) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '/new My next chat');
-
-    expect(gateway.executed, isEmpty);
-    expect(submitted, isEmpty);
-    expect(_chatScreens(tester).last.session.title, 'My next chat');
-  });
-
-  testWidgets('/reset is the same local fresh-session command', (
+  testWidgets('/new with a title names the fresh NextGen draft', (
     tester,
   ) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '/reset');
-
-    expect(gateway.executed, isEmpty);
-    expect(submitted, isEmpty);
-    expect(_chatScreens(tester).length, 2);
+    final fixture = _Fixture();
+    await fixture.mount(tester);
+    await _command(tester, '/new My next chat');
+    fixture.expectNoDispatch();
+    expect(_chat(tester).isNew, isTrue);
+    expect(_chat(tester).title, 'My next chat');
   });
 
-  testWidgets('//new canonicalizes onto the local handler', (tester) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '//new');
-
-    expect(gateway.executed, isEmpty);
-    expect(submitted, isEmpty);
-    expect(_chatScreens(tester).length, 2);
+  testWidgets('a fresh NextGen draft inherits its project working directory', (
+    tester,
+  ) async {
+    final fixture = _Fixture();
+    await fixture.mount(tester, stored: false);
+    expect(_chat(tester).startIn('/srv/imagery'), isTrue);
+    await tester.pump();
+    await _command(tester, '/new');
+    fixture.expectNoDispatch();
+    expect(_chat(tester).workingDirectory, '/srv/imagery');
   });
 
-  testWidgets('/NEW canonicalizes onto the local handler', (tester) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '/NEW');
-
-    expect(gateway.executed, isEmpty, reason: '/NEW must not hit slash.exec');
-    expect(submitted, isEmpty, reason: '/NEW must not leak as prose');
-    expect(
-      _chatScreens(tester).length,
-      2,
-      reason: '/NEW must open a fresh draft route',
+  testWidgets('new/resume leaves the original gateway event owner intact', (
+    tester,
+  ) async {
+    final fixture = _Fixture();
+    await fixture.mount(tester);
+    final original = _chat(tester);
+    await _command(tester, '/new');
+    HermesDeepLinkService.shared.handleRawLink(
+      'hermes://session/slash-new-session',
     );
-  });
-
-  testWidgets('/new with a trailing space canonicalizes onto the local handler', (
-    tester,
-  ) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '/new ');
-
-    expect(gateway.executed, isEmpty);
-    expect(submitted, isEmpty);
-    expect(_chatScreens(tester).length, 2);
-  });
-
-  testWidgets('/new is handled locally even on a slash-unsupported transport', (
-    tester,
-  ) async {
-    // The local branch runs BEFORE the gateway-support gate: a REST-only
-    // transport must not fall through to submitting '/new' as prose.
-    final gateway = _UnsupportedTransportGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '/new');
-
-    expect(gateway.executed, isEmpty);
-    expect(submitted, isEmpty);
-    expect(_chatScreens(tester).length, 2);
-  });
-
-  testWidgets('the fresh draft inherits the project name and working directory', (
-    tester,
-  ) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(
-      tester,
-      gateway: gateway,
-      submitted: submitted,
-      projectName: 'Imagery Ops',
-      projectWorkingDirectory: '/srv/imagery',
+    await pumpNgD5(tester);
+    final returned = _chat(tester);
+    expect(returned.storedId, original.storedId);
+    fixture.gateway.debugEmit(
+      StreamEvent(
+        type: 'message.start',
+        sessionId: returned.runtimeId,
+        data: const {},
+      ),
     );
-
-    await _send(tester, '/new');
-
-    final draft = _chatScreens(tester).last;
-    expect(draft.projectName, 'Imagery Ops');
-    expect(draft.projectWorkingDirectory, '/srv/imagery');
+    fixture.gateway.debugEmit(
+      StreamEvent(
+        type: 'message.delta',
+        sessionId: returned.runtimeId,
+        data: const {'text': 'Returned owner reply'},
+      ),
+    );
+    fixture.gateway.debugEmit(
+      StreamEvent(
+        type: 'message.complete',
+        sessionId: returned.runtimeId,
+        data: const {'status': 'complete'},
+      ),
+    );
+    await pumpNgD5(tester);
+    expect(find.text('Returned owner reply'), findsOneWidget);
+    fixture.expectNoDispatch();
   });
 
-  testWidgets('the parent keeps its desktop connection hook across a /new pop', (
+  testWidgets('gateway-owned /status still runs through slash.exec once', (
     tester,
   ) async {
-    // The connection/async-event hooks are single-slot holders: forwarding
-    // them to the pushed child would let the child's initState steal the
-    // parent's handler and its dispose null it, killing any test that
-    // drives the parent through the seam across a /new.
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    final hook = TestDesktopConnectionHook();
-    await _pumpChat(
-      tester,
-      gateway: gateway,
-      submitted: submitted,
-      connectionHook: hook,
-    );
-    expect(hook.handler, isNotNull, reason: 'parent fills the seam in initState');
-
-    await _send(tester, '/new');
-    expect(_chatScreens(tester).length, 2);
-
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await pumpChatUpdates(tester);
-
-    expect(_chatScreens(tester).length, 1);
-    expect(
-      hook.handler,
-      isNotNull,
-      reason: 'the child pop must not null the parent\'s connection seam',
-    );
-    hook.handler!(DesktopConnectionState.reconnecting);
-    expect(hook.currentState, DesktopConnectionState.reconnecting);
-  });
-
-  testWidgets('gateway-owned commands still run through slash.exec', (
-    tester,
-  ) async {
-    final gateway = _RecordingSlashGateway();
-    final submitted = <String>[];
-    await _pumpChat(tester, gateway: gateway, submitted: submitted);
-
-    await _send(tester, '/status');
-
-    expect(gateway.executed, ['/status']);
-    expect(submitted, isEmpty);
-    expect(_chatScreens(tester).length, 1);
+    final fixture = _Fixture();
+    await fixture.mount(tester);
+    final original = _chat(tester);
+    await _command(tester, '/status');
+    final exec = fixture.rpc.where((c) => c.$1 == 'slash.exec').toList();
+    expect(exec, hasLength(1));
+    expect(exec.single.$2, {
+      'session_id': 'runtime-original',
+      'command': 'status',
+    });
+    expect(fixture.rpc.where((c) => c.$1 == 'prompt.submit'), isEmpty);
+    expect(fixture.writes, isEmpty);
+    expect(_chat(tester), same(original));
   });
 }

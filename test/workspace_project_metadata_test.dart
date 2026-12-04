@@ -2,13 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
+import 'dart:convert';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/services/projects_gateway_client.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:hermes_android/nextgen/ui/unassigned_page.dart';
+import 'package:hermes_android/nextgen/nextgen_l10n.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'support/ng_migration_d5_rpc.dart';
 import 'package:hermes_android/core/services/projects_repository.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
 import 'package:hermes_android/core/widgets/hermes_components.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -110,46 +117,133 @@ class _Gateway {
   }
 }
 
+Finder _text(String text) => find.descendant(
+  of: find.byType(NgUnassignedPage).evaluate().isNotEmpty
+      ? find.byType(NgUnassignedPage)
+      : find.byType(NgSessionsSidebar),
+  matching: find.text(text),
+);
 Finder _row(String title) =>
-    find.ancestor(of: find.text(title), matching: find.byType(HermesCard));
+    find.ancestor(of: _text(title), matching: find.byType(InkWell));
 
 void main() {
   late _Gateway gateway;
+  late NgD5RpcGateway owner;
   late ProjectsRepository repository;
   late List<Session> sessions;
+  late SharedPreferences prefs;
+  NgSessionsModel? model;
+  late NgScope scope;
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
     gateway = _Gateway();
-    repository = ProjectsRepository(
-      client: ProjectsGatewayClient(gateway.call),
-      preferences: await SharedPreferences.getInstance(),
-      connectionId: 'project-metadata',
-    );
     sessions = [_filed, _loose];
+    final connection = SavedConnection(
+      id: 'project-metadata',
+      label: 'Test',
+      host: 'fixture.invalid',
+      port: 9119,
+      apiKey: 'fixture-key',
+      singleLogin: true,
+      signInMethod: 'none',
+      dashboardProxied: true,
+      desktopGatewayUrl: 'http://fixture.invalid:9119',
+    );
+    owner = NgD5RpcGateway(
+      connection,
+      dashboard: DashboardClient.fromConnection(
+        connection,
+        httpClient: MockClient(
+          (request) async => http.Response(
+            jsonEncode(
+              request.url.path.endsWith('/api/sessions')
+                  ? {
+                      'sessions': [
+                        for (final s in sessions)
+                          {
+                            'id': s.id,
+                            'title': s.title,
+                            'model': s.model,
+                            'source': s.source,
+                            'message_count': s.messageCount,
+                            'started_at': s.startedAt,
+                          },
+                      ],
+                      'has_more': false,
+                    }
+                  : <String, dynamic>{},
+            ),
+            200,
+          ),
+        ),
+      ),
+      respond: (method, params) async {
+        final response = await gateway.call(method, params);
+        if (response['error'] case final Map error) {
+          throw JsonRpcError.fromGateway(
+            method,
+            error,
+            fallbackMessage: 'unsupported',
+          );
+        }
+        return Map<String, dynamic>.from(response['result'] as Map);
+      },
+    );
+    repository = owner.projects(prefs).repository;
+    model = null;
   });
-  tearDown(() async => repository.close());
+  tearDown(() async {
+    model?.dispose();
+    owner.dispose();
+    await repository.close();
+  });
 
   Future<void> mount(WidgetTester tester, {bool settle = true}) async {
     tester.view.physicalSize = const Size(600, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await repository.refresh();
+    scope = NgScope(
+      connManager: ConnectionManager(prefs),
+      gateway: owner,
+      connections: [owner.connection],
+      switchTo: (_) async {},
+      addGateway: () async {},
+      signOut: (_) async {},
+      reload: () async {},
+      signInAgain: () async {},
+      child: const SizedBox.shrink(),
+    );
+    model = NgSessionsModel(scope);
+    await model!.refresh();
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceScreen(
-          connection: SavedConnection(
-            id: 'project-metadata',
-            label: 'Test',
-            host: '',
-            port: 8642,
-            apiKey: '',
+        theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+        builder: (_, child) => NgLocalizationScope(
+          child: NgScope(
+            connManager: scope.connManager,
+            gateway: owner,
+            connections: [owner.connection],
+            switchTo: (_) async {},
+            addGateway: () async {},
+            signOut: (_) async {},
+            reload: () async {},
+            signInAgain: () async {},
+            child: child!,
           ),
-          repositoryFactory: (_) => repository,
-          sessionsLoader: () async => List.of(sessions),
-          turnSignalsLoader: (_) async => HomeTurnSignals.empty,
+        ),
+        home: Scaffold(
+          body: NgSessionsSidebar(
+            model: model!,
+            currentSessionId: null,
+            onOpen: (_) {},
+            onNewChat: () {},
+            onDestination: (_) {},
+            docked: true,
+          ),
         ),
       ),
     );
@@ -159,17 +253,34 @@ void main() {
   }
 
   Future<void> unassigned(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Unassigned'));
+    if (find.byType(NgUnassignedPage).evaluate().isEmpty) {
+      unawaited(
+        Navigator.of(tester.element(find.byType(NgSessionsSidebar))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => NgUnassignedPage(onOpenSession: (_) {}),
+          ),
+        ),
+      );
+    }
     await tester.pump();
-    await tester.pump(kThemeAnimationDuration);
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> all(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(NgUnassignedPage))).pop();
+    await model!.refresh();
+    await tester.pumpAndSettle();
   }
 
   void expectUnknown() {
-    expect(find.text(_filed.title), findsNothing);
-    expect(find.text(_loose.title), findsNothing);
-    expect(find.text('Could not load conversations'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
-    expect(find.byType(EmptyState), findsNothing);
+    expect(_text(_filed.title), findsNothing);
+    expect(_text(_loose.title), findsNothing);
+    expect(find.byKey(const Key('ng-unassigned-error')), findsOneWidget);
+    expect(
+      find.byKey(const Key('ng-unassigned-refresh')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(_text('No unassigned chats'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   }
 
@@ -177,26 +288,20 @@ void main() {
     'supported tree files chats and excludes the synthetic Home owner',
     (tester) async {
       await mount(tester);
-      expect(find.text(_filed.title), findsOneWidget);
-      expect(find.text(_loose.title), findsOneWidget);
+      expect(_text(_filed.title), findsOneWidget);
+      expect(_text(_loose.title), findsOneWidget);
       expect(
-        find.descendant(
-          of: _row(_filed.title),
-          matching: find.text('Cwd project'),
-        ),
+        find.descendant(of: _row(_filed.title), matching: _text('Cwd project')),
         findsOneWidget,
       );
       expect(
-        find.descendant(
-          of: _row(_loose.title),
-          matching: find.text('Unassigned'),
-        ),
+        find.descendant(of: _row(_loose.title), matching: _text('Unassigned')),
         findsOneWidget,
       );
       await unassigned(tester);
-      expect(find.text(_filed.title), findsNothing);
-      expect(find.text(_loose.title), findsOneWidget);
-      expect(find.text('Could not load conversations'), findsNothing);
+      expect(_text(_filed.title), findsNothing);
+      expect(_text(_loose.title), findsOneWidget);
+      expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
     },
   );
 
@@ -206,9 +311,9 @@ void main() {
     gateway.readTree = () async => _tree(empty: true);
     await mount(tester);
     await unassigned(tester);
-    expect(find.text(_filed.title), findsOneWidget);
-    expect(find.text(_loose.title), findsOneWidget);
-    expect(find.text('Could not load conversations'), findsNothing);
+    expect(_text(_filed.title), findsOneWidget);
+    expect(_text(_loose.title), findsOneWidget);
+    expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
   });
 
   for (final familyUnsupported in [false, true]) {
@@ -220,15 +325,14 @@ void main() {
         await mount(tester);
         await unassigned(tester);
         expectUnknown();
-        await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-        await tester.pumpAndSettle();
+        await all(tester);
         // All remains usable without inventing Unassigned labels on its rows.
-        expect(find.text(_filed.title), findsOneWidget);
-        expect(find.text(_loose.title), findsOneWidget);
+        expect(_text(_filed.title), findsOneWidget);
+        expect(_text(_loose.title), findsOneWidget);
         expect(
           find.descendant(
             of: _row(_filed.title),
-            matching: find.text('Unassigned'),
+            matching: _text('Unassigned'),
           ),
           findsNothing,
         );
@@ -258,15 +362,15 @@ void main() {
     (tester) async {
       gateway.readTree = () async => throw StateError('offline');
       await mount(tester);
-      expect(find.text(_filed.title), findsOneWidget);
+      expect(_text(_filed.title), findsOneWidget);
       await unassigned(tester);
       expectUnknown();
       gateway.readTree = () async => _tree();
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
       await tester.pumpAndSettle();
-      expect(find.text(_filed.title), findsNothing);
-      expect(find.text(_loose.title), findsOneWidget);
-      expect(find.text('Could not load conversations'), findsNothing);
+      expect(_text(_filed.title), findsNothing);
+      expect(_text(_loose.title), findsOneWidget);
+      expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
     },
   );
 
@@ -276,23 +380,20 @@ void main() {
       gateway.readTree = () async => _tree(empty: true);
       await mount(tester);
       await unassigned(tester);
-      expect(find.text(_filed.title), findsOneWidget);
+      expect(_text(_filed.title), findsOneWidget);
       sessions = [...sessions, _newChat];
       gateway.readTree = () async => throw StateError('offline');
-      await tester
-          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-          .onRefresh();
+      await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
       await tester.pumpAndSettle();
-      expect(find.text('Could not load conversations'), findsOneWidget);
-      expect(find.text(_newChat.title), findsNothing);
+      expect(find.byKey(const Key('ng-unassigned-error')), findsOneWidget);
+      expect(_text(_newChat.title), findsNothing);
       expect(find.byType(EmptyState), findsNothing);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
-      await tester.pumpAndSettle();
-      expect(find.text(_newChat.title), findsOneWidget);
+      await all(tester);
+      expect(_text(_newChat.title), findsOneWidget);
       expect(
         find.descendant(
           of: _row(_newChat.title),
-          matching: find.text('Unassigned'),
+          matching: _text('Unassigned'),
         ),
         findsNothing,
       );
@@ -313,8 +414,9 @@ void main() {
           if (!old.isCompleted) old.complete(_tree(empty: true));
         });
         await mount(tester, settle: false);
-        expect(gateway.treeCalls, 1);
         await unassigned(tester);
+        await unassigned(tester);
+        expect(gateway.treeCalls, 1);
         expect(find.byType(LinearProgressIndicator), findsOneWidget);
         expect(find.byType(EmptyState), findsNothing);
         gateway.readTree = () async => _tree();
@@ -329,9 +431,9 @@ void main() {
             old.completeError(StateError('old transport failed'));
         }
         await tester.pumpAndSettle();
-        expect(find.text(_filed.title), findsNothing);
-        expect(find.text(_loose.title), findsOneWidget);
-        expect(find.text('Could not load conversations'), findsNothing);
+        expect(_text(_filed.title), findsNothing);
+        expect(_text(_loose.title), findsOneWidget);
+        expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
         expect(
           (await repository.overview()).ownerLabelOf(_filed.id),
           'Cwd project',
@@ -356,6 +458,7 @@ void main() {
           if (!fresh.isCompleted) fresh.complete(_tree());
         });
         await mount(tester, settle: false);
+        await unassigned(tester);
         gateway.readTree = () => fresh.future;
         final newRead = repository.overview(refresh: true);
         await unassigned(tester);
@@ -365,11 +468,11 @@ void main() {
         fresh.complete(_tree());
         await newRead;
         gateway.readTree = () async => _tree();
-        await tester.tap(find.text('Retry'));
+        await tester.tap(find.byKey(const Key('ng-unassigned-refresh')));
         await tester.pumpAndSettle();
-        expect(find.text(_filed.title), findsNothing);
-        expect(find.text(_loose.title), findsOneWidget);
-        expect(find.text('Could not load conversations'), findsNothing);
+        expect(_text(_filed.title), findsNothing);
+        expect(_text(_loose.title), findsOneWidget);
+        expect(find.byKey(const Key('ng-unassigned-error')), findsNothing);
       },
     );
   }
@@ -409,6 +512,7 @@ void main() {
       if (!old.isCompleted) old.complete(_tree(empty: true));
     });
     await mount(tester, settle: false);
+    await unassigned(tester);
     gateway.readTree = () async => _unsupported('projects.tree');
     await expectLater(
       repository.overview(refresh: true),

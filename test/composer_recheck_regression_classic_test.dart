@@ -15,53 +15,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/composer/composer_drag.dart';
 import 'package:hermes_android/core/composer/os_intake.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'support/ng_migration_d5_chat.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
-import 'package:hermes_android/core/services/composer_session_rpc.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/attachment_draft_tile.dart';
 import 'package:hermes_android/core/widgets/composer_drop_surface.dart';
 import 'package:hermes_android/core/widgets/failure_recovery_card.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/completed_stock_turn.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
-const _composerKey = Key('chat-message-composer');
-
-Widget _app(Widget home) => MaterialApp(
-  theme: hermesTheme(Brightness.light),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: home,
-);
-
-const _session = Session(
-  id: 'recheck-parent',
-  title: 'Parent',
-  model: 'fixture',
-  source: 'api_server',
-  messageCount: 2,
-  isActive: true,
-  preview: '',
-  startedAt: 1,
-);
-
-SavedConnection _conn(String id) => SavedConnection(
-  id: id,
-  label: id,
-  host: 'recheck.fixture',
-  port: 8642,
-  apiKey: 'fixture',
-);
+const _composerKey = Key('ng-composer-field');
 
 String _composer(WidgetTester tester) =>
     tester.widget<TextField>(find.byKey(_composerKey)).controller!.text;
@@ -71,46 +39,8 @@ class _Paths extends PathProviderPlatform {
   final Directory dir;
   @override
   Future<String?> getTemporaryPath() async => dir.path;
-}
-
-/// A live session whose context breakdown has [categories] rows.
-class _Rpc implements ComposerSessionRpc {
-  int categories = 1;
-  final calls = <String>[];
-
   @override
-  bool hasLiveSession(String mobileSessionId) => true;
-
-  Map<String, dynamic> _answer(String method) {
-    calls.add(method);
-    if (method != 'session.context_breakdown') return const {};
-    return {
-      'categories': [
-        for (var i = 0; i < categories; i++)
-          {
-            'id': 'c$i',
-            'label': 'Category $i',
-            'tokens': 1000 * (i + 1),
-            'color': '#888888',
-          },
-      ],
-      'context_max': 200000,
-      'context_used': 36000,
-      'context_percent': 18,
-    };
-  }
-
-  @override
-  Future<Map<String, dynamic>> requestSessionRpc(
-    String method,
-    Map<String, dynamic> params,
-  ) async => _answer(method);
-
-  @override
-  Future<Map<String, dynamic>> call(
-    String method,
-    Map<String, dynamic> params,
-  ) async => _answer(method);
+  Future<String?> getApplicationSupportPath() async => dir.path;
 }
 
 /// Lets real file I/O finish and render without moving the clock. Stops
@@ -126,7 +56,23 @@ Future<void> _drain(WidgetTester tester, {bool Function()? done}) async {
   }
 }
 
-int _tileCount() => find.byType(AttachmentDraftTile).evaluate().length;
+int _tileCount() {
+  // The horizontal draft strip is lazy: count its production widget children,
+  // not only the chips currently inside the narrow viewport. Sending below
+  // separately proves every staged draft crosses the real upload boundary.
+  var count = 0;
+  for (final element in find.byType(ListView).evaluate()) {
+    final list = element.widget as ListView;
+    if (list.scrollDirection != Axis.horizontal) continue;
+    final delegate = list.childrenDelegate;
+    if (delegate is SliverChildListDelegate) {
+      count += delegate.children
+          .where((w) => w is Padding && w.child is InputChip)
+          .length;
+    }
+  }
+  return count;
+}
 
 void main() {
   setUp(() {
@@ -140,7 +86,9 @@ void main() {
     late PathProviderPlatform previousPaths;
 
     setUp(() {
-      root = Directory.systemTemp.createTempSync('classic-recheck');
+      root = Directory(
+        Platform.environment['TMPDIR']!,
+      ).createTempSync('ng-d5-recheck');
       cache = Directory('${root.path}/cache')..createSync();
       previousPaths = PathProviderPlatform.instance;
       PathProviderPlatform.instance = _Paths(root);
@@ -165,30 +113,23 @@ void main() {
       root.deleteSync(recursive: true);
     });
 
-    ChatScreen intake(String connId, List<String> sent) => ChatScreen(
-      connection: _conn(connId),
-      session: _session,
-      testApiClient: ApiClient(
-        baseUrl: 'http://recheck.fixture',
-        apiKey: 'fixture',
-        httpClient: MockClient((_) async => http.Response('{"data":[]}', 200)),
-      ),
-      testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      testAttachmentDraftService: AttachmentDraftService(
-        cacheDirectoryProvider: () async => cache,
-      ),
-      testRemotePromptSubmit: completedStockTurn(({
-        required sessionId,
-        required text,
-        required onEvent,
-        required onSent,
-      }) async {
-        sent.add(text);
-        onSent();
-      }),
-      testRemoteAttachmentUpload: ({required draft, required dataUrl}) async =>
-          AttachmentUploadReceipt(refText: '@file:/attachments/${draft.name}'),
-    );
+    Future<void> intake(
+      WidgetTester tester,
+      String id,
+      List<String> sent,
+    ) async {
+      await NgD5ChatFixture.mount(
+        tester,
+        id: id,
+        attachments: AttachmentDraftService(
+          cacheDirectoryProvider: () async => cache,
+        ),
+        rpc: (method, params) async {
+          if (method == 'prompt.submit') sent.add(params['text'] as String);
+          return ngD5RpcReply(method, params);
+        },
+      );
+    }
 
     List<OsIntakeFile> make(int n, String prefix) => [
       for (var i = 0; i < n; i++)
@@ -205,7 +146,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 4000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final sent = <String>[];
-      await tester.pumpWidget(_app(intake('rc3a', sent)));
+      await intake(tester, 'rc3a', sent);
       await pumpChatUpdates(tester);
       target(tester).onFiles(make(maxRemoteAttachmentDrafts - 1, 'p'));
       await _drain(
@@ -236,7 +177,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 4000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final sent = <String>[];
-      await tester.pumpWidget(_app(intake('rc3m', sent)));
+      await intake(tester, 'rc3m', sent);
       await pumpChatUpdates(tester);
       target(tester).onFiles(make(maxRemoteAttachmentDrafts - 1, 'm'));
       await _drain(
@@ -293,21 +234,15 @@ void main() {
       },
     };
 
-    ({ChatScreen screen, List<http.Request> writes}) chat(
-      TestDesktopAsyncEventHook hook,
-      String connId,
-    ) {
-      final writes = <http.Request>[];
-      final screen = ChatScreen(
-        connection: _conn(connId),
-        session: _session,
-        testApiClient: ApiClient(
-          baseUrl: 'http://recheck.fixture',
-          apiKey: 'fixture',
-          httpClient: MockClient((request) async {
+    final writes = <http.Request>[];
+    Future<NgD5ChatFixture> chat(WidgetTester tester, String id) =>
+        NgD5ChatFixture.mount(
+          tester,
+          id: id,
+          rest: MockClient((request) async {
             if (request.method != 'GET') {
               writes.add(request);
-              return http.Response(jsonEncode({'ok': true}), 200);
+              return http.Response('{"ok":true}', 200);
             }
             return http.Response(
               jsonEncode({
@@ -319,23 +254,21 @@ void main() {
               200,
             );
           }),
-        ),
-        testDesktopAsyncEventHook: hook,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      );
-      return (screen: screen, writes: writes);
-    }
+        );
 
     testWidgets('switches this chat to the suggested model, then runs the '
         'failed turn again; a newer draft stays', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final hook = TestDesktopAsyncEventHook();
-      final c = chat(hook, 'switch-retry');
-      await tester.pumpWidget(_app(c.screen));
+      final c = await chat(tester, 'switch-retry');
+      c.chat.debugApplyHistory([
+        {'id': 1, 'role': 'user', 'content': 'Earlier question'},
+        {'id': 2, 'role': 'assistant', 'content': 'Earlier answer'},
+      ]);
       await pumpChatUpdates(tester);
-      hook.handler!(
+      c.gateway.debugEmit(
         StreamEvent(
+          sessionId: 'stored',
           type: 'error',
           data: usageLimit(provider: 'openai'),
         ),
@@ -365,8 +298,8 @@ void main() {
       );
       await pumpChatUpdates(tester);
 
-      final model = c.writes.singleWhere(
-        (r) => r.url.path == '/api/sessions/recheck-parent/model',
+      final model = writes.singleWhere(
+        (r) => r.url.path == '/api/sessions/stored/model',
       );
       expect(jsonDecode(model.body), {
         'provider': 'openai',
@@ -375,7 +308,7 @@ void main() {
       });
       // Only the switch: no retry attempt, so no after-the-fact notice.
       expect(find.textContaining('Retry cannot replace a turn'), findsNothing);
-      expect(c.writes, hasLength(1));
+      expect(writes, hasLength(1));
       expect(find.byType(FailureRecoveryCard), findsNothing);
       expect(_composer(tester), 'my newer draft');
     });
@@ -384,11 +317,11 @@ void main() {
         'model picker and switches nothing', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final hook = TestDesktopAsyncEventHook();
-      final c = chat(hook, 'switch-picker');
-      await tester.pumpWidget(_app(c.screen));
+      final c = await chat(tester, 'switch-picker');
       await pumpChatUpdates(tester);
-      hook.handler!(StreamEvent(type: 'error', data: usageLimit()));
+      c.gateway.debugEmit(
+        StreamEvent(type: 'error', sessionId: 'stored', data: usageLimit()),
+      );
       await pumpChatUpdates(tester);
       await tester.tap(find.text('Switch to GPT-5 mini'));
       await pumpChatUpdates(tester);
@@ -399,7 +332,7 @@ void main() {
         ),
       );
       await pumpChatUpdates(tester);
-      expect(c.writes, isEmpty);
+      expect(writes, isEmpty);
       expect(find.textContaining('Retry cannot replace a turn'), findsNothing);
     });
   });
@@ -428,29 +361,32 @@ void main() {
             addTearDown(
               tester.platformDispatcher.clearTextScaleFactorTestValue,
             );
-            final rpc = _Rpc()..categories = 20;
-            final screen = ChatScreen(
-              connection: _conn('kb-$name'),
-              session: _session,
-              testApiClient: ApiClient(
-                baseUrl: 'http://recheck.fixture',
-                apiKey: 'fixture',
-                httpClient: MockClient(
-                  (_) async => http.Response(jsonEncode({'data': []}), 200),
-                ),
-              ),
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-              testComposerRpc: rpc,
-              testRemotePromptSubmit: completedStockTurn(({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                onSent();
-              }),
+            final f = await NgD5ChatFixture.mount(
+              tester,
+              id: 'kb-$name',
+              rpc: (method, params) async {
+                if (method == 'session.context_breakdown') {
+                  return {
+                    'categories': [
+                      for (var i = 0; i < 20; i++)
+                        {
+                          'id': 'c$i',
+                          'label': 'Category $i',
+                          'tokens': 1000 * (i + 1),
+                          'color': '#888888',
+                        },
+                    ],
+                    'context_max': 200000,
+                    'context_used': 36000,
+                    'context_percent': 18,
+                  };
+                }
+                return ngD5RpcReply(method, params);
+              },
             );
-            await tester.pumpWidget(_app(screen));
+            if (status) {
+              f.chat.usage = const NgUsage(input: 36000, output: 0);
+            }
             await pumpChatUpdates(tester);
             tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
             await pumpChatUpdates(tester);

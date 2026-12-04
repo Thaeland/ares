@@ -61,18 +61,44 @@ void main() {
         'compressed-tip',
       ]);
       final prefs = await SharedPreferences.getInstance();
-      final connection = SavedConnection(id: 'partition', label: 'Partition',
-          host: 'fixture.invalid', port: 8642, apiKey: 'fixture-key');
-      final gateway = NgD5RestGateway(connection, client: MockClient((request) async =>
-        http.Response(jsonEncode({'data': [
-          for (final row in rows) {'id': row.id, 'source': row.source,
-            '_lineage_root_id': row.lineageRootId},
-        ], 'has_more': false}), 200)));
+      final connection = SavedConnection(
+        id: 'partition',
+        label: 'Partition',
+        host: 'fixture.invalid',
+        port: 8642,
+        apiKey: 'fixture-key',
+      );
+      final gateway = NgD5RestGateway(
+        connection,
+        client: MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'data': [
+                for (final row in rows)
+                  {
+                    'id': row.id,
+                    'source': row.source,
+                    '_lineage_root_id': row.lineageRootId,
+                  },
+              ],
+              'has_more': false,
+            }),
+            200,
+          ),
+        ),
+      );
       addTearDown(gateway.dispose);
-      final scope = NgScope(connManager: ConnectionManager(prefs),
-        gateway: gateway, connections: [connection], switchTo: (_) async {},
-        addGateway: () async {}, signOut: (_) async {}, reload: () async {},
-        signInAgain: () async {}, child: const SizedBox.shrink());
+      final scope = NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [connection],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: const SizedBox.shrink(),
+      );
       final model = NgSessionsModel(scope);
       addTearDown(model.dispose);
       // Both browse and search must partition legacy cron ids and compressed
@@ -83,12 +109,17 @@ void main() {
       }
       model.query = '';
       await model.refresh();
-      expect(model.sessions.where(model.includesChat).any(isCronSession), isFalse);
+      expect(
+        model.sessions.where(model.includesChat).any(isCronSession),
+        isFalse,
+      );
       expect(model.sessions.map((s) => s.id), contains('ordinary'));
       model.browseCrons(true);
       await model.refresh();
       expect(model.sessions.where(isCronSession).map((s) => s.id), [
-        'arbitrary-run-id', 'cron_job-1_20261024_123456', 'compressed-tip',
+        'arbitrary-run-id',
+        'cron_job-1_20261024_123456',
+        'compressed-tip',
       ]);
       expect(model.sessions.where(isCronSession), hasLength(3));
     },

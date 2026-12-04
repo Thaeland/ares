@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'support/ng_migration_b_chat.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hermes_android/core/services/chat_density_preference.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 
@@ -76,13 +77,6 @@ const _arguments = {
   'seconds': '1.5',
 };
 
-Widget _app(String locale, Widget child) => MaterialApp(
-  locale: Locale(locale),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(body: child),
-);
-
 void main() {
   test(
     'chat release messages have explicit catalogues and generated values',
@@ -120,11 +114,8 @@ void main() {
     },
   );
 
-  test('both chat toolbars use shared keys, including compact menus', () {
-    for (final path in [
-      'lib/core/screens/chat_screen.dart',
-      'lib/nextgen/ui/chat_view.dart',
-    ]) {
+  test('NextGen toolbar uses shared keys, including compact menus', () {
+    for (final path in ['lib/nextgen/ui/chat_view.dart']) {
       final source = File(path).readAsStringSync();
       for (final key in [
         'release_chat_more_tools',
@@ -149,57 +140,45 @@ void main() {
       ]) {
         expect(source, isNot(contains("'$text'")), reason: '$path $text');
       }
-      if (path.contains('/core/')) {
-        expect(source, contains('release_chat_unsent_prompt_gone'));
-        expect(source, isNot(contains('Text(heldPromptMissingMessage)')));
-      }
     }
   });
 
-  testWidgets('Classic sender labels follow live language changes', (
-    tester,
-  ) async {
-    for (final locale in ['en', 'de', 'en']) {
-      await tester.pumpWidget(
-        _app(
-          locale,
-          const MessageBubble(content: 'Fixture prompt', isUser: true),
-        ),
+  for (final density in ChatDensity.values) {
+    testWidgets('NextGen ${density.name} exposes localized accessible sender '
+        'through live language changes', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      chatDensitySelection.value = density;
+      addTearDown(() => chatDensitySelection.value = ChatDensity.comfortable);
+      final fixture = await NgMigrationBChat.create(
+        history: [
+          {'role': 'user', 'content': 'Fixture prompt'},
+        ],
       );
-      await tester.pumpAndSettle();
-      final sender = _catalogue(locale)['history_role_user'] as String;
-      expect(find.text(sender), findsOneWidget);
-      if (locale == 'de') expect(find.text('You'), findsNothing);
-    }
-  });
-
-  testWidgets('compact Classic bubbles localize the accessible sender', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        'de',
-        const MessageBubble(
-          content: 'Fixture prompt',
-          isUser: true,
-          density: ChatDensity.compact,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final sender = _catalogue('de')['history_role_user'] as String;
-    expect(find.text(sender), findsNothing);
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.label == sender,
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.label == 'You',
-      ),
-      findsNothing,
-    );
-  });
+      for (final locale in ['en', 'de', 'en']) {
+        await tester.pumpWidget(fixture.app(locale: Locale(locale)));
+        await tester.pumpAndSettle();
+        expect(find.text('Fixture prompt'), findsOneWidget);
+        final sender = _catalogue(locale)['history_role_user'] as String;
+        // NextGen need not restore the visual Classic sender heading. Its
+        // accessible role must still be localized, including compact density.
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.label == sender,
+          ),
+          findsOneWidget,
+        );
+        if (locale == 'de') {
+          expect(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.label == 'You',
+            ),
+            findsNothing,
+          );
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 }
