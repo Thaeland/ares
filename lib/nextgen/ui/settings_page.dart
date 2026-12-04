@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/parked_automotive.dart';
 import '../../core/models/connection.dart';
 import '../../core/screens/model_picker_settings_screen.dart';
@@ -13,6 +14,7 @@ import '../../core/settings/settings_browser.dart';
 import '../../core/services/background_work_prefs.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/widgets/completion_sound_settings.dart';
+import '../../core/widgets/connection_editor_dialogs.dart';
 import '../../core/utils/platform_capabilities.dart';
 import '../../core/services/turn_notification_service.dart';
 import '../../core/services/hermes_sign_in.dart';
@@ -62,6 +64,7 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
   Future<void> _loadMe() async {
     final gateway = NgScope.of(context).gateway;
     final generation = _generation;
+    if (gateway.isRestOnly) return;
     if (!isParkedAutomotive) unawaited(gateway.voiceLiveMode.refresh());
     if (!isParkedAutomotive && gateway.state.isConnected) {
       unawaited(gateway.wakeWord.refreshStatus());
@@ -394,6 +397,34 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                               icon: const Icon(Icons.login, size: 18),
                               label: Text(ngL.ng_sign_in_again_2),
                             ),
+                            if (!conn.singleLogin) ...[
+                              TextButton.icon(
+                                key: const Key('ng-settings-edit-connection'),
+                                onPressed: () =>
+                                    _editLegacyConnection(scope, conn),
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                label: Text(context.l10n.edit_connection),
+                              ),
+                              TextButton.icon(
+                                key: const Key('ng-settings-update-api-key'),
+                                onPressed: () =>
+                                    _updateLegacyApiKey(scope, conn),
+                                icon: const Icon(Icons.key_outlined, size: 18),
+                                label: Text(context.l10n.update_api_key),
+                              ),
+                              TextButton.icon(
+                                key: const Key('ng-settings-dashboard-auth'),
+                                onPressed: () =>
+                                    _editLegacyDashboardAuth(scope, conn),
+                                icon: const Icon(
+                                  Icons.admin_panel_settings_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  context.l10n.dashboard_proxy_settings,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ],
@@ -533,6 +564,45 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
         );
       },
     );
+  }
+
+  Future<void> _editLegacyConnection(
+    NgScope scope,
+    SavedConnection conn,
+  ) async {
+    final saved = await showLegacyConnectionDialog(
+      context,
+      connManager: scope.connManager,
+      existing: conn,
+    );
+    if (saved != null && mounted) {
+      await scope.reload();
+    }
+  }
+
+  Future<void> _updateLegacyApiKey(NgScope scope, SavedConnection conn) async {
+    final updated = await showApiKeyUpdateDialog(
+      context,
+      connManager: scope.connManager,
+      connection: conn,
+    );
+    if (updated && mounted) {
+      await scope.reload();
+    }
+  }
+
+  Future<void> _editLegacyDashboardAuth(
+    NgScope scope,
+    SavedConnection conn,
+  ) async {
+    final updated = await showDashboardAuthDialog(
+      context,
+      connManager: scope.connManager,
+      connection: conn,
+    );
+    if (updated && mounted) {
+      await scope.reload();
+    }
   }
 
   Future<void> _signOut(SavedConnection conn) async {

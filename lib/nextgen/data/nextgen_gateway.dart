@@ -7,6 +7,7 @@ import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/connection_manager.dart';
@@ -84,15 +85,34 @@ class NgServerRequest {
 }
 
 class NextGenGateway extends ChangeNotifier {
-  NextGenGateway(this.connection, {DashboardClient? dashboard})
-    : url = GatewayUrl.parse(
-        connection.singleLoginUrl ??
-            DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
-      ),
-      dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
-    // NextGen reads chats from the dashboard for every connection, so stored
-    // ids always match the ones its `/api/ws` socket resumes.
+  static bool isRestOnlyConnection(SavedConnection connection) =>
+      !connection.singleLogin &&
+      !connection.hasDashboardAuth &&
+      (connection.desktopGatewayUrl?.trim().isEmpty ?? true);
+
+  NextGenGateway(
+    this.connection, {
+    DashboardClient? dashboard,
+    @visibleForTesting http.Client? restHttpClient,
+  }) : url = GatewayUrl.parse(
+         connection.singleLoginUrl ??
+             (isRestOnlyConnection(connection)
+                 ? connection.baseUrl
+                 : DesktopGatewayClient.normalizedGatewayBaseUrl(connection)),
+       ),
+       dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
+    // NextGen reads chats from the dashboard for every dashboard/single-login
+    // connection, so stored ids always match the ones its `/api/ws` socket
+    // resumes. Legacy API-server-only connections (port 8642 + API key, no
+    // dashboard auth) use the direct REST/SSE API client instead.
     api = DashboardApiClient.withDashboard(this.dashboard, profile: profile);
+    if (isRestOnly) {
+      _restApi = ApiClient.forConnection(
+        connection,
+        httpClient: restHttpClient,
+      );
+      _restChat = GatewayChatClient(_restApi!);
+    }
     _draftAccount = ConnectionMutationBarrier.capture(connection.id);
     writes = DashboardSessionWrites(this.dashboard, profile: profile);
     workspace = RemoteWorkspaceOwner(
@@ -182,9 +202,23 @@ class NextGenGateway extends ChangeNotifier {
   final GatewayUrl url;
   final DashboardClient dashboard;
 
+  /// True for legacy API-server-only connections (port 8642 + API key,
+  /// without dashboard credentials or a desktop WS gateway URL).
+  bool get isRestOnly => isRestOnlyConnection(connection);
+
   /// Session/history REST surface (dashboard-backed for single sign-in).
   /// Assignable so tests can serve history pages.
   late DashboardApiClient api;
+  ApiClient? _restApi;
+  GatewayChatClient? _restChat;
+
+  /// Active session/history API client: direct REST API client for legacy
+  /// REST-only connections, otherwise [api] (dashboard-backed).
+  ApiClient get sessionApi => _restApi ?? api;
+
+  /// Direct SSE streaming chat client for legacy REST-only connections.
+  GatewayChatClient? get restChat => _restChat;
+
   late final DashboardSessionWrites writes;
 
   String? get profile {
@@ -662,7 +696,42 @@ class NextGenGateway extends ChangeNotifier {
     return ticket;
   }
 
+  Future<void> _restLoop() async {
+    final restApi = _restApi;
+    if (restApi == null) return;
+    while (_running && !_disposed) {
+      _attempt++;
+      _set(NgConnectionState(NgConnectionPhase.connecting, attempt: _attempt));
+      try {
+        final result = await restApi.checkHealth();
+        if (!_running || _disposed) return;
+        if (result.isHealthy) {
+          _connectedAt = DateTime.now();
+          _set(const NgConnectionState(NgConnectionPhase.connected));
+          if (!_reconnected.isClosed) _reconnected.add(null);
+          _running = false;
+          return;
+        }
+        final status = result.statusCode;
+        if (status == 401 || status == 403) {
+          _fail('HTTP $status');
+          return;
+        }
+        await _backoffWait(
+          status != null ? 'HTTP $status' : ngL.ng_release_gateway_unreachable,
+        );
+      } catch (e) {
+        if (!_running || _disposed) return;
+        await _backoffWait(_short(e.toString()));
+      }
+    }
+  }
+
   Future<void> _loop() async {
+    if (isRestOnly) {
+      await _restLoop();
+      return;
+    }
     while (_running && !_disposed) {
       _attempt++;
       _set(NgConnectionState(NgConnectionPhase.connecting, attempt: _attempt));
@@ -949,6 +1018,8 @@ class NextGenGateway extends ChangeNotifier {
     _requests.close();
     _reconnected.close();
     _withdrawn.close();
+    _restChat?.abort();
+    _restApi?.close();
     if (releasing == null) {
       api.close();
       dashboard.close();

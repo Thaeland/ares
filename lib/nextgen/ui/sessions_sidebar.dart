@@ -6,13 +6,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/models/session.dart';
 import '../../core/models/session_search_hit.dart';
 import '../../core/services/session_search_projection.dart';
 import '../../core/services/session_search_preferences.dart';
 import '../../core/widgets/session_search_mode_menu.dart';
 import '../../core/services/session_search_client.dart';
 import '../../core/services/composer_draft_store.dart';
+import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/server_profile_switcher.dart';
 import '../../core/services/session_source_filter_preference.dart';
@@ -242,12 +242,10 @@ class NgSessionsModel extends ChangeNotifier {
     seen.markLooked(id, activity > now ? activity : now, running: running);
     if (row != null && (row.unread || row.lastReadAt != null)) {
       sessions[i] = row.withReadState(unread: false, lastReadAt: now);
-      if (row.unread || (row.lastReadAt ?? 0) < activity) {
-        unawaited(
-          scope.gateway.api
-              .setSessionUnread(id, unread: false)
-              .catchError((_) {}),
-        );
+      final api = scope.gateway.sessionApi;
+      if (api is DashboardApiClient &&
+          (row.unread || (row.lastReadAt ?? 0) < activity)) {
+        unawaited(api.setSessionUnread(id, unread: false).catchError((_) {}));
       }
     }
     notifyListeners();
@@ -260,11 +258,10 @@ class NgSessionsModel extends ChangeNotifier {
     final i = sessions.indexWhere((e) => e.id == s.id);
     if (i >= 0 && s.lastReadAt != null) {
       sessions[i] = s.withReadState(unread: true, lastReadAt: 0);
-      unawaited(
-        scope.gateway.api
-            .setSessionUnread(s.id, unread: true)
-            .catchError((_) {}),
-      );
+      final api = scope.gateway.sessionApi;
+      if (api is DashboardApiClient) {
+        unawaited(api.setSessionUnread(s.id, unread: true).catchError((_) {}));
+      }
     }
     notifyListeners();
   }
@@ -318,7 +315,7 @@ class NgSessionsModel extends ChangeNotifier {
   Future<void> _refreshOnce() async {
     final generation = ++_generation;
     _removedDuringRead = {};
-    final api = scope.gateway.api;
+    final api = scope.gateway.sessionApi;
     final access = searchAccess;
     bool maySearch() =>
         generation == _generation &&
@@ -337,11 +334,13 @@ class NgSessionsModel extends ChangeNotifier {
           return;
         }
         // Search is one server-side read; it does not page.
-        final page = await api.getSessionsPage(
-          limit: _pageSize,
-          title: query,
-          maySendSearch: maySearch,
-        );
+        final page = api is DashboardApiClient
+            ? await api.getSessionsPage(
+                limit: _pageSize,
+                title: query,
+                maySendSearch: maySearch,
+              )
+            : await api.getSessionsPage(limit: _pageSize, title: query);
         if (!maySearch()) return;
         _projectSearch([
           for (final row in page.sessions)
@@ -356,7 +355,7 @@ class NgSessionsModel extends ChangeNotifier {
       } else {
         // A profile-local read preserves the gateway's Show subagents choice
         // even on servers that ignore exclude_sources. Never write config.
-        if (!browsingCrons) {
+        if (!browsingCrons && api is DashboardApiClient) {
           final showSubagents = await api.showSubagentSessions();
           if (generation != _generation) return;
           _showSubagents = showSubagents;
@@ -370,11 +369,15 @@ class NgSessionsModel extends ChangeNotifier {
         var pages = 0;
         var more = false;
         while (pages < _maxRefreshPages) {
-          final page = await api.getSessionsPage(
-            limit: _pageSize,
-            offset: offset,
-            excludeSources: browsingCrons ? null : kChatListingExcludedSources,
-          );
+          final page = api is DashboardApiClient
+              ? await api.getSessionsPage(
+                  limit: _pageSize,
+                  offset: offset,
+                  excludeSources: browsingCrons
+                      ? null
+                      : kChatListingExcludedSources,
+                )
+              : await api.getSessionsPage(limit: _pageSize, offset: offset);
           if (generation != _generation) return;
           pages++;
           offset += page.sessions.length;
@@ -426,17 +429,24 @@ class NgSessionsModel extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
-      final api = scope.gateway.api;
+      final api = scope.gateway.sessionApi;
       final browsingCrons = _browsingCrons;
       final collected = [...sessions];
       final known = collected.map((s) => s.id).toSet();
       var addedVisible = 0;
       for (var pages = 0; pages < _maxRefreshPages; pages++) {
-        final page = await api.getSessionsPage(
-          limit: _pageSize,
-          offset: _serverOffset,
-          excludeSources: browsingCrons ? null : kChatListingExcludedSources,
-        );
+        final page = api is DashboardApiClient
+            ? await api.getSessionsPage(
+                limit: _pageSize,
+                offset: _serverOffset,
+                excludeSources: browsingCrons
+                    ? null
+                    : kChatListingExcludedSources,
+              )
+            : await api.getSessionsPage(
+                limit: _pageSize,
+                offset: _serverOffset,
+              );
         if (generation != _generation) return;
         _serverOffset += page.sessions.length;
         for (final session in page.sessions) {
@@ -690,13 +700,13 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
   /// Opens [s]'s actions: a menu at the global point [at] for a mouse or
   /// keyboard, otherwise (long-press) the bottom sheet.
   Future<void> _actions(Session s, {Offset? at}) async {
-    final api = NgScope.of(context).gateway.api;
+    final api = NgScope.of(context).gateway.sessionApi;
     final choice = at == null
         ? await _actionSheet(s)
         : await _actionMenu(s, at);
     if (!mounted ||
         choice == null ||
-        !identical(widget.model.scope.gateway.api, api)) {
+        !identical(widget.model.scope.gateway.sessionApi, api)) {
       return;
     }
     final current = widget.model.sessions
@@ -787,10 +797,10 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
   Future<void> _runAction(
     Session s,
     String choice,
-    DashboardApiClient api,
+    ApiClient api,
   ) async {
     bool currentOwner() =>
-        mounted && identical(widget.model.scope.gateway.api, api);
+        mounted && identical(widget.model.scope.gateway.sessionApi, api);
     try {
       switch (choice) {
         case 'copyId':

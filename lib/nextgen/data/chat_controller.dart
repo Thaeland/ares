@@ -22,6 +22,7 @@ import '../../core/services/completion_cue_player.dart';
 import '../../core/services/remote_workspace.dart';
 import '../../core/services/system_sleep_gate.dart';
 import '../../core/services/composer_draft_store.dart';
+import '../../core/services/connection_manager.dart';
 import '../../core/services/connection_mutation_barrier.dart';
 import '../../core/services/prepared_image_store.dart';
 import '../../core/services/slash_command_errors.dart';
@@ -885,14 +886,24 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     String id, {
     required int limit,
     int offset = 0,
-  }) async => ngDecodeHistory(
-    await gateway.api.getMessagesBytes(
-      id,
-      limit: limit,
-      offset: offset,
-      latest: true,
-    ),
-  );
+  }) async {
+    if (gateway.isRestOnly) {
+      return gateway.sessionApi.getMessages(
+        id,
+        limit: limit,
+        offset: offset,
+        latest: true,
+      );
+    }
+    return ngDecodeHistory(
+      await gateway.api.getMessagesBytes(
+        id,
+        limit: limit,
+        offset: offset,
+        latest: true,
+      ),
+    );
+  }
   String? historyError;
   String? status;
   String? thinkingFrame;
@@ -1067,6 +1078,12 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   Future<void> _ensureInfo() async {
     try {
+      if (gateway.isRestOnly) {
+        final models = await gateway.sessionApi.getModels();
+        if (models.isNotEmpty) model ??= models.first;
+        _changed();
+        return;
+      }
       final info = await gateway.dashboard.getModelInfo();
       model ??= info['model']?.toString();
       provider ??= info['provider']?.toString();
@@ -1077,6 +1094,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   }
 
   Future<void> _attach() async {
+    if (gateway.isRestOnly) return;
     final id = storedId;
     if (id == null || _disposed) return;
     if (_attaching) {
@@ -2914,6 +2932,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     running = true;
     turnStartedAt = DateTime.now();
     _changed();
+    if (gateway.isRestOnly) {
+      return _sendRest(trimmed, item: item, attachments: attachments);
+    }
     final queued = <String>[];
     PreparedImageCapture? capture;
     var mayHaveSubmitted = false;
@@ -3143,12 +3164,130 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     await send(item.text, display: item.display);
   }
 
+  Future<bool> _sendRest(
+    String trimmed, {
+    required NgUserItem? item,
+    required List<AttachmentDraft> attachments,
+  }) async {
+    final restChat = gateway.restChat;
+    if (restChat == null || _disposed) {
+      running = false;
+      error = ngL.ng_release_gateway_not_connected;
+      item?.pending = false;
+      item?.failure = error;
+      _changedNow();
+      return false;
+    }
+
+    var created = false;
+    if (storedId == null) {
+      storedId = GatewayChatClient.generateSessionId();
+      created = true;
+    }
+    final sessionId = storedId!;
+
+    String? imageDataUrl;
+    for (final draft in attachments) {
+      if (draft.isImage) {
+        try {
+          imageDataUrl = await attachmentService.readDataUrl(draft);
+        } catch (e) {
+          running = false;
+          error = _clean(e);
+          item?.pending = false;
+          item?.failure = error;
+          _changedNow();
+          return false;
+        }
+        break;
+      }
+    }
+
+    final history = <Map<String, dynamic>>[];
+    for (final entry in items) {
+      if (identical(entry, item)) break;
+      if (entry is NgUserItem && entry.text.trim().isNotEmpty) {
+        history.add({'role': 'user', 'content': entry.sentText ?? entry.text});
+      } else if (entry is NgAssistantItem && entry.text.trim().isNotEmpty) {
+        history.add({'role': 'assistant', 'content': entry.text});
+      }
+    }
+
+    item?.pending = false;
+    final reply = _openReply();
+    if (created) onCreated?.call(sessionId);
+    _changed();
+
+    unawaited(
+      restChat.sendMessageStreaming(
+        message: trimmed,
+        sessionId: sessionId,
+        model: _pickedModel ?? model,
+        provider: _pickedProvider ?? provider,
+        history: history,
+        imageDataUrl: imageDataUrl,
+        onToken: (token) {
+          if (_disposed) return;
+          reply.text += token;
+          _changed();
+        },
+        onReasoning: (chunk) {
+          if (_disposed) return;
+          reply.reasoning += chunk;
+          _changed();
+        },
+        onToolProgress: (progress) {
+          if (_disposed) return;
+          final name = progress['tool']?.toString() ?? 'tool';
+          final detail = progress['detail']?.toString();
+          final existing = reply.tools
+              .where((t) => t.name == name && t.running)
+              .lastOrNull;
+          if (existing != null) {
+            existing.detail = detail ?? existing.detail;
+          } else {
+            reply.tools.add(
+              NgTool(
+                id: _key('t'),
+                name: name,
+                detail: detail,
+                running: true,
+                startedAt: DateTime.now(),
+              ),
+            );
+          }
+          _changed();
+        },
+        onDone: () {
+          if (_disposed) return;
+          _finishTurn();
+          _changedNow();
+        },
+        onError: (err) {
+          if (_disposed) return;
+          error = err;
+          _finishTurn(failed: true);
+          _changedNow();
+        },
+      ),
+    );
+    return true;
+  }
+
   /// Stops the running turn. On the canonical session authority the stop
   /// names the exact execution the user saw ([_executionGeneration] now): a
   /// later claim is never stopped by it, and `stale_generation` is reported,
   /// not retried against the newer turn. Legacy gateways get their own shape.
   Future<void> stop({bool parkLocalQueue = true}) async {
     if (parkLocalQueue && queued.isNotEmpty) setLocalQueuePaused(true);
+    if (gateway.isRestOnly) {
+      await gateway.restChat?.cancelActiveMessage();
+      if (running && !_disposed) {
+        _finishTurn();
+        _changedNow();
+      }
+      return;
+    }
     final id = runtimeId;
     if (id == null) return;
     final canonical = gateway.sessionAuthority;
@@ -4138,7 +4277,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   Future<void> rename(String newTitle) async {
     final id = storedId;
     if (id == null) return;
-    final saved = await gateway.api.renameSession(
+    final saved = await gateway.sessionApi.renameSession(
       sessionId: id,
       title: newTitle,
     );

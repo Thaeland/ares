@@ -21,6 +21,7 @@ import '../../core/services/gateway_headers.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/lan_discovery_service.dart';
 import '../../core/widgets/config_backup_card.dart';
+import '../../core/widgets/connection_editor_dialogs.dart';
 import '../../core/widgets/setup_interface_choice.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
@@ -483,6 +484,16 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
     }
   }
 
+  Future<void> _addLegacyRestConnection() async {
+    final saved = await showLegacyConnectionDialog(
+      context,
+      connManager: widget.connManager,
+    );
+    if (saved != null && mounted) {
+      widget.onConnected(saved);
+    }
+  }
+
   Future<void> _showRestoreConfig() async {
     final backupIo = ConfigBackupIo(connectionManager: widget.connManager);
     String? contents;
@@ -779,6 +790,12 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
                   : NgTone.neutral,
               onTap: () =>
                   setState(() => _showCustomHeaders = !_showCustomHeaders),
+            ),
+            NgPill(
+              context.l10n.gateway_api_access,
+              key: const Key('ng-connect-rest-api'),
+              icon: Icons.api_outlined,
+              onTap: _addLegacyRestConnection,
             ),
             if (widget.firstRun)
               NgPill(
