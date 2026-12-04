@@ -165,6 +165,27 @@ void main() {
       expect(projected.promptParams, {'surface': 'widget'});
     },
   );
+  test(
+    'BLOCKER: preexisting remote running binding must veto local admission',
+    () async {
+      final server = (await BindingServer.start())
+        ..creates = 1
+        ..running = true;
+      final gateway = NextGenGateway(server.connection);
+      final chat = NgChatController(gateway, sessionId: 'stored');
+      addTearDown(() async {
+        chat.dispose();
+        gateway.dispose();
+        await server.close();
+      });
+      await chat.open();
+      // The retained core has no public fenced idle-resume observation port:
+      // a running session without this application's WAL currently stays idle.
+      expect(chat.running, isTrue);
+      expect(await chat.send('must not race a remote turn'), isFalse);
+      expect(server.prompts, isEmpty);
+    },
+  );
 }
 
 class _GatedPending extends NormalGatewayPendingStore {

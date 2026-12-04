@@ -179,9 +179,17 @@ class NgStockOwnerAdapter {
     return socket;
   }
 
-  void _remember(WsClient socket, String runtime, String stored) {
+  Map<String, dynamic> bindingSnapshot(NormalGatewayChatOwner chat) =>
+      _bindings[chat.storedSessionId]?.snapshot ?? const {};
+
+  void _remember(
+    WsClient socket,
+    String runtime,
+    String stored, {
+    Map<String, dynamic> snapshot = const {},
+  }) {
     _check(socket);
-    _bindings[stored] = _Binding(socket, runtime, stored);
+    _bindings[stored] = _Binding(socket, runtime, stored, snapshot);
     gateway.bindRuntime(runtime, stored);
   }
 
@@ -220,7 +228,7 @@ class NgStockOwnerAdapter {
           stored.isEmpty) {
         throw StateError('Session allocation returned incomplete identities.');
       }
-      _remember(socket, runtime, stored);
+      _remember(socket, runtime, stored, snapshot: Map.unmodifiable(result));
       _uncertainCreates.remove(localSessionId);
       return CreatedGatewaySession(
         runtimeSessionId: runtime,
@@ -247,7 +255,12 @@ class NgStockOwnerAdapter {
     final known = gateway.openRequestIdsFor([storedSessionId]);
     final result = await socket.resumeSessionDetails(storedSessionId);
     _check(socket);
-    _remember(socket, result.runtimeSessionId, storedSessionId);
+    _remember(
+      socket,
+      result.runtimeSessionId,
+      storedSessionId,
+      snapshot: result.snapshot,
+    );
     gateway.reconcileOpenRequests(result.openRequests, known: known);
     return result; // core owns the post-await generation check and reduction
   }
@@ -431,8 +444,9 @@ class NgStockOwnerAdapter {
 }
 
 class _Binding {
-  const _Binding(this.socket, this.runtime, this.stored);
+  const _Binding(this.socket, this.runtime, this.stored, this.snapshot);
   final WsClient socket;
   final String runtime;
   final String stored;
+  final Map<String, dynamic> snapshot;
 }

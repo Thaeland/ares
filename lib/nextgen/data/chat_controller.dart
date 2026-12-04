@@ -790,6 +790,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   Future<NormalGatewayChatOwner>? _stockOpening;
   Object? _stockSubscription;
   final _stockPresenter = _NgStockPresenter();
+  Map<String, dynamic>? _stockBindingSnapshot;
   String? _stockTerminal;
   final Set<StreamEvent> _stockAuxiliary = Set.identity();
 
@@ -800,7 +801,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       title: title,
       workingDirectory: workingDirectory,
     );
-    if (_disposed) throw StateError('Chat route detached.');
+    if (_disposed) return chat;
     _stockChat = chat;
     _stockSubscription = chat.subscribe(_showStock);
     return chat;
@@ -812,6 +813,13 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     final oldStored = storedId;
     storedId = snapshot.storedSessionId ?? storedId;
     runtimeId = _stock.runtimeFor(_stockChat!) ?? runtimeId;
+    final binding = _stock.bindingSnapshot(_stockChat!);
+    if (!identical(_stockBindingSnapshot, binding)) {
+      _stockBindingSnapshot = binding;
+      _withAuthority(binding);
+      _withInfo(binding['info']);
+      _withTodos(NgTodoList.parse(binding['todo_state']));
+    }
     running = snapshot.hasActiveTurn;
     if (oldStored == null && storedId != null) {
       gateway.draftPresentation.bind(draftKey, storedId!);
@@ -1272,7 +1280,16 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// Loads the transcript, then attaches to the live session.
   Future<void> open() async {
     if (retainedStockOwnerActive) {
-      await _owner();
+      try {
+        await _owner();
+      } catch (e) {
+        if (!_disposed) {
+          error = _clean(e);
+          _changed();
+        }
+        return;
+      }
+      if (_disposed) return;
       if (storedId != null) {
         loadingHistory = true;
         await _refreshStockHistory();
@@ -1334,10 +1351,11 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (retainedStockOwnerActive) {
       try {
         final chat = await _owner();
-        if (chat.storedSessionId == null) return;
+        if (_disposed || chat.storedSessionId == null) return;
         await _stock.attach(chat);
         if (_disposed) return;
         runtimeId = _stock.runtimeFor(chat);
+        _showStock(chat.snapshot);
         _attachedOnce = true;
         kanban.setChat(primaryId: storedId);
         for (final pending in gateway.openRequests.values) {
@@ -3462,6 +3480,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             if (explicitImages.isNotEmpty) 'attachments': explicitImages,
           },
           beforeLegacy: attempt?.beforeLegacy,
+          onAccepted: () {
+            final from = promptParams['truncate_before_row_id'];
+            if (promptParams['confirm_truncate'] == true && from is int) {
+              stockChat.applyAcceptedRewind(from);
+              _stockPresenter.olderRows.removeWhere(
+                (row) => row['id'] is int && (row['id'] as int) >= from,
+              );
+            }
+          },
           onReceipt: (receipt, session) async {
             if (attempt != null) await attempt.receipt(receipt, session);
             final result = receipt is Map
@@ -4157,6 +4184,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// Reads the shown window of the stored transcript again (after `/undo`
   /// and the like), keeping the command cards since the last turn.
   Future<void> _reloadShownHistory() async {
+    if (retainedStockOwnerActive) return _refreshStockHistory();
     final id = storedId;
     if (id == null || running || _disposed) return;
     try {

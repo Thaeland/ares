@@ -219,6 +219,10 @@ class ResumedGatewaySession {
   /// Canonical only: admissions not yet settled, as the owner lists them.
   final List<Map<String, dynamic>> pending;
 
+  /// Read-only transport snapshot for interface adapters (model, revision,
+  /// todos and control metadata). It is not additional admission evidence.
+  final Map<String, dynamic> snapshot;
+
   const ResumedGatewaySession({
     required this.runtimeSessionId,
     this.running,
@@ -229,6 +233,7 @@ class ResumedGatewaySession {
     this.replayEpoch,
     this.lastSequence,
     this.pending = const [],
+    this.snapshot = const {},
   });
 }
 
@@ -2172,6 +2177,7 @@ class WsClient {
     final pending = payload['pending'];
     _noteExecutionGeneration(runtimeSessionId, generation);
     return ResumedGatewaySession(
+      snapshot: Map<String, dynamic>.unmodifiable(payload),
       runtimeSessionId: runtimeSessionId,
       running: payload['running'] as bool?,
       status: payload['status']?.toString(),
