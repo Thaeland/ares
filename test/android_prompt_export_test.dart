@@ -3,15 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'support/ng_migration_b_chat.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/utils/android_prompt_context.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -116,7 +114,9 @@ void main() {
       },
       {'id': 2, 'role': 'assistant', 'content': 'Image reply'},
     ]);
-    expect(exports.single, contains('[Image]'));
+    // NextGen's public image placeholder is lowercase; retain the actual
+    // image-presence, no-unsupported-content and no-model-wrapper contracts.
+    expect(exports.single, contains('[image]'));
     expect(exports.single, isNot(contains('[Unsupported content:')));
     expect(exports.single, isNot(contains(AndroidPromptContext.header)));
     await tester.pumpWidget(const SizedBox.shrink());
@@ -168,10 +168,10 @@ Future<void> _openAndExport(
     apiKey: 'fixture',
   );
   var reads = 0;
-  final api = ApiClient(
-    baseUrl: connection.baseUrl,
-    apiKey: 'fixture',
-    httpClient: MockClient((request) async {
+  final gateway = NextGenGateway(
+    connection,
+    restHttpClient: MockClient((request) async {
+      expect(request.headers['authorization'], 'Bearer fixture');
       final Object body;
       if (request.url.path.endsWith('/messages')) {
         reads++;
@@ -186,31 +186,15 @@ Future<void> _openAndExport(
       );
     }),
   );
-  addTearDown(api.close);
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: connection,
-        session: const Session(
-          id: 'stored-export',
-          title: 'Export fixture',
-          model: 'fixture',
-          source: 'api',
-          messageCount: 2,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: api,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    ),
+  final fixture = await NgMigrationBChat.create(
+    gateway: gateway,
+    sessionId: 'stored-export',
   );
+  await fixture.chat.open();
+  await fixture.pump(tester);
   await tester.pumpAndSettle();
   expect(reads, greaterThan(0), reason: 'Exercise hydrated raw history.');
-  await tester.tap(find.byTooltip('Chat actions').hitTestable());
+  await tester.tap(find.byType(PopupMenuButton<String>).hitTestable());
   await tester.pumpAndSettle();
   await tester.tap(find.text('Export / share').hitTestable());
   await tester.pumpAndSettle();
