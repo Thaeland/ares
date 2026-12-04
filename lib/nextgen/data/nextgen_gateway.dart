@@ -28,6 +28,9 @@ import '../../core/services/voice_live_mode.dart';
 import '../../core/services/ws_client.dart';
 import '../nextgen_l10n.dart';
 import 'nextgen_projects.dart';
+import 'stock_owner_adapter.dart';
+import '../../core/services/normal_gateway_pending_store.dart';
+import '../../core/services/operational_activity_store.dart';
 import '../../core/services/system_sleep_gate.dart';
 
 enum NgConnectionPhase {
@@ -239,6 +242,19 @@ class NextGenGateway extends ChangeNotifier {
 
   GptLiveTransport createGptLiveTransport() =>
       GptLiveGatewayTransport.fromDashboard(dashboard, profile: profile);
+
+  NgStockOwnerAdapter? _stockOwner;
+
+  /// Opt-in until presentation/admission migration. Legacy REST controllers
+  /// keep their per-controller SSE cancellation owner, never this WS adapter.
+  NgStockOwnerAdapter stockOwner({
+    NormalGatewayPendingStore? pendingStore,
+    OperationalActivityStore? activityStore,
+  }) => _stockOwner ??= NgStockOwnerAdapter(
+    this,
+    pendingStore: pendingStore,
+    activityStore: activityStore,
+  );
 
   final SavedConnection connection;
   final GatewayUrl url;
@@ -1058,6 +1074,7 @@ class NextGenGateway extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(_stockOwner?.close());
     retainedInBackground = false;
     _activityListeners.clear();
     final parked = <NgTrackedChat>{?_parkedActiveChat, ..._parkedChats.values};

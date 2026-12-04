@@ -185,6 +185,10 @@ Future<GatewayTurnRecoveryState> submitGuardedGatewayTurn(
 /// whole application is disposed. A changed connection configuration receives
 /// a distinct scope without retaining plaintext credentials in the key.
 class GatewayTurnApplicationController {
+  /// Shared receipt namespace for retained stock owners on any presentation.
+  static String normalScopeFor(SavedConnection connection) =>
+      _connectionScopeKey(connection);
+
   /// Legacy embedders without an injected root still get a process owner,
   /// never a socket whose lifetime is tied to a ChatScreen route.
   static final standalone = GatewayTurnApplicationController();

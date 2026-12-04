@@ -45,6 +45,14 @@ typedef NormalGatewayResume =
       required String localSessionId,
       required String storedSessionId,
     });
+
+/// Allocation only: unlike resume, a successful create may carry explicit
+/// empty-history evidence. Transport adapters must not infer it from a 404.
+typedef NormalGatewayAllocate =
+    Future<CreatedGatewaySession> Function({
+      required String localSessionId,
+      String? workingDirectory,
+    });
 typedef NormalGatewayHistory =
     Future<List<Map<String, dynamic>>> Function(String id);
 typedef NormalGatewaySteer =
@@ -188,6 +196,7 @@ class NormalGatewayApplicationSession {
   final NormalGatewaySteer? _steer;
   final bool _usesClientSubmit;
   final NormalGatewayResume _resume;
+  final NormalGatewayAllocate? allocate;
   final NormalGatewayHistory _history;
   final TurnNotificationService notifications;
   ConversationNotificationTarget? Function(String)? conversationFor;
@@ -221,6 +230,7 @@ class NormalGatewayApplicationSession {
     NormalGatewayPromptSubmit? submit,
     NormalGatewaySteer? steer,
     NormalGatewayResume? resume,
+    this.allocate,
     NormalGatewayHistory? history,
     TurnNotificationService? notifications,
     this.onActivityChanged,
@@ -1929,17 +1939,31 @@ class NormalGatewayChatOwner {
         _session._bind(this, knownStoredSessionId);
       }
       if (storedSessionId == null) {
-        await _session.client!.ensureSession(
-          localSessionId,
-          workingDirectory: workingDirectory,
-        );
+        final allocate = _session.allocate;
+        CreatedGatewaySession? created;
+        if (allocate != null) {
+          created = await allocate(
+            localSessionId: localSessionId,
+            workingDirectory: workingDirectory,
+          );
+        } else {
+          await _session.client!.ensureSession(
+            localSessionId,
+            workingDirectory: workingDirectory,
+          );
+        }
         if (!_submissionCurrent(generation)) return;
         if (maySubmit?.call() == false) {
           throw StateError('Voice admission revoked');
         }
-        final stored = _session.client!.storedSessionKeyFor(localSessionId);
+        final stored =
+            created?.storedSessionId ??
+            _session.client?.storedSessionKeyFor(localSessionId);
         if (stored == null) {
           throw StateError('No durable session binding before submit.');
+        }
+        if (created?.hasEmptyHistory == true) {
+          _createdEmptySessionId = stored;
         }
         _session._bind(this, stored);
       }

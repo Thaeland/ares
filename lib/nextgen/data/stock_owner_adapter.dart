@@ -1,0 +1,299 @@
+import 'dart:async';
+
+import '../../core/services/connection_mutation_barrier.dart';
+import '../../core/services/desktop_gateway_client.dart';
+import '../../core/services/gateway_turn_application_controller.dart';
+import '../../core/services/normal_gateway_application_session.dart';
+import '../../core/services/normal_gateway_pending_store.dart';
+import '../../core/services/operational_activity_store.dart';
+import '../../core/services/ws_client.dart';
+import 'nextgen_gateway.dart';
+
+/// Transport only. The retained stock owner remains admission, WAL, history
+/// correlation, receipt/presentation and completion authority. No controller,
+/// notification observer, prompt journal or second socket is created here.
+/// Obtain through [NextGenGateway.stockOwner], once per gateway/account/profile.
+class NgStockOwnerAdapter {
+  factory NgStockOwnerAdapter(
+    NextGenGateway gateway, {
+    NormalGatewayPendingStore? pendingStore,
+    OperationalActivityStore? activityStore,
+  }) => _owners[gateway] ??= NgStockOwnerAdapter._(
+    gateway,
+    pendingStore: pendingStore,
+    activityStore: activityStore,
+  );
+
+  static final _owners = Expando<NgStockOwnerAdapter>();
+
+  NgStockOwnerAdapter._(
+    this.gateway, {
+    NormalGatewayPendingStore? pendingStore,
+    OperationalActivityStore? activityStore,
+  }) {
+    if (gateway.isRestOnly ||
+        gateway.isDisposed ||
+        !gateway.draftAccountCurrent) {
+      throw StateError('Stock WS ownership requires a current WS gateway.');
+    }
+    session = NormalGatewayApplicationSession(
+      connection: gateway.connection,
+      scope: GatewayTurnApplicationController.normalScopeFor(
+        gateway.connection,
+      ),
+      presentation: gateway.draftPresentation,
+      pendingStore: pendingStore,
+      activityStore: activityStore,
+      onActivityChanged: gateway.noteChatActivityChanged,
+      allocate: _allocate,
+      submit: _submit,
+      resume: _resume,
+      history: _history,
+      steer: _steer,
+    );
+    _events = gateway.events.listen(_receive);
+    gateway.addListener(_connectionChanged);
+    ConnectionMutationBarrier.addListener(_mutationChanged);
+    _connectionChanged();
+  }
+
+  final NextGenGateway gateway;
+  late final NormalGatewayApplicationSession session;
+  late final StreamSubscription<StreamEvent> _events;
+  final Map<String, _Binding> _bindings = {};
+  final Set<String> _uncertainCreates = {};
+  bool _closed = false;
+  Future<void>? _closing;
+
+  Future<void> get ready => session.ready;
+  bool get _current =>
+      !_closed && gateway.draftAccountCurrent && session.hasCurrentAccount;
+
+  void _check([WsClient? socket]) {
+    if (!_current ||
+        (socket != null &&
+            (!identical(gateway.socket, socket) || !socket.isConnected))) {
+      throw StateError(
+        'Stock transport belongs to a closed or replaced owner.',
+      );
+    }
+  }
+
+  Future<NormalGatewayChatOwner> chatFor(
+    String localSessionId, {
+    String? storedSessionId,
+    required String title,
+    String? workingDirectory,
+    String? lineageRootId,
+  }) async {
+    await ready; // receipt restoration must win before any route can reserve
+    _check();
+    return session.chatFor(
+      localSessionId,
+      storedSessionId: storedSessionId,
+      title: title,
+      workingDirectory: workingDirectory,
+      lineageRootId: lineageRootId,
+    );
+  }
+
+  Future<WsClient> _connected() async {
+    _check();
+    final socket = await gateway.connected();
+    _check(socket);
+    return socket;
+  }
+
+  void _remember(WsClient socket, String runtime, String stored) {
+    _check(socket);
+    _bindings[stored] = _Binding(socket, runtime, stored);
+    gateway.bindRuntime(runtime, stored);
+  }
+
+  Future<CreatedGatewaySession> _allocate({
+    required String localSessionId,
+    String? workingDirectory,
+  }) async {
+    if (_uncertainCreates.contains(localSessionId)) {
+      throw StateError(
+        'Previous session allocation is uncertain; cannot repeat.',
+      );
+    }
+    final socket = await _connected();
+    // Mark before sending: even a malformed successful result can have created
+    // a session. Only a contract-level pre-handler refusal permits a retry.
+    _uncertainCreates.add(localSessionId);
+    try {
+      final cwd = workingDirectory?.trim();
+      final result = await gateway.call('session.create', {
+        'source': gateway.sessionAuthority ? 'gui' : 'desktop',
+        if (cwd != null && cwd.isNotEmpty) ...{
+          'cwd': cwd,
+          'cwd_explicit': true,
+        },
+      });
+      _check(socket);
+      final runtime = result['session_id'];
+      final stored = result['stored_session_id'];
+      if (runtime is! String ||
+          runtime.isEmpty ||
+          stored is! String ||
+          stored.isEmpty) {
+        throw StateError('Session allocation returned incomplete identities.');
+      }
+      _remember(socket, runtime, stored);
+      _uncertainCreates.remove(localSessionId);
+      return CreatedGatewaySession(
+        runtimeSessionId: runtime,
+        storedSessionId: stored,
+        hasEmptyHistory:
+            result['message_count'] is int &&
+            result['message_count'] == 0 &&
+            result['messages'] is List &&
+            (result['messages'] as List).isEmpty,
+      );
+    } on JsonRpcError catch (error) {
+      if ({-32601, -32602, 4000}.contains(error.code)) {
+        _uncertainCreates.remove(localSessionId);
+      }
+      rethrow;
+    }
+  }
+
+  Future<ResumedGatewaySession> _resume({
+    required String localSessionId,
+    required String storedSessionId,
+  }) async {
+    final socket = await _connected();
+    final known = gateway.openRequestIdsFor([storedSessionId]);
+    final result = await socket.resumeSessionDetails(storedSessionId);
+    _check(socket);
+    _remember(socket, result.runtimeSessionId, storedSessionId);
+    gateway.reconcileOpenRequests(result.openRequests, known: known);
+    return result; // core owns the post-await generation check and reduction
+  }
+
+  Future<_Binding> _binding(String local) async {
+    _check();
+    final chat = session.findChat(local);
+    final stored = chat?.storedSessionId;
+    if (stored == null) throw StateError('No durable binding before submit.');
+    final socket = await _connected();
+    var binding = _bindings[stored];
+    if (binding == null || !identical(binding.socket, socket)) {
+      await _resume(localSessionId: local, storedSessionId: stored);
+      binding = _bindings[stored];
+    }
+    _check(socket);
+    if (binding == null) throw StateError('No current runtime binding.');
+    return binding;
+  }
+
+  Future<void> _submit({
+    required String sessionId,
+    required String text,
+    required StreamCallback onEvent,
+    required void Function() onSent,
+  }) async {
+    final admitted = session.findChat(sessionId);
+    final turn = admitted?.snapshot.turnId;
+    bool maySend() =>
+        _current &&
+        turn != null &&
+        session.findChat(sessionId)?.snapshot.turnId == turn &&
+        admitted!.snapshot.hasActiveTurn;
+    if (!maySend()) throw StateError('Prompt admission is no longer owned.');
+    final binding = await _binding(sessionId);
+    _check(binding.socket);
+    await binding.socket.submitPrompt(
+      text,
+      sessionId: binding.runtime,
+      onSent: onSent, // WsClient calls at the actual channel write, not RPC ACK
+      onEvent: (_) {}, // ONLY gateway.events feeds the core reducer below
+      maySend: () => maySend() && identical(gateway.socket, binding.socket),
+    );
+  }
+
+  Future<bool> _steer({required String sessionId, required String text}) async {
+    final binding = await _binding(sessionId);
+    final result = await binding.socket.steerSession(binding.runtime, text);
+    _check(binding.socket);
+    return result;
+  }
+
+  Future<List<Map<String, dynamic>>> _history(String stored) async {
+    _check();
+    final rows = await gateway.sessionApi.getMessages(
+      stored,
+      limit: 50,
+      latest: true,
+    );
+    _check();
+    return rows;
+  }
+
+  /// Capture BEFORE physical latest I/O; older windows never gain baseline or
+  /// receipt authority. Core keeps received scopes when history still lags.
+  Future<bool> refreshHistory(NormalGatewayChatOwner chat) async {
+    _check();
+    final stored = chat.storedSessionId;
+    if (stored == null || !identical(session.findChat(stored), chat)) {
+      throw StateError('History read does not belong to this stock owner.');
+    }
+    final read = chat.beginHistoryRead(stored);
+    final rows = await _history(stored);
+    _check();
+    return chat.observeHistory(rows, read: read);
+  }
+
+  void _receive(StreamEvent event) {
+    if (!_current) return;
+    final id = event.sessionId;
+    if (id == null) return;
+    final stored = gateway.storedIdFor(id) ?? id;
+    final chat = session.findChat(stored);
+    if (chat != null) session.receiveEvent(chat.localSessionId, event);
+  }
+
+  void _connectionChanged() {
+    if (!_current) return;
+    session.connectionChanged(switch (gateway.state.phase) {
+      NgConnectionPhase.connected => DesktopConnectionState.connected,
+      NgConnectionPhase.connecting ||
+      NgConnectionPhase.reconnecting => DesktopConnectionState.connecting,
+      _ => DesktopConnectionState.disconnected,
+    });
+  }
+
+  void _mutationChanged() {
+    if (!_current) unawaited(close());
+  }
+
+  void setLifecycle({required bool background, bool? backgroundWorkEnabled}) {
+    _check();
+    session.setLifecycle(
+      background: background,
+      backgroundWorkEnabled: backgroundWorkEnabled,
+    );
+  }
+
+  Future<void> close() {
+    if (_closing != null) return _closing!;
+    _closed = true; // fence ingress/writes synchronously, before cancellation
+    gateway.removeListener(_connectionChanged);
+    ConnectionMutationBarrier.removeListener(_mutationChanged);
+    final closingCore = session.close();
+    _bindings.clear();
+    return _closing = Future.wait<void>([
+      _events.cancel(),
+      closingCore,
+    ]).then((_) {});
+  }
+}
+
+class _Binding {
+  const _Binding(this.socket, this.runtime, this.stored);
+  final WsClient socket;
+  final String runtime;
+  final String stored;
+}
