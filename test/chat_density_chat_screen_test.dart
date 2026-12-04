@@ -1,197 +1,174 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/services/chat_density_preference.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:hermes_android/core/l10n/l10n.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/chat_density_preference.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_d2_chat.dart';
 
-/// Serves the two-message history the density assertions read, and answers any
-/// other request the screen makes while it initialises.
-http.Client _fixtureClient() {
-  return MockClient((request) async {
-    if (request.url.path.endsWith('/messages')) {
+Future<NgChatController> _pumpChat(WidgetTester tester) async {
+  final requests = <http.Request>[];
+  final gateway = NextGenGateway(
+    SavedConnection(
+      id: 'density-fixture',
+      label: 'Density fixture',
+      host: 'density-fixture.invalid',
+      port: 8642,
+      apiKey: 'fixture-key',
+    ),
+    restHttpClient: MockClient((request) async {
+      requests.add(request);
+      expect(request.method, 'GET');
+      expect(request.headers['authorization'], 'Bearer fixture-key');
       return http.Response(
         jsonEncode({
-          'data': [
-            {'role': 'user', 'content': 'Hello there'},
-            // Density concerns a completed conversation answer in quiet mode.
-            {'role': 'assistant', 'content': 'Hello back', 'completed': true},
-          ],
+          'data': request.url.path.endsWith('/messages')
+              ? [
+                  {'role': 'user', 'content': 'Hello there'},
+                  {
+                    'role': 'assistant',
+                    'content': 'Hello back',
+                    'completed': true,
+                  },
+                ]
+              : [],
         }),
         200,
         headers: {'content-type': 'application/json'},
       );
-    }
-    return http.Response(
-      '{}',
-      200,
-      headers: {'content-type': 'application/json'},
-    );
+    }),
+  );
+  final chat = NgChatController(gateway, sessionId: 'density-session');
+  addTearDown(() {
+    chat.dispose();
+    gateway.dispose();
   });
-}
-
-Future<void> _pumpChat(WidgetTester tester) async {
-  const picker = MethodChannel('plugins.flutter.io/image_picker');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(picker, (_) async => null);
-  addTearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(picker, null),
+  addTearDown(() async => tester.pumpWidget(const SizedBox()));
+  await chat.open();
+  await ngMigrationD2Mount(tester, chat);
+  expect(
+    requests.map((r) => r.url.path),
+    contains('/api/sessions/density-session/messages'),
   );
-
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: preferredSupportedLocales(),
-      localeListResolutionCallback: resolvePreferredLocale,
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'density-fixture',
-          label: 'Density fixture',
-          host: 'density-fixture.invalid',
-          port: 8642,
-          apiKey: 'fixture-key',
-        ),
-        session: const Session(
-          id: 'density-session',
-          title: 'Density chat',
-          model: 'fixture-model',
-          source: 'api_server',
-          messageCount: 2,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'https://density-fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: _fixtureClient(),
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
+  expect(find.text('Hello there'), findsOneWidget);
+  expect(find.text('Hello back'), findsOneWidget);
+  return chat;
 }
 
-/// Sender labels this widget layer contributes to the semantics tree, in
-/// message order. The visible label carries them in comfortable mode; compact
-/// hands them to a [Semantics] node instead of spending a line on them.
-List<String?> _bubbleSemanticsLabels(WidgetTester tester) {
-  return tester
-      .widgetList<Semantics>(
-        find.ancestor(
-          of: find.byKey(const Key('message-bubble')),
-          matching: find.byType(Semantics),
-        ),
-      )
-      .map((semantics) => semantics.properties.label)
-      .whereType<String>()
-      .toList();
-}
-
-Finder _senderLabel(String label) => find.descendant(
-  of: find.byKey(const Key('message-bubble')),
-  matching: find.text(label),
-);
+EdgeInsets _insets(WidgetTester tester, NgChatController chat) =>
+    tester
+            .widget<Container>(
+              find.byKey(
+                ValueKey(
+                  'ng-user-bubble-${chat.items.whereType<NgUserItem>().single.key}',
+                ),
+              ),
+            )
+            .padding!
+        as EdgeInsets;
 
 void main() {
-  setUp(() {
-    chatDensitySelection.value = ChatDensity.comfortable;
-  });
+  setUp(() => chatDensitySelection.value = ChatDensity.comfortable);
+  tearDown(() => chatDensitySelection.value = ChatDensity.comfortable);
 
-  testWidgets('a launch with compact stored renders unlabelled bubbles', (
+  testWidgets('stored compact density controls the actual REST transcript', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
       'verbose_mode': false,
       ChatDensity.preferenceKey: 'compact',
     });
-
-    await _pumpChat(tester);
-
-    expect(find.byKey(const Key('message-bubble')), findsNWidgets(2));
-    expect(_senderLabel('You'), findsNothing);
-    expect(_senderLabel('Hermes'), findsNothing);
+    final chat = await _pumpChat(tester);
+    final compact = _insets(tester, chat);
+    await ChatDensityStore(
+      await SharedPreferences.getInstance(),
+    ).save(ChatDensity.comfortable);
+    await tester.pump();
+    expect(compact.horizontal, lessThan(_insets(tester, chat).horizontal));
+    expect(compact.vertical, lessThan(_insets(tester, chat).vertical));
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a launch with no stored value keeps the sender labels', (
+  testWidgets('absent density preference defaults to comfortable geometry', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
-
-    await _pumpChat(tester);
-
-    expect(_senderLabel('You'), findsOneWidget);
-    expect(_senderLabel('Hermes'), findsOneWidget);
+    final chat = await _pumpChat(tester);
+    expect(chatDensitySelection.value, ChatDensity.comfortable);
+    final comfortable = _insets(tester, chat);
+    await ChatDensityStore(
+      await SharedPreferences.getInstance(),
+    ).save(ChatDensity.compact);
+    await tester.pump();
+    expect(_insets(tester, chat).vertical, lessThan(comfortable.vertical));
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('stored preferences win over a stale density broadcast', (
+  testWidgets('stored default wins over a stale density broadcast', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
-    // The broadcast still says compact from an earlier surface; the persisted
-    // value is the truth, so the launch must not inherit the stale one.
     chatDensitySelection.value = ChatDensity.compact;
-
-    await _pumpChat(tester);
-
-    expect(_senderLabel('You'), findsOneWidget);
-    expect(_senderLabel('Hermes'), findsOneWidget);
+    final chat = await _pumpChat(tester);
+    final initial = _insets(tester, chat);
+    expect(chatDensitySelection.value, ChatDensity.comfortable);
+    await ChatDensityStore(
+      await SharedPreferences.getInstance(),
+    ).save(ChatDensity.compact);
+    await tester.pump();
+    expect(_insets(tester, chat).vertical, lessThan(initial.vertical));
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('changing the density re-lays out an already open chat', (
+  testWidgets('saving density reflows the same open chat in both directions', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
-
-    await _pumpChat(tester);
-    expect(_senderLabel('Hermes'), findsOneWidget);
-
-    final prefs = await SharedPreferences.getInstance();
-    await ChatDensityStore(prefs).save(ChatDensity.compact);
-    await tester.pumpAndSettle();
-
-    expect(_senderLabel('You'), findsNothing);
-    expect(_senderLabel('Hermes'), findsNothing);
-
-    await ChatDensityStore(prefs).save(ChatDensity.comfortable);
-    await tester.pumpAndSettle();
-
-    expect(_senderLabel('You'), findsOneWidget);
-    expect(_senderLabel('Hermes'), findsOneWidget);
+    final chat = await _pumpChat(tester);
+    final originalItems = List<NgItem>.of(chat.items);
+    final comfortable = _insets(tester, chat);
+    final store = ChatDensityStore(await SharedPreferences.getInstance());
+    await store.save(ChatDensity.compact);
+    await tester.pump();
+    expect(_insets(tester, chat).vertical, lessThan(comfortable.vertical));
+    expect(chat.items, orderedEquals(originalItems));
+    await store.save(ChatDensity.comfortable);
+    await tester.pump();
+    expect(_insets(tester, chat), comfortable);
+    expect(chat.items, orderedEquals(originalItems));
+    expect(find.text('Hello there'), findsOneWidget);
+    expect(find.text('Hello back'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('compact still announces the speaker to screen readers', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({
-      'verbose_mode': false,
-      ChatDensity.preferenceKey: 'compact',
+  for (final density in ChatDensity.values) {
+    testWidgets('${density.name} announces each message speaker exactly once', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'verbose_mode': false,
+        ChatDensity.preferenceKey: density.storageValue,
+      });
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      await _pumpChat(tester);
+      // Colour/alignment replaces Classic's visible sender header, but it
+      // cannot replace the speaker identity for someone using a screen reader.
+      expect(
+        find.bySemanticsLabel(RegExp(r'\bYou\b.*Hello there', dotAll: true)),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(r'\bHermes\b.*Hello back', dotAll: true)),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
     });
-    await _pumpChat(tester);
-
-    expect(_senderLabel('You'), findsNothing);
-    expect(_bubbleSemanticsLabels(tester), ['You', 'Hermes']);
-  });
-
-  testWidgets('comfortable does not duplicate the speaker for screen readers', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({'verbose_mode': false});
-
-    await _pumpChat(tester);
-
-    // The visible label already reads out; a Semantics wrapper on top of it
-    // would make every message announce its speaker twice.
-    expect(_bubbleSemanticsLabels(tester), isEmpty);
-  });
+  }
 }

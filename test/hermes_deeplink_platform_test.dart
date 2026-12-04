@@ -9,17 +9,18 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_deeplink.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/ng_migration_d2_chat.dart';
 
 String _read(String path) => File(path).readAsStringSync();
 
@@ -188,7 +189,7 @@ void main() {
     );
   });
 
-  group('warm link into a running Classic shell', () {
+  group('warm link into a running NextGen shell', () {
     late HermesDeepLinkService previous;
 
     setUp(() {
@@ -215,11 +216,12 @@ void main() {
     });
 
     tearDown(() {
-      // Not disposed: the unmounted shell may still detach its listener.
+      HermesDeepLinkService.shared.dispose();
       HermesDeepLinkService.shared = previous;
       HermesSignInVault.resetForTesting();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(HermesDeepLinkService.defaultChannel, null);
+        ..setMockMethodCallHandler(HermesDeepLinkService.defaultChannel, null)
+        ..setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
     });
 
     testWidgets('opens the chat with the prefill in its composer and sends '
@@ -229,74 +231,86 @@ void main() {
       addTearDown(tester.view.reset);
       final posts = <String>[];
       await HermesDeepLinkService.shared.initialize();
+      final reads = <String>[];
+      final connection = SavedConnection(
+        id: 'nextgen-warm',
+        label: 'NextGen Phone',
+        host: 'offline.test',
+        port: 8642,
+        apiKey: 'fixture',
+      );
+      final gateway = NextGenGateway(
+        connection,
+        restHttpClient: MockClient((req) async {
+          expectSync(req.headers['authorization'], 'Bearer fixture');
+          if (req.method == 'POST') posts.add(req.url.path);
+          reads.add(req.url.path);
+          final Object body;
+          if (req.url.path.endsWith('/messages')) {
+            body = {
+              'data': [
+                {'role': 'user', 'content': 'Previous question'},
+                {
+                  'role': 'assistant',
+                  'content': 'Previous answer',
+                  'completed': true,
+                },
+              ],
+            };
+          } else if (req.url.path.endsWith('/sessions')) {
+            body = {
+              'data': [
+                {
+                  'id': 's-warm',
+                  'title': 'Warm Chat',
+                  'source': 'desktop',
+                  'model': 'gpt-test',
+                  'message_count': 2,
+                },
+              ],
+            };
+          } else {
+            body = {'data': []};
+          }
+          return http.Response(
+            jsonEncode(body),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      addTearDown(gateway.dispose);
+      addTearDown(() async => tester.pumpWidget(const SizedBox()));
       await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: WorkspaceScreen(
-            connection: SavedConnection(
-              id: 'classic-warm',
-              label: 'Classic Phone',
-              host: 'offline.test',
-              port: 8642,
-              apiKey: 'fixture',
-            ),
-            sessionsLoader: () async => [
-              Session(
-                id: 's-warm',
-                title: 'Warm Chat',
-                source: 'desktop',
-                model: 'gpt-test',
-                messageCount: 2,
-                isActive: false,
-                preview: 'hello',
-                startedAt: 1700000000,
-                lastActive: 1700000100,
-                endedAt: null,
-              ),
-            ],
-            turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-            testChatApiClientFactory: () => ApiClient(
-              baseUrl: 'http://offline.test:8642',
-              apiKey: 'fixture',
-              httpClient: MockClient((req) async {
-                if (req.method == 'POST') posts.add(req.url.path);
-                return http.Response(
-                  jsonEncode(
-                    req.url.path.contains('/sessions/')
-                        ? {
-                            'session': {'id': 's-warm', 'title': 'Warm Chat'},
-                            'messages': <Object>[],
-                          }
-                        : {'sessions': <Object>[], 'has_more': false},
-                  ),
-                  200,
-                  headers: {'content-type': 'application/json'},
-                );
-              }),
-            ),
-            testDashboardHttpClient: MockClient(
-              (_) async => http.Response(
-                jsonEncode({'sessions': <Object>[], 'total': 0}),
-                200,
-                headers: {'content-type': 'application/json'},
-              ),
-            ),
-          ),
-        ),
+        await ngMigrationD2App(gateway, const NgMainPage(coldStart: false)),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ChatScreen), findsNothing);
+      expect(find.text('Previous answer'), findsNothing);
 
       await _warmLink('hermes://session/s-warm?prefill=Check+the+logs');
       await tester.pumpAndSettle();
 
-      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(find.byType(NgChatView), findsOneWidget);
+      final opened = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      expect(
+        find.text('Previous answer'),
+        findsOneWidget,
+        reason:
+            'stored=${opened.storedId} error=${opened.historyError} '
+            'items=${opened.items.length} reads=$reads',
+      );
+      expect(reads, contains('/api/sessions/s-warm/messages'));
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.storedId,
+        's-warm',
+      );
       final composer = tester.widget<TextField>(
-        find.byKey(const Key('chat-message-composer')),
+        find.byKey(const Key('ng-composer-field')),
       );
       expect(composer.controller?.text, 'Check the logs');
       expect(posts, isEmpty, reason: 'a link never sends');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 21));
     });
   });
 }

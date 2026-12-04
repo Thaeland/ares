@@ -5,13 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/controllers/delegated_task_controller.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/core/widgets/delegated_task_timeline.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'delegated_task_history_test.dart' show FakeHistory, task;
+import 'support/ng_migration_d2_render_chat.dart';
 
 const _launcher = MethodChannel('plugins.flutter.io/url_launcher');
 const _apkUrl =
@@ -22,7 +24,7 @@ const _releaseUrl =
 
 Widget _app(Widget child, {Brightness brightness = Brightness.light}) =>
     MaterialApp(
-      theme: hermesTheme(brightness),
+      theme: nextGenTheme(brightness, NextGenLook.instance),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: child),
@@ -35,7 +37,9 @@ Widget _taskOpener(DelegatedTaskController controller) => Builder(
   ),
 );
 
-class _DownloadProbe implements RemoteFilesDataSource {
+class _DownloadProbe extends RemoteFilesClient {
+  _DownloadProbe()
+    : super(dashboard: DashboardClient(host: 'fixture.invalid', port: 9119));
   final paths = <String>[];
 
   @override
@@ -46,14 +50,73 @@ class _DownloadProbe implements RemoteFilesDataSource {
   }
 
   @override
-  Future<RemoteDirectory> defaultDirectory() => throw UnimplementedError();
+  Future<RemoteDirectory> defaultDirectory() =>
+      throw StateError('Unexpected directory/text operation in link test');
 
   @override
   Future<List<RemoteFileEntry>> listDirectory(String path) =>
-      throw UnimplementedError();
+      throw StateError('Unexpected directory/text operation in link test');
 
   @override
-  Future<RemoteTextPreview> readText(String path) => throw UnimplementedError();
+  Future<RemoteTextPreview> readText(String path) =>
+      throw StateError('Unexpected directory/text operation in link test');
+}
+
+Future<void> _pumpMessage(
+  WidgetTester tester, {
+  required String content,
+  required bool isUser,
+  RemoteFilesClient? files,
+  Brightness brightness = Brightness.light,
+}) async {
+  final fixture = RenderChat(
+    history: [
+      {'role': isUser ? 'user' : 'assistant', 'content': content},
+    ],
+    files: files,
+  );
+  await fixture.pump(tester, brightness: brightness);
+}
+
+Future<void> _pumpPushedTranscript(WidgetTester tester) async {
+  final fixture = RenderChat(
+    history: [
+      {'role': 'assistant', 'content': '[Release page]($_releaseUrl)'},
+    ],
+  );
+  addTearDown(() async => tester.pumpWidget(const SizedBox()));
+  // The actual NextGen transcript lives on a pushed route so we can revoke
+  // that route before its reverse animation disposes the link's context.
+  await tester.pumpWidget(
+    await fixture.app(
+      child: Navigator(
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => Scaffold(
+                    appBar: AppBar(
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                    body: fixture.view(),
+                  ),
+                ),
+              ),
+              child: const Text('Open transcript'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Open transcript'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -61,6 +124,7 @@ void main() {
   Future<bool> Function() launch = () async => true;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     launches.clear();
     launch = () async => true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -87,19 +151,15 @@ void main() {
       testWidgets('$isUser/$hasFilesClient $brightness links open externally', (
         tester,
       ) async {
-        await tester.pumpWidget(
-          _app(
-            MessageBubble(
-              content:
-                  '- [Download ARM64 APK]($_apkUrl)\n'
-                  '- [Release page]($_releaseUrl)',
-              isUser: isUser,
-              mediaFilesClient: hasFilesClient
-                  ? () => throw StateError('Web links must not fetch files.')
-                  : null,
-            ),
-            brightness: brightness,
-          ),
+        final files = hasFilesClient ? _DownloadProbe() : null;
+        await _pumpMessage(
+          tester,
+          content:
+              '- [Download ARM64 APK]($_apkUrl)\n'
+              '- [Release page]($_releaseUrl)',
+          isUser: isUser,
+          files: files,
+          brightness: brightness,
         );
         expect(launches, isEmpty, reason: 'Rendering must not open a URL.');
 
@@ -117,6 +177,7 @@ void main() {
           expect(call.arguments['useSafariVC'], false);
           expect(call.arguments['headers'], isEmpty);
         }
+        expect(files?.paths ?? <String>[], isEmpty);
         expect(find.text('Message actions'), findsNothing);
         expect(tester.takeException(), isNull);
       });
@@ -148,9 +209,7 @@ void main() {
     testWidgets('autolinks and formatted links are tappable: $source', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _app(MessageBubble(content: source, isUser: false)),
-      );
+      await _pumpMessage(tester, content: source, isUser: false);
       // A long URL wraps: tap a glyph rather than blank space at its box centre.
       await tester.tapAt(
         tester.getTopLeft(find.text(label, findRichText: true)) +
@@ -176,16 +235,13 @@ void main() {
     tester,
   ) async {
     final files = _DownloadProbe();
-    await tester.pumpWidget(
-      _app(
-        MessageBubble(
-          content:
-              '- [Release page]($_releaseUrl)\n'
-              '- MEDIA:"/srv/my report.pdf"',
-          isUser: false,
-          mediaFilesClient: () => files,
-        ),
-      ),
+    await _pumpMessage(
+      tester,
+      content:
+          '- [Release page]($_releaseUrl)\n'
+          '- MEDIA:"/srv/my report.pdf"',
+      isUser: false,
+      files: files,
     );
     await tester.tap(find.text('Release page', findRichText: true));
     await tester.pump();
@@ -198,33 +254,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('links still work after selecting message text', (tester) async {
-    await tester.pumpWidget(
-      _app(
-        const MessageBubble(
-          content: '[Release page]($_releaseUrl)',
-          isUser: false,
-        ),
-      ),
+  testWidgets('links still work after selecting message text inline', (
+    tester,
+  ) async {
+    await _pumpMessage(
+      tester,
+      content: '[Release page]($_releaseUrl)',
+      isUser: false,
     );
-    await tester.longPress(find.byKey(const Key('message-bubble')));
-    await tester.pumpAndSettle();
-    expect(launches, isEmpty, reason: 'Long press only opens message actions.');
-    await tester.tap(find.byTooltip('Select text'));
-    await tester.pumpAndSettle();
-    // The dialog selects via one SelectionArea spanning the whole message
-    // (not per-block SelectableText), so a drag can cover the entire reply.
-    expect(find.byType(SelectionArea), findsOneWidget);
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Release page'),
-      ),
+    final selection = find.ancestor(
+      of: find.text('Release page'),
+      matching: find.byType(SelectionArea),
     );
+    expect(selection, findsOneWidget);
+    await tester.longPress(find.text('Release page'));
+    await tester.pumpAndSettle();
+    expect(launches, isEmpty, reason: 'Selecting text must not open the link.');
+    // Dismiss the selection toolbar before tapping the same live link.
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Release page', findRichText: true));
     await tester.pump();
     expect(launches.single.arguments['url'], _releaseUrl);
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(selection, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   for (final throws in [false, true]) {
@@ -235,13 +288,10 @@ void main() {
         if (throws) throw PlatformException(code: 'NO_BROWSER');
         return false;
       };
-      await tester.pumpWidget(
-        _app(
-          const MessageBubble(
-            content: '[Release page]($_releaseUrl)',
-            isUser: false,
-          ),
-        ),
+      await _pumpMessage(
+        tester,
+        content: '[Release page]($_releaseUrl)',
+        isUser: false,
       );
       await tester.tap(find.text('Release page', findRichText: true));
       await tester.pump();
@@ -255,13 +305,10 @@ void main() {
   ) async {
     final result = Completer<bool>();
     launch = () => result.future;
-    await tester.pumpWidget(
-      _app(
-        const MessageBubble(
-          content: '[Release page]($_releaseUrl)',
-          isUser: false,
-        ),
-      ),
+    await _pumpMessage(
+      tester,
+      content: '[Release page]($_releaseUrl)',
+      isUser: false,
     );
     await tester.tap(find.text('Release page', findRichText: true));
     await tester.pump();
@@ -274,18 +321,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('unsupported, relative, malformed and artifact URLs stay inert', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        const MessageBubble(
-          content: '[Link](https://example.com)',
-          isUser: false,
-        ),
-      ),
-    );
-    final markdown = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
+  for (final isUser in [false, true]) {
     for (final href in <String?>[
       null,
       '',
@@ -301,21 +337,32 @@ void main() {
       'https://',
       'https://[broken',
     ]) {
-      markdown.onTapLink?.call('Link', href, '');
-      await tester.pump();
-      expect(launches, isEmpty, reason: '$href');
-      expect(tester.takeException(), isNull, reason: '$href');
+      testWidgets(
+        'unsafe URL never launches externally: user=$isUser href=$href',
+        (tester) async {
+          await _pumpMessage(
+            tester,
+            content: '[Link](https://example.com)',
+            isUser: isUser,
+          );
+          final markdown = tester.widget<MarkdownBody>(
+            find.byType(MarkdownBody),
+          );
+          markdown.onTapLink?.call('Link', href, '');
+          await tester.pump();
+          expect(launches, isEmpty, reason: '$href');
+          expect(tester.takeException(), isNull, reason: '$href');
+        },
+      );
     }
-  });
+  }
 
   for (final source in [
     '`[Release page]($_releaseUrl)`',
     '```markdown\n[Release page]($_releaseUrl)\n```',
   ]) {
     testWidgets('URLs in code examples do not open: $source', (tester) async {
-      await tester.pumpWidget(
-        _app(MessageBubble(content: source, isUser: false)),
-      );
+      await _pumpMessage(tester, content: source, isUser: false);
       await tester.tap(find.textContaining('Release page', findRichText: true));
       await tester.pump();
       expect(launches, isEmpty);
@@ -335,7 +382,7 @@ void main() {
             if (throws) throw PlatformException(code: 'NO_BROWSER');
             return false;
           };
-          final history = FakeHistory()
+          final history = RenderTaskHistory()
             ..data = [
               {
                 'id': 1,
@@ -344,7 +391,7 @@ void main() {
               },
             ];
           final controller = DelegatedTaskController(
-            task: task,
+            task: renderTask,
             history: history,
           );
           await tester.pumpWidget(_app(_taskOpener(controller)));
@@ -375,7 +422,7 @@ void main() {
     }
   }
 
-  for (final surface in ['selection', 'task']) {
+  for (final surface in ['transcript', 'task']) {
     for (final width in [430.0, 1000.0]) {
       for (final throws in [false, true]) {
         testWidgets(
@@ -387,20 +434,10 @@ void main() {
             addTearDown(tester.view.resetDevicePixelRatio);
             final result = Completer<bool>();
             launch = () => result.future;
-            if (surface == 'selection') {
-              await tester.pumpWidget(
-                _app(
-                  const MessageBubble(
-                    content: '[Release page]($_releaseUrl)',
-                    isUser: false,
-                  ),
-                ),
-              );
-              await tester.longPress(find.byKey(const Key('message-bubble')));
-              await tester.pumpAndSettle();
-              await tester.tap(find.byTooltip('Select text'));
+            if (surface == 'transcript') {
+              await _pumpPushedTranscript(tester);
             } else {
-              final history = FakeHistory()
+              final history = RenderTaskHistory()
                 ..data = [
                   {
                     'id': 1,
@@ -409,7 +446,7 @@ void main() {
                   },
                 ];
               final controller = DelegatedTaskController(
-                task: task,
+                task: renderTask,
                 history: history,
               );
               await tester.pumpWidget(_app(_taskOpener(controller)));
@@ -449,7 +486,7 @@ void main() {
   testWidgets(
     'delegated transcript links open without fetching history again',
     (tester) async {
-      final history = FakeHistory()
+      final history = RenderTaskHistory()
         ..data = [
           {
             'id': 1,
@@ -457,7 +494,10 @@ void main() {
             'content': '[Release page]($_releaseUrl)',
           },
         ];
-      final controller = DelegatedTaskController(task: task, history: history);
+      final controller = DelegatedTaskController(
+        task: renderTask,
+        history: history,
+      );
       await tester.pumpWidget(
         _app(DelegatedTaskTimeline(controller: controller)),
       );

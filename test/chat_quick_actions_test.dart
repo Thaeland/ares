@@ -1,89 +1,209 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/controllers/hands_free_conversation_controller.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/read_aloud.dart';
+import 'package:hermes_android/nextgen/nextgen_l10n.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/l10n_test_utils.dart';
+import 'support/fake_hands_free_voice.dart';
+import 'support/ng_migration_d2_render_chat.dart';
 
-/// The quick-action row is the always-visible affordance under the newest
-/// completed assistant reply (M3 Expressive pass). The long-press sheet keeps
-/// the full set; this covers the row's visibility rules and its wiring.
+const _history = <Map<String, dynamic>>[
+  {'row_id': 41, 'role': 'user', 'content': 'Explain the result'},
+  {'row_id': 42, 'role': 'assistant', 'content': 'A finished answer'},
+];
+
+class _PlaybackSpeaker extends FakeVoiceReplySpeaker {
+  @override
+  Future<HandsFreeSpeechOutcome> speak(
+    String text, {
+    required bool Function() isCurrent,
+  }) {
+    held = Completer<HandsFreeSpeechOutcome>();
+    return super.speak(text, isCurrent: isCurrent);
+  }
+}
+
+class _UnavailableSpeaker extends FakeVoiceReplySpeaker {
+  @override
+  Future<bool> prepare() async => false;
+}
+
 void main() {
-  Future<AppLocalizations> l10n() => loadTestL10n();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('flutter_tts'),
+          (_) async => 1,
+        );
+  });
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
+  });
 
-  Future<void> pump(
-    WidgetTester tester, {
-    required bool showQuickActions,
-    bool withReadAloud = true,
-    bool withRetry = true,
-    Future<void> Function()? onRetry,
-  }) async {
-    await tester.pumpWidget(
-      testAppWithL10n(
-        Scaffold(
-          body: MessageBubble(
-            content: 'A finished answer',
-            isUser: false,
-            showQuickActions: showQuickActions,
-            onReadAloud: withReadAloud ? () async {} : null,
-            onRetry: withRetry ? (onRetry ?? () async {}) : null,
-          ),
+  testWidgets('unfinished replies have no completed-reply actions', (
+    tester,
+  ) async {
+    final fixture = RenderChat(history: _history);
+    fixture.chat.items.whereType<NgAssistantItem>().single.open = true;
+    await fixture.pump(tester);
+    expect(find.text('A finished answer'), findsOneWidget);
+    expect(find.byTooltip(ngL.ng_copy), findsNothing);
+    expect(find.byTooltip(ngL.ng_read_aloud), findsNothing);
+    expect(find.byTooltip(ngL.ng_retry), findsNothing);
+    expect(
+      fixture.gateway.calls.where((c) => c.$1 == 'prompt.submit'),
+      isEmpty,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'completed reply offers copy, inline selection, read and regenerate',
+    (tester) async {
+      final fixture = RenderChat(history: _history);
+      await fixture.pump(tester);
+      expect(find.byTooltip(ngL.ng_copy), findsOneWidget);
+      expect(find.byTooltip(ngL.ng_read_aloud), findsOneWidget);
+      expect(find.byTooltip(ngL.ng_retry), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('A finished answer'),
+          matching: find.byType(SelectionArea),
         ),
+        findsOneWidget,
+      );
+      expect(
+        fixture.gateway.calls.where((c) => c.$1 == 'prompt.submit'),
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'running chat withholds regenerate while keeping completed reply copy',
+    (tester) async {
+      final fixture = RenderChat(history: _history);
+      fixture.chat.running = true;
+      await fixture.pump(tester);
+      expect(find.byTooltip(ngL.ng_retry), findsNothing);
+      expect(find.byTooltip(ngL.ng_copy), findsOneWidget);
+      expect(find.byTooltip(ngL.ng_read_aloud), findsOneWidget);
+      expect(
+        fixture.gateway.calls.where((c) => c.$1 == 'prompt.submit'),
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('regenerate resolves the durable row and submits exactly once', (
+    tester,
+  ) async {
+    final fixture = RenderChat(history: _history);
+    await fixture.pump(tester);
+    await tester.tap(find.byTooltip(ngL.ng_retry));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final history = fixture.gateway.calls.where(
+      (c) => c.$1 == 'session.history',
+    );
+    expect(history, hasLength(1));
+    expect(history.single.$2['session_id'], 'render-runtime');
+    final sends = fixture.gateway.calls.where((c) => c.$1 == 'prompt.submit');
+    expect(sends, hasLength(1));
+    expect(sends.single.$2, containsPair('session_id', 'render-runtime'));
+    expect(sends.single.$2, containsPair('text', 'Explain the result'));
+    expect(sends.single.$2, containsPair('confirm_truncate', true));
+    expect(sends.single.$2, containsPair('truncate_before_row_id', 41));
+    expect(sends.single.$2, containsPair('confirm_empty_truncate', true));
+    expect(sends.single.$2['submission_id'], isNotEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('only the latest completed reply can regenerate its own prompt', (
+    tester,
+  ) async {
+    final fixture = RenderChat(
+      history: [
+        ..._history,
+        {'row_id': 43, 'role': 'user', 'content': 'Explain the next result'},
+        {'row_id': 44, 'role': 'assistant', 'content': 'The next answer'},
+      ],
+    );
+    await fixture.pump(tester);
+    expect(find.byTooltip(ngL.ng_copy), findsNWidgets(2));
+    expect(find.byTooltip(ngL.ng_retry), findsOneWidget);
+    await tester.tap(find.byTooltip(ngL.ng_retry));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final sends = fixture.gateway.calls.where((c) => c.$1 == 'prompt.submit');
+    expect(sends, hasLength(1));
+    expect(sends.single.$2, containsPair('text', 'Explain the next result'));
+    expect(sends.single.$2, containsPair('truncate_before_row_id', 43));
+    expect(sends.single.$2, containsPair('session_id', 'render-runtime'));
+    expect(find.text('A finished answer'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('reply text is selectable directly and actions remain usable', (
+    tester,
+  ) async {
+    final selected = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          selected.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
       ),
     );
-  }
-
-  testWidgets('no quick actions by default', (tester) async {
-    await pump(tester, showQuickActions: false);
-    expect(find.byKey(const Key('message-action-copy')), findsNothing);
-    expect(find.byKey(const Key('message-action-retry')), findsNothing);
-  });
-
-  testWidgets('opt-in shows copy, select, read aloud and regenerate', (
-    tester,
-  ) async {
-    await pump(tester, showQuickActions: true);
-    expect(find.byKey(const Key('message-action-copy')), findsOneWidget);
-    expect(find.byKey(const Key('message-action-select')), findsOneWidget);
-    expect(find.byKey(const Key('message-action-read')), findsOneWidget);
-    expect(find.byKey(const Key('message-action-retry')), findsOneWidget);
-    final l = await l10n();
-    expect(find.byTooltip(l.copy_message), findsOneWidget);
-    expect(find.byTooltip(l.regenerate_response), findsOneWidget);
-  });
-
-  testWidgets('row drops actions whose callbacks are absent', (tester) async {
-    await pump(
-      tester,
-      showQuickActions: true,
-      withReadAloud: false,
-      withRetry: false,
-    );
-    expect(find.byKey(const Key('message-action-read')), findsNothing);
-    expect(find.byKey(const Key('message-action-retry')), findsNothing);
-    expect(find.byKey(const Key('message-action-copy')), findsOneWidget);
-  });
-
-  testWidgets('regenerate action invokes onRetry', (tester) async {
-    var retries = 0;
-    await pump(tester, showQuickActions: true, onRetry: () async => retries++);
-    await tester.tap(find.byKey(const Key('message-action-retry')));
-    expect(retries, 1);
-  });
-
-  testWidgets('long-pressing a quick action opens the full action sheet', (
-    tester,
-  ) async {
-    await pump(tester, showQuickActions: true);
-    await tester.longPress(find.byKey(const Key('message-action-copy')));
+    final fixture = RenderChat(history: _history);
+    await fixture.pump(tester);
+    // NextGen replaces the Classic full-action sheet/Select text dialog with
+    // direct SelectionArea selection and the completed reply's inline actions.
+    await tester.longPress(find.text('A finished answer'));
     await tester.pumpAndSettle();
-    final l = await l10n();
-    expect(find.text(l.message_actions), findsOneWidget);
-    expect(find.text(l.select_text), findsWidgets);
+    final selection = tester.state<SelectionAreaState>(
+      find.ancestor(
+        of: find.text('A finished answer'),
+        matching: find.byType(SelectionArea),
+      ),
+    );
+    final copy = selection.selectableRegion.contextMenuButtonItems.singleWhere(
+      (item) => item.type == ContextMenuButtonType.copy,
+    );
+    expect(copy.onPressed, isNotNull);
+    copy.onPressed!();
+    await tester.pump();
+    expect(selected, hasLength(1));
+    expect(selected.single, isNotEmpty);
+    expect('A finished answer', contains(selected.single));
+    expect(find.byTooltip(ngL.ng_copy), findsOneWidget);
+    expect(find.byTooltip(ngL.ng_read_aloud), findsOneWidget);
+    expect(find.byTooltip(ngL.ng_retry), findsOneWidget);
+    expect(
+      fixture.gateway.calls.where((c) => c.$1 == 'prompt.submit'),
+      isEmpty,
+    );
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('copy action writes the message to the clipboard', (
+  testWidgets('copy writes the exact reply and confirms it to the user', (
     tester,
   ) async {
     final clips = <Object?>[];
@@ -102,11 +222,66 @@ void main() {
         null,
       ),
     );
-    await pump(tester, showQuickActions: true);
-    await tester.tap(find.byKey(const Key('message-action-copy')));
+    final fixture = RenderChat(history: _history);
+    await fixture.pump(tester);
+    await tester.tap(find.byTooltip(ngL.ng_copy));
     await tester.pump();
     expect(clips, ['A finished answer']);
-    final l = await l10n();
-    expect(find.text(l.message_copied), findsOneWidget);
+    expect(find.text(ngL.ng_copied), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('read aloud dispatches this reply and Stop cancels playback', (
+    tester,
+  ) async {
+    final fixture = RenderChat(history: _history);
+    final speaker = _PlaybackSpeaker();
+    final read = NgReadAloud(speaker: speaker);
+    addTearDown(() async => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(
+      await fixture.app(child: fixture.view(readAloudFactory: () => read)),
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip(ngL.ng_read_aloud));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(speaker.texts, ['A finished answer']);
+    expect(
+      read.readingKey,
+      fixture.chat.items.whereType<NgAssistantItem>().single.key,
+    );
+    await tester.tap(find.byTooltip(ngL.ng_stop).first);
+    await tester.pump();
+    expect(speaker.playing, isFalse);
+    expect(read.readingKey, isNull);
+    expect(speaker.stops, greaterThan(0));
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets(
+    'unavailable playback reports failure without speaking or submitting',
+    (tester) async {
+      final fixture = RenderChat(history: _history);
+      final speaker = _UnavailableSpeaker();
+      final read = NgReadAloud(speaker: speaker);
+      addTearDown(() async => tester.pumpWidget(const SizedBox()));
+      await tester.pumpWidget(
+        await fixture.app(child: fixture.view(readAloudFactory: () => read)),
+      );
+      await tester.pump();
+      await tester.tap(find.byTooltip(ngL.ng_read_aloud));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(speaker.texts, isEmpty);
+      expect(read.readingKey, isNull);
+      expect(
+        find.text(ngL.read_aloud_is_unavailable_on_this_device),
+        findsOneWidget,
+      );
+      expect(
+        fixture.gateway.calls.where((c) => c.$1 == 'prompt.submit'),
+        isEmpty,
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }
