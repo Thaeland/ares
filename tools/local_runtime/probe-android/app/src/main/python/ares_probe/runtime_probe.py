@@ -38,7 +38,6 @@ def ensure_hermes_source_on_path(source_dir: str) -> str:
     resolved = str(Path(source_dir).resolve())
     if resolved not in sys.path:
         sys.path.insert(0, resolved)
-    os.environ["HERMES_MOBILE_RUNTIME"] = "1"
     return resolved
 
 
@@ -553,7 +552,6 @@ def start_hermes_dashboard_service(home_dir: str, source_dir: str) -> str:
             token = secrets.token_urlsafe(32)
             os.environ["HERMES_HOME"] = str(home)
             os.environ["HOME"] = str(home)
-            os.environ["HERMES_MOBILE_RUNTIME"] = "1"
             os.environ["OPENAI_API_KEY"] = "deterministic-test-key"
             os.environ["HERMES_DASHBOARD_SESSION_TOKEN"] = token
 
@@ -982,3 +980,723 @@ def stop_loopback_uvicorn_service() -> str:
         elapsed_ms = int((time.monotonic() - t0) * 1000)
         _SERVICE_STATE.clear()
         return json.dumps({"ok": not alive, "stopped_cleanly": not alive, "elapsed_ms": elapsed_ms, "pid": os.getpid()})
+
+
+# ---------------------------------------------------------------------------
+# A6: Offline Hermes + Real Embedded llama.cpp JNI (Qwen3-0.6B-Q8_0) Proof
+# ---------------------------------------------------------------------------
+
+_OFFLINE_LOCK = threading.Lock()
+_OFFLINE_STATE: dict[str, Any] = {}
+_OFFLINE_GUARD_INSTALLED = False
+_OFFLINE_BLOCKED_ATTEMPTS: list[str] = []
+_OFFLINE_BLOCKED_LOCK = threading.Lock()
+
+
+def _is_loopback_host(host: Any) -> bool:
+    if host is None:
+        return True
+    s = str(host).strip().lower()
+    if s in ("", "127.0.0.1", "::1", "localhost"):
+        return True
+    if s.startswith("127."):
+        return True
+    return False
+
+
+def install_offline_network_guard() -> dict[str, Any]:
+    """Deny any non-loopback TCP/UDP/DNS network attempts inside this worker process.
+
+    Does NOT alter global emulator networking or other apps; enforces offline-only
+    isolation strictly inside `:local_hermes_probe`.
+    """
+    global _OFFLINE_GUARD_INSTALLED
+    if _OFFLINE_GUARD_INSTALLED:
+        return {"installed": True, "already_installed": True}
+
+    orig_getaddrinfo = socket.getaddrinfo
+    orig_create_connection = socket.create_connection
+    orig_connect = socket.socket.connect
+    orig_connect_ex = socket.socket.connect_ex
+
+    def _record_block(op: str, target: Any) -> None:
+        with _OFFLINE_BLOCKED_LOCK:
+            _OFFLINE_BLOCKED_ATTEMPTS.append(f"{op}:{target}")
+
+    def _guarded_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+        if not _is_loopback_host(host):
+            _record_block("getaddrinfo", f"{host}:{port}")
+            raise OSError(f"OFFLINE_GUARD_BLOCKED: external DNS lookup denied for {host!r}")
+        return orig_getaddrinfo(host, port, family, type, proto, flags)
+
+    def _guarded_create_connection(address, *args, **kwargs):
+        host = address[0] if isinstance(address, tuple) and address else address
+        if not _is_loopback_host(host):
+            _record_block("create_connection", f"{address}")
+            raise OSError(f"OFFLINE_GUARD_BLOCKED: external connection denied for {address!r}")
+        return orig_create_connection(address, *args, **kwargs)
+
+    def _guarded_connect(self_sock, address):
+        if self_sock.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple) and address:
+            if not _is_loopback_host(address[0]):
+                _record_block("connect", f"{address}")
+                raise OSError(f"OFFLINE_GUARD_BLOCKED: external socket.connect denied for {address!r}")
+        return orig_connect(self_sock, address)
+
+    def _guarded_connect_ex(self_sock, address):
+        if self_sock.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple) and address:
+            if not _is_loopback_host(address[0]):
+                _record_block("connect_ex", f"{address}")
+                raise OSError(f"OFFLINE_GUARD_BLOCKED: external socket.connect_ex denied for {address!r}")
+        return orig_connect_ex(self_sock, address)
+
+    socket.getaddrinfo = _guarded_getaddrinfo  # type: ignore[assignment]
+    socket.create_connection = _guarded_create_connection  # type: ignore[assignment]
+    socket.socket.connect = _guarded_connect  # type: ignore[method-assign]
+    socket.socket.connect_ex = _guarded_connect_ex  # type: ignore[method-assign]
+    _OFFLINE_GUARD_INSTALLED = True
+
+    # Self-test the guard against a non-loopback address and clear only the self-test record.
+    guard_selftest_blocked = False
+    try:
+        socket.create_connection(("1.1.1.1", 443), timeout=1.0)
+    except OSError as exc:
+        guard_selftest_blocked = "OFFLINE_GUARD_BLOCKED" in str(exc)
+    with _OFFLINE_BLOCKED_LOCK:
+        _OFFLINE_BLOCKED_ATTEMPTS.clear()
+
+    return {"installed": True, "selftest_blocked_external": guard_selftest_blocked}
+
+
+def read_proc_memory_kb() -> dict[str, int]:
+    """Read actual Linux /proc/self/status RSS/HWM and /proc/meminfo MemAvailable in KiB."""
+    out: dict[str, int] = {}
+    try:
+        for line in Path("/proc/self/status").read_text(encoding="utf-8").splitlines():
+            for key in ("VmRSS:", "VmHWM:", "VmSize:", "RssAnon:", "RssFile:"):
+                if line.startswith(key):
+                    parts = line.split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        out[key[:-1]] = int(parts[1])
+    except OSError:
+        pass
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemAvailable:"):
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].isdigit():
+                    out["MemAvailable"] = int(parts[1])
+                break
+    except OSError:
+        pass
+    return out
+
+
+def start_hermes_offline_llama_service(
+    home_dir: str,
+    source_dir: str,
+    model_path: str,
+    n_ctx: int = 4096,
+    n_threads: int = 2,
+) -> str:
+    """Start REAL Hermes dashboard backed by REAL embedded llama.cpp JNI (Qwen3) under offline guard."""
+    from ares_probe.local_llama_server import JniLlamaBackend, LocalLlamaHttpServer
+
+    with _OFFLINE_LOCK:
+        if _OFFLINE_STATE.get("server") is not None:
+            return json.dumps({
+                "ok": True,
+                "already_running": True,
+                "pid": os.getpid(),
+                "port": _OFFLINE_STATE["port"],
+                "token": _OFFLINE_STATE["token"],
+                "llama_port": _OFFLINE_STATE["llama_port"],
+                "llama_token": _OFFLINE_STATE["llama_token"],
+            })
+
+        try:
+            guard_info = install_offline_network_guard()
+            ensure_hermes_source_on_path(source_dir)
+            mem_before_load = read_proc_memory_kb()
+
+            # 1. Load genuine Qwen3 GGUF via JNI inside this worker process (NO fake server!).
+            backend = JniLlamaBackend()
+            backend.init()
+            model_info = backend.load_model(
+                model_path,
+                n_ctx=int(n_ctx),
+                n_batch=256,
+                n_threads=int(n_threads),
+            )
+            if not model_info.get("ok") or not model_info.get("loaded"):
+                return json.dumps({"ok": False, "error": f"JNI loadModel failed: {model_info}"})
+            mem_after_load = read_proc_memory_kb()
+
+            # 2. Start authenticated OpenAI-compatible loopback HTTP server backed by JNI.
+            llama_srv = LocalLlamaHttpServer(
+                backend,
+                model_id="qwen3-0.6b-q8_0",
+                default_max_tokens=96,
+                max_tokens_cap=160,
+                min_output_reserve=64,
+                default_enable_thinking=False,
+            )
+            llama_port = llama_srv.start()
+
+            # 3. Configure isolated Hermes profile with EXPLICIT mobile text-only local profile
+            # (platform_toolsets.cli: [] — zero silent truncation, zero cloud fallback!).
+            home = Path(home_dir)
+            home.mkdir(parents=True, exist_ok=True)
+            workspace = home / "workspace"
+            workspace.mkdir(parents=True, exist_ok=True)
+
+            hermes_token = secrets.token_urlsafe(32)
+            local_base_url = f"http://127.0.0.1:{llama_port}/v1"
+            os.environ["HERMES_HOME"] = str(home)
+            os.environ["HOME"] = str(home)
+            os.environ["OPENAI_BASE_URL"] = local_base_url
+            os.environ["OPENAI_API_KEY"] = llama_srv.token
+            os.environ["HERMES_DASHBOARD_SESSION_TOKEN"] = hermes_token
+
+            config_yaml = "\n".join([
+                "model:",
+                "  provider: custom",
+                "  default: qwen3-0.6b-q8_0",
+                f"  base_url: {local_base_url}",
+                "platform_toolsets:",
+                "  cli: []",
+                "terminal:",
+                f"  cwd: {workspace}",
+                "dashboard:",
+                "  turn_isolation: false",
+                "local_runtime:",
+                "  enabled: false",
+                "",
+            ])
+            (home / "config.yaml").write_text(config_yaml, encoding="utf-8")
+
+            # 4. Boot REAL Hermes dashboard FastAPI app + real app_lifespan.
+            import uvicorn
+            import hermes_cli.web_server as web_server
+
+            live_token = web_server._SESSION_TOKEN
+            web_server.app.state.bound_host = "127.0.0.1"
+            web_server.app.state.auth_required = False
+            web_server.app.state.initial_profile = ""
+
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("127.0.0.1", 0))
+            sock.listen(32)
+            hermes_port = sock.getsockname()[1]
+
+            config = uvicorn.Config(
+                web_server.app,
+                host="127.0.0.1",
+                port=hermes_port,
+                lifespan="on",
+                ws="websockets",
+                http="h11",
+                log_level="warning",
+                log_config=None,
+            )
+            server = uvicorn.Server(config)
+            started_evt = threading.Event()
+            err_box: list[str] = []
+
+            def _runner() -> None:
+                async def _serve() -> None:
+                    orig_startup = server.startup
+
+                    async def _wrapped_startup(sockets=None):
+                        await orig_startup(sockets=sockets)
+                        started_evt.set()
+
+                    server.startup = _wrapped_startup  # type: ignore[method-assign]
+                    await server.serve(sockets=[sock])
+
+                try:
+                    asyncio.run(_serve())
+                except BaseException as exc:
+                    err_box.append(f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}")
+                    started_evt.set()
+                finally:
+                    try:
+                        sock.close()
+                    except OSError:
+                        pass
+
+            thread = threading.Thread(target=_runner, name="hermes-offline-uvicorn", daemon=True)
+            thread.start()
+            if not started_evt.wait(timeout=45.0):
+                llama_srv.stop()
+                backend.unload()
+                return json.dumps({"ok": False, "error": "Hermes offline dashboard lifespan startup timeout"})
+            if err_box:
+                llama_srv.stop()
+                backend.unload()
+                return json.dumps({"ok": False, "error": err_box[0]})
+
+            mem_after_hermes = read_proc_memory_kb()
+            with _OFFLINE_BLOCKED_LOCK:
+                blocked_now = list(_OFFLINE_BLOCKED_ATTEMPTS)
+
+            _OFFLINE_STATE.update({
+                "server": server,
+                "thread": thread,
+                "backend": backend,
+                "llama_srv": llama_srv,
+                "port": hermes_port,
+                "token": live_token,
+                "llama_port": llama_port,
+                "llama_token": llama_srv.token,
+            })
+            return json.dumps({
+                "ok": True,
+                "pid": os.getpid(),
+                "port": hermes_port,
+                "token": live_token,
+                "llama_port": llama_port,
+                "llama_token": llama_srv.token,
+                "model_info": model_info,
+                "offline_guard": guard_info,
+                "blocked_external_attempts": blocked_now,
+                "mem_kb_before_load": mem_before_load,
+                "mem_kb_after_load": mem_after_load,
+                "mem_kb_after_hermes": mem_after_hermes,
+                "web_server_file": getattr(web_server, "__file__", ""),
+            })
+        except BaseException as exc:
+            return json.dumps({
+                "ok": False,
+                "error_type": type(exc).__name__,
+                "error": str(exc),
+                "traceback": traceback.format_exc(),
+            })
+
+
+def get_hermes_offline_llama_telemetry() -> str:
+    with _OFFLINE_LOCK:
+        llama_srv = _OFFLINE_STATE.get("llama_srv")
+        backend = _OFFLINE_STATE.get("backend")
+        telemetry = llama_srv.snapshot_telemetry() if llama_srv is not None else []
+        model_info = backend.model_info() if backend is not None else {"loaded": False}
+    with _OFFLINE_BLOCKED_LOCK:
+        blocked = list(_OFFLINE_BLOCKED_ATTEMPTS)
+    return json.dumps({
+        "ok": True,
+        "pid": os.getpid(),
+        "telemetry": telemetry,
+        "model_info": model_info,
+        "blocked_external_attempts": blocked,
+        "mem_kb": read_proc_memory_kb(),
+    })
+
+
+def probe_llama_unload_reload_in_worker(model_path: str, n_ctx: int = 4096, n_threads: int = 2) -> str:
+    """Exercise JNI unload and reload cleanly inside the live offline worker."""
+    with _OFFLINE_LOCK:
+        backend = _OFFLINE_STATE.get("backend")
+        if backend is None:
+            return json.dumps({"ok": False, "error": "backend not initialized"})
+        unloaded = backend.unload()
+        mem_unloaded = read_proc_memory_kb()
+        reloaded = backend.load_model(model_path, n_ctx=int(n_ctx), n_batch=256, n_threads=int(n_threads))
+        mem_reloaded = read_proc_memory_kb()
+        return json.dumps({
+            "ok": (not unloaded.get("loaded", True)) and bool(reloaded.get("loaded", False)),
+            "unloaded_info": unloaded,
+            "reloaded_info": reloaded,
+            "mem_kb_unloaded": mem_unloaded,
+            "mem_kb_reloaded": mem_reloaded,
+        })
+
+
+def stop_hermes_offline_llama_service() -> str:
+    """Cooperatively stop Hermes dashboard, local llama HTTP server, and unload JNI model."""
+    with _OFFLINE_LOCK:
+        server = _OFFLINE_STATE.get("server")
+        thread = _OFFLINE_STATE.get("thread")
+        llama_srv = _OFFLINE_STATE.get("llama_srv")
+        backend = _OFFLINE_STATE.get("backend")
+        if server is None:
+            return json.dumps({"ok": True, "was_running": False, "pid": os.getpid()})
+
+        t0 = time.monotonic()
+        telemetry = llama_srv.snapshot_telemetry() if llama_srv is not None else []
+        server.should_exit = True
+        if thread is not None:
+            thread.join(timeout=20.0)
+        alive = bool(thread is not None and thread.is_alive())
+        if llama_srv is not None:
+            llama_srv.stop()
+        if backend is not None:
+            try:
+                backend.unload()
+            except Exception:
+                pass
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+        mem_after = read_proc_memory_kb()
+        _OFFLINE_STATE.clear()
+        with _OFFLINE_BLOCKED_LOCK:
+            blocked = list(_OFFLINE_BLOCKED_ATTEMPTS)
+        return json.dumps({
+            "ok": not alive,
+            "stopped_cleanly": not alive,
+            "elapsed_ms": elapsed_ms,
+            "pid": os.getpid(),
+            "telemetry": telemetry,
+            "blocked_external_attempts": blocked,
+            "mem_kb_after_stop": mem_after,
+        })
+
+
+def _extract_ws_event(frame: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    if frame.get("method") == "event" and isinstance(frame.get("params"), dict):
+        p = frame["params"]
+        ev_type = str(p.get("type") or "")
+        payload = p.get("payload") if isinstance(p.get("payload"), dict) else p
+        return ev_type, payload
+    ev_type = str(frame.get("event") or frame.get("type") or frame.get("method") or "")
+    payload = frame.get("data") or frame.get("params") or {}
+    return ev_type, (payload if isinstance(payload, dict) else {})
+
+
+async def _ws_rpc(ws, req_id: int, method: str, params: dict[str, Any], *, timeout: float = 60.0):
+    await ws.send(json.dumps({"id": req_id, "method": method, "params": params}))
+    events: list[dict[str, Any]] = []
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        raw = await asyncio.wait_for(ws.recv(), timeout=max(0.5, deadline - time.monotonic()))
+        frame = json.loads(raw)
+        if frame.get("id") == req_id:
+            return frame, events
+        events.append(frame)
+    raise TimeoutError(f"RPC {method} (id={req_id}) timed out")
+
+
+async def _drain_hermes_turn(ws, pre_events: list[dict[str, Any]], *, timeout: float = 180.0) -> dict[str, Any]:
+    collected = list(pre_events)
+    delta_chunks: list[str] = []
+    final_text = ""
+    turn_error = ""
+    done = False
+
+    def _inspect(ev_obj: dict[str, Any]) -> bool:
+        nonlocal final_text, turn_error
+        ev_name, payload = _extract_ws_event(ev_obj)
+        if ev_name == "message.delta":
+            for k in ("delta", "text", "content"):
+                v = payload.get(k)
+                if isinstance(v, str) and v:
+                    delta_chunks.append(v)
+                    break
+        elif ev_name in ("message.complete", "turn.complete", "turn.done", "prompt.complete"):
+            for k in ("content", "text", "final_response", "response"):
+                v = payload.get(k)
+                if isinstance(v, str) and v:
+                    final_text = v
+                    break
+            return True
+        elif ev_name == "turn.error":
+            turn_error = str(payload.get("error") or payload.get("message") or payload)
+            return True
+        return False
+
+    for ev in collected:
+        if _inspect(ev):
+            done = True
+            break
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and not done:
+        try:
+            raw = await asyncio.wait_for(ws.recv(), timeout=5.0)
+        except asyncio.TimeoutError:
+            continue
+        ev = json.loads(raw)
+        collected.append(ev)
+        if _inspect(ev):
+            done = True
+            break
+
+    streamed_text = "".join(delta_chunks)
+    effective_text = final_text or streamed_text
+    return {
+        "done": done,
+        "turn_error": turn_error,
+        "events_seen": [_extract_ws_event(e)[0] for e in collected[:60]],
+        "delta_event_count": len(delta_chunks),
+        "streamed_text": streamed_text[:600],
+        "final_text": effective_text[:600],
+    }
+
+
+def probe_offline_hermes_phase1(
+    hermes_port: int,
+    hermes_token: str,
+    llama_port: int,
+    llama_token: str,
+    home_dir: str,
+) -> str:
+    """Phase 1 of A6: auth/guard checks, overlap rejection, stream cancel, and real Qwen3 Hermes turn #1."""
+    import httpx
+    import websockets
+
+    async def _run() -> dict[str, Any]:
+        h_base = f"http://127.0.0.1:{hermes_port}"
+        h_ws_base = f"ws://127.0.0.1:{hermes_port}"
+        l_base = f"http://127.0.0.1:{llama_port}"
+        out: dict[str, Any] = {}
+
+        # 1. Local llama.cpp HTTP auth checks (strict Bearer-only, reject query-string tokens!)
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            l_unauth = await client.get(f"{l_base}/v1/models")
+            l_wrong = await client.get(f"{l_base}/v1/models", headers={"Authorization": "Bearer wrong-token"})
+            l_query = await client.get(f"{l_base}/v1/models?token={llama_token}")
+            l_ok = await client.get(f"{l_base}/v1/models", headers={"Authorization": f"Bearer {llama_token}"})
+            l_chat_wrong = await client.post(
+                f"{l_base}/v1/chat/completions",
+                headers={"Authorization": "Bearer wrong-token"},
+                json={"model": "qwen3-0.6b-q8_0", "messages": [{"role": "user", "content": "hi"}]},
+            )
+            out["llama_http_auth"] = {
+                "unauth_models_status": l_unauth.status_code,
+                "wrong_token_models_status": l_wrong.status_code,
+                "query_token_models_status": l_query.status_code,
+                "valid_token_models_status": l_ok.status_code,
+                "wrong_token_chat_status": l_chat_wrong.status_code,
+                "models_body": l_ok.json() if l_ok.status_code == 200 else {},
+            }
+
+            # 2. Hermes dashboard HTTP auth checks
+            h_health = await client.get(f"{h_base}/api/health")
+            h_unauth = await client.get(f"{h_base}/api/sessions")
+            h_wrong = await client.get(f"{h_base}/api/sessions", headers={"Authorization": "Bearer wrong-token"})
+            h_ok = await client.get(f"{h_base}/api/sessions", headers={"Authorization": f"Bearer {hermes_token}"})
+            out["hermes_http_auth"] = {
+                "health_status": h_health.status_code,
+                "unauth_sessions_status": h_unauth.status_code,
+                "wrong_token_sessions_status": h_wrong.status_code,
+                "valid_token_sessions_status": h_ok.status_code,
+            }
+
+        # 3. Direct streaming cancellation + overlapping-request 409 check on JNI-backed server
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            overlap_status = 0
+            overlap_body = ""
+            cancel_chunks = 0
+            async with client.stream(
+                "POST",
+                f"{l_base}/v1/chat/completions",
+                headers={"Authorization": f"Bearer {llama_token}"},
+                json={
+                    "model": "qwen3-0.6b-q8_0",
+                    "stream": True,
+                    "max_tokens": 96,
+                    "temperature": 0.2,
+                    "messages": [{"role": "user", "content": "Count from 1 to 40 separated by commas."}],
+                },
+            ) as stream_resp:
+                async for line in stream_resp.aiter_lines():
+                    if not line.startswith("data: ") or line == "data: [DONE]":
+                        continue
+                    chunk = json.loads(line[6:])
+                    delta_text = ((chunk.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
+                    if delta_text:
+                        cancel_chunks += 1
+                        if cancel_chunks == 1:
+                            # While stream #1 is actively generating, issue overlapping call #2 -> must 409 busy!
+                            r_overlap = await client.post(
+                                f"{l_base}/v1/chat/completions",
+                                headers={"Authorization": f"Bearer {llama_token}"},
+                                json={
+                                    "model": "qwen3-0.6b-q8_0",
+                                    "stream": False,
+                                    "max_tokens": 16,
+                                    "messages": [{"role": "user", "content": "overlapping"}],
+                                },
+                            )
+                            overlap_status = r_overlap.status_code
+                            overlap_body = r_overlap.text[:300]
+                        if cancel_chunks >= 3:
+                            # Close stream early to trigger HTTP/JNI cancellation!
+                            break
+            # Brief settle so server finishes cancel + endGeneration before Hermes turn
+            await asyncio.sleep(1.5)
+            out["overlap_and_cancel"] = {
+                "overlap_status": overlap_status,
+                "overlap_body": overlap_body,
+                "chunks_before_cancel": cancel_chunks,
+            }
+
+        # 4. Hermes WS auth rejection (unauth + wrong token) & embedded mobile /api/pty refusal (4403)
+        unauth_ws_rejected = False
+        try:
+            async with websockets.connect(f"{h_ws_base}/api/ws", open_timeout=10) as ws_bad:
+                await asyncio.wait_for(ws_bad.recv(), timeout=5.0)
+        except Exception:
+            unauth_ws_rejected = True
+
+        wrong_ws_rejected = False
+        try:
+            async with websockets.connect(f"{h_ws_base}/api/ws?token=wrong-token", open_timeout=10) as ws_wrong:
+                await asyncio.wait_for(ws_wrong.recv(), timeout=5.0)
+        except Exception:
+            wrong_ws_rejected = True
+
+        pty_blocked_code = 0
+        pty_blocked_reason = ""
+        try:
+            async with websockets.connect(f"{h_ws_base}/api/pty?token={hermes_token}", open_timeout=10) as ws_pty:
+                await asyncio.wait_for(ws_pty.recv(), timeout=5.0)
+        except Exception as exc:
+            rcvd = getattr(exc, "rcvd", None)
+            if rcvd is not None:
+                pty_blocked_code = int(getattr(rcvd, "code", 0) or 0)
+                pty_blocked_reason = str(getattr(rcvd, "reason", "") or "")
+            else:
+                pty_blocked_reason = f"{type(exc).__name__}: {exc}"
+        out["ws_guards"] = {
+            "unauth_ws_rejected": unauth_ws_rejected,
+            "wrong_token_ws_rejected": wrong_ws_rejected,
+            "pty_blocked_code": pty_blocked_code,
+            "pty_blocked_reason": pty_blocked_reason,
+        }
+
+        # 5. Authenticated Hermes WS: cli.exec blocked -> session.create -> REAL Qwen3 Turn #1 -> save & close
+        t_turn1 = time.monotonic()
+        async with websockets.connect(f"{h_ws_base}/api/ws?token={hermes_token}", open_timeout=15) as ws1:
+            ready_frame = json.loads(await asyncio.wait_for(ws1.recv(), timeout=15.0))
+            ready_type, _ = _extract_ws_event(ready_frame)
+            out["ws_ready_event"] = ready_type
+
+            cli_resp, _ = await _ws_rpc(ws1, 1, "cli.exec", {"argv": ["--version"]}, timeout=15.0)
+            out["cli_exec_result"] = cli_resp.get("result") or cli_resp.get("error")
+
+            create_resp, _ = await _ws_rpc(ws1, 2, "session.create", {"source": "android-offline-probe"}, timeout=30.0)
+            if "error" in create_resp:
+                raise RuntimeError(f"session.create failed: {create_resp}")
+            create_res = create_resp["result"]
+            session_id = create_res["session_id"]
+            stored_session_id = create_res.get("stored_session_id") or session_id
+            out["created_session_id"] = session_id
+            out["stored_session_id"] = stored_session_id
+
+            prompt1 = "Remember the code word ALBATROSS-7 and reply with one brief friendly sentence."
+            submit_resp, pre_events = await _ws_rpc(
+                ws1,
+                3,
+                "prompt.submit",
+                {"session_id": session_id, "text": prompt1},
+                timeout=180.0,
+            )
+            if "error" in submit_resp:
+                raise RuntimeError(f"prompt.submit failed: {submit_resp}")
+            turn1 = await _drain_hermes_turn(ws1, pre_events, timeout=180.0)
+            turn1["wall_ms"] = int((time.monotonic() - t_turn1) * 1000)
+            out["turn1"] = turn1
+
+            save_resp, _ = await _ws_rpc(ws1, 4, "session.save", {"session_id": session_id}, timeout=20.0)
+            close_resp, _ = await _ws_rpc(ws1, 5, "session.close", {"session_id": session_id}, timeout=20.0)
+            out["save_ok"] = "error" not in save_resp
+            out["close_ok"] = "error" not in close_resp
+
+        state_db = Path(home_dir) / "state.db"
+        out["state_db_exists"] = state_db.is_file()
+        out["state_db_bytes"] = state_db.stat().st_size if state_db.is_file() else 0
+        out["ok"] = True
+        return out
+
+    try:
+        return json.dumps(asyncio.run(_run()), ensure_ascii=False)
+    except BaseException as exc:
+        return json.dumps({
+            "ok": False,
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+            "traceback": traceback.format_exc(),
+        })
+
+
+def probe_offline_hermes_phase2_resume(
+    hermes_port: int,
+    hermes_token: str,
+    stored_session_id: str,
+    home_dir: str,
+) -> str:
+    """Phase 2 of A6 (after true worker process death & restart): resume same history & generate Qwen3 follow-up."""
+    import websockets
+
+    async def _run() -> dict[str, Any]:
+        h_ws_base = f"ws://127.0.0.1:{hermes_port}"
+        out: dict[str, Any] = {}
+        t_turn2 = time.monotonic()
+        async with websockets.connect(f"{h_ws_base}/api/ws?token={hermes_token}", open_timeout=15) as ws2:
+            ready_frame = json.loads(await asyncio.wait_for(ws2.recv(), timeout=15.0))
+            out["ws_ready_event"] = _extract_ws_event(ready_frame)[0]
+
+            list_resp, _ = await _ws_rpc(ws2, 20, "session.list", {"limit": 20}, timeout=20.0)
+            sessions_list = (list_resp.get("result") or {}).get("sessions") or []
+            listed_ids = [s.get("id") or s.get("session_id") for s in sessions_list if isinstance(s, dict)]
+            out["listed_session_count"] = len(sessions_list)
+            out["listed_session_ids"] = listed_ids[:10]
+
+            resume_target = stored_session_id if stored_session_id in listed_ids else (listed_ids[0] if listed_ids else stored_session_id)
+            resume_resp, _ = await _ws_rpc(
+                ws2,
+                21,
+                "session.resume",
+                {"session_id": resume_target, "source": "android-offline-probe"},
+                timeout=30.0,
+            )
+            if "error" in resume_resp:
+                raise RuntimeError(f"session.resume failed after process restart: {resume_resp}")
+            resume_res = resume_resp["result"]
+            resumed_sid = resume_res.get("session_id")
+            msgs = resume_res.get("messages") or []
+            out["resumed_session_id"] = resumed_sid
+            out["resumed_message_count"] = resume_res.get("message_count", len(msgs))
+            out["resumed_messages"] = [
+                {
+                    "role": m.get("role"),
+                    "text": str(m.get("text") if m.get("text") is not None else (m.get("content") or ""))[:300],
+                }
+                for m in msgs
+                if isinstance(m, dict)
+            ]
+
+            prompt2 = "What code word did I ask you to remember earlier? Reply briefly."
+            submit_resp, pre_events = await _ws_rpc(
+                ws2,
+                22,
+                "prompt.submit",
+                {"session_id": resumed_sid, "text": prompt2},
+                timeout=180.0,
+            )
+            if "error" in submit_resp:
+                raise RuntimeError(f"follow-up prompt.submit failed: {submit_resp}")
+            turn2 = await _drain_hermes_turn(ws2, pre_events, timeout=180.0)
+            turn2["wall_ms"] = int((time.monotonic() - t_turn2) * 1000)
+            out["turn2"] = turn2
+
+            save_resp, _ = await _ws_rpc(ws2, 23, "session.save", {"session_id": resumed_sid}, timeout=20.0)
+            close_resp, _ = await _ws_rpc(ws2, 24, "session.close", {"session_id": resumed_sid}, timeout=20.0)
+            out["save_ok"] = "error" not in save_resp
+            out["close_ok"] = "error" not in close_resp
+
+        state_db = Path(home_dir) / "state.db"
+        out["state_db_exists"] = state_db.is_file()
+        out["state_db_bytes"] = state_db.stat().st_size if state_db.is_file() else 0
+        out["ok"] = True
+        return out
+
+    try:
+        return json.dumps(asyncio.run(_run()), ensure_ascii=False)
+    except BaseException as exc:
+        return json.dumps({
+            "ok": False,
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+            "traceback": traceback.format_exc(),
+        })

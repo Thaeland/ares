@@ -277,3 +277,66 @@ The following platform tracks were **NOT built or tested** in this Android-first
    - Official PyPI `cp314` `win_amd64` wheels exist; Windows `ARM64` (`win_arm64`) may require targeted native wheel builds (notably `cryptography` as already noted in upstream `pm/native_build.py`).
    - Primary packaging seams: embedded CPython 3.14 distribution, Windows Defender / DLL self-lock avoidance (Hermes's existing lazy `cryptography` discipline), loopback firewall rules for `127.0.0.1`, and `CREATE_NO_WINDOW` (`windows_hide_flags()`) for managed subprocesses.
 
+
+
+---
+
+## 13. Addendum — A5 Embedded Android `llama.cpp` JNI & A6 Combined Offline Hermes Proof
+
+- **Date:** 2026-12-04
+- **Ares worktree / branch:** `/Volumes/Storage/Hermes/workspace/ares-mobile-native-wheels`, branch `spike/mobile-native-wheels`
+- **Local Hermes fork:** `/Volumes/Storage/Hermes/workspace/hermes-ares-runtime`, branch `mobile-runtime/android-portability`
+  - **Upstream base commit:** `13bed071c448c7b2d63a89cc1db1eae2005aaf35`
+  - **Local fork HEAD:** `838c44a941ce2cbbfb93cb51265d9e40d0e4e585` (2 new commits on top of `d6d90ea2`: `f25f22ad` parent-review remediation + `838c44a9` bounded local text-only context floor). No remote push, tag, or production install performed.
+- **Test target:** Android Emulator `emulator-5580` (`sdk_gphone64_arm64`, `arm64-v8a`, Android 15 / API 35, 4 vCPU, `2,531,992 KiB` / `2.41 GiB` total RAM). **No physical Android phone was attached; all timing and memory measurements below are emulator-only diagnostics.**
+- **Scope:** Embedded Android ARM64 `llama.cpp` JNI proof (`A5`) and combined offline Hermes + real `Qwen3-0.6B-Q8_0.gguf` basic-chat proof (`A6`) inside unique `com.hermesagent.ares.localprobe`. No product UI shipped; reliable agent tool-calling on a 0.6B model remains **unproven** (`basic-chat-text-only-local-profile` only).
+
+### 13.1 Updated Gate Verdict (A1–A6)
+
+| Gate | Status | Evidence Summary |
+|---|---|---|
+| **A5** Embedded Android ARM64 `llama.cpp` JNI + real Qwen3 inference | **PASS** | Compiled `libares_llama.so` from pinned upstream `llama.cpp` (`1579b02545274244eb159d204218d8dfab37baf0`) via Android NDK `28.2.13676358`, `arm64-v8a`, `c++_static`, CPU NEON (`CPU : NEON = 1 \| ARM_FMA = 1 \| REPACK = 1`), 16 KB alignment (`0x4000` on all `PT_LOAD` segments), `-j4`, zero GPU/OpenMP/subprocess deps. Staged verified `Qwen3-0.6B-Q8_0.gguf` (`639,446,688 B`, SHA-256 `9465e63a...`) into app-private `files/local-models/` (`0` GGUF files in APK/repo). On `emulator-5580` (`nativeLlamaJniLoadGenerateCancelUtf8Reload`, `2.670s`): real Qwen3 Jinja chat template (`supports_enable_thinking=true`, non-thinking `<think>\n\n</think>` mode), real UTF-8 multi-byte + 4-byte emoji roundtrip (`"I can read UTF-8 text: café, 東京, and 🚀."`, `48` prompt tokens, `19` completion tokens, `256 ms` prefill / `175 ms` decode), cross-thread cancellation (`cancelled=true`, stopped at `3` tokens / `28 ms` decode), and clean unload/reload (`PSS` `1,540,259 KiB` -> `234,494 KiB` on unload; post-reload generation `"2 + 2 = 4"`). |
+| **A6** Combined offline Hermes + real Qwen3 + true worker process restart | **PASS (basic-chat text-only local profile — reliable tool-calling UNPROVEN)** | On `emulator-5580` (`realHermesOfflineEndToEndWithLocalQwenAndProcessRestart`, `30.431s`, **no mock/deterministic inference server**): real Hermes `hermes_cli.web_server.app` + `app_lifespan` ran in separate `:local_hermes_probe` worker process backed by an authenticated loopback OpenAI server (`127.0.0.1:0`, Bearer-only auth, query-string tokens rejected `401`) calling `LlamaNative` JNI in-process with `platform_toolsets.cli: []`. Verified strict auth on both Hermes & local llama endpoints, embedded `/api/pty` pre-accept refusal (`HTTP 403`), `cli.exec` blocked, overlapping `/v1/chat/completions` rejection (`409 busy`), stream cancellation (`4` tokens, `cancelled=true`), JNI unload/reload, real streamed Qwen3 Turn 1 (`847` rendered prompt tokens / `4096` `n_ctx` / `64` reserve, `5` `message.delta` frames, `7,074 ms` prefill / `124 ms` decode), durable `state.db` save (`356,352 B`), **true `:local_hermes_probe` worker process kill & cold restart (`worker_pid_1=11343` -> `worker_pid_2=11541`)**, `session.list` + `session.resume` restoring exact 2-message Turn 1 transcript, and real streamed Qwen3 Turn 2 follow-up (`876` prompt tokens, `5` `message.delta` frames, `4,519 ms` prefill / `92 ms` decode, recalled `"ALBATROSS-7"` across cold process death). Process-local offline network guard (`socket.getaddrinfo`/`create_connection`/`connect`) verified active via self-test (`1.1.1.1:443` blocked) and recorded **0** external/cloud network attempts across both phases. |
+| **A4** Deterministic transport regression | **PASS (retained isolated regression)** | `realHermesDashboardLifespanAuthWsRpcSessionCreateSendPersistResume` (`9.279s`) retained unchanged as an isolated deterministic transport/session regression; all `8/8` instrumentation tests passed (`0` failures, `0` errors, `46.489s`). |
+
+### 13.2 Parent Review Findings Remediated in Local Hermes Fork
+
+1. **Scoped profile store bootstrap (no global `close_all_stores()`):** Removed `persistence_assembly.close_all_stores()` from `hermes_platform.mobile_runtime.ensure_mobile_profile_store()` (`hermes-ares-runtime` commit `f25f22ad`). Exiting `with persistence_assembly.open_persistence(scope)` releases only that profile's reference while leaving other live profile stores open, proven by a two-profile TDD regression (`test_ensure_mobile_profile_store_preserves_other_live_profile_store`, verified RED before fix and GREEN after).
+2. **Removed `HERMES_MOBILE_RUNTIME` env flag & `sys.platform` test mocking:** `is_embedded_mobile_runtime()` now relies solely on native `sys.platform in ("android", "ios")` with explicit optional data inputs (`platform`, `executable`) for host-independent unit tests — zero `sys.platform` patching and zero non-secret `HERMES_*` env flags.
+3. **Capability manifest labeled as declaration + `/api/pty` guard tightened:** `mobile_runtime_profile()` now sets `"manifest_kind": "declaration"` and explicitly separates `"enforced_guards"` from declared capabilities/packaging exclusions (removing unverified `"sandboxed_workspace"` enforcement claims). Added an actual backend guard in `hermes_cli/web_routers/chat_ws.py:pty_ws` via `host_pty_disabled_reason()` (verified both in host pytest and live on `emulator-5580` rejecting `/api/pty` pre-accept with `HTTP 403`).
+4. **Canonical test runner (`scripts/run_tests.sh`):** Ran `tests/hermes_platform/` (`208` passed, `0` failed, `5` platform-marked Linux/Windows tests skipped on macOS) via canonical `scripts/run_tests.sh` using isolated `HERMES_PYTHON` (`build/local-runtime/hermes-test-venv/bin/python`) without mutating `~/.hermes`. Note: full upstream PM environment provisioning was not run; `hermes-test-venv` provides isolated pytest parity for the touched `hermes_platform` / `persistence` / `web_routers` modules.
+5. **Bounded local mobile context floor (`>= 2048` for zero-tool local text-only):** Running real Hermes against an honest `n_ctx: 4096` `/v1/models` server surfaced upstream `agent/agent_init.py:_enforce_minimum_context()`'s hard `64,000`-token floor. Added `minimum_context_length_for_runtime()` (`838c44a9`) relaxing the floor to `2048` **only** when `is_embedded_mobile_runtime() and is_local_server(...) and not has_tools`, leaving desktop, cloud, and tool-enabled sessions strictly at `64,000`.
+
+### 13.3 Pinned Native Artifacts, Hashes, ELF Alignment & Licence Manifest
+
+Full machine-generated manifests: `build/local-runtime/evidence/llama-jni-build-manifest.json` and `build/local-runtime/evidence/a5-a6-hash-and-elf-manifest.json`.
+
+| Artifact | Size (bytes) | SHA-256 | Audit / Licence |
+|---|---|---|---|
+| `llama.cpp` source archive (`1579b02545274244eb159d204218d8dfab37baf0`) | `40,280,228` | `4dbb399c78926173db017bf6305c2293193d6701def327ecb886790ec8016862` | MIT (`ggml` MIT, `nlohmann/json` MIT, `cpp-httplib` MIT, `sheredom/subprocess.h` Unlicense, `xxhash` BSD-2-Clause, `sha1`/`sha256` Public Domain, `rotate-bits` MIT — **0 GPL/AGPL**) |
+| `Qwen3-0.6B-Q8_0.gguf` (rev `23749fef...`, staged app-private only) | `639,446,688` | `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031` | Apache-2.0 (`0` `.gguf` entries in APK or git) |
+| Host-built `libares_llama.so` (NDK `28.2.13676358`, `--strip-debug`) | `13,207,096` | `b40adfcbbc56e87070c4d5ca9daf2adf6c77af9da1d14ea64087ccaa1edfe18f` | `ELF64 AArch64 DYN`, 3x `PT_LOAD 0x4000`, `DT_NEEDED: libandroid.so, liblog.so, libm.so, libdl.so, libc.so` |
+| APK-packaged `lib/arm64-v8a/libares_llama.so` (AGP stripped) | `10,007,664` | `1123835fb50c5decf9be43cbd42686e121a26a3fa396c8a4e543b2e90114042e` | `ELF64 AArch64 DYN`, 3x `PT_LOAD 0x4000`, same 5 base Android NDK libs |
+| `hermes-mobile-runtime.tgz` (fork `838c44a9`, `3,374` files) | `15,963,862` | `7c9a2aef4a8740230b35e9b8d5b580a5331669877e5e129c0d11ed2ff68e5a8f` | MIT |
+| Final probe APK (`app-debug.apk`) | `72,256,387` | `535fd94959a20a7329464f7aebb11d998d8a910ca75878c527d34971248b05a2` | **78/78** `.so` binaries across APK + Chaquopy `.imy` pass `AArch64` + `0x4000` (16 KB) audit (`0` failures) |
+| Instrumentation test APK (`app-debug-androidTest.apk`) | `977,676` | `a4286129b0aeb64b0e237762cdc9115ca188a52fa74f579f1aefc4dfe0de50b5` | `8/8` passing (`build/local-runtime/evidence/androidTest-results-a5-a6/TEST-MedScriptAudit35(AVD) - 15.xml`) |
+
+### 13.4 Measured Emulator Memory & Timing Diagnostics (Emulator-Only — NOT Physical Device)
+
+- **A5 Standalone JNI (`com.hermesagent.ares.localprobe`, `n_ctx=4096`, `n_threads=2`):**
+  - Before load: `totalPss = 192,987 KiB` (`188 MiB`), `VmRSS = 202,900 KiB`
+  - After model+KV load (`442 ms`): `totalPss = 1,540,259 KiB` (`1,504 MiB`, `nativePss = 1,168,822 KiB`), `VmRSS = 1,551,528 KiB`, `VmHWM = 1,622,952 KiB`
+  - Generation #1 (`48` prompt tokens -> `19` completion tokens): `256 ms` prefill, `175 ms` decode (`431 ms` total)
+  - After unload: `totalPss = 234,494 KiB` (`229 MiB`), `VmRSS = 251,532 KiB` (~`1.27 GiB` PSS reclaimed cleanly)
+- **A6 Combined Offline Hermes + JNI Qwen3 (`:local_hermes_probe`, `n_ctx=4096`, `n_threads=2`, `platform_toolsets.cli: []`):**
+  - Worker #1 (`PID 11343`): before load `VmRSS = 132,516 KiB` (`MemAvailable = 1,302,764 KiB`); after load `VmRSS = 1,610,924 KiB`; peak `VmHWM = 1,853,916 KiB` (`~1,810 MiB`); after unload `VmRSS = 267,372 KiB` (`MemAvailable = 1,500,620 KiB`); Turn 1 (`847` rendered prompt tokens, `64` output reserve, `5` completion tokens): `7,074 ms` prefill / `124 ms` decode (`9,672 ms` end-to-end WS wall time); cooperative stop `795 ms`.
+  - Worker #2 after process kill (`PID 11541`): reload `962 ms`; peak `VmHWM = 1,845,404 KiB`, `MemAvailable` dipped to `296,844 KiB` (`~290 MiB`) during Turn 2; Turn 2 (`876` rendered prompt tokens including restored Turn 1 history, `5` completion tokens): `4,519 ms` prefill / `92 ms` decode (`5,943 ms` end-to-end WS wall time); cooperative stop `387 ms`.
+
+### 13.5 Known Limitations, Security Caveats & Product Gaps Before Phase B
+
+1. **Memory headroom at 4096 FP16 KV on 2.5 GiB RAM:** Peak worker `VmHWM` reached `~1.81 GiB` (leaving only `~290 MiB` `MemAvailable` on the `2.41 GiB` emulator). Production mobile builds should consider quantized KV cache (`Q8_0`), device-RAM-tiered `n_ctx` defaults, and `onTrimMemory` unload hooks.
+2. **Basic-chat proof only (tool-calling unproven):** A6 ran with explicit `platform_toolsets.cli: []` (`had_tools=false`, `847` rendered system+user prompt tokens). Full Hermes tool schemas and reliable tool-calling on `Qwen3-0.6B` remain unproven and are still gated at `64K` context.
+3. **Existing Hermes loopback WS `?token=` auth:** Our new JNI-backed OpenAI server strictly enforces `Authorization: Bearer` headers and rejects query-string tokens (`401`), but Hermes's existing loopback `/api/ws` endpoint still authenticates via `?token=` on non-webapp surfaces (`hermes_cli/web_server_chat.py:357`). Migrating mobile WS auth to one-use ticket or header-only auth remains a pre-production security follow-up.
+4. **Offline isolation scope:** A6 enforced zero external/cloud inference via a process-local Python socket/DNS denial guard inside `:local_hermes_probe` (verified active via self-test, `0` blocked external attempts during Hermes operation) without altering global emulator networking; this is a controlled transport-guard proof, not a full device airplane-mode test.
+5. **No physical device testing:** Emulator latency/throughput/memory figures do not predict real phone thermals, LMK behaviour, or NEON/dotprod/i8mm/KleidiAI speedups on physical ARM64 SoCs.
+6. **Public `/api/*` loopback paths & unexercised security surfaces:** `hermes_cli/dashboard_auth/public_paths.py` still exempts `/api/status`, `/api/model/info`, etc. on loopback, and `cryptography`/`cffi` encrypted-vault/Bitwarden paths remain excluded/unexercised in this mobile V1 closure.
