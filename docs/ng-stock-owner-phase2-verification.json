@@ -1,0 +1,349 @@
+{
+  "base": {
+    "log": "ng-controller-base-comparison.jsonl",
+    "counts_by_file": {
+      "ng_stock_owner_adapter_test.dart": {
+        "success": 18
+      },
+      "deployment_token_transport_test.dart": {
+        "success": 5
+      },
+      "ws_server_requests_test.dart": {
+        "success": 9
+      },
+      "local_runtime_integration_test.dart": {
+        "success": 13
+      },
+      "ng_rest_pane_isolation_test.dart": {
+        "success": 4
+      },
+      "nextgen_notification_approval_root_test.dart": {
+        "success": 1
+      },
+      "nextgen_remote_answered_request_test.dart": {
+        "success": 6
+      },
+      "prepared_image_recovery_test.dart": {
+        "success": 10,
+        "failure": 2
+      },
+      "composer_recheck_regression_ng_test.dart": {
+        "success": 27
+      },
+      "nextgen_model_switch_test.dart": {
+        "success": 10
+      },
+      "normal_gateway_application_session_test.dart": {
+        "success": 47
+      },
+      "normal_gateway_response_presentation_test.dart": {
+        "success": 50
+      },
+      "normal_gateway_history_presentation_owner_test.dart": {
+        "success": 11
+      },
+      "normal_gateway_terminal_ownership_test.dart": {
+        "success": 11
+      },
+      "normal_gateway_alias_authority_wire_test.dart": {
+        "success": 9
+      },
+      "normal_gateway_alias_handoff_wire_test.dart": {
+        "success": 7
+      },
+      "normal_gateway_alias_received_history_test.dart": {
+        "success": 22
+      },
+      "normal_gateway_alias_retirement_test.dart": {
+        "success": 22
+      },
+      "normal_gateway_operational_activity_test.dart": {
+        "success": 17
+      },
+      "normal_gateway_submission_epoch_test.dart": {
+        "success": 2
+      },
+      "normal_gateway_epoch_boundary_test.dart": {
+        "success": 6
+      },
+      "normal_gateway_remote_answered_request_test.dart": {
+        "success": 4
+      },
+      "duplicate_review_persisted_turn_wire_test.dart": {
+        "success": 4,
+        "error": 6
+      },
+      "normal_gateway_persisted_turn_wire_test.dart": {
+        "error": 8
+      },
+      "normal_gateway_stock_idle_settlement_test.dart": {
+        "error": 1
+      },
+      "independent_core78_stock_received_status_test.dart": {
+        "error": 4
+      }
+    },
+    "failed_names": [
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 400.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 400.0",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=true",
+      "NextGen sends retained identity and correct image transport (canonical=false)",
+      "NextGen sends retained identity and correct image transport (canonical=true)",
+      "held route Refresh cannot revive a newer alias presentation veto",
+      "newer alias presentation veto survives the older admission snapshot",
+      "review: new turn fences held context error=false settledBeforeRelease=false",
+      "review: new turn fences held context error=false settledBeforeRelease=true",
+      "review: new turn fences held context error=true settledBeforeRelease=false",
+      "review: new turn fences held context error=true settledBeforeRelease=true",
+      "successful stock completion followed by resumed idle shows no unknown-outcome warning"
+    ],
+    "assertion_or_runtime_failures": [
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 400.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 400.0",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=true",
+      "NextGen sends retained identity and correct image transport (canonical=false)",
+      "NextGen sends retained identity and correct image transport (canonical=true)",
+      "held route Refresh cannot revive a newer alias presentation veto",
+      "newer alias presentation veto survives the older admission snapshot",
+      "review: new turn fences held context error=false settledBeforeRelease=false",
+      "review: new turn fences held context error=false settledBeforeRelease=true",
+      "review: new turn fences held context error=true settledBeforeRelease=false",
+      "review: new turn fences held context error=true settledBeforeRelease=true",
+      "successful stock completion followed by resumed idle shows no unknown-outcome warning"
+    ],
+    "timer_only_failures": [
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=false"
+    ],
+    "done": [
+      {
+        "success": false,
+        "type": "done",
+        "time": 124598
+      }
+    ]
+  },
+  "phase2": {
+    "log": "ng-controller-4ad709d4-final.jsonl",
+    "counts_by_file": {
+      "ng_stock_controller_integration_test.dart": {
+        "success": 5,
+        "failure": 1
+      },
+      "ng_stock_owner_adapter_test.dart": {
+        "success": 18
+      },
+      "deployment_token_transport_test.dart": {
+        "success": 5
+      },
+      "ws_server_requests_test.dart": {
+        "success": 9
+      },
+      "local_runtime_integration_test.dart": {
+        "success": 13
+      },
+      "ng_rest_pane_isolation_test.dart": {
+        "success": 4
+      },
+      "nextgen_notification_approval_root_test.dart": {
+        "success": 1
+      },
+      "nextgen_remote_answered_request_test.dart": {
+        "success": 6
+      },
+      "prepared_image_recovery_test.dart": {
+        "success": 10,
+        "failure": 2
+      },
+      "composer_recheck_regression_ng_test.dart": {
+        "success": 24,
+        "error": 3
+      },
+      "nextgen_model_switch_test.dart": {
+        "failure": 9,
+        "error": 1
+      },
+      "normal_gateway_application_session_test.dart": {
+        "success": 47
+      },
+      "normal_gateway_response_presentation_test.dart": {
+        "success": 50
+      },
+      "normal_gateway_history_presentation_owner_test.dart": {
+        "success": 11
+      },
+      "normal_gateway_terminal_ownership_test.dart": {
+        "success": 11
+      },
+      "normal_gateway_alias_authority_wire_test.dart": {
+        "success": 9
+      },
+      "normal_gateway_alias_handoff_wire_test.dart": {
+        "success": 3,
+        "error": 4
+      },
+      "normal_gateway_alias_received_history_test.dart": {
+        "success": 22
+      },
+      "normal_gateway_alias_retirement_test.dart": {
+        "success": 22
+      },
+      "normal_gateway_operational_activity_test.dart": {
+        "success": 17
+      },
+      "normal_gateway_submission_epoch_test.dart": {
+        "success": 2
+      },
+      "normal_gateway_epoch_boundary_test.dart": {
+        "success": 6
+      },
+      "normal_gateway_remote_answered_request_test.dart": {
+        "success": 4
+      },
+      "duplicate_review_persisted_turn_wire_test.dart": {
+        "success": 6,
+        "error": 4
+      },
+      "normal_gateway_persisted_turn_wire_test.dart": {
+        "error": 8
+      },
+      "normal_gateway_stock_idle_settlement_test.dart": {
+        "error": 1
+      },
+      "independent_core78_stock_received_status_test.dart": {
+        "error": 4
+      }
+    },
+    "failed_names": [
+      "BLOCKER: preexisting remote running binding must veto local admission",
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 400.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 400.0",
+      "NextGen delayed create converges in the retained controller; canonical view before reply=false",
+      "NextGen delayed create converges in the retained controller; canonical view before reply=true",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=true",
+      "NextGen sends retained identity and correct image transport (canonical=false)",
+      "NextGen sends retained identity and correct image transport (canonical=true)",
+      "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (a later turn)",
+      "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (first turn)",
+      "canonical-first restart recovers an active owner receipt without replay",
+      "confirmation_required rolls label back until confirmed with token",
+      "existing chat on session-authority gateway sends session.mutate",
+      "held route Refresh cannot revive a newer alias presentation veto",
+      "intake limits RNG6b two overlapping drops with one slot left give maxRemoteAttachmentDrafts, and the send carries no more",
+      "legacy gateway falls back to session.mutate on use_session_mutation_model and rolls back on failure",
+      "model sheet handles confirmation dialog, cancel, and deferred toast",
+      "new chat reports error if gateway ignores picked model on create",
+      "new chat sends picked model and reasoning in session.create",
+      "pick while stored chat is still attaching waits for attach and mutates",
+      "review: failed automatic context is bounded and manual Refresh retries",
+      "review: new turn fences held context error=false settledBeforeRelease=true",
+      "review: new turn fences held context error=true settledBeforeRelease=true",
+      "revision_conflict adopts fresh revision and retries once with new request_id",
+      "session.updated rolls back deferred pick on boundary confirmation or refusal",
+      "successful stock completion followed by resumed idle shows no unknown-outcome warning",
+      "transport failure retains request_id and sent confirmation token for exact retry",
+      "two real NextGen routes over one controller retain one turn and the newer draft"
+    ],
+    "assertion_or_runtime_failures": [
+      "BLOCKER: preexisting remote running binding must veto local admission",
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK canonical-controls failed partial then successful identical-body receipt at 400.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 1000.0",
+      "CORE78-STOCK known-status failed partial then successful identical-body receipt at 400.0",
+      "NextGen delayed create converges in the retained controller; canonical view before reply=false",
+      "NextGen delayed create converges in the retained controller; canonical view before reply=true",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=false",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=false",
+      "NextGen sends retained identity and correct image transport (canonical=false)",
+      "NextGen sends retained identity and correct image transport (canonical=true)",
+      "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (a later turn)",
+      "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (first turn)",
+      "canonical-first restart recovers an active owner receipt without replay",
+      "confirmation_required rolls label back until confirmed with token",
+      "existing chat on session-authority gateway sends session.mutate",
+      "intake limits RNG6b two overlapping drops with one slot left give maxRemoteAttachmentDrafts, and the send carries no more",
+      "legacy gateway falls back to session.mutate on use_session_mutation_model and rolls back on failure",
+      "model sheet handles confirmation dialog, cancel, and deferred toast",
+      "new chat reports error if gateway ignores picked model on create",
+      "new chat sends picked model and reasoning in session.create",
+      "pick while stored chat is still attaching waits for attach and mutates",
+      "review: failed automatic context is bounded and manual Refresh retries",
+      "review: new turn fences held context error=false settledBeforeRelease=true",
+      "review: new turn fences held context error=true settledBeforeRelease=true",
+      "revision_conflict adopts fresh revision and retries once with new request_id",
+      "session.updated rolls back deferred pick on boundary confirmation or refusal",
+      "successful stock completion followed by resumed idle shows no unknown-outcome warning",
+      "transport failure retains request_id and sent confirmation token for exact retry",
+      "two real NextGen routes over one controller retain one turn and the newer draft"
+    ],
+    "timer_only_failures": [
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=false localDraft=true longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=false longTurn=true",
+      "NextGen persisted receipt prevents duplicates: verbose=true localDraft=true longTurn=true",
+      "held route Refresh cannot revive a newer alias presentation veto"
+    ],
+    "done": [
+      {
+        "success": false,
+        "type": "done",
+        "time": 133251
+      }
+    ]
+  },
+  "new_failed_names": [
+    "BLOCKER: preexisting remote running binding must veto local admission",
+    "NextGen delayed create converges in the retained controller; canonical view before reply=false",
+    "NextGen delayed create converges in the retained controller; canonical view before reply=true",
+    "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (a later turn)",
+    "a regenerate sends runRewindSubmit's params: the row and confirm_empty_truncate (first turn)",
+    "canonical-first restart recovers an active owner receipt without replay",
+    "confirmation_required rolls label back until confirmed with token",
+    "existing chat on session-authority gateway sends session.mutate",
+    "intake limits RNG6b two overlapping drops with one slot left give maxRemoteAttachmentDrafts, and the send carries no more",
+    "legacy gateway falls back to session.mutate on use_session_mutation_model and rolls back on failure",
+    "model sheet handles confirmation dialog, cancel, and deferred toast",
+    "new chat reports error if gateway ignores picked model on create",
+    "new chat sends picked model and reasoning in session.create",
+    "pick while stored chat is still attaching waits for attach and mutates",
+    "review: failed automatic context is bounded and manual Refresh retries",
+    "revision_conflict adopts fresh revision and retries once with new request_id",
+    "session.updated rolls back deferred pick on boundary confirmation or refusal",
+    "transport failure retains request_id and sent confirmation token for exact retry",
+    "two real NextGen routes over one controller retain one turn and the newer draft"
+  ],
+  "recovered_failed_names": [
+    "newer alias presentation veto survives the older admission snapshot",
+    "review: new turn fences held context error=false settledBeforeRelease=false",
+    "review: new turn fences held context error=true settledBeforeRelease=false"
+  ],
+  "base_commit": "89dcde058aea6326b7fc108c2198bc08040e8299",
+  "verification_commit": "4ad709d4"
+}
