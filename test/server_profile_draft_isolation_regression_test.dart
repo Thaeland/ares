@@ -2,13 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
+import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'support/ng_migration_d3_app.dart';
 import 'package:hermes_android/core/services/chat_presentation_state.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -257,7 +256,7 @@ void main() {
   );
 
   testWidgets(
-    'production consumers: NextGenGateway draftPresentation isolates profiles and SessionListScreen delete only clears active profile',
+    'production consumers: NextGenGateway draftPresentation isolates profiles and NextGen sidebar delete only clears active profile',
     (tester) async {
       final workConn = _conn('work');
       final homeConn = _conn('home');
@@ -299,16 +298,7 @@ void main() {
         texts: const ['home held'],
       );
 
-      // Delete shared-session in Classic SessionListScreen scoped to 'work'.
-      final classicWork = SavedConnection(
-        id: workConn.id,
-        label: workConn.label,
-        host: workConn.host,
-        port: 8642,
-        apiKey: 'test-key',
-        singleLogin: false,
-        gatewayProfile: 'work',
-      );
+      // Delete through the actual NextGen owner for the work profile.
       var deleted = false;
       final httpClient = MockClient((req) async {
         if (req.url.path.endsWith('/api/status') ||
@@ -345,29 +335,44 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       });
-      final turnController = GatewayTurnApplicationController();
-      addTearDown(turnController.close);
+      final deleteGateway = NextGenGateway(
+        workConn,
+        dashboard: DashboardClient.fromConnection(
+          workConn,
+          httpClient: httpClient,
+        ),
+      );
+      addTearDown(deleteGateway.dispose);
+      NgSessionsModel? model;
       await tester.pumpWidget(
-        MaterialApp(
-          theme: hermesTheme(Brightness.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: SessionListScreen(
-            connection: classicWork,
-            turnApplicationController: turnController,
-            testHttpClient: httpClient,
+        ngD3App(
+          preferences: await SharedPreferences.getInstance(),
+          gateway: deleteGateway,
+          child: Builder(
+            builder: (context) {
+              model ??= NgSessionsModel(NgScope.of(context))..refresh();
+              return Scaffold(
+                body: NgSessionsSidebar(
+                  model: model!,
+                  currentSessionId: null,
+                  docked: true,
+                  onOpen: (_) {},
+                  onNewChat: () {},
+                  onDestination: (_) {},
+                ),
+              );
+            },
           ),
         ),
       );
+      addTearDown(() => model?.dispose());
       await tester.pumpAndSettle();
-
       expect(find.text('Shared'), findsOneWidget);
-      // Open the session row PopupMenuButton and delete it.
-      await tester.tap(find.byTooltip('Chat actions').first);
+      await tester.longPress(find.text('Shared'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete').last);
       await tester.pumpAndSettle();
       expect(deleted, isTrue);
 

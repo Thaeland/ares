@@ -1,68 +1,66 @@
-/// Pins the one production call site that opens the new navigation shell.
-///
-/// `WorkspaceScreen` now owns a chat route of its own, and that route only
-/// resumes durable turns if it is handed the application-scoped
-/// [GatewayTurnApplicationController]. The session list is the only place that
-/// constructs the shell, so if it drops the controller every chat opened from
-/// Home silently loses turn recovery — a regression no `WorkspaceScreen` test
-/// can catch, because the shell would still look correct in isolation.
-library;
-
+// The shipped More entry must keep the immutable NextGen runtime owner.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/parallel_workspace_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/inert_turn_application_session.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'support/ng_migration_d3_app.dart';
+import 'support/parallel_workspace_fixture.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  testWidgets('the workspace shell inherits the turn recovery owner', (
-    tester,
-  ) async {
-    final controller = GatewayTurnApplicationController(
-      sessionFactory: (_) => InertTurnApplicationSession(),
-    );
-    addTearDown(controller.close);
-
-    final connection = SavedConnection(
-      id: 'conn-1',
-      label: 'Miniserver',
-      host: 'carlos-miniserver',
-      port: 8642,
-      apiKey: 'secret',
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-        home: SessionListScreen(
-          connection: connection,
-          turnApplicationController: controller,
+  testWidgets(
+    'workspace entry preserves profile, history and application gateway owner',
+    (tester) async {
+      tester.view.physicalSize = const Size(1600, 940);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final fixture = ParallelFixture(profile: 'work', dashboard: true);
+      final gateway = ParallelFixtureGateway(fixture);
+      addTearDown(gateway.dispose);
+      await tester.pumpWidget(
+        ngD3App(
+          preferences: await SharedPreferences.getInstance(),
+          gateway: gateway,
+          child: NgMorePage(onOpenSession: (_) {}),
         ),
-      ),
-    );
-    await tester.pump();
-
-    final scaffold = tester.state<ScaffoldState>(find.byType(Scaffold).first);
-    scaffold.openDrawer();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    await tester.tap(find.byKey(const Key('open-workspace')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    final workspace = tester.widget<WorkspaceScreen>(
-      find.byType(WorkspaceScreen),
-    );
-    expect(workspace.connection.id, connection.id);
-    expect(workspace.turnApplicationController, same(controller));
-  });
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Parallel workspace'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<NgParallelWorkspacePage>(
+              find.byType(NgParallelWorkspacePage),
+            )
+            .gateway,
+        same(gateway),
+      );
+      await tester.tap(find.byTooltip('Add chat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chat alpha').last);
+      await tester.pumpAndSettle();
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      expect(chat.gateway, same(gateway));
+      expect(chat.storedId, 'alpha');
+      expect(chat.gateway.profile, 'work');
+      expect(gateway.resumes, contains('alpha'));
+      expect(
+        find.text('History work alpha', findRichText: true),
+        findsOneWidget,
+      );
+      final historyReads = fixture.requests.where(
+        (uri) => uri.path.endsWith('/alpha/messages'),
+      );
+      expect(historyReads, isNotEmpty);
+      expect(
+        historyReads.every((uri) => uri.queryParameters['profile'] == 'work'),
+        isTrue,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

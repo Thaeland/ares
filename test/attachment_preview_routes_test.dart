@@ -8,15 +8,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/screens/assets_screen.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'support/ng_migration_d3_app.dart';
 import 'package:hermes_android/core/services/chat_assets_client.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
 import 'package:hermes_android/core/widgets/attachment_document_preview.dart';
 import 'package:hermes_android/core/widgets/attachment_preview_dialog.dart';
 import 'package:hermes_android/core/widgets/attachment_video_preview.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,8 +60,9 @@ Uint8List _document() {
   );
 }
 
-class _Files extends Fake implements RemoteFilesDataSource {
-  _Files(this.bytes);
+class _Files extends RemoteFilesClient {
+  _Files(this.bytes)
+    : super(dashboard: DashboardClient(host: 'fixture.invalid'));
   final Uint8List bytes;
   final paths = <String>[];
 
@@ -71,6 +73,20 @@ class _Files extends Fake implements RemoteFilesDataSource {
       filename: 'server-name-is-not-authority',
       bytes: bytes,
     );
+  }
+}
+
+class _PreviewGateway extends NextGenGateway {
+  _PreviewGateway(super.connection, this.files, http.Client client)
+    : super(restHttpClient: client);
+  final RemoteFilesClient files;
+  @override
+  RemoteFilesClient createFilesClient({
+    String? sessionId,
+    int? maxDownloadBytes,
+  }) {
+    expect(sessionId, _session.id);
+    return files;
   }
 }
 
@@ -127,8 +143,6 @@ Future<void> _open(
   String path,
   _Files files,
 ) async {
-  final controller = GatewayTurnApplicationController();
-  addTearDown(controller.close);
   final connection = SavedConnection(
     id: 'preview-connection',
     label: 'Fixture',
@@ -136,40 +150,36 @@ Future<void> _open(
     port: 8642,
     apiKey: 'fixture',
   );
+  final gateway = _PreviewGateway(
+    connection,
+    files,
+    MockClient(
+      (_) async => http.Response(
+        jsonEncode({'data': _history(path)}),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      ),
+    ),
+  );
+  final chat = NgChatController(gateway, sessionId: _session.id);
+  addTearDown(() {
+    chat.dispose();
+    gateway.dispose();
+  });
+  if (surface == 'Chat') await chat.open();
   await tester.pumpWidget(
-    MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: surface == 'Assets'
+    ngD3App(
+      preferences: await SharedPreferences.getInstance(),
+      gateway: gateway,
+      child: surface == 'Assets'
           ? AssetsScreen(
               source: _Assets(path),
               filesClient: (_) => files,
               onOpenSession: (_) {},
             )
-          : ChatScreen(
-              connection: connection,
-              session: _session,
-              turnApplicationController: controller,
-              testApiClient: ApiClient(
-                baseUrl: connection.baseUrl,
-                apiKey: 'fixture',
-                httpClient: MockClient(
-                  (_) async => http.Response(
-                    jsonEncode({'data': _history(path)}),
-                    200,
-                    headers: {
-                      'content-type': 'application/json; charset=utf-8',
-                    },
-                  ),
-                ),
-              ),
-              testStoredSessionKey: (_) => _session.id,
-              testMediaFilesClient: (sessionId) {
-                expect(sessionId, _session.id);
-                return files;
-              },
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
+          : NgChatView(
+              chat: chat,
+              voiceComposerAdapter: FakeVoiceComposerAdapter(),
             ),
     ),
   );

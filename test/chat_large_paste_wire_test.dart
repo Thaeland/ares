@@ -1,15 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/attachment_draft.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'support/ng_migration_d3_app.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/widgets/attachment_draft_tile.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/widgets/attachment_audio_preview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
@@ -160,42 +162,50 @@ void main() {
           ).create(recursive: true);
           return root.createTemp('paste-');
         }))!;
-        final owner = GatewayTurnApplicationController();
+        final gateway = NextGenGateway(
+          server.connection.copyWith(
+            singleLogin: true,
+            signInMethod: 'none',
+            desktopGatewayUrl: server.connection.baseUrl,
+          ),
+        );
+        final chat = NgChatController(
+          gateway,
+          sessionId: existing ? 'stored-paste' : null,
+          workingDirectory: '/gateway/project',
+          attachmentService: AttachmentDraftService(
+            cacheDirectoryProvider: () async => sandbox,
+          ),
+        );
+        var disposed = false;
+        void dispose() {
+          if (disposed) return;
+          disposed = true;
+          chat.dispose();
+          gateway.dispose();
+        }
+
         addTearDown(() async {
-          await owner.close();
+          dispose();
           await server.close();
           if (await sandbox.exists()) await sandbox.delete(recursive: true);
         });
+        gateway.start();
+        unawaited(chat.open());
         await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: ChatScreen(
-              connection: server.connection,
-              session: Session(
-                id: existing ? 'stored-paste' : 'local-paste',
-                title: 'Wire paste',
-                model: '',
-                source: 'test',
-                messageCount: 0,
-                isActive: true,
-                preview: '',
-                startedAt: 1,
-                isLocalDraft: !existing,
-              ),
-              projectWorkingDirectory: '/gateway/project',
-              turnApplicationController: owner,
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-              testAttachmentDraftService: AttachmentDraftService(
-                cacheDirectoryProvider: () async => sandbox,
-              ),
+          ngD3App(
+            preferences: await SharedPreferences.getInstance(),
+            gateway: gateway,
+            child: NgChatView(
+              chat: chat,
+              voiceComposerAdapter: FakeVoiceComposerAdapter(),
             ),
           ),
         );
         // A new Project draft may defer session allocation until Send. Wait
         // for the real connection, not for a speculative session.create.
         await _until(tester, () => server.frames.isNotEmpty);
-        const composer = Key('chat-message-composer');
+        const composer = Key('ng-composer-field');
         final text = '  日本語 😀\r\n' * 350;
         await tester.showKeyboard(find.byKey(composer));
         tester.testTextInput.updateEditingValue(
@@ -206,10 +216,12 @@ void main() {
         );
         await _until(
           tester,
-          () => find.byType(AttachmentDraftTile).evaluate().isNotEmpty,
+          () => find.byType(AttachmentDraftAudioPreview).evaluate().isNotEmpty,
         );
         final draft = tester
-            .widget<AttachmentDraftTile>(find.byType(AttachmentDraftTile))
+            .widget<AttachmentDraftAudioPreview>(
+              find.byType(AttachmentDraftAudioPreview),
+            )
             .draft;
         expect(draft.kind, AttachmentDraftKind.genericFile);
         expect(
@@ -217,7 +229,9 @@ void main() {
           utf8.encode(text),
         );
         final send = tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded),
+            )
             .onPressed!;
         send();
         send();
@@ -274,11 +288,11 @@ void main() {
         }
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
+        dispose();
         await tester.runAsync(() async {
-          await owner.close();
           await server.close();
         });
-        await tester.pump(const Duration(seconds: 2));
+        await tester.pump(const Duration(seconds: 21));
       },
     );
   }

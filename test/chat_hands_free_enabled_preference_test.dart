@@ -8,11 +8,14 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/data/read_aloud.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'support/ng_migration_d3_app.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hands_free_preference.dart';
 import 'package:hermes_android/core/services/hands_free_route_observer.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,42 +37,27 @@ class _Rig {
   );
 
   Future<void> pump(WidgetTester tester) async {
-    final api = ApiClient(
-      baseUrl: 'http://voice.fixture',
-      apiKey: 'fixture-key',
-      httpClient: MockClient((request) async {
-        return http.Response(
-          jsonEncode({
-            'data': [
-              {'id': 1, 'role': 'assistant', 'content': 'historic answer'},
-            ],
-          }),
-          200,
-        );
-      }),
+    final gateway = NextGenGateway(
+      connection,
+      restHttpClient: MockClient(
+        (_) async => http.Response(jsonEncode({'data': []}), 200),
+      ),
     );
+    final chat = NgChatController(gateway, sessionId: 'voice-chat');
+    addTearDown(() {
+      chat.dispose();
+      gateway.dispose();
+    });
     await tester.pumpWidget(
-      MaterialApp(
-        navigatorObservers: [handsFreeRouteObserver],
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ChatScreen(
-          connection: connection,
-          session: const Session(
-            id: 'voice-chat',
-            title: 'Voice chat',
-            model: 'fixture-model',
-            source: 'test',
-            messageCount: 1,
-            isActive: true,
-            preview: '',
-            startedAt: 1,
-            isLocalDraft: true,
-          ),
-          testApiClient: api,
-          testVoiceComposerAdapter: manual,
-          testHandsFreePlatform: native,
-          testVoiceReplySpeaker: speaker,
+      ngD3App(
+        preferences: await SharedPreferences.getInstance(),
+        gateway: gateway,
+        observers: [handsFreeRouteObserver],
+        child: NgChatView(
+          chat: chat,
+          voiceComposerAdapter: manual,
+          handsFreePlatform: native,
+          readAloudFactory: () => NgReadAloud(speaker: speaker),
         ),
       ),
     );
@@ -77,8 +65,10 @@ class _Rig {
   }
 
   Future<void> start(WidgetTester tester) async {
-    await tester.ensureVisible(find.byKey(const Key('hands-free-start')));
-    await tester.tap(find.byKey(const Key('hands-free-start')));
+    await tester.ensureVisible(
+      find.byKey(const Key('hands-free-composer-button')),
+    );
+    await tester.tap(find.byKey(const Key('hands-free-composer-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('hands-free-confirm-start')));
     await tester.pump();
@@ -103,16 +93,22 @@ void main() {
     (tester) async {
       final rig = _Rig();
       await rig.pump(tester);
-      expect(find.byKey(const Key('hands-free-start')), findsOneWidget);
+      expect(
+        find.byKey(const Key('hands-free-composer-button')),
+        findsOneWidget,
+      );
 
       handsFreeEnabled.value = false;
       await tester.pump();
-      expect(find.byKey(const Key('hands-free-start')), findsNothing);
+      expect(find.byKey(const Key('hands-free-composer-button')), findsNothing);
       expect(find.byKey(const Key('hands-free-quick-stop')), findsNothing);
 
       handsFreeEnabled.value = true;
       await tester.pump();
-      expect(find.byKey(const Key('hands-free-start')), findsOneWidget);
+      expect(
+        find.byKey(const Key('hands-free-composer-button')),
+        findsOneWidget,
+      );
     },
   );
 
@@ -137,7 +133,7 @@ void main() {
 
       // Once stopped, nothing hands-free remains in the composer.
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('hands-free-start')), findsNothing);
+      expect(find.byKey(const Key('hands-free-composer-button')), findsNothing);
       expect(find.byKey(const Key('hands-free-quick-stop')), findsNothing);
     },
   );
@@ -163,6 +159,6 @@ void main() {
     expect(rig.native.count('armWake'), armsBefore);
     expect(armsAfterDisable, armsBefore);
     // The start control returns, but nothing started on its own.
-    expect(find.byKey(const Key('hands-free-start')), findsOneWidget);
+    expect(find.byKey(const Key('hands-free-composer-button')), findsOneWidget);
   });
 }

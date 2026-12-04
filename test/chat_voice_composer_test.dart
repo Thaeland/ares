@@ -1,16 +1,20 @@
 import 'dart:convert';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:http/testing.dart';
+import 'support/ng_migration_d3_app.dart';
+import 'support/ng_migration_a_chat.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/widgets/voice_composer_controls.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
-import 'support/completed_stock_turn.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -26,17 +30,10 @@ void main() {
       await _pumpChat(
         tester,
         voice: voice,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitCount += 1;
-              submittedText = text;
-            },
+        onSubmit: (text) {
+          submitCount += 1;
+          submittedText = text;
+        },
       );
 
       await tester.enterText(find.byType(TextField), 'Before after');
@@ -46,7 +43,7 @@ void main() {
         extentOffset: 12,
       );
 
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitPartial('dict');
       await tester.pump();
@@ -61,10 +58,13 @@ void main() {
 
       field.controller!.text = '${field.controller!.text}!';
       await tester.tap(find.byTooltip('Send'));
-      await tester.pumpAndSettle();
+      await pumpNgMigrationA(tester);
 
       expect(submitCount, 1);
-      expect(submittedText, 'Before dictated words!');
+      expect(
+        submittedText,
+        'Before dictated words!${AndroidPromptContext.suffix}',
+      );
     },
   );
 
@@ -76,21 +76,14 @@ void main() {
       await _pumpChat(
         tester,
         voice: voice,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitCount += 1;
-            },
+        onSubmit: (text) {
+          submitCount += 1;
+        },
       );
       final field = tester.widget<TextField>(find.byType(TextField));
 
       await tester.enterText(find.byType(TextField), 'first');
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitPartial('heard');
       voice.emitError('speech failed');
@@ -99,7 +92,7 @@ void main() {
       expect(field.controller!.text, 'first heard');
       expect(submitCount, 0);
 
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitPartial('again');
       voice.emitStatus('done');
@@ -120,21 +113,14 @@ void main() {
       await _pumpChat(
         tester,
         voice: voice,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitCount += 1;
-            },
+        onSubmit: (text) {
+          submitCount += 1;
+        },
       );
       final field = tester.widget<TextField>(find.byType(TextField));
 
       await tester.enterText(find.byType(TextField), 'Draft');
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       expect(find.byKey(VoiceComposerIndicator.indicatorKey), findsOneWidget);
 
@@ -162,16 +148,9 @@ void main() {
       await _pumpChat(
         tester,
         voice: voice,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitCount += 1;
-            },
+        onSubmit: (text) {
+          submitCount += 1;
+        },
       );
       final field = tester.widget<TextField>(find.byType(TextField));
 
@@ -179,7 +158,7 @@ void main() {
         text: 'prefix suffix',
         selection: TextSelection(baseOffset: 7, extentOffset: 13),
       );
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitPartial('spoken');
       await tester.pump();
@@ -193,7 +172,7 @@ void main() {
         selection: TextSelection(baseOffset: 1, extentOffset: 4),
       );
       field.controller!.value = snapshot;
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitPartial('replace');
       await tester.pump();
@@ -218,7 +197,7 @@ void main() {
       final semantics = tester.ensureSemantics();
 
       await _pumpChat(tester, voice: voice, textScale: 2);
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump(const Duration(seconds: 2));
 
       expect(
@@ -252,22 +231,15 @@ void main() {
       await _pumpChat(
         tester,
         voice: voice,
-        remoteSubmit:
-            ({
-              required sessionId,
-              required text,
-              required onEvent,
-              required onSent,
-            }) async {
-              onSent();
-              submitCount += 1;
-              submittedText = text;
-            },
+        onSubmit: (text) {
+          submitCount += 1;
+          submittedText = text;
+        },
       );
       final field = tester.widget<TextField>(find.byType(TextField));
 
       await tester.enterText(find.byType(TextField), 'Intro.');
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitFinal('First thought.');
       await tester.pump();
@@ -278,10 +250,7 @@ void main() {
         find.byKey(VoiceComposerPausedIndicator.indicatorKey),
         findsOneWidget,
       );
-      expect(
-        find.text('Dictation paused — tap to continue'),
-        findsOneWidget,
-      );
+      expect(find.text('Dictation paused — tap to continue'), findsOneWidget);
       expect(voice.listenCount, 1);
       expect(submitCount, 0);
 
@@ -306,9 +275,12 @@ void main() {
 
       // Explicit Send submits once and clears the paused indicator.
       await tester.tap(find.byTooltip('Send'));
-      await tester.pumpAndSettle();
+      await pumpNgMigrationA(tester);
       expect(submitCount, 1);
-      expect(submittedText, 'Intro. First thought. Second thought.');
+      expect(
+        submittedText,
+        'Intro. First thought. Second thought.${AndroidPromptContext.suffix}',
+      );
       expect(
         find.byKey(VoiceComposerPausedIndicator.indicatorKey),
         findsNothing,
@@ -324,7 +296,7 @@ void main() {
       final field = tester.widget<TextField>(find.byType(TextField));
 
       await tester.enterText(find.byType(TextField), 'Existing draft');
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitStatus('done');
       await tester.pump();
@@ -336,7 +308,7 @@ void main() {
       );
 
       // After real speech, dismiss removes banner while preserving draft.
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitFinal('added');
       await tester.pump();
@@ -367,7 +339,7 @@ void main() {
       final semantics = tester.ensureSemantics();
 
       await _pumpChat(tester, voice: voice, textScale: 2);
-      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.tap(find.byTooltip('Dictate'));
       await tester.pump();
       voice.emitFinal('Compact draft');
       await tester.pump();
@@ -377,7 +349,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.bySemanticsLabel('Dismiss'), findsOneWidget);
-      expect(find.bySemanticsLabel('Start voice input'), findsOneWidget);
+      expect(find.byTooltip('Dictate'), findsOneWidget);
       expect(find.byTooltip('Send'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
@@ -399,65 +371,56 @@ void main() {
 Future<void> _pumpChat(
   WidgetTester tester, {
   required FakeVoiceComposerAdapter voice,
-  TestRemotePromptSubmit? remoteSubmit,
+  void Function(String text)? onSubmit,
   double textScale = 1,
 }) async {
-  final apiClient = ApiClient(
-    baseUrl: 'http://voice.fixture',
+  final connection = SavedConnection(
+    id: 'voice-fixture',
+    label: 'Voice fixture',
+    host: 'voice.fixture',
+    port: 8642,
     apiKey: 'synthetic-key',
-    httpClient: _EmptyChatHttpClient(),
   );
+  final gateway = NextGenGateway(
+    connection,
+    restHttpClient: MockClient((request) async {
+      if (request.method == 'POST') {
+        expect(request.url.path, '/v1/chat/completions');
+        expect(request.headers['Authorization'], 'Bearer synthetic-key');
+        expect(request.headers['X-Hermes-Session-Id'], 'voice-session');
+        final payload = jsonDecode(request.body) as Map;
+        onSubmit?.call(payload['messages'].last['content'] as String);
+        return http.Response(
+          'data: {"choices":[{"delta":{"content":"Done"}}]}\n\ndata: [DONE]\n\n',
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        );
+      }
+      return http.Response(
+        '{"data":[]}',
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }),
+  );
+  final chat = NgChatController(gateway, sessionId: 'voice-session');
+  addTearDown(() {
+    chat.dispose();
+    gateway.dispose();
+  });
   await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
-      ),
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'voice-fixture',
-          label: 'Voice fixture',
-          host: 'voice.fixture',
-          port: 8642,
-          apiKey: 'synthetic-key',
+    ngD3App(
+      preferences: await SharedPreferences.getInstance(),
+      gateway: gateway,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: NgChatView(chat: chat, voiceComposerAdapter: voice),
         ),
-        session: const Session(
-          id: 'voice-session',
-          title: 'Voice chat',
-          model: 'fixture-model',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: apiClient,
-        testRemotePromptSubmit: completedStockTurn(remoteSubmit),
-        testVoiceComposerAdapter: voice,
       ),
     ),
   );
   await tester.pumpAndSettle();
-}
-
-class _EmptyChatHttpClient extends http.BaseClient {
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET' && request.url.path.endsWith('/messages')) {
-      return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': <Object>[]}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.StreamedResponse(
-      Stream.value(utf8.encode(jsonEncode({'error': 'unexpected request'}))),
-      404,
-      headers: {'content-type': 'application/json'},
-    );
-  }
 }
