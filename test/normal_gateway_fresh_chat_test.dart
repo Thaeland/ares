@@ -1,193 +1,146 @@
-// UNRECONCILED POLICY (second adaptation layer; original case IDs retained).
-// Raw: p2a-unreconciled-_flkt2h9/raw/base.tar::test/normal_gateway_fresh_chat_test.dart
-// Base 4a53e32 blob 527864ae1f9eee6c806933d8304110694e64d2a6; SHA256 b94b5f02e0626b4e17f6ff27c3b76221970a9e9d50cf6759d7a2d00e4268caf0.
-// See docs/unreconciled-output/ORACLE_MIGRATION.md; unchanged safety remains binding.
+// Fresh alias admission must not turn a local 404 into an empty-history proof.
 import 'dart:async';
 import 'dart:convert';
-
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:hermes_android/core/widgets/transcript_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/unreconciled_policy.dart';
+import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
+import 'package:hermes_android/core/widgets/transcript_reader.dart';
 import 'package:hermes_android/core/utils/chat_display_items.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/fake_voice_composer_adapter.dart';
+import 'support/fake_voice_recorder.dart';
+import 'support/ng_migration_d3_app.dart';
+import 'support/ng_migration_d3_floor_wire.dart';
+import 'support/unreconciled_policy.dart';
 
 void main() {
   testWidgets(
-    'fresh local ChatScreen settles stock message-complete-only turn after initial 404',
+    'fresh local NextGen chat waits for canonical baseline after initial 404 and settles one stock turn',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1000, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      // Exercise independent saved/received sources, not quiet completion
-      // classification: the saved stock rows have no row-local final evidence.
       SharedPreferences.setMockInitialValues({'verbose_mode': true});
-      final connection = SavedConnection(
-        id: 'new-stock-probe',
-        label: 'Fixture',
-        host: 'fixture.invalid',
-        port: 8642,
-        apiKey: 'fixture',
-      );
-      final controller = GatewayTurnApplicationController();
-      addTearDown(controller.close);
-      final rpc = Completer<void>();
-      StreamCallback? event;
-      var submits = 0;
-      int? floorAtSubmit;
-      String? phaseAtSubmit;
-      final baseline = Completer<http.Response>();
-      final paths = <String>[];
-      var rows = <Map<String, dynamic>>[];
+      final previous = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previous);
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final wire = (await tester.runAsync(_FreshServer.start))!;
+      final gateway = NextGenGateway(wire.connection)..start();
+      final chat = NgChatController(gateway, sessionId: 'mob-new-chat');
+      var disposed = false;
+      void dispose() {
+        if (disposed) return;
+        disposed = true;
+        chat.dispose();
+        gateway.dispose();
+      }
+
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        dispose();
+        await tester.runAsync(wire.close);
+        await tester.pump(const Duration(seconds: 21));
+      });
+      final prefs = await SharedPreferences.getInstance();
+      unawaited(chat.open());
       await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ChatScreen(
-            connection: connection,
-            session: Session(
-              id: 'mob-new-chat',
-              title: 'New chat',
-              model: 'fixture',
-              source: 'test',
-              messageCount: 0,
-              isActive: true,
-              preview: '',
-              startedAt: 1,
-              isLocalDraft: true,
-            ),
-            turnApplicationController: controller,
-            testApiClient: ApiClient(
-              baseUrl: connection.baseUrl,
-              apiKey: 'fixture',
-              httpClient: MockClient((request) async {
-                if (!request.url.path.endsWith('/messages')) {
-                  // Browser metadata is independent from transcript freshness.
-                  expectSync(request.url.path, '/api/sessions/stored-new-chat');
-                  return http.Response(
-                    jsonEncode({
-                      'session': {'id': 'stored-new-chat'},
-                    }),
-                    200,
-                  );
-                }
-                paths.add(request.url.path);
-                if (request.url.path.contains('/mob-new-chat/')) {
-                  return http.Response('{"error":"session not found"}', 404);
-                }
-                if (!baseline.isCompleted) return baseline.future;
-                return http.Response(jsonEncode({'data': rows}), 200);
-              }),
-            ),
-            testRemotePromptSubmit:
-                ({
-                  required sessionId,
-                  required text,
-                  required onEvent,
-                  required onSent,
-                }) async {
-                  submits++;
-                  event = onEvent;
-                  final session = controller.normalSessionFor(connection);
-                  final receipt = (await session.pendingStore.load(
-                    session.scope,
-                  )).single;
-                  floorAtSubmit = receipt.rowFloor;
-                  phaseAtSubmit = receipt.phase;
-                  onSent();
-                  return rpc.future;
-                },
-            testNormalResume:
-                ({required localSessionId, required storedSessionId}) async =>
-                    const ResumedGatewaySession(
-                      runtimeSessionId: 'runtime',
-                      running: false,
-                      status: 'completed',
-                    ),
-            testStoredSessionKey: (_) => 'stored-new-chat',
-            testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
+        ngD3App(
+          preferences: prefs,
+          gateway: gateway,
+          child: NgChatView(
+            chat: chat,
+            voiceComposerAdapter: FakeVoiceComposerAdapter(),
+            voiceRecorder: FakeRecorder(),
           ),
         ),
       );
+      await ngD3Until(tester, () => chat.runtimeId != null);
+      expect(wire.paths, ['/api/sessions/mob-new-chat/messages']);
+      await tester.enterText(
+        find.byKey(const ValueKey('ng-composer-field')),
+        'First prompt',
+      );
       await tester.pump();
-      await tester.pump();
-      expect(paths, ['/api/sessions/mob-new-chat/messages']);
-      await tester.enterText(find.byType(TextField), 'First prompt');
       await tester.tap(find.byTooltip('Send'));
-      await tester.pump();
-      await tester.pump();
-      final session = controller.normalSessionFor(connection);
-      final owner = session.findChat('stored-new-chat')!;
-      expect(paths, [
+      await ngD3Until(
+        tester,
+        () =>
+            wire.prompts.isNotEmpty ||
+            wire.paths.contains('/api/sessions/stored-new-chat/messages'),
+      );
+      expect(wire.paths, [
         '/api/sessions/mob-new-chat/messages',
         '/api/sessions/stored-new-chat/messages',
       ]);
-      expect(submits, 0, reason: 'The canonical baseline must precede wire.');
-      expect(owner.snapshot.wireEmitted, isFalse);
       expect(
-        owner.snapshot.rowFloor,
-        isNull,
-        reason: '404 is not empty history.',
+        wire.prompts,
+        isEmpty,
+        reason:
+            'Canonical baseline must precede wire: 404 is not empty history.',
       );
-      expect(await session.pendingStore.load(session.scope), isEmpty);
-      baseline.complete(http.Response('{"data":[]}', 200));
-      await tester.pump();
-      await tester.pump();
-      expect(submits, 1);
-      expect(floorAtSubmit, 0);
-      expect(phaseAtSubmit, 'write_ahead');
-      void emit(String type, Map<String, dynamic> data) =>
-          event!(StreamEvent(type: type, data: data));
-      emit('message.start', {});
-      emit('message.delta', {'text': 'Final answer'});
-      rows = [
+      expect(prefs.getString(NormalGatewayPendingStore.preferenceKey), isNull);
+      wire.baseline.complete();
+      await ngD3Until(tester, () => wire.prompts.length == 1);
+      final receipts =
+          jsonDecode(prefs.getString(NormalGatewayPendingStore.preferenceKey)!)
+              as List;
+      expect(receipts.single['row_floor'], 0);
+      expect(receipts.single['phase'], 'write_ahead');
+      wire.event('message.start', {});
+      wire.event('message.delta', {'text': 'Final answer'});
+      wire.rows.addAll([
         {'id': 1, 'role': 'user', 'content': 'First prompt'},
         {'id': 2, 'role': 'assistant', 'content': 'Final answer'},
-      ];
-      emit('message.complete', {'text': 'Final answer', 'status': 'complete'});
-      rpc.complete();
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(seconds: 2));
-      }
-      final active = owner.snapshot.hasActiveTurn;
-      expect(owner.snapshot.storedSessionId, 'stored-new-chat');
+      ]);
+      wire.event('message.complete', {
+        'text': 'Final answer',
+        'status': 'complete',
+      });
+      await ngD3Until(tester, () => !chat.running);
+      await tester.runAsync(chat.reloadTranscript);
+      await tester.pump();
+      expect(chat.storedId, 'stored-new-chat');
       final positionKey = readingPositionKey(
-        'classic',
-        connection.id,
-        null,
+        'nextgen',
+        wire.connection.id,
+        gateway.profile,
         'stored-new-chat',
       );
-      final reader = tester.widget<TranscriptReader>(
-        find.byType(TranscriptReader),
+      expect(
+        tester
+            .widget<TranscriptReader>(find.byType(TranscriptReader))
+            .storageKey,
+        positionKey,
       );
-      expect(reader.storageKey, positionKey);
-      expect(owner.snapshot.phase, NormalGatewayTurnPhase.completed);
       for (final source in [
         ChatDisplaySource.canonical,
         ChatDisplaySource.received,
       ]) {
-        expect(inChatSource(find.text('Final answer'), source), findsOneWidget);
-        expect(inChatSource(find.text('First prompt'), source), findsOneWidget);
+        expect(
+          inChatSource(find.text('Final answer', findRichText: true), source),
+          findsOneWidget,
+        );
+        expect(
+          inChatSource(find.text('First prompt', findRichText: true), source),
+          findsOneWidget,
+        );
       }
-      expect(find.byTooltip('Stop response'), findsNothing);
-      await tester.enterText(find.byType(TextField), 'Next prompt');
+      expect(find.byTooltip('Stop'), findsNothing);
+      await tester.enterText(
+        find.byKey(const ValueKey('ng-composer-field')),
+        'Next prompt',
+      );
+      await tester.pump();
       expect(
-        tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
-            .onPressed,
+        tester.widget<IconButton>(find.byTooltip('Send')).onPressed,
         isNotNull,
       );
-      // Make the two source sections scrollable and leave the end by hand.
-      await tester.binding.setSurfaceSize(const Size(600, 440));
+      tester.view.physicalSize = const Size(600, 440);
       await tester.pumpAndSettle();
       final list = find.descendant(
         of: find.byType(TranscriptReader),
@@ -195,24 +148,128 @@ void main() {
       );
       await tester.drag(list, const Offset(0, 180));
       await tester.pumpAndSettle();
-      final prefs = await SharedPreferences.getInstance();
       expect(prefs.getDouble(positionKey), greaterThan(0));
       expect(
         prefs.containsKey(
-          readingPositionKey('classic', connection.id, null, 'mob-new-chat'),
+          readingPositionKey(
+            'nextgen',
+            wire.connection.id,
+            gateway.profile,
+            'mob-new-chat',
+          ),
         ),
         isFalse,
       );
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(
-        active,
-        isFalse,
-        reason: 'A successful first stock turn must release send admission.',
-      );
-      expect(owner.snapshot.rowFloor, 0);
-      expect(await session.pendingStore.load(session.scope), isEmpty);
-      expect(submits, 1);
+      final pending = prefs.getString(NormalGatewayPendingStore.preferenceKey);
+      expect(pending == null ? [] : jsonDecode(pending), isEmpty);
+      expect(wire.prompts, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      dispose();
+      await tester.runAsync(wire.close);
+      await tester.pump(const Duration(seconds: 21));
     },
   );
+}
+
+class _FreshServer {
+  _FreshServer(this.server);
+  final HttpServer server;
+  final sockets = <WebSocket>[];
+  final paths = <String>[];
+  final prompts = <Map<String, dynamic>>[];
+  final baseline = Completer<void>();
+  final rows = <Map<String, dynamic>>[];
+  bool closed = false;
+  SavedConnection get connection => SavedConnection(
+    id: 'new-stock-probe',
+    label: 'Fixture',
+    host: '127.0.0.1',
+    port: server.port,
+    dashboardPortOverride: server.port,
+    apiKey: 'fixture',
+    singleLogin: true,
+    signInMethod: 'none',
+    desktopGatewayUrl: 'http://127.0.0.1:${server.port}',
+    dashboardProxied: true,
+  );
+  static Future<_FreshServer> start() async {
+    final s = _FreshServer(
+      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+    );
+    s.server.listen(s.handle);
+    return s;
+  }
+
+  Future<void> handle(HttpRequest request) async {
+    if (request.uri.path == '/api/ws') {
+      final socket = await WebSocketTransformer.upgrade(request);
+      sockets.add(socket);
+      socket.add(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'method': 'event',
+          'params': {'type': 'gateway.ready', 'payload': {}},
+        }),
+      );
+      socket.listen((raw) {
+        final frame = jsonDecode(raw as String) as Map;
+        final method = frame['method'];
+        if (method == null) return;
+        final result = <String, dynamic>{};
+        if (method == 'session.resume') {
+          result.addAll({
+            'session_id': 'runtime',
+            'stored_session_id': 'stored-new-chat',
+            'running': false,
+            'status': 'completed',
+          });
+        }
+        if (method == 'prompt.submit') {
+          prompts.add(Map<String, dynamic>.from(frame['params'] as Map));
+        }
+        socket.add(
+          jsonEncode({'jsonrpc': '2.0', 'id': frame['id'], 'result': result}),
+        );
+      });
+      return;
+    }
+    request.response.headers.contentType = ContentType.json;
+    if (request.uri.path.endsWith('/messages')) {
+      paths.add(request.uri.path);
+      if (request.uri.path.contains('/mob-new-chat/')) {
+        request.response.statusCode = 404;
+        request.response.write('{"error":"session not found"}');
+      } else {
+        if (!baseline.isCompleted) await baseline.future;
+        request.response.write(jsonEncode({'data': rows}));
+      }
+    } else if (request.uri.path == '/api/auth/ws-ticket') {
+      request.response.write('{"ticket":"fixture"}');
+    } else {
+      request.response.write('{}');
+    }
+    await request.response.close();
+  }
+
+  void event(String type, Map<String, dynamic> payload) {
+    for (final socket in sockets) {
+      socket.add(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'method': 'event',
+          'params': {'type': type, 'session_id': 'runtime', 'payload': payload},
+        }),
+      );
+    }
+  }
+
+  Future<void> close() async {
+    if (closed) return;
+    closed = true;
+    if (!baseline.isCompleted) baseline.complete();
+    for (final s in sockets) {
+      await s.close();
+    }
+    await server.close(force: true);
+  }
 }

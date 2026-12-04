@@ -7,18 +7,22 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
-import 'support/unreconciled_policy.dart';
+import 'support/fake_voice_recorder.dart';
 import 'package:hermes_android/core/utils/chat_display_items.dart';
+
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
+import 'package:hermes_android/core/services/verbose_mode_preference.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
+import 'support/ng_migration_d3_app.dart';
+import 'support/ng_migration_d3_floor_wire.dart';
+import 'support/unreconciled_policy.dart';
 
 void main() {
   for (final mode in [
@@ -30,316 +34,166 @@ void main() {
     'resume-held-history',
     'resume-unavailable-history',
   ]) {
-    testWidgets('real $mode renders the received and canonical turn once', (
-      tester,
-    ) async {
-      // Unknown admission floors do not prove saved-row completion. Verbose
-      // keeps both independent sources inspectable without relabelling rows.
-      SharedPreferences.setMockInitialValues({'verbose_mode': true});
-      const picker = MethodChannel('plugins.flutter.io/image_picker');
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        picker,
-        (_) async => null,
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          picker,
-          null,
-        ),
-      );
-      final previous = HttpOverrides.current;
-      HttpOverrides.global = null;
-      addTearDown(() => HttpOverrides.global = previous);
-      final gateway = _Gateway(mode);
-      await tester.runAsync(gateway.start);
-      final controller = GatewayTurnApplicationController();
-      addTearDown(controller.close);
-      addTearDown(gateway.close);
-      await tester.binding.setSurfaceSize(const Size(1000, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final connection = gateway.connection;
-      final normal = controller.normalSessionFor(connection);
-      List<int?>? floorsAtWire;
-      gateway.onSubmit = () async {
-        floorsAtWire = (await normal.pendingStore.load(
-          normal.scope,
-        )).map((marker) => marker.rowFloor).toList();
-      };
-      Widget chat() => MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ChatScreen(
-          connection: connection,
-          session: Session(
-            id: gateway.existing ? 'stored-first' : 'local-first',
-            title: 'First chat',
-            model: 'fixture',
-            source: 'test',
-            messageCount: 0,
-            isActive: false,
-            preview: '',
-            startedAt: 1,
-            isLocalDraft: !gateway.existing,
-          ),
-          projectWorkingDirectory: '/fixture-project',
-          turnApplicationController: controller,
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        ),
-      );
-      await tester.pumpWidget(chat());
-      await _until(tester, () => gateway.messages.isNotEmpty);
-      await tester.enterText(find.byType(TextField), 'First prompt');
-      await tester.tap(find.byTooltip('Send'));
-      // The held HTTP future is still pending at the actual wire boundary.
-      await _until(tester, () => floorsAtWire != null);
-      final owner = normal.findChat('stored-first')!;
-      expect(owner.snapshot.storedSessionId, 'stored-first');
-      expect(owner.snapshot.wireEmitted, isTrue);
-      expect(owner.snapshot.rowFloor, gateway.provesEmpty ? 0 : isNull);
-      expect(floorsAtWire, [gateway.provesEmpty ? 0 : null]);
-      if (mode == 'resume-held-history') {
-        expect(gateway.initialHistory.isCompleted, isFalse);
-      }
-      gateway.event('turn.start', {});
-      gateway.event('message.delta', {'text': 'First answer'});
-      await _until(
-        tester,
-        () => owner.snapshot.displayRows.last['content'] == 'First answer',
-      );
-      gateway.persisted = true;
-      gateway.event('message.complete', {'text': 'First answer'});
-      gateway.event('turn.end', {'status': 'completed'});
-      await _until(
-        tester,
-        () =>
-            owner.phase == NormalGatewayTurnPhase.completed &&
-            owner.snapshot.historyRows.length == 2,
-      );
-      if (!gateway.initialHistory.isCompleted) {
-        gateway.initialHistory.complete();
-      }
-      for (var i = 0; i < 8; i++) {
-        await tester.pump();
-      }
-      void exactlyOnce() {
-        for (final source in [
-          ChatDisplaySource.canonical,
-          ChatDisplaySource.received,
-        ]) {
-          final bubbles = tester.widgetList<MessageBubble>(
-            inChatSource(find.byType(MessageBubble), source),
-          );
-          expect(
-            bubbles.where((b) => b.isUser && b.content == 'First prompt'),
-            hasLength(1),
-          );
-          expect(
-            bubbles.where((b) => !b.isUser && b.content == 'First answer'),
-            hasLength(1),
-          );
-        }
-      }
-
-      exactlyOnce();
-      expect(owner.snapshot.historyRows, _canonical);
-      expect(owner.snapshot.displayRows, hasLength(2));
-      expect(owner.snapshot.historyRows, _canonical);
-      expect(owner.snapshot.timeline.runs, isNotEmpty);
-      // A replacement actual route must keep the same conservative view.
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      final reads = gateway.messages.length;
-      await tester.pumpWidget(chat());
-      await _until(tester, () => gateway.messages.length > reads);
-      for (var i = 0; i < 8; i++) {
-        await tester.pump();
-      }
-      exactlyOnce();
-      final creates = gateway.requests
-          .where((r) => r['method'] == 'session.create')
-          .toList();
-      expect(creates, hasLength(gateway.existing ? 0 : 1));
-      if (!gateway.existing) {
-        expect(creates.single['params'], {
-          'source': 'desktop',
-          'cwd': '/fixture-project',
-        });
-      }
-      final submits = gateway.requests.where(
-        (r) => r['method'] == 'prompt.submit',
-      );
-      expect(submits, hasLength(1));
-      expect(submits.single['params'], {
-        'session_id': 'runtime-first',
-        'text': 'First prompt',
-        'submission_id': isA<String>(),
-      });
-      expect(await normal.pendingStore.load(normal.scope), isEmpty);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await controller.close();
-      await tester.runAsync(gateway.close);
-      await tester.pump(const Duration(seconds: 16));
-    });
-  }
-}
-
-const _canonical = [
-  {'id': 1, 'role': 'user', 'content': 'First prompt'},
-  {'id': 2, 'role': 'assistant', 'content': 'First answer'},
-];
-
-Future<void> _until(WidgetTester tester, bool Function() ready) async {
-  for (var i = 0; i < 250; i++) {
-    await tester.pump();
-    if (ready()) return;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-  }
-  fail('Fixture condition not reached');
-}
-
-class _Gateway {
-  _Gateway(this.mode);
-  final String mode;
-  bool get existing => mode.startsWith('resume-');
-  bool get provesEmpty => mode == 'create';
-  late HttpServer server;
-  WebSocket? socket;
-  final sockets = <WebSocket>[];
-  final requests = <Map<String, dynamic>>[];
-  final messages = <Map<String, dynamic>>[];
-  final initialHistory = Completer<void>();
-  Future<void> Function()? onSubmit;
-  bool created = false;
-  bool persisted = false;
-  bool _closed = false;
-  SavedConnection get connection => SavedConnection(
-    id: 'unknown-floor-wire-$mode',
-    label: 'Wire fixture',
-    host: '127.0.0.1',
-    port: server.port,
-    apiKey: 'fixture',
-    dashboardPortOverride: server.port,
-    dashboardProxied: true,
-  );
-  Future<void> start() async {
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen((request) async {
-      if (request.uri.path == '/api/auth/ws-ticket') {
-        request.response.headers.contentType = ContentType.json;
-        request.response.write('{"ticket":"fixture-ticket"}');
-        await request.response.close();
-      } else if (request.uri.path.endsWith('/messages')) {
-        final first = messages.isEmpty;
-        final captured = persisted;
-        messages.add({
-          'path': request.uri.toString(),
-          'created': created,
-          'persisted': captured,
-        });
-        if (first && mode == 'resume-held-history') await initialHistory.future;
-        if (_closed) return;
-        request.response.headers.contentType = ContentType.json;
-        if (!persisted && !provesEmpty && (created || existing)) {
-          request.response.statusCode = 503;
-          request.response.write('{"error":"history unavailable"}');
-        } else if (!created && !existing) {
-          request.response.statusCode = 404;
-          request.response.write('{"error":"not found"}');
-        } else {
-          request.response.write(
-            jsonEncode({'data': captured ? _canonical : []}),
-          );
-        }
-        await request.response.close();
-      } else if (request.uri.path == '/api/ws') {
-        final ws = await WebSocketTransformer.upgrade(request);
-        socket = ws;
-        sockets.add(ws);
-        ws.add(
-          jsonEncode({
-            'jsonrpc': '2.0',
-            'method': 'event',
-            'params': {
-              'type': 'gateway.ready',
-              'payload': {'server_requests': true},
-            },
-          }),
+    testWidgets(
+      'real $mode retains write-ahead receipt and both received/canonical provenance through route recreation',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({'verbose_mode': true});
+        final prior = verboseModeEnabled.value;
+        verboseModeEnabled.value = true;
+        addTearDown(() => verboseModeEnabled.value = prior);
+        final previous = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previous);
+        tester.view.physicalSize = const Size(1000, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final wire = NgD3FloorGateway(mode);
+        await tester.runAsync(wire.start);
+        final connection = wire.connection.copyWith(
+          singleLogin: true,
+          signInMethod: 'none',
+          desktopGatewayUrl: wire.connection.baseUrl,
         );
-        ws.listen((raw) async {
-          final frame = Map<String, dynamic>.from(
-            jsonDecode(raw as String) as Map,
-          );
-          if (frame['method'] == null) return;
-          requests.add(frame);
-          final method = frame['method'];
-          if (method == 'session.create') created = true;
-          if (method == 'prompt.submit') await onSubmit?.call();
-          ws.add(
-            jsonEncode({
-              'jsonrpc': '2.0',
-              'id': frame['id'],
-              if (method == 'session.resume' && !created && !existing)
-                'error': {'code': 4007, 'message': 'session not found'}
-              else
-                'result': method == 'session.create'
-                    ? {
-                        'session_id': 'runtime-first',
-                        'stored_session_id': 'stored-first',
-                        if (mode != 'create-missing-fields') ...{
-                          'message_count': mode == 'create-malformed-count'
-                              ? '0'
-                              : mode == 'create-nonempty-history'
-                              ? 2
-                              : 0,
-                          'messages': mode == 'create-malformed-messages'
-                              ? <String, dynamic>{}
-                              : mode == 'create-nonempty-history'
-                              ? _canonical
-                              : [],
-                        },
-                      }
-                    : method == 'session.resume'
-                    ? {
-                        'session_id': 'runtime-first',
-                        'running': false,
-                        'status': 'completed',
-                      }
-                    : method == 'projects.list'
-                    ? {'projects': []}
-                    : method == 'config.get' && frame['params']['key'] == 'full'
-                    ? {'config': <String, dynamic>{}}
-                    : {'ok': true},
-            }),
-          );
-        });
-      } else {
-        request.response.statusCode = 404;
-        await request.response.close();
-      }
-    });
-  }
+        final gateway = NextGenGateway(connection);
+        gateway.start();
+        final chat = NgChatController(
+          gateway,
+          sessionId: wire.existing ? 'stored-first' : null,
+          workingDirectory: '/fixture-project',
+        );
+        var disposed = false;
+        void dispose() {
+          if (disposed) return;
+          disposed = true;
+          chat.dispose();
+          gateway.dispose();
+        }
 
-  void event(String type, Map<String, dynamic> payload) => socket!.add(
-    jsonEncode({
-      'jsonrpc': '2.0',
-      'method': 'event',
-      'params': {
-        'type': type,
-        'turn_id': 'owned-first',
-        'session_id': 'runtime-first',
-        'payload': payload,
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox());
+          dispose();
+          await tester.runAsync(wire.close);
+          await tester.pump(const Duration(seconds: 21));
+        });
+        final prefs = await SharedPreferences.getInstance();
+        List<Map<String, dynamic>>? markersAtWire;
+        wire.onSubmit = () async {
+          final raw = prefs.getString(NormalGatewayPendingStore.preferenceKey);
+          markersAtWire = raw == null
+              ? []
+              : (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+        };
+        Widget view() => ngD3App(
+          preferences: prefs,
+          gateway: gateway,
+          child: NgChatView(
+            chat: chat,
+            voiceComposerAdapter: FakeVoiceComposerAdapter(),
+            voiceRecorder: FakeRecorder(),
+          ),
+        );
+        unawaited(chat.open());
+        await tester.pumpWidget(view());
+        await ngD3Until(tester, () => gateway.socket?.isConnected ?? false);
+        await tester.enterText(
+          find.byKey(const ValueKey('ng-composer-field')),
+          'First prompt',
+        );
+        await tester.pump();
+        await tester.tap(find.byTooltip('Send'));
+        await ngD3Until(tester, () => markersAtWire != null);
+        expect(chat.storedId, 'stored-first');
+        // Read the retained production WAL at the physical send boundary. A
+        // missing receipt is not relabelled as an empty-history proof.
+        expect(
+          markersAtWire,
+          hasLength(1),
+          reason:
+              'NextGen must preserve durable write-ahead admission before the real socket submit.',
+        );
+        expect(
+          markersAtWire!.single['row_floor'],
+          wire.provesEmpty ? 0 : isNull,
+        );
+        if (mode == 'resume-held-history') {
+          expect(wire.initialHistory.isCompleted, isFalse);
+        }
+        wire.event('turn.start', {});
+        wire.event('message.delta', {'text': 'First answer'});
+        await ngD3Until(
+          tester,
+          () => chat.items.whereType<NgAssistantItem>().any(
+            (i) => i.text == 'First answer',
+          ),
+        );
+        wire.persisted = true;
+        wire.event('message.complete', {'text': 'First answer'});
+        wire.event('turn.end', {'status': 'completed'});
+        if (!wire.initialHistory.isCompleted) {
+          wire.initialHistory.complete();
+        }
+        await ngD3Until(tester, () => !chat.running);
+        await tester.runAsync(chat.reloadTranscript);
+        await tester.pump();
+        void exactlyOnce() {
+          for (final source in [
+            ChatDisplaySource.canonical,
+            ChatDisplaySource.received,
+          ]) {
+            expect(
+              inChatSource(
+                find.text('First prompt', findRichText: true),
+                source,
+              ),
+              findsOneWidget,
+            );
+            expect(
+              inChatSource(
+                find.text('First answer', findRichText: true),
+                source,
+              ),
+              findsOneWidget,
+            );
+          }
+        }
+
+        exactlyOnce();
+        expect(chat.items.whereType<NgUserItem>().map((u) => u.text), [
+          'First prompt',
+        ]);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(view());
+        await tester.pumpAndSettle();
+        exactlyOnce();
+        final creates = wire.requests
+            .where((r) => r['method'] == 'session.create')
+            .toList();
+        expect(creates, hasLength(wire.existing ? 0 : 1));
+        if (!wire.existing) {
+          expect(creates.single['params'], {
+            'source': 'desktop',
+            'cwd': '/fixture-project',
+          });
+        }
+        final submits = wire.requests
+            .where((r) => r['method'] == 'prompt.submit')
+            .toList();
+        expect(submits, hasLength(1));
+        expect(submits.single['params']['session_id'], 'runtime-first');
+        expect(
+          submits.single['params']['text'],
+          'First prompt${AndroidPromptContext.suffix}',
+        );
+        expect(submits.single['params']['submission_id'], isA<String>());
+        final pending = prefs.getString(
+          NormalGatewayPendingStore.preferenceKey,
+        );
+        expect(pending == null ? [] : jsonDecode(pending), isEmpty);
+        await tester.pumpWidget(const SizedBox());
+        dispose();
+        await tester.runAsync(wire.close);
+        await tester.pump(const Duration(seconds: 21));
       },
-    }),
-  );
-  Future<void> close() async {
-    if (_closed) return;
-    _closed = true;
-    if (!initialHistory.isCompleted) initialHistory.complete();
-    for (final ws in sockets) {
-      await ws.close();
-    }
-    await server.close(force: true);
+    );
   }
 }

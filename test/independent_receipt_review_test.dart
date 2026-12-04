@@ -1,48 +1,32 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'normal_gateway_alias_handoff_wire_test.dart'
-    show BindingServer, widgetUntil;
 import 'support/fake_voice_composer_adapter.dart';
+import 'support/fake_voice_recorder.dart';
+import 'support/ng_migration_d3_app.dart';
+import 'support/ng_migration_d3_binding_wire.dart';
+import 'support/ng_migration_d3_floor_wire.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
-    'receipt handoff on sibling route preserves prompt on retained route',
+    'receipt context handoff on sibling route preserves prompt on every retained NextGen subscriber',
     (tester) async {
+      SharedPreferences.setMockInitialValues({});
       final previous = HttpOverrides.current;
       HttpOverrides.global = null;
       addTearDown(() => HttpOverrides.global = previous);
-      SharedPreferences.setMockInitialValues({'verbose_mode': false});
-      const picker = MethodChannel('plugins.flutter.io/image_picker');
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        picker,
-        (_) async => null,
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          picker,
-          null,
-        ),
-      );
-      await tester.binding.setSurfaceSize(const Size(400, 2200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final gateway = (await tester.runAsync(_HeldContextServer.start))!;
-      final controller = GatewayTurnApplicationController();
-      addTearDown(controller.close);
-      addTearDown(() => tester.runAsync(gateway.close));
-      gateway.creates = 1;
-      gateway.rows.addAll([
+      tester.view.physicalSize = const Size(400, 2200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final wire = (await tester.runAsync(_HeldContextServer.start))!;
+      wire.creates = 1;
+      wire.rows.addAll([
         {'id': 1, 'role': 'user', 'content': 'Prior prompt'},
         {
           'id': 2,
@@ -51,54 +35,60 @@ void main() {
           'status': 'completed',
         },
       ]);
-      final navigator = GlobalKey<NavigatorState>();
-      Widget screen() => ChatScreen(
-        connection: gateway.connection,
-        session: Session(
-          id: 'stored',
-          title: 'Receipt concurrency',
-          model: 'fixture',
-          source: 'test',
-          messageCount: gateway.rows.length,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        turnApplicationController: controller,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
+      final connection = wire.connection.copyWith(
+        singleLogin: true,
+        signInMethod: 'none',
+        desktopGatewayUrl: wire.connection.baseUrl,
       );
+      final gateway = NextGenGateway(connection)..start();
+      final retained = NgChatController(gateway, sessionId: 'stored');
+      final sibling = NgChatController(gateway, sessionId: 'stored');
+      var disposed = false;
+      void dispose() {
+        if (disposed) return;
+        disposed = true;
+        retained.dispose();
+        sibling.dispose();
+        gateway.dispose();
+      }
+
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        if (!wire.releaseOlder.isCompleted) wire.releaseOlder.complete();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        dispose();
+        await tester.runAsync(wire.close);
+        await tester.pump(const Duration(seconds: 21));
+      });
+      Widget screen(NgChatController chat) => NgChatView(
+        chat: chat,
+        voiceComposerAdapter: FakeVoiceComposerAdapter(),
+        voiceRecorder: FakeRecorder(),
+      );
+      unawaited(retained.open());
       await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: navigator,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: screen(),
+        ngD3App(
+          preferences: await SharedPreferences.getInstance(),
+          gateway: gateway,
+          child: screen(retained),
         ),
       );
-      await widgetUntil(tester, () => gateway.historyReads > 0);
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Current prompt');
-      await widgetUntil(
-        tester,
-        () =>
-            tester
-                .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.send))
-                .onPressed !=
-            null,
+      await ngD3Until(tester, () => retained.runtimeId != null);
+      await tester.enterText(
+        find.byKey(const ValueKey('ng-composer-field')),
+        'Current prompt',
       );
-      await tester.tap(find.byTooltip('Send').hitTestable());
-      await widgetUntil(tester, () => gateway.prompts.length == 1);
-      final owner = controller
-          .normalSessionFor(gateway.connection)
-          .findChat('stored')!;
-      gateway.event('message.start', {}, turnId: 'wire-1');
-      gateway.event('message.delta', {
-        'text': 'Final answer',
-      }, turnId: 'wire-1');
-      await widgetUntil(
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      await ngD3Until(tester, () => wire.prompts.length == 1);
+      wire.event('message.start', {}, turnId: 'wire-1');
+      wire.event('message.delta', {'text': 'Final answer'}, turnId: 'wire-1');
+      await ngD3Until(
         tester,
-        () => owner.snapshot.displayRows.any(
-          (row) => row['content'] == 'Final answer',
+        () => retained.items.whereType<NgAssistantItem>().any(
+          (i) => i.text == 'Final answer',
         ),
       );
       final committed = <Map<String, dynamic>>[
@@ -117,9 +107,9 @@ void main() {
           'status': 'completed',
         },
       ];
-      gateway.rows.addAll(committed);
-      gateway.running = false;
-      gateway.event('message.complete', {
+      wire.rows.addAll(committed);
+      wire.running = false;
+      wire.event('message.complete', {
         'text': 'Final answer',
         'status': 'complete',
         'persisted_turn': {
@@ -129,50 +119,58 @@ void main() {
           'final_assistant_row_id': 70,
         },
       }, turnId: 'wire-1');
-      gateway.event('turn.end', {'status': 'completed'}, turnId: 'wire-1');
-      await widgetUntil(tester, () => gateway.heldOlder.isCompleted);
-      expect(owner.snapshot.displayRows, isNotEmpty);
+      wire.event('turn.end', {'status': 'completed'}, turnId: 'wire-1');
+      await ngD3Until(tester, () => !retained.running);
+      await tester.runAsync(retained.reloadTranscript);
+      unawaited(retained.loadOlder());
+      await ngD3Until(tester, () => wire.heldOlder.isCompleted);
+      final nav = Navigator.of(tester.element(find.byType(NgChatView)));
+      unawaited(sibling.open());
       unawaited(
-        navigator.currentState!.push<void>(
-          MaterialPageRoute(builder: (_) => screen()),
-        ),
+        nav.push<void>(MaterialPageRoute(builder: (_) => screen(sibling))),
       );
-      await widgetUntil(tester, () => owner.snapshot.displayRows.isEmpty);
+      await ngD3Until(
+        tester,
+        () => sibling.runtimeId != null && !sibling.loadingHistory,
+      );
+      await tester.runAsync(sibling.loadOlder);
+      await ngD3Until(tester, () => !sibling.loadingOlder);
       await tester.pumpAndSettle();
       expect(
-        _bubbles(tester),
-        contains('Current prompt'),
-        reason: 'sibling with its own context should be complete',
-      );
-      navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      gateway.releaseOlder.complete();
-      await widgetUntil(tester, () => gateway.heldOlderReturned);
-      await tester.pumpAndSettle();
-      final retainedRoute = _bubbles(tester);
-      debugPrint(
-        'RETAINED_ROUTE_BUBBLES=$retainedRoute; historyReads=${gateway.historyReads}; offsets=${gateway.offsets}',
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-      await controller.close();
-      await tester.runAsync(gateway.close);
-      await tester.pump(const Duration(seconds: 16));
-      expect(
-        retainedRoute,
+        sibling.items.whereType<NgUserItem>().map((u) => u.text),
         contains('Current prompt'),
         reason:
-            'handoff must preserve the prompt on every still-mounted owner subscriber',
+            'Sibling history offsets=${wire.offsets}; hasOlder=${sibling.hasOlder}; historyError=${sibling.historyError}',
       );
+      expect(find.text('Current prompt', findRichText: true), findsOneWidget);
+      nav.pop();
+      // The retained route deliberately still has a held older-page spinner.
+      // Finish the transition, not the intentionally unsettled network work.
+      await tester.pump(const Duration(milliseconds: 400));
+      wire.releaseOlder.complete();
+      await ngD3Until(
+        tester,
+        () => wire.heldOlderReturned && !retained.loadingOlder,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        retained.items.whereType<NgUserItem>().map((u) => u.text),
+        contains('Current prompt'),
+        reason:
+            'Handoff must preserve prompt on every still-mounted owner subscriber.',
+      );
+      expect(find.text('Current prompt', findRichText: true), findsOneWidget);
+      expect(wire.prompts, hasLength(1));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      dispose();
+      await tester.runAsync(wire.close);
+      await tester.pump(const Duration(seconds: 21));
     },
   );
 }
 
-List<String> _bubbles(WidgetTester tester) => tester
-    .widgetList<MessageBubble>(find.byType(MessageBubble))
-    .map((bubble) => bubble.content)
-    .toList();
-
-class _HeldContextServer extends BindingServer {
+class _HeldContextServer extends NgD3BindingServer {
   _HeldContextServer(super.server);
   int historyReads = 0;
   final offsets = <int>[];
@@ -198,7 +196,7 @@ class _HeldContextServer extends BindingServer {
     final end = (rows.length - offset).clamp(0, rows.length);
     final start = (end - limit).clamp(0, end);
     final body = jsonEncode({'data': rows.sublist(start, end)});
-    final held = offset == 50 && !heldOlder.isCompleted;
+    final held = offset == 60 && !heldOlder.isCompleted;
     if (held) {
       heldOlder.complete();
       await releaseOlder.future;
