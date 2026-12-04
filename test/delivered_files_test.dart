@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_c_chat.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
 import 'package:hermes_android/core/utils/delivered_files.dart';
 import 'package:hermes_android/core/utils/media_tags.dart';
 import 'package:hermes_android/core/widgets/media_artifact_card.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 
 import 'support/media_markdown_fixtures.dart';
 
-class _Files implements RemoteFilesDataSource {
+class _Files extends RemoteFilesClient {
+  _Files()
+    : super(dashboard: DashboardClient(host: 'fixture.invalid', port: 9119));
   final requested = <String>[];
 
   @override
@@ -34,26 +38,23 @@ Future<void> _bubble(
   bool isUser = false,
   bool isFinal = true,
 }) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: MessageBubble(
-            content: content,
-            isUser: isUser,
-            mediaReferencesFinal: isFinal,
-            mediaFilesClient: () => files,
-          ),
-        ),
-      ),
-    ),
+  final fixture = NgMigrationCChat.withGateway(
+    NgMigrationCTranscriptGateway(files),
+    sessionId: 'delivered-files',
   );
-  await tester.pump();
+  fixture.chat.runtimeId = 'runtime-delivered-files';
+  fixture.chat.debugApplyHistory([
+    {'role': isUser ? 'user' : 'assistant', 'content': content},
+  ]);
+  if (!isUser) {
+    fixture.chat.items.whereType<NgAssistantItem>().single.open = !isFinal;
+  }
+  addTearDown(fixture.dispose);
+  await fixture.pump(tester);
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
   group('explicit delivered filesystem links', () {
     final links = <String, String>{
       '[report](/srv/report.pdf)': '/srv/report.pdf',

@@ -1,18 +1,15 @@
 // Long HTML pages are parsed off the UI thread and cached by content, and a
-// widget file the gateway cut short says so, in Classic and NextGen.
-import 'dart:convert';
+// widget file the gateway cut short says so, through the actual NextGen view.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/render/contributions_page.dart';
 import 'package:hermes_android/core/render/plugin_slots.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -20,10 +17,8 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
 const _truncatedNotice =
@@ -131,68 +126,20 @@ void _emit(NextGenGateway gateway, String type, [Map<String, dynamic>? data]) =>
       StreamEvent(type: type, data: data ?? const {}, sessionId: 'rt-s'),
     );
 
-class _History extends http.BaseClient {
-  _History(this.rows);
-
-  final List<Map<String, dynamic>> rows;
-
-  http.StreamedResponse _json(Object body) => http.StreamedResponse(
-    Stream.value(utf8.encode(jsonEncode(body))),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final path = request.url.path;
-    if (request.method == 'GET' && path.endsWith('/messages')) {
-      final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
-      return _json({'data': offset == 0 ? rows : const []});
-    }
-    if (request.method == 'GET' && path.startsWith('/api/sessions/')) {
-      return _json({
-        'session': {'id': path.split('/').last, 'archived': false},
-      });
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-}
-
-Widget _classicChat(
+Future<void> _pumpStoredWidget(
+  WidgetTester tester,
   String sessionId,
   List<Map<String, dynamic>> rows,
   _Files files,
-) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: ChatScreen(
-    key: ValueKey(sessionId),
-    connection: SavedConnection(
-      id: 'classic-fixture',
-      label: 'Fixture',
-      host: 'fixture.invalid',
-      port: 8642,
-      apiKey: 'fixture-key',
-    ),
-    session: Session(
-      id: sessionId,
-      title: 'Chat $sessionId',
-      model: 'fixture',
-      source: 'api_server',
-      messageCount: rows.length,
-      isActive: false,
-      preview: '',
-      startedAt: 1,
-    ),
-    testApiClient: ApiClient(
-      baseUrl: 'http://fixture.invalid',
-      apiKey: 'fixture-key',
-      httpClient: _History(rows),
-    ),
-    testMediaFilesClient: (_) => files,
-    testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-  ),
-);
+) async {
+  final gateway = _Gateway(files);
+  addTearDown(gateway.dispose);
+  final chat = NgChatController(gateway, sessionId: sessionId)
+    ..runtimeId = 'rt-$sessionId';
+  chat.debugApplyHistory(rows);
+  addTearDown(chat.dispose);
+  await _pumpNg(tester, gateway, chat);
+}
 
 /// Lets the background parse of [content] finish in real time, then
 /// redraws. The isolate's answer lands in the test zone, so each pump
@@ -278,25 +225,13 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Classic: a 20 KB page shows its source until parsed', (
+  testWidgets('NextGen: a stored 20 KB page is parsed off the UI thread', (
     tester,
   ) async {
     final page = _page(20 * 1024);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: hermesTheme(Brightness.light),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: MessageBubble(
-              content: 'Page:\n\n```html\n$page\n```\n',
-              isUser: false,
-            ),
-          ),
-        ),
-      ),
-    );
+    await _pumpStoredWidget(tester, 'page', [
+      {'role': 'assistant', 'content': 'Page:\n\n```html\n$page\n```\n'},
+    ], _Files(''));
     expect(debugInlinePageParses, 0);
     expect(debugBackgroundPageParses, 1);
     await _settleParse(tester, page.trim());
@@ -357,34 +292,31 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Classic says when the widget file was cut short', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(900, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      _classicChat('chat-a', [
+  testWidgets(
+    'NextGen stored history says when the widget file was cut short',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await _pumpStoredWidget(tester, 'chat-a', [
         {'id': 1, 'role': 'user', 'content': 'show'},
         {'id': 2, 'role': 'assistant', 'content': widgetReply},
-      ], _Files(widgetHtml, truncated: true)),
-    );
-    await pumpChatUpdates(tester);
-    await tester.ensureVisible(find.text('Load widget'));
-    await tester.tap(find.text('Load widget'));
-    await pumpChatUpdates(tester);
-    expect(find.text('Widget body'), findsOneWidget);
-    expect(find.text(_truncatedNotice), findsOneWidget);
-  });
+      ], _Files(widgetHtml, truncated: true));
+      await pumpChatUpdates(tester);
+      await tester.ensureVisible(find.text('Load widget'));
+      await tester.tap(find.text('Load widget'));
+      await pumpChatUpdates(tester);
+      expect(find.text('Widget body'), findsOneWidget);
+      expect(find.text(_truncatedNotice), findsOneWidget);
+    },
+  );
 
   testWidgets('a whole widget file shows no truncation notice', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      _classicChat('chat-b', [
-        {'id': 1, 'role': 'user', 'content': 'show'},
-        {'id': 2, 'role': 'assistant', 'content': widgetReply},
-      ], _Files(widgetHtml)),
-    );
+    await _pumpStoredWidget(tester, 'chat-b', [
+      {'id': 1, 'role': 'user', 'content': 'show'},
+      {'id': 2, 'role': 'assistant', 'content': widgetReply},
+    ], _Files(widgetHtml));
     await pumpChatUpdates(tester);
     await tester.ensureVisible(find.text('Load widget'));
     await tester.tap(find.text('Load widget'));
