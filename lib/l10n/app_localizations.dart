@@ -25716,6 +25716,12 @@ abstract class AppLocalizations {
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
 
+  /// No description provided for @whats_new_505_context_meter.
+  ///
+  /// In en, this message translates to:
+  /// **'Always-on live context meter near the composer in Classic and NextGen. Shows live context-window usage as a percentage (green, amber, or red as the window fills, ~ for estimates, and — when unavailable) with a tap-to-open category breakdown.'**
+  String get whats_new_505_context_meter;
+
   /// No description provided for @whats_new_504_profiles.
   ///
   /// In en, this message translates to:

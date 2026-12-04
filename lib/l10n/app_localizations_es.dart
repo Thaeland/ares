@@ -15949,6 +15949,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Después de cada actualización, Ares te muestra qué ha cambiado.';
 
   @override
+  String get whats_new_505_context_meter =>
+      'Medidor de contexto en directo siempre visible junto al cuadro de redacción en Classic y NextGen. Muestra el uso actual de la ventana de contexto en porcentaje (verde, ámbar o rojo al llenarse, ~ para estimaciones y — cuando no está disponible) y al tocarlo abre el desglose por categorías.';
+
+  @override
   String get whats_new_504_profiles =>
       'Cambia de perfil del servidor directamente en Classic y NextGen con un solo inicio de sesión en servidores con Dashboard que listen perfiles. Los borradores, chats fijados, proyectos, estado de no leídos y recuperación quedan separados por perfil, preservando turnos activos y el origen de las notificaciones.';
 

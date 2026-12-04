@@ -511,8 +511,7 @@ void main() {
       expect(f.server.listRequests, 1);
       held.complete();
       await _until(tester, () => f.server.listReplies == 1);
-      await _drain(tester);
-      f.expectChat(tester, 'shared');
+      await f.waitForChat(tester, 'shared');
       expect(f.server.listOffsets, [0, 50]);
     } finally {
       held.complete();

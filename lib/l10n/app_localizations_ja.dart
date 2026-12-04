@@ -15281,6 +15281,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_501_popup => 'アップデートのたびに、変更点が表示されるようになりました。';
 
   @override
+  String get whats_new_505_context_meter =>
+      'ClassicとNextGenの入力欄の近くに常時表示されるライブコンテキストメーターを追加しました。現在のコンテキストウィンドウ使用率をパーセントで表示し（使用量に応じて緑・黄・赤、推定値は~、未取得時は—）、タップでカテゴリ別内訳を開けます。';
+
+  @override
   String get whats_new_504_profiles =>
       'プロファイル一覧に対応するDashboard連携ホストでは、1つのログインからClassicとNextGenの両方でサーバープロファイルを直接切り替えられます。下書き、ピン留め、プロジェクト、未読状態、ターン復元はプロファイルごとに分離され、実行中のターンや通知元も保持されます。';
 

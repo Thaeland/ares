@@ -652,6 +652,7 @@ class NgUsage {
   final double? cost;
   final int? contextUsed;
   final int? contextMax;
+  final int? contextPercent;
   final int calls;
   final double? cacheHitPct;
   final double? avgTps;
@@ -665,6 +666,7 @@ class NgUsage {
     this.cost,
     this.contextUsed,
     this.contextMax,
+    this.contextPercent,
     this.calls = 0,
     this.cacheHitPct,
     this.avgTps,
@@ -674,25 +676,30 @@ class NgUsage {
 
   static int _i(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
+  static int? _nonNegativeInt(Object? v) {
+    if (v is! num || !v.isFinite) return null;
+    final rounded = v.round();
+    return rounded >= 0 ? rounded : null;
+  }
+
   static NgUsage? parse(Object? raw) {
     if (raw is! Map) return null;
     final cost = raw['estimated_cost_usd'] ?? raw['cost_usd'] ?? raw['cost'];
+    final used = _nonNegativeInt(raw['context_used'] ?? raw['context_tokens']);
+    final rawMax = _nonNegativeInt(raw['context_max'] ?? raw['context_length']);
+    final max = rawMax != null && rawMax > 0 ? rawMax : null;
+    final percent = raw.containsKey('context_percent')
+        ? _nonNegativeInt(raw['context_percent'])
+        : null;
     return NgUsage(
       input: _i(raw['input_tokens'] ?? raw['input']),
       output: _i(raw['output_tokens'] ?? raw['output']),
       reasoning: _i(raw['reasoning_tokens'] ?? raw['reasoning']),
       cacheRead: _i(raw['cache_read_tokens'] ?? raw['cache_read']),
       cost: cost is num ? cost.toDouble() : double.tryParse('$cost'),
-      contextUsed: raw['context_used'] is num
-          ? (raw['context_used'] as num).toInt()
-          : raw['context_tokens'] is num
-          ? (raw['context_tokens'] as num).toInt()
-          : null,
-      contextMax: raw['context_max'] is num
-          ? (raw['context_max'] as num).toInt()
-          : raw['context_length'] is num
-          ? (raw['context_length'] as num).toInt()
-          : null,
+      contextUsed: used,
+      contextMax: max,
+      contextPercent: percent,
       calls: _i(raw['api_calls'] ?? raw['calls']),
       cacheHitPct:
           raw.containsKey('cache_hit_pct') && raw['cache_hit_pct'] is num

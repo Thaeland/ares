@@ -7337,6 +7337,7 @@
   "whats_new_dismiss": "Compris",
   "whats_new_501_sidebar": "Le geste de retour depuis le bord gauche ouvre désormais la barre latérale et la laisse ouverte.",
   "whats_new_501_popup": "Après chaque mise à jour, Ares vous montre désormais ce qui a changé.",
+  "whats_new_505_context_meter": "Indicateur de contexte en direct toujours visible près de la zone de saisie dans Classic et NextGen. Affiche l’utilisation actuelle de la fenêtre de contexte en pourcentage (vert, ambre ou rouge selon le remplissage, ~ pour les estimations et — lorsqu’indisponible), avec détail par catégorie au toucher.",
   "whats_new_504_profiles": "Changez de profil du serveur directement dans Classic et NextGen depuis une seule connexion sur les hôtes avec Dashboard qui listent les profils. Brouillons, épingles, projets, état non lu et reprise restent séparés par profil, tout en préservant les tours en cours et l’origine des notifications.",
   "whats_new_503_dictation": "À la fin de la dictée, votre texte reste dans le brouillon. Choisissez Continuer pour en ajouter, puis envoyez quand vous êtes prêt. Le service vocal peut toujours s’arrêter après une courte pause.",
   "whats_new_502_drafts": "Le texte non envoyé est conservé comme brouillon : passez à une autre discussion puis revenez, ou quittez une nouvelle discussion, et votre texte est toujours là.",

@@ -15947,6 +15947,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Após cada atualização, o Ares mostra-lhe agora o que mudou.';
 
   @override
+  String get whats_new_505_context_meter =>
+      'Medidor de contexto em tempo real sempre visível junto à caixa de mensagem no Classic e no NextGen. Mostra a utilização atual da janela de contexto em percentagem (verde, âmbar ou vermelho à medida que enche, ~ para estimativas e — quando indisponível) e abre a repartição por categorias ao tocar.';
+
+  @override
   String get whats_new_504_profiles =>
       'Mude de perfil do servidor diretamente no Classic e no NextGen a partir de um único início de sessão em servidores com Dashboard que listem perfis. Rascunhos, conversas fixadas, projetos, estado por ler e recuperação mantêm-se separados por perfil, preservando turnos em curso e a origem das notificações.';
 
@@ -31959,6 +31963,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_501_popup =>
       'Após cada atualização, o Ares agora mostra o que mudou.';
+
+  @override
+  String get whats_new_505_context_meter =>
+      'Medidor de contexto em tempo real sempre visível perto da caixa de mensagem no Classic e no NextGen. Mostra o uso atual da janela de contexto em porcentagem (verde, âmbar ou vermelho conforme enche, ~ para estimativas e — quando indisponível) e abre o detalhamento por categorias ao tocar.';
 
   @override
   String get whats_new_504_profiles =>

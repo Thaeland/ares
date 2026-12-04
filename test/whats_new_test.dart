@@ -76,23 +76,33 @@ void main() {
     });
     expect(
       _versions(pendingReleaseNotes(seen500, platform: TargetPlatform.android)),
-      ['5.0.4', '5.0.3', '5.0.2', '5.0.1'],
+      ['5.0.5', '5.0.4', '5.0.3', '5.0.2', '5.0.1'],
     );
     final seen501 = await _prefs({
       ..._upgraded,
       whatsNewSeenVersionKey: '5.0.1',
     });
-    expect(_versions(pendingReleaseNotes(seen501)), ['5.0.4', '5.0.3', '5.0.2']);
+    expect(_versions(pendingReleaseNotes(seen501)), [
+      '5.0.5',
+      '5.0.4',
+      '5.0.3',
+      '5.0.2',
+    ]);
     final seen502 = await _prefs({
       ..._upgraded,
       whatsNewSeenVersionKey: '5.0.2',
     });
-    expect(_versions(pendingReleaseNotes(seen502)), ['5.0.4', '5.0.3']);
+    expect(_versions(pendingReleaseNotes(seen502)), ['5.0.5', '5.0.4', '5.0.3']);
     final seen503 = await _prefs({
       ..._upgraded,
       whatsNewSeenVersionKey: '5.0.3',
     });
-    expect(_versions(pendingReleaseNotes(seen503)), ['5.0.4']);
+    expect(_versions(pendingReleaseNotes(seen503)), ['5.0.5', '5.0.4']);
+    final seen504 = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: '5.0.4',
+    });
+    expect(_versions(pendingReleaseNotes(seen504)), ['5.0.5']);
     final current = await _prefs({
       ..._upgraded,
       whatsNewSeenVersionKey: releaseNotes.first.version,

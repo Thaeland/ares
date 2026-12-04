@@ -604,9 +604,12 @@ void main() {
       'context_max': 1000,
       'context_used': 10,
     };
-    // Status lives in the composer menu: no extra row by default. The
-    // session timer, which the gateway does not report here, is not offered.
-    expect(find.byKey(const ValueKey('composer-context-status')), findsNothing);
+    // The context meter is always visible; other status items stay in the
+    // composer menu. The session timer is not reported by this gateway.
+    expect(
+      find.byKey(const ValueKey('composer-context-meter')),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Attach'));
     await _settle(tester);
     await tester.pump(const Duration(milliseconds: 400));

@@ -21,6 +21,38 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.0.5] - 2026-12-04
+
+Patch release `5.0.5+5005`, with release APK codes `50051`, `50052` and
+`50053`. Each split exceeds the 5.0.4 splits (`50043`). Installs over the
+existing app. See the [5.0.5 release notes](docs/releases/5.0.5.md).
+
+### Added
+
+- **Always-on live chat context meter (Classic and NextGen) (#412).** Initial
+  implementation by @rusty4444 and Copilot (with `Co-authored-by` trailers
+  retained in git history), with review fixes by Hermes Agent; no code from
+  obsolete #378 is included. Keeps a persistent live context meter near the
+  composer in both Classic and NextGen, showing live context-window percentage
+  (never cumulative billing totals), semantic warning bands using active theme
+  tokens (green `< 65%`, amber `>= 65%`, red `>= 90%`), `—` when unavailable,
+  `~` for estimates, tap-to-open category breakdown, bounded observational RPC
+  polling on existing sessions only, and stale session/profile/socket fencing.
+- The What's new screen includes 5.0.5 in every app language.
+
+### Fixed
+
+- **Optional mobile-push server companion compatibility and worker resilience
+  (#400).** Contributed by @zephyr3568 (`zephyr`). Relaxes the `fastapi` lower
+  bound in `server/mobile-push/pyproject.toml` to `>=0.133.1,<1` so the
+  optional server companion installs alongside older supported FastAPI versions
+  (matching Hermes core's pinned FastAPI). Handles SQLite peer-worker lock
+  contention (`SQLITE_BUSY`/`SQLITE_LOCKED`) quietly without logging repeated
+  worker failures, and reads `sqlite_errorcode` defensively so the outbox
+  worker and observer hook survive codeless `sqlite3.OperationalError`
+  exceptions. (Installed separately on the Hermes host; updating Ares does not
+  automatically install or modify the companion.)
+
 ## [5.0.4] - 2026-12-03
 
 Patch release `5.0.4+5004`, with release APK codes `50041`, `50042` and

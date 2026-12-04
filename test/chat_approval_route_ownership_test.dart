@@ -404,6 +404,11 @@ class _HeldApprovalClient implements DesktopGatewayClient {
   @override
   void setReconnectAllowed(bool allowed) {}
 
+  // This fixture never establishes a live gateway socket/session. The
+  // always-visible context meter must not attempt an RPC against it.
+  @override
+  bool hasLiveSession(String mobileSessionId) => false;
+
   @override
   void bindStoredSession(String localSessionId, String storedSessionId) {}
 

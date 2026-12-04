@@ -261,12 +261,26 @@ class _NgChatViewState extends State<NgChatView>
     if (!accepted) throw StateError('undelivered');
   }
 
+  static const _breakdownPollInterval = Duration(seconds: 5);
+  static const _maxBreakdownPollErrors = 3;
+
   final _input = SlashCommandHighlightController();
   bool _showSessionFiles = false;
   final _promptRecall = ComposerPromptRecall();
   StatusBarLayout _status = StatusBarLayout.defaults();
   ContextReading? _breakdown;
   bool _breakdownLoading = false;
+  bool _breakdownInFlight = false;
+  bool _breakdownRefreshPending = false;
+  int _breakdownGeneration = 0;
+  int _breakdownActiveRequest = 0;
+  int _breakdownConsecutiveErrors = 0;
+  Timer? _breakdownPollTimer;
+  String? _lastBreakdownRuntimeId;
+  int _contextReadingSeq = 0;
+  int _usageContextSeq = 0;
+  int _breakdownContextSeq = 0;
+  NgUsage? _lastObservedUsage;
   late ComposerDraftWriter _draftWriter;
   String _lastText = '';
   bool _hydrating = false;
@@ -637,6 +651,8 @@ class _NgChatViewState extends State<NgChatView>
     }
     chat.addListener(_onChat);
     _wasRunning = chat.running;
+    _lastBreakdownRuntimeId = chat.runtimeId;
+    _observeChatUsage();
     // Opening a chat never reads the reply already at its bottom; one that
     // completes while the chat is open (even a turn running now) is read.
     _autoReadTurnSeen = chat.running;
@@ -645,9 +661,10 @@ class _NgChatViewState extends State<NgChatView>
       loadStatusLayout().then((layout) {
         if (!mounted) return;
         setState(() => _status = layout);
-        if (layout.visible('context-usage')) unawaited(_loadBreakdown());
+        unawaited(_loadBreakdown());
       }),
     );
+    _syncBreakdownPolling();
     final gateway = chat.gateway;
     final scopeKey = '${gateway.connection.id}::${gateway.profile ?? ''}';
     _readAloud =
@@ -727,6 +744,29 @@ class _NgChatViewState extends State<NgChatView>
       _promptRecall.editorChanged();
       _openDraft();
       chat.addListener(_onChat);
+      _breakdownPollTimer?.cancel();
+      _breakdownPollTimer = null;
+      _breakdownGeneration++;
+      _breakdownActiveRequest++;
+      _breakdownInFlight = false;
+      _breakdownRefreshPending = false;
+      _breakdownConsecutiveErrors = 0;
+      _breakdown = null;
+      _breakdownLoading = false;
+      _wasRunning = chat.running;
+      _lastBreakdownRuntimeId = chat.runtimeId;
+      _contextReadingSeq = 0;
+      _usageContextSeq = 0;
+      _breakdownContextSeq = 0;
+      _lastObservedUsage = null;
+      _observeChatUsage();
+      unawaited(
+        Future<void>.microtask(() {
+          if (!mounted) return;
+          unawaited(_loadBreakdown());
+          _syncBreakdownPolling();
+        }),
+      );
       // A reply being read belongs to the chat we left.
       unawaited(_readAloud.stop());
       // Switching to a chat never reads the reply already at its bottom.
@@ -1121,10 +1161,28 @@ class _NgChatViewState extends State<NgChatView>
     }
     _feedNextGenLiveReply();
     _maybeAutoReadReply();
+    _observeChatUsage();
     // Each finished turn changes the context: read the breakdown again.
+    final started = !_wasRunning && chat.running;
     final ended = _wasRunning && !chat.running;
     _wasRunning = chat.running;
-    if (ended && _status.visible('context-usage')) {
+    final runtimeId = chat.runtimeId;
+    final runtimeBound =
+        runtimeId != null && runtimeId != _lastBreakdownRuntimeId;
+    if (runtimeId != _lastBreakdownRuntimeId) {
+      _lastBreakdownRuntimeId = runtimeId;
+    }
+    if (started) {
+      _breakdownConsecutiveErrors = 0;
+      _syncBreakdownPolling();
+    } else if (ended) {
+      _breakdownPollTimer?.cancel();
+      _breakdownPollTimer = null;
+      unawaited(_loadBreakdown(refreshAfterInFlight: true));
+    } else if (chat.running && runtimeBound) {
+      _syncBreakdownPolling();
+    }
+    if (runtimeBound && !ended) {
       unawaited(_loadBreakdown());
     }
     setState(() {});
@@ -1176,9 +1234,11 @@ class _NgChatViewState extends State<NgChatView>
 
   /// Applies and keeps the person's status bar choice.
   void _setStatus(StatusBarLayout layout) {
+    final turnedOn =
+        !_status.visible('context-usage') && layout.visible('context-usage');
     setState(() => _status = layout);
     unawaited(saveStatusLayout(layout));
-    if (layout.visible('context-usage')) unawaited(_loadBreakdown());
+    if (turnedOn) unawaited(_loadBreakdown());
   }
 
   Future<void> _openStatusSheet() => showComposerStatusSheet(
@@ -1196,9 +1256,48 @@ class _NgChatViewState extends State<NgChatView>
     avgTps: chat.usage?.avgTps,
     contextUsed: chat.usage?.contextUsed,
     contextMax: chat.usage?.contextMax,
+    contextPercent: chat.usage?.contextPercent,
     estimated: chat.usage?.contextEstimated ?? false,
     compressions: chat.usage?.compressions,
   );
+
+  void _observeChatUsage() {
+    final current = chat.usage;
+    if (identical(current, _lastObservedUsage)) return;
+    _lastObservedUsage = current;
+    if (contextUsagePercent(_usageReading) != null) {
+      _usageContextSeq = ++_contextReadingSeq;
+    }
+  }
+
+  Object _breakdownScope(NgChatController owner) =>
+      owner.gateway.socket ?? owner.gateway;
+
+  void _syncBreakdownPolling() {
+    final owner = chat;
+    if (!mounted ||
+        !owner.running ||
+        owner.runtimeId == null ||
+        isContextBreakdownUnsupported(_breakdownScope(owner)) ||
+        _breakdownConsecutiveErrors >= _maxBreakdownPollErrors) {
+      _breakdownPollTimer?.cancel();
+      _breakdownPollTimer = null;
+      return;
+    }
+    _breakdownPollTimer ??= Timer.periodic(_breakdownPollInterval, (_) {
+      final current = chat;
+      if (!mounted ||
+          !current.running ||
+          current.runtimeId == null ||
+          isContextBreakdownUnsupported(_breakdownScope(current)) ||
+          _breakdownConsecutiveErrors >= _maxBreakdownPollErrors) {
+        _breakdownPollTimer?.cancel();
+        _breakdownPollTimer = null;
+        return;
+      }
+      unawaited(_loadBreakdown(fromPoll: true));
+    });
+  }
 
   int? get _runningSinceMs => chat.running && chat.turnStartedAt != null
       ? chat.turnStartedAt!.millisecondsSinceEpoch
@@ -1234,6 +1333,8 @@ class _NgChatViewState extends State<NgChatView>
     unawaited(_draftWriter.close());
     _readAloud.removeListener(_onReadAloud);
     _readAloud.dispose();
+    _breakdownPollTimer?.cancel();
+    _breakdownPollTimer = null;
     _ticker?.cancel();
     _dictationIntent++;
     _voiceComposerBound = false;
@@ -1741,7 +1842,7 @@ class _NgChatViewState extends State<NgChatView>
     }
     if (!mounted) return;
     owner.showCommandNotice(shared.composer_compress_done);
-    await _loadBreakdown();
+    await _loadBreakdown(refreshAfterInFlight: true);
   }
 
   Future<void> _switchToSuggested(ModelSuggestion suggestion) async {
@@ -1799,30 +1900,124 @@ class _NgChatViewState extends State<NgChatView>
     _setComposer(text);
   }
 
-  Future<void> _loadBreakdown() async {
-    if (!_status.visible('context-usage')) return;
-    final id = await chat.liveSessionId();
-    if (!mounted) return;
-    if (id == null) {
-      setState(() => _breakdown = ContextReading.empty);
+  Future<void> _loadBreakdown({
+    bool refreshAfterInFlight = false,
+    bool fromPoll = false,
+  }) async {
+    final owner = chat;
+    final initialScope = _breakdownScope(owner);
+    if (isContextBreakdownUnsupported(initialScope)) {
+      _breakdownPollTimer?.cancel();
+      _breakdownPollTimer = null;
+      if (!fromPoll &&
+          (_breakdown != ContextReading.empty || _breakdownLoading)) {
+        setState(() {
+          _breakdown = ContextReading.empty;
+          _breakdownLoading = false;
+        });
+      }
       return;
     }
-    setState(() => _breakdownLoading = true);
+    // Diagnostics observe an attached session; they must never create/resume
+    // one or dial a gateway merely because the composer was mounted.
+    if (owner.runtimeId == null) return;
+    if (_breakdownInFlight) {
+      if (refreshAfterInFlight) _breakdownRefreshPending = true;
+      return;
+    }
+    final generation = _breakdownGeneration;
+    final requestId = ++_breakdownActiveRequest;
+    Object? requestScope;
+    _breakdownInFlight = true;
+    bool stillCurrent() =>
+        mounted && generation == _breakdownGeneration && identical(chat, owner);
     try {
-      final result = await chat.gateway.call('session.context_breakdown', {
+      final id = owner.runtimeId;
+      if (!stillCurrent()) return;
+      if (id == null) {
+        if (!fromPoll && _breakdown == null) {
+          setState(() => _breakdown = ContextReading.empty);
+        }
+        return;
+      }
+      final scope = _breakdownScope(owner);
+      if (isContextBreakdownUnsupported(scope)) {
+        _breakdownPollTimer?.cancel();
+        _breakdownPollTimer = null;
+        if (!fromPoll &&
+            (_breakdown != ContextReading.empty || _breakdownLoading)) {
+          setState(() {
+            _breakdown = ContextReading.empty;
+            _breakdownLoading = false;
+          });
+        }
+        return;
+      }
+      final showLoading = _breakdown == null || !_breakdown!.usable;
+      if (showLoading && !_breakdownLoading) {
+        setState(() => _breakdownLoading = true);
+      }
+      requestScope = scope;
+      final result = await owner.gateway.call('session.context_breakdown', {
         'session_id': id,
       });
-      if (!mounted) return;
+      if (!stillCurrent()) return;
+      if (!identical(scope, _breakdownScope(owner)) ||
+          (owner.runtimeId != null && owner.runtimeId != id)) {
+        // The session re-attached or compressed to a newer runtime id while
+        // this read was in flight: discard the stale breakdown and re-read.
+        _breakdownRefreshPending = true;
+        return;
+      }
+      _breakdownConsecutiveErrors = 0;
+      final parsed = parseContextBreakdown(result);
+      if (hasBreakdownContextWindow(parsed)) {
+        _breakdownContextSeq = ++_contextReadingSeq;
+      }
       setState(() {
-        _breakdown = parseContextBreakdown(result);
+        _breakdown = parsed;
         _breakdownLoading = false;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } catch (error) {
+      if (!stillCurrent()) return;
+      if (requestScope != null &&
+          !identical(requestScope, _breakdownScope(owner))) {
+        // A response belongs to the socket that issued its request. In
+        // particular, an old method-not-found cannot disable a new host.
+        _breakdownRefreshPending = true;
+        return;
+      }
+      if (missingRpcMethod(error)) {
+        markContextBreakdownUnsupported(requestScope ?? initialScope);
+        _breakdownPollTimer?.cancel();
+        _breakdownPollTimer = null;
+        setState(() {
+          _breakdown = ContextReading.empty;
+          _breakdownLoading = false;
+        });
+        return;
+      }
+      _breakdownConsecutiveErrors++;
+      if (_breakdownConsecutiveErrors >= _maxBreakdownPollErrors) {
+        _breakdownPollTimer?.cancel();
+        _breakdownPollTimer = null;
+      }
       setState(() {
-        _breakdown = ContextReading.empty;
+        _breakdown ??= ContextReading.empty;
         _breakdownLoading = false;
       });
+    } finally {
+      if (requestId == _breakdownActiveRequest) {
+        _breakdownInFlight = false;
+        if (_breakdownRefreshPending &&
+            stillCurrent() &&
+            !isContextBreakdownUnsupported(_breakdownScope(owner))) {
+          _breakdownRefreshPending = false;
+          unawaited(_loadBreakdown());
+        } else if (!stillCurrent()) {
+          _breakdownRefreshPending = false;
+        }
+      }
     }
   }
 
@@ -3543,10 +3738,13 @@ class _NgChatViewState extends State<NgChatView>
                   // until an item is on); a narrow pane folds the breakdown.
                   LayoutBuilder(
                     builder: (context, box) => ComposerContextStatus(
+                      key: ObjectKey(chat),
                       layout: _status,
                       usage: _usageReading,
                       breakdown: _breakdown,
                       breakdownLoading: _breakdownLoading,
+                      preferUsageContext:
+                          _usageContextSeq > _breakdownContextSeq,
                       runningSinceMs: _runningSinceMs,
                       showMenu: false,
                       compact: box.maxWidth < 480,

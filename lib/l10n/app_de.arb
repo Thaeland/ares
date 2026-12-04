@@ -7337,6 +7337,7 @@
   "whats_new_dismiss": "Verstanden",
   "whats_new_501_sidebar": "Die Zurück-Geste vom linken Rand öffnet jetzt die Seitenleiste und lässt sie geöffnet.",
   "whats_new_501_popup": "Nach jedem Update zeigt Ares jetzt, was sich geändert hat.",
+  "whats_new_505_context_meter": "Ständig sichtbare Live-Kontextanzeige direkt am Eingabefeld in Classic und NextGen. Zeigt die aktuelle Auslastung des Kontextfensters in Prozent (Grün, Gelb oder Rot je nach Füllstand, ~ für Schätzungen und — wenn nicht verfügbar) und öffnet per Tipp eine Kategorienaufschlüsselung.",
   "whats_new_504_profiles": "Wechsle Serverprofile direkt in Classic und NextGen mit einem Login auf Dashboard-gestützten Hosts, die Profile auflisten. Entwürfe, angeheftete Chats, Projekte, Ungelesen-Status und Wiederherstellung bleiben pro Profil getrennt; laufende Antworten und Benachrichtigungsquellen bleiben erhalten.",
   "whats_new_503_dictation": "Wenn das Diktieren endet, bleibt dein Text im Entwurf. Wähle „Fortsetzen“, um mehr hinzuzufügen, und sende erst, wenn du bereit bist. Dein Sprachdienst kann weiterhin nach einer kurzen Pause stoppen.",
   "whats_new_502_drafts": "Nicht gesendeter Text bleibt als Entwurf erhalten: Wechsle zu einem anderen Chat und zurück oder verlasse einen neuen Chat, und dein Text ist noch da.",

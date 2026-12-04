@@ -108,6 +108,8 @@ class _Gateway extends NextGenGateway {
     Map<String, dynamic> params, {
     Duration timeout = const Duration(seconds: 30),
   }) async {
+    // Read-only composer diagnostics are not catalog/user action commands.
+    if (method == 'session.context_breakdown') return {};
     calls.add((method, params));
     return switch (method) {
       'connection.respond' => {'status': 'ok', 'settled': false},

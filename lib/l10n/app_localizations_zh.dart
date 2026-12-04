@@ -14986,6 +14986,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
+  String get whats_new_505_context_meter =>
+      'Classic 和 NextGen 输入框旁新增常驻实时上下文用量条。以百分比显示当前上下文窗口占用（随占用升高依次显示绿、琥珀、红，估算值带 ~，不可用时显示 —），点按可展开分类明细。';
+
+  @override
   String get whats_new_504_profiles =>
       '在支持列出配置文件的 Dashboard 宿主机上，可通过单个登录在 Classic 和 NextGen 中直接切换服务器配置文件。草稿、置顶、项目、未读状态和回合恢复均按配置文件隔离，同时保留正在进行的回合与通知来源。';
 
@@ -30049,6 +30053,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
+
+  @override
+  String get whats_new_505_context_meter =>
+      'Classic 和 NextGen 输入框旁新增常驻实时上下文用量条。以百分比显示当前上下文窗口占用（随占用升高依次显示绿、琥珀、红，估算值带 ~，不可用时显示 —），点按可展开分类明细。';
 
   @override
   String get whats_new_504_profiles =>
@@ -45122,6 +45130,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
+
+  @override
+  String get whats_new_505_context_meter =>
+      'Classic 與 NextGen 輸入框旁新增常駐即時上下文用量條。以百分比顯示目前上下文視窗使用率（隨使用量升高依序顯示綠、琥珀、紅，估算值加上 ~，無法取得時顯示 —），點按即可展開分類明細。';
 
   @override
   String get whats_new_504_profiles =>
