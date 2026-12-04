@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/composer/context_status.dart';
+import 'package:hermes_android/core/widgets/composer_context_status.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
+
+const _preview = ValueKey('context-spacing-preview');
+
+Widget _app({required double width, double scale = 1, bool rtl = false}) =>
+    MaterialApp(
+      theme: ThemeData.dark(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: _preview,
+            child: SizedBox(
+              width: width,
+              child: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: Directionality(
+                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                  child: ColoredBox(
+                    color: const Color(0xff202020),
+                    child: ComposerContextStatus(
+                      layout: StatusBarLayout.defaults().setVisible(
+                        'context-usage',
+                        true,
+                      ),
+                      usage: const UsageReading(
+                        contextUsed: 64000,
+                        contextMax: 100000,
+                        contextPercent: 64,
+                      ),
+                      breakdown: const ContextReading(
+                        usable: true,
+                        contextUsed: 64000,
+                        contextMax: 100000,
+                        contextPercent: 64,
+                        categories: [
+                          ContextCategory(
+                            id: 'system',
+                            label: 'System prompt',
+                            tokens: 19039,
+                          ),
+                          ContextCategory(
+                            id: 'tools',
+                            label: 'Tool definitions',
+                            tokens: 9247,
+                          ),
+                        ],
+                      ),
+                      compact: false,
+                      showMenu: false,
+                      onLayout: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+void main() {
+  for (final width in [320.0, 393.0, 800.0]) {
+    for (final rtl in [false, true]) {
+      testWidgets('context track spans pane at $width rtl=$rtl', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_app(width: width, scale: 2, rtl: rtl));
+        final meter = tester.getRect(
+          find.byKey(const ValueKey('composer-context-meter')),
+        );
+        final track = tester.getRect(find.byType(ContextUsageBar));
+        final heading = tester.getRect(find.text('Context'));
+        expect(track.left, closeTo(meter.left + 16, 0.1));
+        expect(track.right, closeTo(meter.right - 16, 0.1));
+        expect(track.top, greaterThanOrEqualTo(heading.bottom));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('expanded details have the same comfortable content inset', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(width: 393));
+    final pane = tester.getRect(find.byKey(_preview));
+    final text = tester.getRect(find.text('System prompt 19039'));
+    expect(text.left - pane.left, closeTo(16, 0.1));
+    final track = tester.getRect(find.byType(ContextUsageBar));
+    expect(text.top - track.bottom, greaterThanOrEqualTo(8));
+  });
+
+  testWidgets('spacing preview renders without overflow', (tester) async {
+    await tester.pumpWidget(_app(width: 393));
+    await expectLater(
+      find.byKey(_preview),
+      matchesGoldenFile('goldens/context-spacing.png'),
+    );
+  });
+}

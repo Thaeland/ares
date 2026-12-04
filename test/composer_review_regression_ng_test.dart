@@ -265,6 +265,28 @@ void main() {
     return h;
   }
 
+  testWidgets('composer text has comfortable symmetric horizontal padding', (
+    tester,
+  ) async {
+    await pump(tester, storedId: 'stored-1', runtimeId: 'rt-1');
+    final field = tester.widget<TextField>(find.byKey(_fieldKey));
+    final padding = field.decoration!.contentPadding!.resolve(
+      TextDirection.ltr,
+    );
+    expect(padding.left, 16);
+    expect(padding.right, 16);
+    await _type(tester, 'A message with room to breathe');
+    final fieldRect = tester.getRect(find.byKey(_fieldKey));
+    final editableRect = tester.getRect(
+      find.descendant(
+        of: find.byKey(_fieldKey),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editableRect.left - fieldRect.left, greaterThanOrEqualTo(16));
+    expect(tester.takeException(), isNull);
+  });
+
   StreamEvent ev(String type, Map<String, dynamic> data) =>
       StreamEvent(type: type, data: data, sessionId: 'rt-1');
 

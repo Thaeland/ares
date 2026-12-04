@@ -4505,9 +4505,9 @@ class _NgChatViewState extends State<NgChatView>
                                 ),
                                 border: InputBorder.none,
                                 contentPadding: const EdgeInsets.fromLTRB(
+                                  16,
                                   12,
-                                  12,
-                                  12,
+                                  16,
                                   6,
                                 ),
                               ),
