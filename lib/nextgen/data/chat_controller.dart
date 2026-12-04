@@ -12,6 +12,11 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/models/attachment_draft.dart';
 import '../../core/models/background_report.dart';
+import '../../core/models/chat_message_time.dart';
+import '../../core/utils/android_prompt_context.dart';
+import '../../core/utils/chat_conversation_projection.dart';
+import '../../core/utils/generated_media.dart';
+import '../../core/utils/media_tags.dart';
 import '../../core/models/legacy_lcm_summary.dart';
 import '../../core/models/slash_command.dart';
 import '../../core/render/catalog_install.dart';
@@ -84,6 +89,9 @@ class NgTool {
   String? input;
   String? output;
   bool failed;
+
+  /// Audited public deliveries, decoded before tool-output truncation.
+  List<MediaTagRef> deliveredFiles = const [];
 
   /// When the call started and finished, for the row's timestamp.
   DateTime? startedAt;
@@ -192,6 +200,7 @@ sealed class NgItem {
 class NgUserItem extends NgItem {
   String text;
   final DateTime? time;
+  ChatMessageTimeSource timeSource = ChatMessageTimeSource.sent;
 
   /// Sent while the agent worked: steered into the running turn.
   final bool steered;
@@ -297,6 +306,7 @@ class NgAssistantItem extends NgItem {
   final List<NgTool> tools = [];
   bool open;
   DateTime? time;
+  ChatMessageTimeSource timeSource = ChatMessageTimeSource.received;
   int? inputTokens;
   int? outputTokens;
 
@@ -1406,12 +1416,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     return '';
   }
 
-  static DateTime? _time(Object? ts) {
-    if (ts is num && ts > 0) {
-      return DateTime.fromMillisecondsSinceEpoch((ts * 1000).round());
-    }
-    return null;
-  }
+  static DateTime? _time(Object? ts) => ChatMessageTime.recordedTime(ts);
 
   /// A runtime notice: a centred line when short, else a collapsed card.
   void _addNotice(String text, {DateTime? time, List<NgItem>? into}) {
@@ -1584,15 +1589,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     final items = <NgItem>[];
     NgAssistantItem? reply;
     final toolsById = <String, NgTool>{};
+    final toolNames = generatedMediaToolCallNames(messages);
     for (final m in messages) {
       final role = m['role']?.toString();
       final displayKind = m['display_kind']?.toString();
-      final text = _plain(m['display_content'] ?? m['content']);
-      final metadata = m['display_metadata'];
-      if (displayKind == 'hidden' ||
-          (metadata is Map && metadata['model_only'] == true)) {
-        continue;
-      }
+      if (!isPublicDeliveryMessage(m)) continue;
+      final text = _plain(
+        AndroidPromptContext.displayContent(m, publicDeliveryContent(m)),
+      );
+      final messageTime = ChatMessageTime.fromRow(m);
       // Background results, delegated-task batches, model switches and
       // other runtime notices arrive as rows; show them collapsed.
       final system = ngSystemItemFor(_key('s'), m);
@@ -1620,16 +1625,21 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             final (body, files) = splitFileRefs(split.$2);
             items.add(
               NgUserItem(
-                _key('u'),
-                body,
-                time: _time(m['timestamp']),
-                files: files,
-                fileReferenceText: split.$2,
-              ),
+                  _key('u'),
+                  body,
+                  time: messageTime?.at,
+                  files: files,
+                  fileReferenceText: split.$2,
+                )
+                ..timeSource =
+                    messageTime?.source ?? ChatMessageTimeSource.recorded,
             );
           } else {
             reply = NgAssistantItem(_key('a'), open: false);
             reply.text = split.$2;
+            reply.time = isCompletedChatResponse(m) ? messageTime?.at : null;
+            reply.timeSource =
+                messageTime?.source ?? ChatMessageTimeSource.recorded;
             items.add(reply);
           }
           continue;
@@ -1654,11 +1664,11 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             _key('u'),
             body,
             rowId: rawId is int && rawId > 0 ? rawId : null,
-            time: _time(m['timestamp']),
+            time: messageTime?.at,
             steered: displayKind == 'steer',
             files: files,
             fileReferenceText: text,
-          ),
+          )..timeSource = messageTime?.source ?? ChatMessageTimeSource.recorded,
         );
       } else if (role == 'assistant') {
         reply ??= () {
@@ -1676,7 +1686,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         if (text.trim().isNotEmpty) {
           reply.text = reply.text.isEmpty ? text : '${reply.text}\n\n$text';
         }
-        reply.time = _time(m['timestamp']) ?? reply.time;
+        reply.time = isCompletedChatResponse(m) ? messageTime?.at : null;
+        reply.timeSource =
+            messageTime?.source ?? ChatMessageTimeSource.recorded;
         final calls = m['tool_calls'];
         if (calls is List) {
           for (final call in calls) {
@@ -1709,6 +1721,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         final id = m['tool_call_id']?.toString();
         final tool = id == null ? null : toolsById[id];
         if (tool != null) {
+          tool.deliveredFiles = generatedMediaFromToolMessage(
+            m,
+            toolNamesById: toolNames,
+          );
           tool.output = ngCapStored(text);
           tool.summary = _firstLine(text);
           tool.finishedAt = _time(m['timestamp']);
@@ -2238,6 +2254,13 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         final d = p['duration_s'];
         tool.durationSeconds = d is num ? d.toDouble() : tool.durationSeconds;
         final result = p['result'];
+        // Preserve producer correlation; a conflicting completion cannot opt in.
+        tool.deliveredFiles = s('name') != null && s('name') != tool.name
+            ? const []
+            : generatedMediaFromToolResult(
+                tool.name,
+                result ?? s('result_text'),
+              ).deliveredFiles;
         tool.output = ngCapStored(
           ngBoundedToolJson(
                 s('result_text'),

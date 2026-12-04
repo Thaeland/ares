@@ -22,6 +22,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/parked_automotive.dart';
 import '../../core/models/attachment_draft.dart';
+import '../../core/models/chat_message_time.dart';
+import '../../core/screens/files_screen.dart';
 import '../../core/preview/chat_preview.dart';
 import '../../core/render/render_scope.dart';
 import '../../core/capabilities/capability_admin.dart';
@@ -1771,6 +1773,11 @@ class _NgChatViewState extends State<NgChatView>
 
   @override
   void dispose() {
+    // Navigator teardown need not resolve an outstanding push future.
+    for (final files in _serverBrowserClients) {
+      files.close();
+    }
+    _serverBrowserClients.clear();
     if (identical(_wake.onWakeDetected, _onWakeDetected)) {
       _wake.onWakeDetected = null;
     }
@@ -1889,6 +1896,45 @@ class _NgChatViewState extends State<NgChatView>
     if (mounted && errors.isNotEmpty) ngToast(context, errors.join('\n'));
   }
 
+  final _serverBrowserClients = <RemoteFilesClient>{};
+
+  Future<void> _browseServerFiles(NgChatController owner) async {
+    final gateway = owner.gateway;
+    if (gateway.connection.isLocalDevice) return;
+    final profile = gateway.profile;
+    final session = owner.storedId;
+    bool current() =>
+        mounted &&
+        identical(chat, owner) &&
+        identical(owner.gateway, gateway) &&
+        gateway.profile == profile &&
+        owner.storedId == session &&
+        gateway.draftAccountCurrent;
+    if (!current()) return;
+    // A draft/non-local browser is host scoped, not a session creation request.
+    final files = gateway.createFilesClient();
+    _serverBrowserClients.add(files);
+    try {
+      final path = await Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (routeContext) => FilesScreen(
+            files: _OwnedBrowserFiles(files, current),
+            onAddToChat: (path) {
+              if (current()) Navigator.of(routeContext).pop(path);
+            },
+          ),
+        ),
+      );
+      if (!current() || path == null || path.trim().isEmpty) return;
+      appendWorkspaceReference(
+        _input,
+        gatewayContextReference(folder: false, path: path),
+      );
+    } finally {
+      if (_serverBrowserClients.remove(files)) files.close();
+    }
+  }
+
   Future<void> _attach() async {
     // The chat this intake starts in owns its drafts (see [_queueDraft]).
     final owner = chat;
@@ -1919,6 +1965,12 @@ class _NgChatViewState extends State<NgChatView>
                 title: Text(ngL.ng_files),
                 onTap: () => Navigator.pop(context, 'files'),
               ),
+              if (!owner.gateway.connection.isLocalDevice)
+                ListTile(
+                  leading: Icon(Icons.folder_open_outlined, color: c.text2),
+                  title: Text(context.sharedL10n.browse_server_files),
+                  onTap: () => Navigator.pop(context, 'server-files'),
+                ),
               if (offerCapture)
                 ListTile(
                   key: const Key('ng-attach-capture-screen'),
@@ -1946,7 +1998,11 @@ class _NgChatViewState extends State<NgChatView>
         ),
       ),
     );
-    if (choice == null || !mounted) return;
+    if (choice == null || !mounted || !identical(chat, owner)) return;
+    if (choice == 'server-files') {
+      await _browseServerFiles(owner);
+      return;
+    }
     if (choice == 'snippets') {
       await showPromptSnippets(context: context, editor: _input);
       return;
@@ -5187,10 +5243,12 @@ class _UserBubble extends StatelessWidget {
                         child: Text(ngL.ng_restore_turn_confirm),
                       ),
                     if (item.time != null && !item.pending)
-                      Text(
-                        ngStamp(context, item.time!),
+                      _messageTime(
+                        context,
+                        item.time!,
+                        item.timeSource,
                         key: const ValueKey('ng-user-time'),
-                        style: NgType.caption.copyWith(color: c.textMuted),
+                        color: c.textMuted,
                       ),
                   ],
                 ),
@@ -5334,6 +5392,62 @@ List<String> ngMarkdownChunks(String text, {int target = 1500}) {
   }
   if (buffer.isNotEmpty) out.add(buffer.toString());
   return out;
+}
+
+/// Browser reads and their responses belong to the originating chat/profile.
+/// The wrapped client owns all URL/path validation; do not reinterpret paths.
+class _OwnedBrowserFiles implements RemoteFilesDataSource {
+  _OwnedBrowserFiles(this.files, this.current);
+  final RemoteFilesDataSource files;
+  final bool Function() current;
+
+  Future<T> _read<T>(Future<T> Function() read) async {
+    if (!current()) throw StateError('Stale file browser owner');
+    final result = await read();
+    if (!current()) throw StateError('Stale file browser owner');
+    return result;
+  }
+
+  @override
+  Future<RemoteDirectory> defaultDirectory() => _read(files.defaultDirectory);
+  @override
+  Future<List<RemoteFileEntry>> listDirectory(String path) =>
+      _read(() => files.listDirectory(path));
+  @override
+  Future<RemoteTextPreview> readText(String path) =>
+      _read(() => files.readText(path));
+  @override
+  Future<RemoteFileDownload> download(String path) =>
+      _read(() => files.download(path));
+}
+
+Widget _messageTime(
+  BuildContext context,
+  DateTime at,
+  ChatMessageTimeSource source, {
+  required Key key,
+  required Color color,
+}) {
+  final local = at.toLocal();
+  final material = MaterialLocalizations.of(context);
+  final clock = material.formatTimeOfDay(
+    TimeOfDay.fromDateTime(local),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  );
+  final full = '${material.formatFullDate(local)} · $clock';
+  final l10n = context.sharedL10n;
+  return Tooltip(
+    message: switch (source) {
+      ChatMessageTimeSource.recorded => l10n.message_time_recorded(full),
+      ChatMessageTimeSource.sent => l10n.message_time_sent(full),
+      ChatMessageTimeSource.received => l10n.message_time_received(full),
+    },
+    child: Text(
+      ngStamp(context, at),
+      key: key,
+      style: NgType.caption.copyWith(color: color),
+    ),
+  );
 }
 
 class _AssistantBlock extends StatefulWidget {
@@ -5556,6 +5670,14 @@ class _AssistantBlockState extends State<_AssistantBlock> {
     for (final ref in extractMarkdownFileRefs(text, isFinal: isFinal)) {
       if (cardPaths.add(ref.path)) out.add(card(ref, 'link'));
     }
+    // Tool output is a delivery only through the audited producer decoder.
+    // Cards remain tap-to-load, independent of verbose tool visibility.
+    for (final tool in item.tools) {
+      if (tool.running || tool.failed) continue;
+      for (final ref in tool.deliveredFiles) {
+        if (cardPaths.add(ref.path)) out.add(card(ref, 'generated'));
+      }
+    }
     _prose.removeWhere((key, _) => !used.contains(key));
     return out;
   }
@@ -5581,10 +5703,11 @@ class _AssistantBlockState extends State<_AssistantBlock> {
     key: _previewOwner,
     filesClient: widget.files,
     sourceIdentity: widget.filesIdentity,
-    references: extractDeliveredFileRefs(
-      widget.item.text,
-      isFinal: !widget.item.open,
-    ),
+    references: [
+      ...extractDeliveredFileRefs(widget.item.text, isFinal: !widget.item.open),
+      for (final tool in widget.item.tools)
+        if (!tool.running && !tool.failed) ...tool.deliveredFiles,
+    ],
     builder: _build,
   );
 
@@ -5727,10 +5850,12 @@ class _AssistantBlockState extends State<_AssistantBlock> {
                     if (item.time != null)
                       Padding(
                         padding: const EdgeInsets.only(left: 6),
-                        child: Text(
-                          ngStamp(context, item.time!),
+                        child: _messageTime(
+                          context,
+                          item.time!,
+                          item.timeSource,
                           key: const ValueKey('ng-reply-time'),
-                          style: NgType.caption.copyWith(color: c.textMuted),
+                          color: c.textMuted,
                         ),
                       ),
                   ],
