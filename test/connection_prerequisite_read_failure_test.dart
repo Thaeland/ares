@@ -11,6 +11,7 @@ import 'package:shared_preferences_platform_interface/method_channel_shared_pref
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'home_config_restore_test.dart' show pumpHome;
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'mobile_push_service_test.dart' as fixture;
 
 const _providerCode = 'fixture-keystore-read-unavailable';
@@ -178,6 +179,10 @@ void main() {
         case 'getAllWithParameters':
           if (++prefsReads == failPrefsReadAt) await throwReadFailure();
           return copyMetadata();
+        case 'setString':
+          final args = Map<String, dynamic>.from(call.arguments as Map);
+          metadata[args['key'] as String] = args['value'] as String;
+          return true;
         case 'setStringList':
           final args = Map<String, dynamic>.from(call.arguments as Map);
           metadata[args['key'] as String] = List<String>.from(
@@ -460,7 +465,7 @@ void main() {
 
   for (final source in ['credential', 'preference']) {
     testWidgets(
-      'real Home Delete shows safe feedback after $source read fails',
+      'real NextGen sign-out shows safe feedback after $source read fails',
       (tester) async {
         await pumpHome(tester, manager);
         final a = manager.getConnections().single;
@@ -472,15 +477,8 @@ void main() {
         } else {
           failPrefsReadAt = 1;
         }
-        final callback = tester
-            .widget<PopupMenuButton<String>>(
-              find.byType(PopupMenuButton<String>),
-            )
-            .onSelected!;
-        final uncaught = await _captureFailure(() async {
-          // Await the exact production callback, not a mock catching consumer.
-          await (callback as dynamic)('delete');
-        });
+        final scope = tester.widget<NgScope>(find.byType(NgScope).first);
+        final uncaught = await _captureFailure(() => scope.signOut(a));
         await tester.pumpAndSettle();
         final feedbackVisible = find
             .text('The connection could not be deleted safely.')

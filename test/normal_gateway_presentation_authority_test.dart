@@ -13,7 +13,7 @@ import 'package:hermes_android/core/services/normal_gateway_application_session.
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'normal_gateway_alias_handoff_wire_test.dart' show send, until;
+import 'support/ng_migration_d1_wire.dart' show send, until;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

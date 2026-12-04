@@ -8,8 +8,7 @@ import 'package:hermes_android/core/utils/chat_display_items.dart';
 import 'package:hermes_android/core/utils/chat_history_scroll.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'normal_gateway_alias_handoff_wire_test.dart'
-    show BindingServer, send, until;
+import 'support/ng_migration_d1_wire.dart' show BindingServer, send, until;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

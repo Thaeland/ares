@@ -7,7 +7,7 @@ import 'package:hermes_android/core/services/gateway_turn_journal.dart';
 import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
 
 import 'support/memory_turn_journal_store.dart';
-import 'normal_gateway_alias_handoff_wire_test.dart' show BindingServer;
+import 'support/ng_migration_d1_wire.dart' show BindingServer;
 
 void main() {
   for (final replace in [false, true]) {

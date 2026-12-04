@@ -20,7 +20,6 @@ class NgMigrationD1ApiGateway extends NextGenGateway {
   late final GatewayChatClient chatClient;
   @override
   ApiClient get sessionApi => client;
-  @override
   GatewayChatClient get restChat => chatClient;
   @override
   void dispose() {

@@ -5,7 +5,7 @@ import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'chat_draft_lifecycle_test.dart' as fixture;
+import 'support/ng_shared_draft_routes.dart' as fixture;
 
 Future<String?> read(String id, {String connection = 'handoff'}) =>
     ComposerDraftStore.read(connectionId: connection, sessionId: id);

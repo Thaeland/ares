@@ -12,20 +12,7 @@ import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
-import 'chat_draft_lifecycle_test.dart' as fixture;
-
-class PrewireRemote extends fixture.Remote {
-  @override
-  Future<void> submit({
-    required String sessionId,
-    required String text,
-    required StreamCallback onEvent,
-    required void Function() onSent,
-  }) {
-    submissions++;
-    return rpc.future;
-  }
-}
+import 'support/ng_shared_draft_routes.dart' as fixture;
 
 String keyFor(
   String connection,
@@ -36,6 +23,22 @@ String keyFor(
 
 class ControlledStore extends InMemorySharedPreferencesStore {
   ControlledStore(super.data) : super.withData();
+  bool holdRead = false;
+  final readRelease = Completer<void>();
+  final readEntered = Completer<void>();
+  final readReturned = Completer<void>();
+  @override
+  Future<Map<String, Object>> getAll() async {
+    final snapshot = await super.getAll();
+    if (holdRead) {
+      holdRead = false;
+      readEntered.complete();
+      await readRelease.future;
+      readReturned.complete();
+    }
+    return snapshot;
+  }
+
   String? rejectKey;
   String? holdKey;
   final started = Completer<void>();
@@ -73,11 +76,7 @@ void main() {
             submit: remote.submit,
           );
           await seedSession.ready;
-          await ComposerDraftStore.save(
-            connectionId: fixture.connection.id,
-            sessionId: 'local',
-            text: 'local next instruction',
-          );
+          await fixture.seedDraft(seed, 'local', 'local next instruction');
           await NormalGatewayPendingStore().put(
             NormalGatewayPendingMarker(
               scope: seedSession.scope,
@@ -160,17 +159,25 @@ void main() {
 
   for (final latest in ['Newer canonical instruction', '']) {
     testWidgets(
-      'real routes: local prewire rejection cannot replace B intent "$latest"',
+      'real routes: local rejected admission cannot replace B intent "$latest"',
       (tester) async {
         final controller = GatewayTurnApplicationController();
         addTearDown(controller.close);
-        final remote = PrewireRemote();
+        final remote = fixture.Remote();
         await fixture.open(tester, controller, remote, draft: true);
         await tester.enterText(find.byType(TextField), 'Rejected old prompt');
+        await tester.pump();
         await tester.tap(find.byTooltip('Send'));
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < 40 && !remote.promptEntered.isCompleted; i++) {
           await tester.pump();
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
         }
+        expect(
+          remote.promptEntered.isCompleted,
+          isTrue,
+          reason:
+              'error=${fixture.chatFor(controller).error} running=${fixture.chatFor(controller).running} text=${tester.widget<TextField>(find.byType(TextField)).controller!.text}',
+        );
         expect(remote.submissions, 1);
         await fixture.open(
           tester,
@@ -185,7 +192,13 @@ void main() {
         Navigator.of(tester.element(find.byType(TextField))).pop();
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
-        remote.rpc.completeError(StateError('prewire rejection'));
+        remote.rpc.completeError(
+          JsonRpcError(
+            'prompt.submit',
+            'Rejected before admission',
+            code: -32602,
+          ),
+        );
         for (var i = 0; i < 8; i++) {
           await tester.pump();
         }
@@ -222,19 +235,27 @@ void main() {
     final oldControl = tester
         .widget<TextField>(find.byType(TextField))
         .controller!;
-    final held = Completer<String?>();
-    await fixture.open(
-      tester,
-      controller,
-      remote,
-      id: 'stored',
-      push: true,
-      reader: ({required connectionId, required sessionId}) => held.future,
-    );
+    final seed = GatewayTurnApplicationController();
+    await fixture.seedDraft(seed, 'stored', 'B obsolete hydration');
+    await seed.close();
+    // A separate real gateway registry must perform physical hydration;
+    // reopening the same registry would only read its cached empty text.
+    final sibling = GatewayTurnApplicationController();
+    addTearDown(sibling.close);
+    final original = SharedPreferencesStorePlatform.instance;
+    final held = ControlledStore(await original.getAll())..holdRead = true;
+    SharedPreferencesStorePlatform.instance = held;
+    addTearDown(() {
+      if (!held.readRelease.isCompleted) held.readRelease.complete();
+      SharedPreferencesStorePlatform.instance = original;
+    });
+    await fixture.open(tester, sibling, remote, id: 'stored', push: true);
+    expect(held.readEntered.isCompleted, isTrue);
     // Explicit input delivered to the still-mounted A writer, not its save API.
     oldControl.text = 'A explicit latest edit';
-    held.complete('B obsolete hydration');
+    held.readRelease.complete();
     await tester.pump();
+    expect(held.readReturned.isCompleted, isTrue);
     Navigator.of(tester.element(find.byType(TextField))).pop();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -257,10 +278,10 @@ void main() {
         submit: remote.submit,
       );
       await session.ready;
-      await ComposerDraftStore.save(
-        connectionId: fixture.connection.id,
-        sessionId: 'local',
-        text: 'Next instruction before process loss',
+      await fixture.seedDraft(
+        seed,
+        'local',
+        'Next instruction before process loss',
       );
       await NormalGatewayPendingStore().put(
         NormalGatewayPendingMarker(
@@ -314,10 +335,10 @@ void main() {
         submit: remote.submit,
       );
       await seedSession.ready;
-      await ComposerDraftStore.save(
-        connectionId: fixture.connection.id,
-        sessionId: 'local',
-        text: 'Next instruction before process loss',
+      await fixture.seedDraft(
+        seed,
+        'local',
+        'Next instruction before process loss',
       );
       await NormalGatewayPendingStore().put(
         NormalGatewayPendingMarker(

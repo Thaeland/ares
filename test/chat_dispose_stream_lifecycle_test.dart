@@ -1,7 +1,6 @@
-// NextGen keeps REST HTTP clients at gateway scope, not per screen. These
-// cases require a view departure not to interrupt the turn, every completion/
-// failure/inactivity path to release the stream, and owner disposal to close
-// the actual client. There is no test-owned detached-close implementation.
+// NextGen owns one REST stream wrapper per controller and the underlying HTTP
+// client per gateway. Leaving only the view must not cancel its retained
+// controller. Settlement releases the stream; gateway disposal closes HTTP.
 import 'dart:async';
 import 'dart:convert';
 
@@ -33,6 +32,29 @@ void main() {
     binding.defaultBinaryMessenger.setMockMethodCallHandler(picker, null);
   });
 
+  testWidgets(
+    'disposing a sibling controller cannot abort the active REST pane',
+    (tester) async {
+      final client = _StreamLifecycleHttpClient();
+      await _pumpChat(tester, client: client);
+      await _sendPrompt(tester, 'Active pane');
+      await client.postStarted.future;
+      final gateway = _owners[client]!;
+      final active = gateway.transport!;
+      final sibling = NgChatController(gateway, sessionId: 'mob-sibling');
+      sibling.dispose();
+      await tester.pump();
+      expect(gateway.transports, hasLength(2));
+      expect(identical(active, gateway.transports.last), isFalse);
+      expect(active.isStreaming, isTrue);
+      expect(gateway.transports.last.isStreaming, isFalse);
+      expect(client.closed, isFalse);
+      client.finish();
+      await _drainDetachedClose(tester, client);
+      expect(client.closed, isTrue);
+    },
+  );
+
   group('leaving a chat mid-turn', () {
     testWidgets('keeps the SSE connection open while the turn is streaming', (
       tester,
@@ -58,7 +80,7 @@ void main() {
       expect(
         client.closed,
         isTrue,
-        reason: 'the detached client closes once the stream settles',
+        reason: 'the HTTP owner can close after its controller stream settles',
       );
     });
 
@@ -91,7 +113,7 @@ void main() {
       await _pumpChat(tester, client: client);
 
       await _dispose(tester);
-      expect(_owners[client]!.restChat!.isStreaming, isFalse);
+      expect(_owners[client]!.transport?.isStreaming ?? false, isFalse);
       _closeOwner(client);
       expect(
         client.closed,
@@ -175,11 +197,25 @@ void main() {
   });
 }
 
-final _owners = Expando<NextGenGateway>();
+class _ObservedGateway extends NextGenGateway {
+  _ObservedGateway(super.connection, {super.restHttpClient});
+  final transports = <GatewayChatClient>[];
+  GatewayChatClient? get transport => transports.firstOrNull;
+  @override
+  GatewayChatClient? createRestChatClient() {
+    final client = super.createRestChatClient();
+    if (client != null) transports.add(client);
+    return client;
+  }
+}
+
+final _owners = Expando<_ObservedGateway>();
+final _chats = Expando<NgChatController>();
 final _ownerClosed = Expando<bool>();
 void _closeOwner(_StreamLifecycleHttpClient client) {
   if (_ownerClosed[client] == true) return;
   _ownerClosed[client] = true;
+  _chats[client]!.dispose();
   _owners[client]!.dispose();
 }
 
@@ -187,7 +223,7 @@ Future<void> _pumpChat(
   WidgetTester tester, {
   required _StreamLifecycleHttpClient client,
 }) async {
-  final gateway = NextGenGateway(
+  final gateway = _ObservedGateway(
     SavedConnection(
       id: 'conn-fixture',
       label: 'Fixture',
@@ -199,8 +235,8 @@ Future<void> _pumpChat(
   );
   _owners[client] = gateway;
   final chat = NgChatController(gateway, sessionId: 'mob-fixture');
+  _chats[client] = chat;
   addTearDown(() {
-    chat.dispose();
     _closeOwner(client);
   });
   await tester.pumpWidget(
@@ -246,15 +282,15 @@ Future<void> _drainDetachedClose(
   _StreamLifecycleHttpClient client,
 ) async {
   final gateway = _owners[client]!;
-  for (var turn = 0; turn < 20 && gateway.restChat!.isStreaming; turn++) {
+  for (var turn = 0; turn < 20 && gateway.transport!.isStreaming; turn++) {
     await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
   }
   expect(
-    gateway.restChat!.isStreaming,
+    gateway.transport!.isStreaming,
     isFalse,
     reason:
-        'The shared NextGen gateway must settle the stream even after its view leaves.',
+        'The controller-owned REST transport must settle after its view leaves.',
   );
   _closeOwner(client);
   await tester.pump();

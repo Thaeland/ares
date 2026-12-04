@@ -83,8 +83,8 @@ class _Picker extends FilePickerPlatform {
   }
 }
 
-class _SilentGateway extends NextGenGateway {
-  _SilentGateway(super.connection)
+class SilentGateway extends NextGenGateway {
+  SilentGateway(super.connection)
     : super(
         dashboard: DashboardClient.fromConnection(
           connection,
@@ -130,13 +130,13 @@ Future<void> _frames(WidgetTester tester, {int count = 12}) async {
   }
 }
 
-Future<List<_SilentGateway>> _pumpRoot(
+Future<List<SilentGateway>> pumpHome(
   WidgetTester tester,
   ConnectionManager manager, {
   AndroidShareIntentService? shares,
   AndroidLaunchIntentService? launches,
 }) async {
-  final opened = <_SilentGateway>[];
+  final opened = <SilentGateway>[];
   await tester.pumpWidget(
     _app(
       NextGenHome(
@@ -144,7 +144,7 @@ Future<List<_SilentGateway>> _pumpRoot(
         shareIntents: shares,
         launchIntents: launches,
         testGatewayFactory: (connection) {
-          final gateway = _SilentGateway(connection);
+          final gateway = SilentGateway(connection);
           opened.add(gateway);
           return gateway;
         },
@@ -178,7 +178,7 @@ void main() {
     tester,
   ) async {
     final manager = await _manager();
-    await _pumpRoot(tester, manager);
+    await pumpHome(tester, manager);
     expect(manager.getConnections(), isEmpty);
     expect(find.byType(NgConnectScreen), findsOneWidget);
     expect(
@@ -192,7 +192,7 @@ void main() {
   ) async {
     final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-    final opened = await _pumpRoot(tester, manager);
+    final opened = await pumpHome(tester, manager);
     expect(opened.single.connection.label, 'Miniserver');
     expect(find.byType(NgMainPage), findsOneWidget);
     expect(find.byType(NgBrandLanding), findsOneWidget);
@@ -214,7 +214,7 @@ void main() {
     addTearDown(launches.dispose);
     final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-    await _pumpRoot(tester, manager, launches: launches);
+    await pumpHome(tester, manager, launches: launches);
     expect(find.byType(NgChatView), findsOneWidget);
     expect(find.byType(NgBrandLanding), findsNothing);
     expect(launches.pendingQuickChat.value, isFalse);
@@ -238,7 +238,7 @@ void main() {
     addTearDown(shares.dispose);
     final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-    final opened = await _pumpRoot(tester, manager, shares: shares);
+    final opened = await pumpHome(tester, manager, shares: shares);
     expect(find.text('Summarize https://example.com/shared'), findsOneWidget);
     expect(shares.pendingShare.value, isNull);
     expect(
@@ -282,7 +282,7 @@ void main() {
     addTearDown(shares.dispose);
     final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
-    final opened = await _pumpRoot(tester, manager, shares: shares);
+    final opened = await pumpHome(tester, manager, shares: shares);
     await _frames(tester);
     expect(find.text('report.pdf'), findsOneWidget);
     expect(shares.pendingShare.value, isNull);
@@ -296,7 +296,7 @@ void main() {
     final manager = await _manager();
     await manager.saveConnection('Miniserver', 'host', 8642, 'key');
     final connection = (await manager.loadConnectionsWithSecrets()).single;
-    final gateway = _SilentGateway(connection);
+    final gateway = SilentGateway(connection);
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
       gateway.dispose();
@@ -353,7 +353,7 @@ void main() {
     );
     addTearDown(() => FilePickerPlatform.instance = previousPicker);
     final manager = await _manager();
-    final opened = await _pumpRoot(tester, manager);
+    final opened = await pumpHome(tester, manager);
     await tester.tap(find.byKey(const Key('connect-restore-config-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('import_mode_merge')), findsOneWidget);
