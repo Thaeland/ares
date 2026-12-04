@@ -151,6 +151,7 @@ void main() {
           );
         }
         expect(h.server.prompts, hasLength(1));
+        await h.close();
       },
     );
   }
@@ -186,10 +187,21 @@ void main() {
             h.server.finishReceipt('New prompt', 'New answer', firstId: 70);
             await h.settled();
           }
+          // When the newer turn settled with an explicit persisted_turn before
+          // the stale read released, canonical confirmation already replaced
+          // its received projection; releasing the held read must preserve the
+          // current turn's retained item without clobbering or erroring it.
+          final retained = h.view.chat.items.whereType<NgAssistantItem>().last;
+          if (newSettlesBeforeRead) {
+            expect(retained.text, 'New answer');
+            expect(retained.receivedUnconfirmed, isFalse);
+          } else {
+            expect(retained, same(reply));
+          }
           held.release.complete(oldReadFails);
           await widgetUntil(tester, () => held.finished.isCompleted);
           await wirePump(tester);
-          expect(h.view.chat.items, contains(same(reply)));
+          expect(h.view.chat.items, contains(same(retained)));
           expect(h.view.chat.error, isNull);
           if (!newSettlesBeforeRead) {
             expect(h.view.chat.running, isTrue);
@@ -207,6 +219,7 @@ void main() {
           ]);
           expect(h.server.prompts, hasLength(2));
           expect(h.view.chat.error, isNull);
+          await h.close();
         },
       );
     }
@@ -298,10 +311,7 @@ class _Harness {
     await tester.binding.setSurfaceSize(const Size(1000, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final h = _Harness(tester, (await tester.runAsync(_ReviewServer.start))!);
-    addTearDown(() async {
-      await h.view.close();
-      await tester.runAsync(h.server.close);
-    });
+    addTearDown(h.close);
     await h.view.mount();
     expect(wireTexts(h.view.chat), ['Prior prompt', 'Prior answer']);
     return h;
@@ -327,6 +337,11 @@ class _Harness {
       await wirePump(tester);
     }
     expect(view.chat.hasOlder, isFalse);
+  }
+
+  Future<void> close() async {
+    await view.close();
+    await tester.runAsync(server.close);
   }
 }
 

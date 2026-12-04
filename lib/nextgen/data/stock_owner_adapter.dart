@@ -52,6 +52,7 @@ class NgStockOwnerAdapter {
       submit: _submit,
       resume: _resume,
       history: _history,
+      settledHistoryRefresh: refreshHistory,
       steer: _steer,
       observedSteer: _steerObserved,
       observedInterrupt: _interruptObserved,
@@ -67,9 +68,6 @@ class NgStockOwnerAdapter {
   late final NormalGatewayApplicationSession session;
   late final StreamSubscription<StreamEvent> _events;
   final Map<String, _Binding> _bindings = {};
-  final Map<NormalGatewayChatOwner, Object> _historySubscriptions = {};
-  final Set<NormalGatewayChatOwner> _confirmationPending = {};
-  final Map<NormalGatewayChatOwner, String> _observedTerminal = {};
   final Map<String, Map<String, Object?>> _allocationParams = {};
 
   /// Presentation/configuration metadata only, never admission authority.
@@ -172,26 +170,6 @@ class NgStockOwnerAdapter {
       title: title,
       workingDirectory: workingDirectory,
       lineageRootId: lineageRootId,
-    );
-    _historySubscriptions.putIfAbsent(
-      chat,
-      () => chat.subscribe((snapshot) {
-        final terminal = snapshot.terminal;
-        if (terminal == null || _observedTerminal[chat] == terminal.turnId) {
-          return;
-        }
-        _observedTerminal[chat] = terminal.turnId;
-        if (_confirmationPending.remove(chat)) {
-          // Core settlement may start its own latest read after publishing the
-          // terminal snapshot. Start context next tick, so that older physical
-          // read cannot invalidate this multi-page confirmation fence.
-          scheduleMicrotask(() {
-            if (_current) {
-              unawaited(refreshHistory(chat).catchError((Object _) => false));
-            }
-          });
-        }
-      }),
     );
     return chat;
   }
@@ -423,8 +401,12 @@ class NgStockOwnerAdapter {
   /// Capture BEFORE physical latest I/O; older windows never gain baseline or
   /// receipt authority. Core keeps received scopes when history still lags.
   final Map<NormalGatewayChatOwner, bool> _hasOlder = {};
+  final Map<NormalGatewayChatOwner, int> _historyRefreshRevision = {};
+  int _historyRefreshSerial = 0;
   bool hasOlder(NormalGatewayChatOwner chat) =>
       _hasOlder[chat] ?? chat.snapshot.historyRows.length >= 60;
+  int historyRefreshRevision(NormalGatewayChatOwner chat) =>
+      _historyRefreshRevision[chat] ?? 0;
 
   Future<bool> refreshHistory(NormalGatewayChatOwner chat) async {
     _check();
@@ -439,10 +421,12 @@ class NgStockOwnerAdapter {
       latest: true,
     );
     _check();
+    if (!read.isCurrent) return false;
     final context = List<Map<String, dynamic>>.of(rows);
     // Bounded receipt context, never another latest/admission observation.
     // Keep the offset-zero fence through every physical page.
     var page = rows;
+    var contextFailed = false;
     for (
       var offset = 60;
       page.length == 60 &&
@@ -459,17 +443,37 @@ class NgStockOwnerAdapter {
           latest: true,
         );
         _check();
+        if (!read.isCurrent) return false;
         context.insertAll(0, page);
       } catch (_) {
-        break; // latest succeeded; incomplete context cannot confirm a receipt
+        // Latest succeeded; incomplete context cannot confirm a receipt or
+        // trigger automatic older-page retries until manual Refresh.
+        contextFailed = true;
+        break;
       }
     }
+    final nextRevision = ++_historyRefreshSerial;
+    final previousHasOlder = _hasOlder[chat];
+    final previousRevision = _historyRefreshRevision[chat];
+    _hasOlder[chat] = !contextFailed && page.length >= 60;
+    _historyRefreshRevision[chat] = nextRevision;
     final accepted = chat.observeHistory(
       rows,
       read: read,
       confirmedRows: context,
     );
-    if (accepted) _hasOlder[chat] = page.length >= 60;
+    if (!accepted && _historyRefreshRevision[chat] == nextRevision) {
+      if (previousHasOlder == null) {
+        _hasOlder.remove(chat);
+      } else {
+        _hasOlder[chat] = previousHasOlder;
+      }
+      if (previousRevision == null) {
+        _historyRefreshRevision.remove(chat);
+      } else {
+        _historyRefreshRevision[chat] = previousRevision;
+      }
+    }
     return accepted;
   }
 
@@ -480,7 +484,6 @@ class NgStockOwnerAdapter {
     final stored = gateway.storedIdFor(id) ?? id;
     final chat = session.findChat(stored);
     if (chat != null) {
-      if (event.data['persisted_turn'] is Map) _confirmationPending.add(chat);
       session.receiveEvent(chat.localSessionId, event);
     }
   }
@@ -519,12 +522,8 @@ class NgStockOwnerAdapter {
     gateway.removeListener(_connectionChanged);
     ConnectionMutationBarrier.removeListener(_mutationChanged);
     background_policy.backgroundWorkEnabled.removeListener(_workPolicyChanged);
-    for (final entry in _historySubscriptions.entries) {
-      entry.key.unsubscribe(entry.value);
-    }
-    _historySubscriptions.clear();
-    _confirmationPending.clear();
-    _observedTerminal.clear();
+    _hasOlder.clear();
+    _historyRefreshRevision.clear();
     _allocationParams.clear();
     final closingCore = session.close();
     _bindings.clear();

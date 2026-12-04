@@ -43,10 +43,13 @@ void main() {
             'content': 'Baseline context',
           });
           final h = WireChat(tester, wire);
-          addTearDown(() async {
+          Future<void> closeFixture() async {
             await h.close();
             await tester.runAsync(wire.close);
-          });
+          }
+
+          addTearDown(closeFixture);
+          try {
           await h.mount();
           final state = tester.state(find.byType(NgChatView));
           final scroll = tester
@@ -77,11 +80,19 @@ void main() {
           await wirePump(tester);
           expect(h.chat.lastTurnFailed, isFalse);
           expect(h.chat.items, contains(same(failedReceipt)));
+          final repeatedAssistants = h.chat.items
+              .whereType<NgAssistantItem>()
+              .where((i) => i.text == 'Repeated received body')
+              .toList();
+          // Core settled history refresh publishes the canonical row alongside
+          // both uncorrelated received copies without text-equality adoption.
           expect(
-            h.chat.items.whereType<NgAssistantItem>().where(
-              (i) => i.text == 'Repeated received body',
-            ),
+            repeatedAssistants.where((i) => i.receivedUnconfirmed),
             hasLength(2),
+          );
+          expect(
+            repeatedAssistants.where((i) => !i.receivedUnconfirmed),
+            hasLength(1),
           );
           expect(tester.state(find.byType(NgChatView)), same(state));
           expect(
@@ -150,6 +161,9 @@ void main() {
           }
           expect(wire.prompts, hasLength(2));
           expect(tester.takeException(), isNull);
+          } finally {
+            await closeFixture();
+          }
         },
       );
     }

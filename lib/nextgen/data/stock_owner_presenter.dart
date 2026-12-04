@@ -75,12 +75,29 @@ class _NgStockPresenter {
     final lastUserScope = state.displayRows
         .where((row) => row['role'] == 'user')
         .lastOrNull?['_normal_projection_id'];
+    final runScopes = {
+      for (final run in state.timeline.runs) run.id: run.scope,
+    };
+    final toolScopes = Map<Object, Object>.identity();
+    for (final run in state.timeline.runs) {
+      if (run.activity != null) toolScopes[run.activity!] = run.scope;
+    }
+    ReceivedScopeOutcome? outcomeForScope(Object? scope) {
+      if (scope == null) return null;
+      for (final fact in state.receivedOutcomes) {
+        if (fact.scopes.contains(scope)) return fact;
+      }
+      return null;
+    }
+
     for (final section in sections) {
       for (final value in section.items) {
         final identity = chatDisplayItemIdentity(value);
         final key = 'stock:received:$identity';
         final outcome = section.outcomes[identity];
         if (value is Map<String, dynamic>) {
+          final scope = value['_normal_projection_id'];
+          final scopeOutcome = outcomeForScope(scope) ?? outcome;
           final row = <String, dynamic>{
             ...value,
             // A received projection cannot acquire a canonical rewind target.
@@ -92,7 +109,6 @@ class _NgStockPresenter {
             row,
           ], keyFor: (_, prefix) => '$key:$prefix');
           for (var item in next) {
-            final scope = row['_normal_projection_id'];
             if (item is NgUserItem && scope != null) {
               if (_pendingTurn == state.turnId &&
                   scope == lastUserScope &&
@@ -103,22 +119,30 @@ class _NgStockPresenter {
               item.pending = !state.wireEmitted && state.hasActiveTurn;
             }
             if (item is NgAssistantItem) {
-              item.open = state.hasActiveTurn && outcome == null;
-              item.receivedOutcome = outcome?.outcome;
+              item.open = state.hasActiveTurn && scopeOutcome == null;
+              item.receivedOutcome = scopeOutcome?.outcome;
               item.receivedUnconfirmed = true;
             }
             projected.add(item);
           }
         } else if (value is ChatReasoningItem) {
+          final scopeOutcome = outcomeForScope(runScopes[value.id]) ?? outcome;
           projected.add(
             NgAssistantItem(key, open: false)
               ..reasoning = value.text
-              ..receivedOutcome = outcome?.outcome
+              ..receivedOutcome = scopeOutcome?.outcome
               ..receivedUnconfirmed = true,
           );
         } else if (value is ChatToolActivityGroup) {
+          var groupOutcome = outcome;
+          if (groupOutcome == null) {
+            for (final activity in value.activities) {
+              groupOutcome = outcomeForScope(toolScopes[activity]);
+              if (groupOutcome != null) break;
+            }
+          }
           final item = NgAssistantItem(key, open: false)
-            ..receivedOutcome = outcome?.outcome
+            ..receivedOutcome = groupOutcome?.outcome
             ..receivedUnconfirmed = true;
           for (final activity in value.activities) {
             final diagnostic =

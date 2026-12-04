@@ -792,6 +792,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   final _stockPresenter = _NgStockPresenter();
   Map<String, dynamic>? _stockBindingSnapshot;
   String? _stockTerminal;
+  int _stockHistoryRefreshRevision = 0;
   final Set<StreamEvent> _stockAuxiliary = Set.identity();
 
   Future<NormalGatewayChatOwner> _owner() => _stockOpening ??= () async {
@@ -834,6 +835,11 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       );
     }
     _stockPresenter.present(this, snapshot);
+    final refreshRevision = _stock.historyRefreshRevision(_stockChat!);
+    if (refreshRevision != _stockHistoryRefreshRevision) {
+      _stockHistoryRefreshRevision = refreshRevision;
+      hasOlder = _stock.hasOlder(_stockChat!);
+    }
     for (final event in snapshot.auxiliaryEvents) {
       if (_stockAuxiliary.add(event)) _applyEvent(event);
     }
@@ -1640,6 +1646,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         _stockPresenter.olderRows.insertAll(0, rows);
         hasOlder = rows.length >= ngHistoryPage;
         _stockPresenter.present(this, chat.snapshot);
+      } catch (_) {
+        // Scrolling to the top or manual Refresh retries.
       } finally {
         loadingOlder = false;
         _changed();

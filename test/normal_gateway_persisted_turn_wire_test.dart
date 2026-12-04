@@ -32,7 +32,10 @@ void main() {
             final peer = (await tester.runAsync(_ReceiptPeer.start))!;
             final gateway = NextGenGateway(peer.connection);
             final chats = <NgChatController>[];
-            addTearDown(() async {
+            var closed = false;
+            Future<void> closeFixture() async {
+              if (closed) return;
+              closed = true;
               await tester.pumpWidget(const SizedBox.shrink());
               for (final owner in chats) {
                 owner.dispose();
@@ -40,7 +43,10 @@ void main() {
               gateway.dispose();
               await tester.runAsync(peer.close);
               await tester.pump(const Duration(seconds: 35));
-            });
+            }
+
+            addTearDown(closeFixture);
+            try {
 
             if (!localDraft) {
               peer.rows.addAll([
@@ -162,6 +168,11 @@ void main() {
                 'complete': true,
               },
             }, turnId: 'wire-1');
+            // Real tui_gateway/prompt_turn.py commits rows to SQLite before
+            // emitting persisted_turn in message.complete; settling ahead of
+            // lagging persistence (longTurn=false) requires the explicit
+            // correlated turn.end lifecycle terminal (restored from pre-migration).
+            peer.event('turn.end', {'status': 'completed'}, turnId: 'wire-1');
             await _until(tester, () => !chat.running);
 
             if (longTurn) {
@@ -225,6 +236,9 @@ void main() {
               longTurn: longTurn,
             );
             expect(peer.prompts, hasLength(1));
+            } finally {
+              await closeFixture();
+            }
           },
         );
       }

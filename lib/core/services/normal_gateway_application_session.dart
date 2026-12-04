@@ -55,6 +55,8 @@ typedef NormalGatewayAllocate =
     });
 typedef NormalGatewayHistory =
     Future<List<Map<String, dynamic>>> Function(String id);
+typedef NormalGatewaySettledHistoryRefresh =
+    Future<void> Function(NormalGatewayChatOwner chat);
 typedef NormalGatewaySteer =
     Future<bool> Function({required String sessionId, required String text});
 
@@ -242,6 +244,7 @@ class NormalGatewayApplicationSession {
   final NormalGatewayResume _resume;
   final NormalGatewayAllocate? allocate;
   final NormalGatewayHistory _history;
+  final NormalGatewaySettledHistoryRefresh? settledHistoryRefresh;
   final TurnNotificationService notifications;
 
   /// External request adapters may retain their own raw-identity action queue.
@@ -283,6 +286,7 @@ class NormalGatewayApplicationSession {
     NormalGatewayResume? resume,
     this.allocate,
     NormalGatewayHistory? history,
+    this.settledHistoryRefresh,
     TurnNotificationService? notifications,
     this.ownsAttentionNotifications = true,
     this.ownsAuxiliaryNotifications = true,
@@ -981,6 +985,7 @@ class NormalGatewayChatOwner {
   int _historyPresentationObservation = 0;
   bool _historyKnown = false;
   int _historyObservation = 0;
+  int _issuedHistoryRead = 0;
   String? _createdEmptySessionId;
   final List<GatewayToolActivity> _tools = [];
 
@@ -1183,8 +1188,11 @@ class NormalGatewayChatOwner {
 
   /// Capture immediately BEFORE the physical offset-zero latest GET. Carry the
   /// same token through success, failure and any multi-page/callback awaits.
-  NormalGatewayHistoryRead beginHistoryRead(String stored) =>
-      _root._captureHistoryRead(stored, ++_session._historyObservation);
+  NormalGatewayHistoryRead beginHistoryRead(String stored) {
+    final observation = ++_session._historyObservation;
+    _root._issuedHistoryRead = observation;
+    return _root._captureHistoryRead(stored, observation);
+  }
 
   /// Older paging owns a cursor, not a new latest observation. A newer accepted
   /// success invalidates this fence; merely issuing/failing a read does not.
@@ -3276,13 +3284,21 @@ class NormalGatewayChatOwner {
       _additionalRestoredMarkers.clear();
       _terminalReceipt = null;
       _settling = false;
+      final issuedBeforeNotify = _issuedHistoryRead;
       _notify();
       // Avoid a redundant physical read when recovery already accepted a
-      // post-admission page. This is a fetch decision only, never retirement or
-      // proof of correspondence between any saved row and a received scope.
-      if (wireEmitted &&
+      // post-admission page (unless a settled receipt still needs bounded
+      // context), or when a subscriber already began a newer fenced read.
+      // This is a fetch decision only, never retirement or row correlation.
+      final needsLatest =
           !(_floor != null &&
-              _history.any((row) => _responseRow(row, _floor!)))) {
+              _history.any((row) => _responseRow(row, _floor!)));
+      final needsContext =
+          _session.settledHistoryRefresh != null &&
+          persistedTurnContextKey(_history) != null;
+      if (wireEmitted &&
+          _issuedHistoryRead == issuedBeforeNotify &&
+          (needsLatest || needsContext)) {
         unawaited(_refreshSettledHistory(owned));
       }
       if (settledWireEmitted && completed == true && !_session._background) {
@@ -3552,6 +3568,12 @@ class NormalGatewayChatOwner {
     final stored = storedSessionId;
     if (stored == null) return;
     try {
+      final custom = _session.settledHistoryRefresh;
+      if (custom != null) {
+        if (!_current(generation) || snapshot.hasActiveTurn) return;
+        await custom(this);
+        return;
+      }
       final fresh = await _readLatestHistory(stored);
       if (!_current(generation) || snapshot.hasActiveTurn) return;
       if (!_acceptHistory(fresh)) return;
