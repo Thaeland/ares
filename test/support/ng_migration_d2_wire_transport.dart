@@ -10,6 +10,7 @@ import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'fake_voice_composer_adapter.dart';
+import 'fake_voice_recorder.dart';
 import 'ng_migration_d2_chat.dart';
 
 Finder wireComposer() => find.byKey(const ValueKey('ng-composer-field'));
@@ -52,6 +53,7 @@ class WireChat {
         NgChatView(
           chat: chat,
           voiceComposerAdapter: FakeVoiceComposerAdapter(),
+          voiceRecorder: FakeRecorder(),
         ),
       ),
     );

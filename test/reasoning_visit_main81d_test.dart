@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/services/chat_presentation_state.dart';
@@ -13,12 +14,22 @@ import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fake_voice_composer_adapter.dart';
+import 'support/fake_voice_recorder.dart';
 import 'support/ng_migration_d2_chat.dart';
 import 'support/ng_migration_d2_wire_transport.dart';
 import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 void main() {
+  tearDownAll(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
+  });
   setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('flutter_tts'),
+          (_) async => 1,
+        );
     SharedPreferences.setMockInitialValues({'verbose_mode': true});
     mockChatImageRecovery();
     final old = HttpOverrides.current;
@@ -94,6 +105,7 @@ void main() {
               body: NgChatView(
                 chat: h.chat,
                 voiceComposerAdapter: FakeVoiceComposerAdapter(),
+                voiceRecorder: FakeRecorder(),
               ),
             );
             await tester.pumpWidget(
@@ -306,6 +318,7 @@ void main() {
                 NgChatView(
                   chat: chat,
                   voiceComposerAdapter: FakeVoiceComposerAdapter(),
+                  voiceRecorder: FakeRecorder(),
                 ),
               ),
             );

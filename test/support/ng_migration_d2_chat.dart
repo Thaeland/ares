@@ -11,6 +11,7 @@ import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_voice_composer_adapter.dart';
+import 'fake_voice_recorder.dart';
 
 /// Transport substitution only; rename/archive/history still call ApiClient.
 class NgMigrationD2ApiGateway extends NextGenGateway {
@@ -51,7 +52,11 @@ Future<void> ngMigrationD2Mount(
   await tester.pumpWidget(
     await ngMigrationD2App(
       chat.gateway,
-      NgChatView(chat: chat, voiceComposerAdapter: FakeVoiceComposerAdapter()),
+      NgChatView(
+        chat: chat,
+        voiceComposerAdapter: FakeVoiceComposerAdapter(),
+        voiceRecorder: FakeRecorder(),
+      ),
     ),
   );
   await tester.pump();
