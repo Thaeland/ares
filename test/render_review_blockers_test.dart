@@ -11,7 +11,6 @@ import 'package:hermes_android/core/render/artifact_library.dart';
 import 'package:hermes_android/core/render/plugin_slots.dart';
 import 'package:hermes_android/core/render/rich_blocks.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -137,7 +136,7 @@ Future<void> _pumpNg(
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-Widget _classicApp(Widget child) => MaterialApp(
+Widget _sharedWidgetApp(Widget child) => MaterialApp(
   theme: hermesTheme(Brightness.light),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
@@ -326,46 +325,59 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    // Classic draws a fence once it closes, so its stale copy shows when the
-    // shown reply is replaced (the streamed text by the stored reply) and
-    // when a later revision of the same artefact arrives in the reply.
-    testWidgets('Classic copies and renders the final part', (tester) async {
-      final copied = _captureClipboard(tester);
-      await tester.pumpWidget(
-        _classicApp(
-          const MessageBubble(content: '$_partialDash\n```\n', isUser: false),
-        ),
-      );
-      expect(find.text('Dash'), findsWidgets);
-      await tester.pumpWidget(
-        _classicApp(const MessageBubble(content: _finalDash, isUser: false)),
-      );
-      final copy = find.textContaining('Copy Dash');
-      await tester.ensureVisible(copy.first);
-      await tester.tap(copy.first);
-      await tester.pump();
-      expect(find.textContaining('FINAL PART'), findsWidgets);
-      expect(copied.single, contains('FINAL PART'));
-    });
+    testWidgets(
+      'NextGen replaces an already-closed partial artifact with the final stored reply',
+      (tester) async {
+        final prefs = await SharedPreferences.getInstance();
+        final copied = _captureClipboard(tester);
+        final gateway = NextGenGateway(_connection('c1'));
+        final chat = NgChatController(gateway, sessionId: 's')
+          ..runtimeId = 'rt';
+        chat.debugApplyHistory([
+          {'role': 'assistant', 'content': '$_partialDash\n```\n'},
+        ]);
+        addTearDown(() {
+          chat.dispose();
+          gateway.dispose();
+        });
+        final reply = chat.items.whereType<NgAssistantItem>().single;
+        expect(reply.open, isFalse);
+        await _pumpNg(tester, prefs, gateway, chat);
+        expect(find.text('Dash'), findsWidgets);
+        reply.text = _finalDash;
+        await _pumpNg(tester, prefs, gateway, chat);
+        final copy = find.textContaining('Copy Dash');
+        await tester.ensureVisible(copy.first);
+        await tester.tap(copy.first);
+        await tester.pump();
+        expect(find.textContaining('FINAL PART'), findsWidgets);
+        expect(copied.single, contains('FINAL PART'));
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
 
-    testWidgets('Classic revision counts follow a growing reply', (
+    testWidgets('NextGen revision counts follow a growing reply', (
       tester,
     ) async {
+      final prefs = await SharedPreferences.getInstance();
+      final gateway = NextGenGateway(_connection('c1'));
+      final chat = NgChatController(gateway, sessionId: 's')..runtimeId = 'rt';
       const first = '$_partialDash</p></body></html>\n```\n';
-      await tester.pumpWidget(
-        _classicApp(const MessageBubble(content: first, isUser: false)),
-      );
+      chat.debugApplyHistory([
+        {'role': 'assistant', 'content': first},
+      ]);
+      addTearDown(() {
+        chat.dispose();
+        gateway.dispose();
+      });
+      await _pumpNg(tester, prefs, gateway, chat);
       expect(find.text('Revision 1 of 1'), findsOneWidget);
-      await tester.pumpWidget(
-        _classicApp(
-          const MessageBubble(
-            content: '$first\nRevised:\n\n$_finalDash',
-            isUser: false,
-          ),
-        ),
-      );
+      chat.items.whereType<NgAssistantItem>().single.text =
+          '$first\nRevised:\n\n$_finalDash';
+      await _pumpNg(tester, prefs, gateway, chat);
       expect(find.text('Revision 1 of 2'), findsOneWidget);
       expect(find.text('Revision 2 of 2'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
   });
 
@@ -388,36 +400,6 @@ void main() {
                 await gate.future;
               },
             ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Load widget'));
-      await tester.pump();
-      await tester.pump();
-      await tester.tap(find.text('Go'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Go'));
-      await tester.pump(const Duration(milliseconds: 100));
-      gate.complete();
-      await tester.pump();
-      expect(sent, ['run report']);
-    });
-
-    testWidgets('R2 Classic reply widget delivers one prompt', (tester) async {
-      final sent = <String>[];
-      final gate = Completer<void>();
-      await tester.pumpWidget(
-        _classicApp(
-          MessageBubble(
-            content: 'Widget:\n\n::preview{file="w.html"}\n',
-            isUser: false,
-            readWidgetHtml: (_) async => WidgetHtmlSource(
-              '<p>Widget</p><button data-hermes-send="run report">Go</button>',
-            ),
-            onWidgetIntent: (prompt) async {
-              sent.add(prompt);
-              await gate.future;
-            },
           ),
         ),
       );
@@ -527,11 +509,11 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
-    testWidgets('Classic setup and install tool rows add no stub buttons', (
+    testWidgets('Shared setup and install tool rows add no stub buttons', (
       tester,
     ) async {
       await tester.pumpWidget(
-        _classicApp(
+        _sharedWidgetApp(
           GatewayActivityCard(
             pinnedExpansion: true,
             activities: [
@@ -595,7 +577,7 @@ void main() {
       'audio seek stays disabled until real native metadata is available',
       (tester) async {
         await tester.pumpWidget(
-          _classicApp(
+          _sharedWidgetApp(
             MediaArtifactCard(
               ref: MediaTagRef(path: '/tmp/talk.mp3'),
               filesClient: () => _WidgetFiles(''),

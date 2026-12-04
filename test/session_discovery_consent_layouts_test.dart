@@ -3,9 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/session_search_client.dart';
 import 'package:hermes_android/core/services/session_search_preferences.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -121,8 +119,7 @@ class _Endpoint {
 }
 
 class _Layout {
-  _Layout(this.nextGen, this.prefs);
-  final bool nextGen;
+  _Layout(this.prefs);
   final SharedPreferences prefs;
   final endpoints = <_Endpoint>[];
   NgSessionsModel? model;
@@ -145,56 +142,33 @@ class _Layout {
     child: child,
   );
 
-  Finder get field => find.byKey(
-    nextGen ? const Key('ng-session-search') : kWorkspaceSessionSearchKey,
-  );
+  Finder get field => find.byKey(const Key('ng-session-search'));
 
   Future<void> mount(
     WidgetTester tester,
     _Endpoint endpoint, {
     bool refresh = true,
   }) async {
-    Widget child;
-    if (nextGen) {
-      final currentScope = scope(endpoint, const SizedBox());
-      final current = model;
-      if (current == null) {
-        model = NgSessionsModel(currentScope);
-      } else {
-        current.scope = currentScope;
-      }
-      child = scope(
-        endpoint,
-        Scaffold(
-          body: NgSessionsSidebar(
-            model: model!,
-            currentSessionId: null,
-            onOpen: (_) {},
-            onNewChat: () {},
-            onDestination: (_) {},
-          ),
-        ),
-      );
-      if (refresh) unawaited(model!.refresh());
+    final currentScope = scope(endpoint, const SizedBox());
+    final current = model;
+    if (current == null) {
+      model = NgSessionsModel(currentScope);
     } else {
-      child = Scaffold(
-        body: WorkspaceSessionsScreen(
-          title: 'Chats',
-          view: WorkspaceSessionView.all,
-          embedded: true,
-          load: () async => WorkspaceSessionsData(sessions: []),
-          searchScope: endpoint.connection,
-          searchMessages: (query, maySend) =>
-              SessionSearchClient.searchDashboard(
-                endpoint.dashboard,
-                query,
-                profile: endpoint.connection.gatewayProfile,
-                maySend: maySend,
-              ),
-          onOpenSession: (_) {},
-        ),
-      );
+      current.scope = currentScope;
     }
+    final child = scope(
+      endpoint,
+      Scaffold(
+        body: NgSessionsSidebar(
+          model: model!,
+          currentSessionId: null,
+          onOpen: (_) {},
+          onNewChat: () {},
+          onDestination: (_) {},
+        ),
+      ),
+    );
+    if (refresh) unawaited(model!.refresh());
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -224,13 +198,13 @@ class _Layout {
 }
 
 void main() {
-  for (final nextGen in [false, true]) {
-    final name = nextGen ? 'NextGen' : 'Classic';
+  {
+    const name = 'NextGen';
     group(name, () {
       late _Layout layout;
       setUp(() async {
         SharedPreferences.setMockInitialValues({});
-        layout = _Layout(nextGen, await SharedPreferences.getInstance());
+        layout = _Layout(await SharedPreferences.getInstance());
       });
       tearDown(() => layout.dispose());
 

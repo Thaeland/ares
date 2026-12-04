@@ -1,103 +1,39 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hermes_android/core/controllers/delegated_task_controller.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/widgets/delegated_task_timeline.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 
 import 'delegated_task_history_test.dart' show FakeHistory, task;
-import 'support/fake_voice_composer_adapter.dart';
-import 'table_preview_test.dart' show demoTable;
+import 'support/ng_migration_b_chat.dart';
+
+const demoTable = '''Project comparison
+
+| Project | Integration / sync | Practical assessment |
+| --- | --- | --- |
+| **Cedar** | **CSV import possible.** Includes records and notes. | **High priority.** A reliable migration path. |
+| **Maple** | Use `project_id` and [documentation](https://example.com). | Review the exported data before importing. |
+''';
 
 void main() {
   for (final pane in [320.0, 390.0, 640.0, 768.0, 1440.0]) {
     testWidgets(
-      'Classic screen table escapes transcript cap inside pane $pane',
+      'NextGen screen table escapes transcript cap inside pane $pane',
       (tester) async {
         SharedPreferences.setMockInitialValues({'verbose_mode': false});
         tester.view.physicalSize = const Size(1440, 1600);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        const picker = MethodChannel('plugins.flutter.io/image_picker');
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          picker,
-          (_) async => null,
+        final fixture = await NgMigrationBChat.create(
+          history: [
+            {'role': 'user', 'content': 'Compare these demo projects'},
+            {'role': 'assistant', 'content': demoTable, 'completed': true},
+          ],
         );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            picker,
-            null,
-          ),
-        );
-        final client = MockClient(
-          (request) async => http.Response(
-            jsonEncode(
-              request.url.path.endsWith('/messages')
-                  ? {
-                      'data': [
-                        {
-                          'role': 'user',
-                          'content': 'Compare these demo projects',
-                        },
-                        {
-                          'role': 'assistant',
-                          'content': demoTable,
-                          'completed': true,
-                        },
-                      ],
-                    }
-                  : {},
-            ),
-            200,
-            headers: {'content-type': 'application/json'},
-          ),
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: pane,
-                child: ChatScreen(
-                  connection: SavedConnection(
-                    id: 'table-fixture',
-                    label: 'Table fixture',
-                    host: 'table-fixture.invalid',
-                    port: 8642,
-                    apiKey: 'fixture-key',
-                  ),
-                  session: const Session(
-                    id: 'table-session',
-                    title: 'Project comparison',
-                    model: 'fixture-model',
-                    source: 'api_server',
-                    messageCount: 2,
-                    isActive: true,
-                    preview: '',
-                    startedAt: 1,
-                  ),
-                  testApiClient: ApiClient(
-                    baseUrl: 'https://table-fixture.invalid',
-                    apiKey: 'fixture-key',
-                    httpClient: client,
-                  ),
-                  testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-                ),
-              ),
-            ),
-          ),
-        );
+        await fixture.pump(tester, width: pane);
         await tester.pumpAndSettle();
         expect(find.byType(ResizableMarkdownTable), findsOneWidget);
         final viewport = tester.getRect(

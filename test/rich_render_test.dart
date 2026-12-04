@@ -9,7 +9,6 @@ import 'package:hermes_android/core/render/render_scope.dart';
 import 'package:hermes_android/core/render/rich_blocks.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
 import 'package:hermes_android/core/screens/assets_screen.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/chat_assets_client.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -24,6 +23,8 @@ import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/ng_migration_b_chat.dart';
 
 const _reply = r'''
 > [!NOTE]
@@ -258,26 +259,20 @@ void main() {
     expect(pluginGrants.showsDirective('c1', 'notes'), isFalse);
   });
 
-  testWidgets('Classic renders rich replies without running widget script', (
+  testWidgets('NextGen renders rich replies without running widget script', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(900, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final prompts = <String>[];
-    await tester.pumpWidget(
-      _app(
-        theme: hermesTheme(Brightness.light),
-        child: MessageBubble(
-          content: _reply,
-          isUser: false,
-          readWidgetHtml: (_) async => WidgetHtmlSource(
-            '<p>Safe copy</p><script>alert(1)</script>'
-            '<button data-hermes-send="continue please">Go</button>',
-          ),
-          onWidgetIntent: (prompt) async => prompts.add(prompt),
-        ),
-      ),
+    final gateway = _RichGateway();
+    final fixture = await NgMigrationBChat.create(
+      gateway: gateway,
+      history: [
+        {'role': 'assistant', 'content': _reply, 'completed': true},
+      ],
     );
+    final prompts = gateway.prompts;
+    await fixture.pump(tester);
     await tester.pump();
     expect(find.text('Check the gate'), findsOneWidget);
     expect(find.text('Begin'), findsOneWidget);
@@ -408,7 +403,7 @@ void main() {
     );
   });
 
-  testWidgets('Classic tool rows show an inspected image', (tester) async {
+  testWidgets('Shared tool rows show an inspected image', (tester) async {
     await tester.pumpWidget(
       _app(
         theme: hermesTheme(Brightness.light),
@@ -485,25 +480,75 @@ void main() {
   testWidgets('a granted directive renders only on its own connection', (
     tester,
   ) async {
-    pluginGrants.grant('c1', 'notes');
-    Widget bubble(String connection) => _app(
-      theme: nextGenTheme(Brightness.light, NextGenLook.instance),
-      child: RenderScope(
-        connection: connection,
-        chat: 'stored',
-        child: const MessageBubble(
-          content: '::notes{text="Remember the milk"}',
-          isUser: false,
-        ),
-      ),
+    final first = await NgMigrationBChat.create(
+      connectionId: 'c1',
+      history: [
+        {'role': 'assistant', 'content': '::notes{text="Remember the milk"}'},
+      ],
     );
-    await tester.pumpWidget(bubble('c1'));
+    final second = await NgMigrationBChat.create(
+      connectionId: 'c2',
+      history: [
+        {'role': 'assistant', 'content': '::notes{text="Remember the milk"}'},
+      ],
+    );
+    pluginGrants.grant(renderConnectionKey(first.gateway.connection), 'notes');
+    await first.pump(tester);
     expect(find.text('Notes directive'), findsOneWidget);
     expect(find.text('Remember the milk'), findsOneWidget);
-    await tester.pumpWidget(bubble('c2'));
+    await second.pump(tester);
     expect(find.text('Notes directive'), findsNothing);
     expect(find.text('::notes{text="Remember the milk"}'), findsOneWidget);
   });
+}
+
+class _RichGateway extends NextGenGateway {
+  _RichGateway()
+    : super(
+        SavedConnection(
+          id: 'rich',
+          label: 'rich',
+          host: '127.0.0.1',
+          port: 9,
+          apiKey: '',
+          desktopGatewayUrl: 'http://127.0.0.1:9',
+          singleLogin: true,
+          signInMethod: 'none',
+        ),
+      );
+  final prompts = <String>[];
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    if (method == 'prompt.submit') prompts.add(params['text'] as String);
+    return {'status': 'queued'};
+  }
+
+  @override
+  RemoteFilesClient createFilesClient({
+    String? sessionId,
+    int? maxDownloadBytes,
+  }) => _WidgetFiles();
+}
+
+class _WidgetFiles extends RemoteFilesClient {
+  _WidgetFiles()
+    : super(dashboard: DashboardClient(host: '127.0.0.1', port: 9));
+  @override
+  Future<RemoteTextPreview> readText(String path) async => RemoteTextPreview(
+    path: path,
+    text:
+        '<p>Safe copy</p><script>alert(1)</script>'
+        '<button data-hermes-send="continue please">Go</button>',
+    language: 'html',
+    mimeType: 'text/html',
+    byteSize: 120,
+    binary: false,
+    truncated: false,
+  );
 }
 
 Widget _app({

@@ -1,134 +1,133 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/chat_density_preference.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/l10n_test_utils.dart';
+import 'support/ng_migration_b_chat.dart';
 
-Future<void> pumpBubble(
-  WidgetTester tester, {
-  required ChatDensity density,
-  required bool isUser,
-  String content = 'A short reply.',
-}) {
-  return tester.pumpWidget(
-    testAppWithL10n(
-      Scaffold(
-        body: MessageBubble(content: content, isUser: isUser, density: density),
-      ),
-    ),
-  );
-}
-
-/// The outer bubble container: the first [Container] under the keyed
-/// [GestureDetector], before any markdown or code-block container.
-Container bubbleContainer(WidgetTester tester) {
-  return tester.widget<Container>(
-    find
-        .descendant(
-          of: find.byKey(const Key('message-bubble')),
-          matching: find.byType(Container),
-        )
-        .first,
-  );
-}
+Finder userBubble(NgMigrationBChat fixture) => find.byKey(
+  ValueKey(
+    'ng-user-bubble-${fixture.chat.items.whereType<NgUserItem>().first.key}',
+  ),
+);
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     chatDensitySelection.value = ChatDensity.comfortable;
   });
+  tearDown(() => chatDensitySelection.value = ChatDensity.comfortable);
 
-  testWidgets('comfortable keeps the sender labels', (tester) async {
-    await pumpBubble(tester, density: ChatDensity.comfortable, isUser: true);
-    expect(find.text('You'), findsOneWidget);
-
-    await pumpBubble(tester, density: ChatDensity.comfortable, isUser: false);
-    expect(find.text('Hermes'), findsOneWidget);
-  });
-
-  testWidgets('compact removes the You and Hermes labels', (tester) async {
-    await pumpBubble(tester, density: ChatDensity.compact, isUser: true);
-    expect(find.text('You'), findsNothing);
-
-    await pumpBubble(tester, density: ChatDensity.compact, isUser: false);
-    expect(find.text('Hermes'), findsNothing);
-  });
-
-  testWidgets('compact uses the density insets on the bubble', (tester) async {
-    await pumpBubble(tester, density: ChatDensity.compact, isUser: false);
-    final container = bubbleContainer(tester);
-    expect(container.padding, ChatDensity.compact.bubblePadding);
-    expect(container.margin, ChatDensity.compact.bubbleMargin);
-
-    await pumpBubble(tester, density: ChatDensity.comfortable, isUser: false);
-    final comfortable = bubbleContainer(tester);
-    expect(comfortable.padding, ChatDensity.comfortable.bubblePadding);
-    expect(comfortable.margin, ChatDensity.comfortable.bubbleMargin);
-  });
-
-  testWidgets('compact bubbles are wider for the same unwrapped line', (
+  testWidgets('comfortable user and assistant content retain their roles', (
     tester,
   ) async {
-    const longLine =
-        'One long unbroken sentence that never wraps inside the test surface '
-        'because it is measured on a single line of prose.';
-
-    await pumpBubble(
-      tester,
-      density: ChatDensity.comfortable,
-      isUser: false,
-      content: longLine,
+    final fixture = await NgMigrationBChat.create(
+      history: [
+        {'role': 'user', 'content': 'A question'},
+        {'role': 'assistant', 'content': 'A short reply.'},
+      ],
     );
-    final comfortableWidth = tester
-        .getSize(find.byKey(const Key('message-bubble')))
-        .width;
-
-    await pumpBubble(
-      tester,
-      density: ChatDensity.compact,
-      isUser: false,
-      content: longLine,
+    await fixture.pump(tester);
+    expect(userBubble(fixture), findsOneWidget);
+    expect(find.text('A question'), findsOneWidget);
+    expect(find.text('A short reply.'), findsOneWidget);
+    expect(
+      fixture.chat.items.whereType<NgUserItem>().single.text,
+      'A question',
     );
-    final compactWidth = tester
-        .getSize(find.byKey(const Key('message-bubble')))
-        .width;
+    expect(
+      fixture.chat.items.whereType<NgAssistantItem>().single.text,
+      'A short reply.',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
 
-    expect(compactWidth, greaterThan(comfortableWidth));
+  testWidgets(
+    'compact updates the same mounted transcript without losing content',
+    (tester) async {
+      final fixture = await NgMigrationBChat.create(
+        history: [
+          {'role': 'user', 'content': 'A question'},
+          {'role': 'assistant', 'content': 'A short reply.'},
+        ],
+      );
+      await fixture.pump(tester);
+      final user = fixture.chat.items.whereType<NgUserItem>().single;
+      chatDensitySelection.value = ChatDensity.compact;
+      await tester.pump();
+      expect(fixture.chat.items.whereType<NgUserItem>().single, same(user));
+      expect(find.text('A question'), findsOneWidget);
+      expect(find.text('A short reply.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('compact uses smaller real user bubble insets', (tester) async {
+    final fixture = await NgMigrationBChat.create(
+      history: [
+        {'role': 'user', 'content': 'A short question.'},
+      ],
+    );
+    await fixture.pump(tester);
+    final comfortable =
+        tester.widget<Container>(userBubble(fixture)).padding! as EdgeInsets;
+    chatDensitySelection.value = ChatDensity.compact;
+    await tester.pump();
+    final compact =
+        tester.widget<Container>(userBubble(fixture)).padding! as EdgeInsets;
+    expect(compact.horizontal, lessThan(comfortable.horizontal));
+    expect(compact.vertical, lessThan(comfortable.vertical));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('compact gives the same long prompt more available width', (
+    tester,
+  ) async {
+    final fixture = await NgMigrationBChat.create(
+      history: [
+        {
+          'role': 'user',
+          'content':
+              'One long unbroken sentence that never wraps inside the test surface '
+                  'because it is measured on a single line of prose. ' *
+              3,
+        },
+      ],
+    );
+    await fixture.pump(tester);
+    final comfortable = tester.getSize(userBubble(fixture)).width;
+    chatDensitySelection.value = ChatDensity.compact;
+    await tester.pump();
+    expect(tester.getSize(userBubble(fixture)).width, greaterThan(comfortable));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('compact fits the same conversation in less vertical space', (
     tester,
   ) async {
-    Future<double> columnHeight(ChatDensity density) async {
-      await tester.pumpWidget(
-        testAppWithL10n(
-          Scaffold(
-            body: SingleChildScrollView(
-              child: Column(
-                key: const Key('conversation'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < 6; i++)
-                    MessageBubble(
-                      key: ValueKey(i),
-                      content: 'Message number $i.',
-                      isUser: i.isEven,
-                      density: density,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      return tester.getSize(find.byKey(const Key('conversation'))).height;
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final fixture = await NgMigrationBChat.create(
+      history: [
+        for (var i = 0; i < 6; i++)
+          {
+            'role': i.isEven ? 'user' : 'assistant',
+            'content': 'Message number $i.',
+          },
+      ],
+    );
+    await fixture.pump(tester);
+    double extent() {
+      final first = tester.getRect(find.text('Message number 0.'));
+      final last = tester.getRect(find.text('Message number 5.'));
+      return last.bottom - first.top;
     }
 
-    final comfortable = await columnHeight(ChatDensity.comfortable);
-    final compact = await columnHeight(ChatDensity.compact);
-
-    expect(compact, lessThan(comfortable));
+    final comfortable = extent();
+    chatDensitySelection.value = ChatDensity.compact;
+    await tester.pump();
+    expect(extent(), lessThan(comfortable));
+    await tester.pumpWidget(const SizedBox());
   });
 }

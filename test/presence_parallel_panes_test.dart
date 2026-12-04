@@ -4,15 +4,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/classic_parallel_chat_pane.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/parallel_chat_pane.dart';
@@ -46,6 +43,7 @@ class _PresenceServer {
     host: '127.0.0.1',
     port: server.port,
     apiKey: 'fixture',
+    desktopGatewayUrl: 'http://127.0.0.1:${server.port}',
     dashboardPortOverride: server.port,
     dashboardProxied: true,
   );
@@ -142,6 +140,22 @@ Future<void> _until(WidgetTester tester, bool Function() condition) async {
   fail('wire fixture condition did not arrive');
 }
 
+NgScope _wireScope(
+  ConnectionManager manager,
+  NextGenGateway gateway,
+  Widget child,
+) => NgScope(
+  connManager: manager,
+  gateway: gateway,
+  connections: [gateway.connection],
+  switchTo: (_) async {},
+  addGateway: () async {},
+  signOut: (_) async {},
+  reload: () async {},
+  signInAgain: () async {},
+  child: child,
+);
+
 void main() {
   HttpOverrides? previous;
   setUp(() {
@@ -155,7 +169,7 @@ void main() {
   });
 
   testWidgets(
-    'Classic parallel panes on one application socket claim only the newest input pane',
+    'NextGen real-wire parallel panes on one application socket claim only the newest input pane',
     (tester) async {
       SharedPreferences.setMockInitialValues({'verbose_mode': true});
       await NotificationPrefsStore.setShareWindowActivity(true);
@@ -175,7 +189,11 @@ void main() {
       addTearDown(tester.view.reset);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final server = (await tester.runAsync(_PresenceServer.start))!;
-      final controller = GatewayTurnApplicationController();
+      final gateway = NextGenGateway(server.connection);
+      addTearDown(() {
+        if (!gateway.isDisposed) gateway.dispose();
+      });
+      final manager = ConnectionManager(await SharedPreferences.getInstance());
       Session session(String id) => Session(
         id: id,
         title: 'Pane $id',
@@ -188,16 +206,17 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) => _wireScope(manager, gateway, child!),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Row(
             children: [
               for (final id in ['alpha', 'beta'])
                 Expanded(
-                  child: ClassicParallelChatPane(
-                    connection: server.connection,
+                  child: NgParallelChatPane(
+                    gateway: gateway,
                     session: session(id),
-                    controller: controller,
+
                     close: () {},
                   ),
                 ),
@@ -207,7 +226,7 @@ void main() {
       );
       await _until(tester, () => server.resumes.length >= 2);
       Finder pane(String id) => find.byWidgetPredicate(
-        (w) => w is ClassicParallelChatPane && w.session.id == id,
+        (w) => w is NgParallelChatPane && w.session.id == id,
       );
       await tester.tap(pane('beta'));
       await tester.pump();
@@ -225,7 +244,7 @@ void main() {
         tester,
         () => (server.reports.last['sessions'] as List).isEmpty,
       );
-      await controller.close();
+      gateway.dispose();
       await tester.runAsync(server.close);
       await tester.pump(const Duration(seconds: 16));
     },
@@ -343,63 +362,69 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Classic composer typing claims the pane without a pointer', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({'verbose_mode': true});
-    await NotificationPrefsStore.setShareWindowActivity(true);
-    const picker = MethodChannel('plugins.flutter.io/image_picker');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      picker,
-      (_) async => null,
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+  testWidgets(
+    'NextGen real-wire composer typing claims the pane without a pointer',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'verbose_mode': true});
+      await NotificationPrefsStore.setShareWindowActivity(true);
+      const picker = MethodChannel('plugins.flutter.io/image_picker');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         picker,
-        null,
-      ),
-    );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final server = (await tester.runAsync(_PresenceServer.start))!;
-    final controller = GatewayTurnApplicationController();
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ClassicParallelChatPane(
-          connection: server.connection,
-          session: Session(
-            id: 'alpha',
-            title: 'Pane alpha',
-            model: 'fixture',
-            source: 'test',
-            messageCount: 0,
-            isActive: false,
-            preview: '',
-            startedAt: 1,
-          ),
-          controller: controller,
-          close: () {},
+        (_) async => null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          picker,
+          null,
         ),
-      ),
-    );
-    await _until(tester, () => server.resumes.isNotEmpty);
-    expect(server.reports, isEmpty);
-    final composer = find.byKey(const Key('chat-message-composer'));
-    await tester.showKeyboard(composer);
-    await _until(tester, () => server.reports.isNotEmpty);
-    tester.testTextInput.enterText('typed on a phone');
-    await tester.pump();
-    expect(server.reports.single['sessions'], ['runtime-alpha']);
-    await tester.pumpWidget(const SizedBox());
-    await _until(
-      tester,
-      () => (server.reports.last['sessions'] as List).isEmpty,
-    );
-    await controller.close();
-    await tester.runAsync(server.close);
-    await tester.pump(const Duration(seconds: 16));
-  });
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final server = (await tester.runAsync(_PresenceServer.start))!;
+      final gateway = NextGenGateway(server.connection);
+      addTearDown(() {
+        if (!gateway.isDisposed) gateway.dispose();
+      });
+      final manager = ConnectionManager(await SharedPreferences.getInstance());
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => _wireScope(manager, gateway, child!),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NgParallelChatPane(
+            gateway: gateway,
+            session: Session(
+              id: 'alpha',
+              title: 'Pane alpha',
+              model: 'fixture',
+              source: 'test',
+              messageCount: 0,
+              isActive: false,
+              preview: '',
+              startedAt: 1,
+            ),
+
+            close: () {},
+          ),
+        ),
+      );
+      await _until(tester, () => server.resumes.isNotEmpty);
+      expect(server.reports, isEmpty);
+      final composer = find.byKey(const Key('ng-composer-field'));
+      await tester.showKeyboard(composer);
+      await _until(tester, () => server.reports.isNotEmpty);
+      tester.testTextInput.enterText('typed on a phone');
+      await tester.pump();
+      expect(server.reports.single['sessions'], ['runtime-alpha']);
+      await tester.pumpWidget(const SizedBox());
+      await _until(
+        tester,
+        () => (server.reports.last['sessions'] as List).isEmpty,
+      );
+      gateway.dispose();
+      await tester.runAsync(server.close);
+      await tester.pump(const Duration(seconds: 16));
+    },
+  );
 
   // Review re-check of 5eedcb09: input at t=0, nothing for 63 s, input
   // again. The claim at t=45 still named the same session, so the fresh
@@ -461,7 +486,7 @@ void main() {
   );
 
   testWidgets(
-    'Classic: input after an idle spell is claimed at once, not at the next refresh',
+    'NextGen real-wire: input after an idle spell is claimed at once, not at the next refresh',
     (tester) async {
       SharedPreferences.setMockInitialValues({'verbose_mode': true});
       await NotificationPrefsStore.setShareWindowActivity(true);
@@ -478,13 +503,18 @@ void main() {
       );
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final server = (await tester.runAsync(_PresenceServer.start))!;
-      final controller = GatewayTurnApplicationController();
+      final gateway = NextGenGateway(server.connection);
+      addTearDown(() {
+        if (!gateway.isDisposed) gateway.dispose();
+      });
+      final manager = ConnectionManager(await SharedPreferences.getInstance());
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) => _wireScope(manager, gateway, child!),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: ClassicParallelChatPane(
-            connection: server.connection,
+          home: NgParallelChatPane(
+            gateway: gateway,
             session: Session(
               id: 'alpha',
               title: 'Pane alpha',
@@ -495,13 +525,13 @@ void main() {
               preview: '',
               startedAt: 1,
             ),
-            controller: controller,
+
             close: () {},
           ),
         ),
       );
       await _until(tester, () => server.resumes.isNotEmpty);
-      final pane = find.byType(ClassicParallelChatPane);
+      final pane = find.byType(NgParallelChatPane);
       await tester.tap(pane);
       await _until(tester, () => server.reports.isNotEmpty);
       expect(server.reports.single['sessions'], ['runtime-alpha']);
@@ -523,19 +553,16 @@ void main() {
         tester,
         () => (server.reports.last['sessions'] as List).isEmpty,
       );
-      await controller.close();
+      gateway.dispose();
       await tester.runAsync(server.close);
       await tester.pump(const Duration(seconds: 16));
     },
   );
 
-  // Review re-check of 5eedcb09: the Classic shell keeps a visited
-  // destination mounted in an IndexedStack with its tickers running, so the
-  // chat embedded in the wide Chats pane kept its claim after the user chose
-  // Activity. (NextGen opens its destinations as pushed routes, which the
-  // pushed-route test covers.)
+  // A pushed NextGen destination leaves the chat mounted offstage. Its recent
+  // input must no longer claim presence until the route returns and gets input.
   testWidgets(
-    'Classic: a chat in a hidden Chats pane withdraws at once and is claimed again on input',
+    'NextGen real-wire: a chat in a hidden Chats pane withdraws at once and is claimed again on input',
     (tester) async {
       SharedPreferences.setMockInitialValues({'verbose_mode': true});
       await NotificationPrefsStore.setShareWindowActivity(true);
@@ -555,11 +582,12 @@ void main() {
       addTearDown(tester.view.reset);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final server = (await tester.runAsync(_PresenceServer.start))!;
-      final controller = GatewayTurnApplicationController();
-      final shell = GlobalKey<HermesShellState>();
-      // One connection object, as in the app: the pane is keyed by it, and a
-      // new one per build would remount the chat instead of hiding it.
-      final connection = server.connection;
+      final gateway = NextGenGateway(server.connection);
+      addTearDown(() {
+        if (!gateway.isDisposed) gateway.dispose();
+      });
+      final manager = ConnectionManager(await SharedPreferences.getInstance());
+
       final session = Session(
         id: 'alpha',
         title: 'Pane alpha',
@@ -572,34 +600,33 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: hermesTheme(Brightness.light),
+          builder: (context, child) => _wireScope(manager, gateway, child!),
+          theme: nextGenTheme(Brightness.light, NextGenLook.instance),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: HermesShell(
-            key: shell,
-            builder: (context, destination) =>
-                destination == HermesDestination.chats
-                ? ClassicParallelChatPane(
-                    connection: connection,
-                    session: session,
-                    controller: controller,
-                    close: () {},
-                  )
-                : Center(child: Text(destination.name)),
+          home: NgParallelChatPane(
+            gateway: gateway,
+            session: session,
+            close: () {},
           ),
         ),
       );
       await _until(tester, () => server.resumes.isNotEmpty);
-      final pane = find.byType(ClassicParallelChatPane);
+      final pane = find.byType(NgParallelChatPane);
       final chat = tester.state(pane);
       await tester.tap(pane);
       await _until(tester, () => server.reports.isNotEmpty);
       expect(server.reports.single['sessions'], ['runtime-alpha']);
-      shell.currentState!.select(HermesDestination.activity);
+      final navigator = Navigator.of(tester.element(pane));
+      navigator.push<void>(
+        MaterialPageRoute(
+          builder: (_) => const Scaffold(body: Text('Activity')),
+        ),
+      );
       await tester.pump();
       await _until(tester, () => server.reports.length > 1);
       expect(
-        tester.state(find.byType(ClassicParallelChatPane, skipOffstage: false)),
+        tester.state(find.byType(NgParallelChatPane, skipOffstage: false)),
         same(chat),
         reason: 'the hidden pane stays mounted',
       );
@@ -614,7 +641,7 @@ void main() {
       await tester.pump();
       expect(server.reports, hasLength(2), reason: server.log.log());
       // Shown again, input there claims it.
-      shell.currentState!.select(HermesDestination.chats);
+      navigator.pop();
       await tester.pump();
       await tester.tap(pane);
       await _until(
@@ -627,7 +654,7 @@ void main() {
         tester,
         () => (server.reports.last['sessions'] as List).isEmpty,
       );
-      await controller.close();
+      gateway.dispose();
       await tester.runAsync(server.close);
       await tester.pump(const Duration(seconds: 16));
     },
