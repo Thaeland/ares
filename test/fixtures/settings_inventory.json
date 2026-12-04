@@ -1,50 +1,32 @@
 [
   {
-    "id": "interface.mode",
-    "category": "general",
-    "scope": "shared",
-    "target": "interface.mode"
-  },
-  {
     "id": "language",
     "category": "general",
     "scope": "shared",
     "target": "language"
   },
   {
-    "id": "classic.theme.mode",
-    "category": "appearance",
-    "scope": "classic",
-    "target": "classic.theme"
-  },
-  {
-    "id": "classic.theme.palette",
-    "category": "appearance",
-    "scope": "classic",
-    "target": "classic.theme"
-  },
-  {
     "id": "ng.theme.mode",
     "category": "appearance",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.theme"
   },
   {
     "id": "ng.theme.accent",
     "category": "appearance",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.theme"
   },
   {
     "id": "ng.theme.black",
     "category": "appearance",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.theme"
   },
   {
     "id": "ng.theme.glow",
     "category": "appearance",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.theme"
   },
   {
@@ -230,103 +212,103 @@
   {
     "id": "classic.chat.density",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.chat.density"
   },
   {
     "id": "classic.chat.verbose",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.chat.verbose"
   },
   {
     "id": "classic.session.sources",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.acp",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.api_server",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.cli",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.cron",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.desktop",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.discord",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.gateway",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.mobile",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.signal",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.slack",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.telegram",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.tool",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.tui",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
     "id": "classic.session.source.whatsapp",
     "category": "chat",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.session.sources"
   },
   {
@@ -344,7 +326,7 @@
   {
     "id": "classic.voice.handsfree",
     "category": "voice",
-    "scope": "classic",
+    "scope": "shared",
     "target": "classic.voice.handsfree"
   },
   {
@@ -600,45 +582,39 @@
     "target": "shortcuts"
   },
   {
-    "id": "connection.info",
-    "category": "connections",
-    "scope": "shared",
-    "target": "connection.info"
-  },
-  {
     "id": "ng.connection.check",
     "category": "connections",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.connection"
   },
   {
     "id": "ng.connection.sign-in",
     "category": "connections",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.connection"
   },
   {
     "id": "ng.connection.saved",
     "category": "connections",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.connection"
   },
   {
     "id": "ng.connection.add",
     "category": "connections",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.connection"
   },
   {
     "id": "ng.connection.sign-out",
     "category": "security",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.connection.sign-out"
   },
   {
     "id": "ng.connection.sign-out.confirm",
     "category": "security",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.connection.sign-out"
   },
   {
@@ -830,7 +806,7 @@
   {
     "id": "ng.chat.reopen",
     "category": "chat",
-    "scope": "nextgen",
+    "scope": "shared",
     "target": "ng.chat.reopen"
   },
   {

@@ -1,6 +1,5 @@
-// First-run setup: NextGen is the default interface for new installs, a
-// saved (or implied, upgraded-install) Classic is kept, and both setup
-// screens open with the large Ares brand.
+// First-run setup and Classic upgrade: NextGen is the sole Ares interface,
+// with no Classic/NextGen chooser, and setup opens with the large Ares brand.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,14 +8,32 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/android_launch_intent_service.dart';
 import 'package:hermes_android/core/services/android_share_intent_service.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/ui/brand.dart';
+import 'package:hermes_android/nextgen/ui/connect_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _brand = ValueKey('setup-brand-header');
+
+class _SilentGateway extends NextGenGateway {
+  _SilentGateway(super.connection)
+    : super(
+        dashboard: DashboardClient.fromConnection(
+          connection,
+          httpClient: MockClient((_) async => http.Response('{}', 200)),
+        ),
+      );
+
+  @override
+  void start() {}
+}
 
 String _savedConnection() => jsonEncode({
   'id': 'saved-id',
@@ -25,11 +42,6 @@ String _savedConnection() => jsonEncode({
   'port': 8642,
   'use_https': false,
 });
-
-Finder get _choice => find.byWidgetPredicate((w) => w is SegmentedButton<bool>);
-
-Set<bool> _selected(WidgetTester tester) =>
-    tester.widget<SegmentedButton<bool>>(_choice).selected;
 
 Future<void> _launch(
   WidgetTester tester,
@@ -43,7 +55,9 @@ Future<void> _launch(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   SharedPreferences.setMockInitialValues(initial);
-  await tester.pumpWidget(const StartupApp());
+  await tester.pumpWidget(
+    StartupApp(testNextGenGatewayFactory: _SilentGateway.new),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -59,72 +73,20 @@ void main() {
     HermesSignInVault.resetForTesting(MemorySignInSecretStore());
     messenger.setMockMethodCallHandler(shareChannel, (_) async => null);
     messenger.setMockMethodCallHandler(launchChannel, (_) async => null);
-    nextGenEnabled.value = false;
   });
   tearDown(() {
     messenger.setMockMethodCallHandler(shareChannel, null);
     messenger.setMockMethodCallHandler(launchChannel, null);
-    nextGenEnabled.value = false;
   });
 
-  group('install default', () {
-    test('a fresh install resolves to NextGen and pins it', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      NextGenPreferences.load(prefs);
-      expect(nextGenEnabled.value, isTrue);
-      await NextGenPreferences.pinInstallDefault(prefs);
-      expect(prefs.getBool(NextGenPreferences.enabledKey), isTrue);
-
-      // Continuing without touching the choice: a gateway is saved, the app
-      // relaunches, and NextGen is still the interface.
-      await prefs.setStringList('saved_connections', [_savedConnection()]);
-      nextGenEnabled.value = false;
-      NextGenPreferences.load(prefs);
-      expect(nextGenEnabled.value, isTrue);
-    });
-
-    test('an upgraded install that never chose keeps Classic', () async {
-      SharedPreferences.setMockInitialValues({
-        'saved_connections': [_savedConnection()],
-      });
-      final prefs = await SharedPreferences.getInstance();
-      NextGenPreferences.load(prefs);
-      expect(nextGenEnabled.value, isFalse);
-      await NextGenPreferences.pinInstallDefault(prefs);
-      expect(prefs.getBool(NextGenPreferences.enabledKey), isFalse);
-      // The pinned Classic survives losing every connection.
-      await prefs.remove('saved_connections');
-      NextGenPreferences.load(prefs);
-      expect(nextGenEnabled.value, isFalse);
-    });
-
-    test('a saved choice always wins and is never overwritten', () async {
-      for (final saved in [true, false]) {
-        for (final hasConnections in [true, false]) {
-          SharedPreferences.setMockInitialValues({
-            NextGenPreferences.enabledKey: saved,
-            if (hasConnections) 'saved_connections': [_savedConnection()],
-          });
-          final prefs = await SharedPreferences.getInstance();
-          NextGenPreferences.load(prefs);
-          expect(nextGenEnabled.value, saved);
-          await NextGenPreferences.pinInstallDefault(prefs);
-          expect(prefs.getBool(NextGenPreferences.enabledKey), saved);
-        }
-      }
-    });
-  });
-
-  testWidgets('fresh install opens NextGen setup with NextGen selected first', (
+  testWidgets('fresh install opens NextGen setup with brand and no chooser', (
     tester,
   ) async {
     await _launch(tester, {});
     expect(find.byType(NextGenHome), findsOneWidget);
-    expect(find.byType(HomeScreen), findsNothing);
-    expect(nextGenEnabled.value, isTrue);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool(NextGenPreferences.enabledKey), isTrue);
+    expect(find.byType(NgConnectScreen), findsOneWidget);
+    expect(find.byKey(const Key('setup-interface-choice')), findsNothing);
+    expect(find.byKey(const Key('setup-interface-classic')), findsNothing);
 
     expect(find.byKey(_brand), findsOneWidget);
     expect(
@@ -142,109 +104,65 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('ARES'), findsOneWidget);
-    // The brand sits above the welcome title and the choice.
     final brandBottom = tester.getBottomLeft(find.byKey(_brand)).dy;
     expect(
       tester.getTopLeft(find.text('Welcome to Ares')).dy,
       greaterThan(brandBottom),
     );
-    expect(tester.getTopLeft(_choice).dy, greaterThan(brandBottom));
     expect(
       tester.getSize(find.byType(NgBrandLogo)).width,
       greaterThanOrEqualTo(72),
     );
-
-    expect(_selected(tester), {true});
-    final nextGenX = tester
-        .getCenter(find.byKey(const Key('setup-interface-nextgen')))
-        .dx;
-    final classicX = tester
-        .getCenter(find.byKey(const Key('setup-interface-classic')))
-        .dx;
-    expect(nextGenX, lessThan(classicX));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('choosing Classic in setup is saved and survives relaunch', (
-    tester,
-  ) async {
-    await _launch(tester, {});
-    await tester.tap(find.byKey(const Key('setup-interface-classic')));
-    await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(nextGenEnabled.value, isFalse);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool(NextGenPreferences.enabledKey), isFalse);
-
-    // Relaunch with the same storage: Classic stays.
-    final stored = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
-    await tester.pumpWidget(const SizedBox());
-    await _launch(tester, stored);
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(nextGenEnabled.value, isFalse);
-  });
-
-  testWidgets('saved Classic setup keeps Classic with the brand on top', (
+  testWidgets('upgraded install with nextgen_enabled=false opens NextGen', (
     tester,
   ) async {
     await _launch(tester, {NextGenPreferences.enabledKey: false});
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(NextGenHome), findsNothing);
-    expect(nextGenEnabled.value, isFalse);
-    expect(_selected(tester), {false});
+    expect(find.byType(NextGenHome), findsOneWidget);
+    expect(find.byType(NgConnectScreen), findsOneWidget);
+    expect(find.byKey(const Key('setup-interface-choice')), findsNothing);
     expect(find.byKey(_brand), findsOneWidget);
-    // The large wordmark replaces the app bar title on the empty screen.
     expect(find.text('ARES'), findsOneWidget);
-    final brandBottom = tester.getBottomLeft(find.byKey(_brand)).dy;
-    expect(tester.getTopLeft(_choice).dy, greaterThan(brandBottom));
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool(NextGenPreferences.enabledKey), isFalse);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('an upgraded install with gateways stays in Classic', (
+  testWidgets('upgraded install with saved gateways opens NextGen directly', (
     tester,
   ) async {
     await _launch(tester, {
       'saved_connections': [_savedConnection()],
+      NextGenPreferences.classicLastConnectionKey: 'saved-id',
     });
-    expect(find.byType(HomeScreen), findsOneWidget);
-    expect(nextGenEnabled.value, isFalse);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool(NextGenPreferences.enabledKey), isFalse);
-    // Connected: no setup brand, the app bar keeps its title.
+    expect(find.byType(NextGenHome), findsOneWidget);
+    expect(find.byType(NgConnectScreen), findsNothing);
     expect(find.byKey(_brand), findsNothing);
-    expect(find.text('ARES'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(NextGenPreferences.currentConnectionId(prefs), 'saved-id');
+    expect(tester.takeException(), isNull);
   });
 
-  for (final classic in [false, true]) {
-    for (final size in [const Size(320, 568), const Size(568, 320)]) {
-      testWidgets(
-        '${classic ? 'Classic' : 'NextGen'} setup fits ${size.width.toInt()}x'
-        '${size.height.toInt()} at 2x text',
-        (tester) async {
-          await _launch(
-            tester,
-            {if (classic) NextGenPreferences.enabledKey: false},
-            size: size,
-            textScale: 2,
-          );
-          expect(tester.takeException(), isNull);
-          final header = tester.getRect(find.byKey(_brand));
-          expect(header.left, greaterThanOrEqualTo(0));
-          expect(header.right, lessThanOrEqualTo(size.width));
-          final logo = tester.getRect(find.byType(NgBrandLogo));
-          expect(logo.left, greaterThanOrEqualTo(0));
-          expect(logo.right, lessThanOrEqualTo(size.width));
-          // The rest of setup stays reachable by scrolling.
-          await tester.scrollUntilVisible(
-            find.byKey(const Key('setup-interface-choice')),
-            200,
-            scrollable: find.byType(Scrollable).first,
-          );
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+  for (final size in [const Size(320, 568), const Size(568, 320)]) {
+    testWidgets(
+      'setup fits ${size.width.toInt()}x${size.height.toInt()} at 2x text',
+      (tester) async {
+        await _launch(tester, {}, size: size, textScale: 2);
+        expect(tester.takeException(), isNull);
+        final header = tester.getRect(find.byKey(_brand));
+        expect(header.left, greaterThanOrEqualTo(0));
+        expect(header.right, lessThanOrEqualTo(size.width));
+        final logo = tester.getRect(find.byType(NgBrandLogo));
+        expect(logo.left, greaterThanOrEqualTo(0));
+        expect(logo.right, lessThanOrEqualTo(size.width));
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('connect-restore-config-button')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('desktop setup shows the larger brand', (tester) async {

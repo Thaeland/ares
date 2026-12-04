@@ -6,14 +6,11 @@ Categories: General (language/interface), Appearance (theme/reading/companion/ra
 
 | Stable ID | Current location at baseline | Intended group | Experience | Persisted source | Scope | Gating | Migration status | Target group ID |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| interface.mode | Classic top / NG Interface | general | shared | nextgen_enabled | global | all | migrated; nested controls retained | interface.mode |
 | language | Classic top | general | shared | LocalePreference.key | global | all | migrated; nested controls retained | language |
-| classic.theme.mode | Classic Appearance / ThemeAppearanceSettings | appearance | classic | theme_mode / theme_palette | mode | all | migrated; nested controls retained | classic.theme |
-| classic.theme.palette | Classic Appearance / ThemeAppearanceSettings | appearance | classic | theme_mode / theme_palette | mode | all | migrated; nested controls retained | classic.theme |
-| ng.theme.mode | NG Appearance | appearance | nextgen | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
-| ng.theme.accent | NG Appearance | appearance | nextgen | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
-| ng.theme.black | NG Appearance | appearance | nextgen | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
-| ng.theme.glow | NG Appearance | appearance | nextgen | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
+| ng.theme.mode | NG Appearance | appearance | shared | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
+| ng.theme.accent | NG Appearance | appearance | shared | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
+| ng.theme.black | NG Appearance | appearance | shared | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
+| ng.theme.glow | NG Appearance | appearance | shared | nextgen_theme_mode / nextgen_accent / nextgen_pure_black / nextgen_glow | mode | all | migrated; nested controls retained | ng.theme |
 | presentation.theme.import | Both / PresentationSettingsPanel | appearance | shared | ImportedThemeStore | global | all | migrated; nested controls retained | presentation |
 | presentation.theme.select | Both / PresentationSettingsPanel | appearance | shared | ImportedThemeStore | global | all | migrated; nested controls retained | presentation |
 | presentation.theme.remove | Both / PresentationSettingsPanel | appearance | shared | ImportedThemeStore | global | all | migrated; nested controls retained | presentation |
@@ -44,26 +41,26 @@ Categories: General (language/interface), Appearance (theme/reading/companion/ra
 | presentation.window.unavailable | Both / PresentationSettingsPanel | appearance | shared | presentation.tips.v1 / ephemeral | global | window translucency unavailable | migrated; nested controls retained | presentation |
 | text-size | Classic Text size | appearance | shared | TextSizePreferenceStore | global | all | migrated; nested controls retained | text-size |
 | text-size.picker | Classic Text size | appearance | shared | TextSizePreferenceStore | global | all | migrated; nested controls retained | text-size |
-| classic.chat.density | Classic Appearance | chat | classic | chat_density / verbose_mode | mode | all | migrated; nested controls retained | classic.chat.density |
-| classic.chat.verbose | Classic Appearance | chat | classic | chat_density / verbose_mode | mode | all | migrated; nested controls retained | classic.chat.verbose |
-| classic.session.sources | Classic Session Sources | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.acp | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.api_server | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.cli | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.cron | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.desktop | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.discord | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.gateway | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.mobile | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.signal | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.slack | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.telegram | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.tool | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.tui | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
-| classic.session.source.whatsapp | Classic Session Sources checkbox | chat | classic | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.chat.density | Classic Appearance | chat | shared | chat_density / verbose_mode | mode | all | migrated; nested controls retained | classic.chat.density |
+| classic.chat.verbose | Classic Appearance | chat | shared | chat_density / verbose_mode | mode | all | migrated; nested controls retained | classic.chat.verbose |
+| classic.session.sources | Classic Session Sources | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.acp | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.api_server | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.cli | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.cron | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.desktop | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.discord | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.gateway | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.mobile | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.signal | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.slack | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.telegram | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.tool | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.tui | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
+| classic.session.source.whatsapp | Classic Session Sources checkbox | chat | shared | excluded_session_sources_<connectionId> | gateway | all | migrated; nested controls retained | classic.session.sources |
 | voice.reply | Classic Voice / _VoicePicker; NG read_aloud consumes same keys | voice | shared | voice_name / voice_locale | global | not parked | migrated; nested controls retained | voice.reply |
 | voice.reply.picker | Classic Voice / _VoicePicker; NG read_aloud consumes same keys | voice | shared | voice_name / voice_locale | global | not parked | migrated; nested controls retained | voice.reply |
-| classic.voice.handsfree | Classic Voice | voice | classic | hermes_hands_free_enabled | mode | not parked | migrated; nested controls retained | classic.voice.handsfree |
+| classic.voice.handsfree | Classic Voice | voice | shared | hermes_hands_free_enabled | mode | not parked | migrated; nested controls retained | classic.voice.handsfree |
 | voice.auto-read | Both Voice | voice | shared | AutoSpeakRepliesStore / BargeInPreferenceStore | global | not parked | migrated; nested controls retained | voice.auto-read |
 | voice.barge-in | Both Voice | voice | shared | AutoSpeakRepliesStore / BargeInPreferenceStore | global | not parked | migrated; nested controls retained | voice.barge-in |
 | voice.engine | Both Voice / gateway panels | voice | shared | VoiceLiveModeController / GatewayWakeWordController | gateway/profile | capability + not parked | migrated; nested controls retained | voice.gateway |
@@ -106,13 +103,12 @@ Categories: General (language/interface), Appearance (theme/reading/companion/ra
 | shortcuts.editor.modifiers | Both KeyboardShortcutsSettingsCard / chord editor | device | shared | ShortcutsStore | platform | desktopShortcutsAvailable | migrated; nested controls retained | shortcuts |
 | shortcuts.editor.key | Both KeyboardShortcutsSettingsCard / chord editor | device | shared | ShortcutsStore | platform | desktopShortcutsAvailable | migrated; nested controls retained | shortcuts |
 | shortcuts.editor.save | Both KeyboardShortcutsSettingsCard / chord editor | device | shared | ShortcutsStore | platform | desktopShortcutsAvailable | migrated; nested controls retained | shortcuts |
-| connection.info | Classic Connection | connections | shared | SavedConnection | gateway | all | migrated; nested controls retained | connection.info |
-| ng.connection.check | NG gateway and saved gateways | connections | nextgen | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
-| ng.connection.sign-in | NG gateway and saved gateways | connections | nextgen | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
-| ng.connection.saved | NG gateway and saved gateways | connections | nextgen | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
-| ng.connection.add | NG gateway and saved gateways | connections | nextgen | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
-| ng.connection.sign-out | NG gateway card | security | nextgen | NgScope.signOut / secure credential store | gateway/profile | all | migrated; nested controls retained | ng.connection.sign-out |
-| ng.connection.sign-out.confirm | NG gateway card | security | nextgen | NgScope.signOut / secure credential store | gateway/profile | all | migrated; nested controls retained | ng.connection.sign-out |
+| ng.connection.check | NG gateway and saved gateways | connections | shared | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
+| ng.connection.sign-in | NG gateway and saved gateways | connections | shared | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
+| ng.connection.saved | NG gateway and saved gateways | connections | shared | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
+| ng.connection.add | NG gateway and saved gateways | connections | shared | NgScope / runConnectionCheck / ConnectionManager | gateway/profile | all | migrated; nested controls retained | ng.connection |
+| ng.connection.sign-out | NG gateway card | security | shared | NgScope.signOut / secure credential store | gateway/profile | all | migrated; nested controls retained | ng.connection.sign-out |
+| ng.connection.sign-out.confirm | NG gateway card | security | shared | NgScope.signOut / secure credential store | gateway/profile | all | migrated; nested controls retained | ng.connection.sign-out |
 | models.default | NG NgModelsPage / Classic ModelManagementScreen via More | connections | shared | selected-profile gateway model APIs; existing route/owner guards | gateway/profile | gateway capability | migrated; nested controls retained | models |
 | models.default.confirm | NG NgModelsPage / Classic ModelManagementScreen via More | connections | shared | selected-profile gateway model APIs; existing route/owner guards | gateway/profile | gateway capability | migrated; nested controls retained | models |
 | models.fallback.add | NG NgModelsPage / Classic ModelManagementScreen via More | connections | shared | selected-profile gateway model APIs; existing route/owner guards | gateway/profile | gateway capability | migrated; nested controls retained | models |
@@ -144,7 +140,7 @@ Categories: General (language/interface), Appearance (theme/reading/companion/ra
 | about.privacy | Classic About / NG Interface | about | shared | PackageInfo / legal_links / LicenseRegistry | global | all | migrated; nested controls retained | about.privacy |
 | about.licenses | Classic About / NG Interface | about | shared | PackageInfo / legal_links / LicenseRegistry | global | all | migrated; nested controls retained | about |
 | about.license-detail | Classic About / NG Interface | about | shared | PackageInfo / legal_links / LicenseRegistry | global | all | migrated; nested controls retained | about |
-| ng.chat.reopen | NextGenPreferences.reopenKey (no existing UI) | chat | nextgen | nextgen_reopen_last_chat | mode/gateway | returning to gateway only; cold start lands on welcome | exposed with accurate return-to-gateway wording | ng.chat.reopen |
+| ng.chat.reopen | NextGenPreferences.reopenKey (no existing UI) | chat | shared | nextgen_reopen_last_chat | mode/gateway | returning to gateway only; cold start lands on welcome | exposed with accurate return-to-gateway wording | ng.chat.reopen |
 
 | presentation.pet.size | PetdexSettings size choices | appearance | shared | presentation.petdex.v1 | global | radio audio on explicit play; pet actions explicit | migrated; nested controls retained | presentation |
 | presentation.pet.hatch-preview | PetdexSettings pending picture | appearance | shared | ephemeral PetDraft | global | radio audio on explicit play; pet actions explicit | migrated; nested controls retained | presentation |
