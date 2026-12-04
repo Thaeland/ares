@@ -4,19 +4,20 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/core/widgets/client_held_queue_bar.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_a_chat.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/image_picker'),
@@ -24,31 +25,41 @@ void main() {
         );
   });
 
-  Future<void> startAndQueue(
+  Future<NgMigrationAChat> startAndQueue(
     WidgetTester tester,
     _RestStreams client,
     List<String> held,
   ) async {
-    await _pumpClassic(tester, client);
+    final fixture = await _pumpNextGen(tester, client);
     await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
+      find.byKey(const Key('ng-composer-field')),
       'Original task',
     );
-    await tester.tap(find.byKey(const Key('chat-send-message')));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
     await _pump(tester);
     expect(client.prompts, hasLength(1));
+    expect(fixture.chat.running, isTrue);
+    expect(fixture.chat.draftOwnerCurrent, isTrue);
+    // Queue admission is a public NextGen controller operation. The real
+    // view renders it; completion/refusal still crosses the REST/SSE boundary.
     for (final text in held) {
-      await tester.enterText(
-        find.byKey(const Key('chat-message-composer')),
-        text,
-      );
-      await tester.tap(find.byKey(const Key('chat-queue-held')));
+      fixture.chat.enqueue(text);
+      await tester.pump(const Duration(milliseconds: 100));
       await _pump(tester);
     }
-    expect(find.text('${held.length} queued'), findsOneWidget);
+    expect(fixture.chat.queued.map((row) => row.text), held);
+    await tester.pump(const Duration(milliseconds: 100));
+    final bar = tester.widget<ClientHeldQueueBar>(
+      find.byType(ClientHeldQueueBar),
+    );
+    expect(bar.count, held.length);
+    expect(bar.parked, isFalse);
+    expect(bar.rows.map((row) => row.text), held);
+    return fixture;
   }
 
-  testWidgets('a completed Classic turn auto-drains the held head once', (
+  testWidgets('a completed NextGen turn auto-drains the held head once', (
     tester,
   ) async {
     final client = _RestStreams();
@@ -61,7 +72,7 @@ void main() {
     await _finishAll(tester, client);
   });
 
-  testWidgets('two Classic held prompts drain one after another', (
+  testWidgets('two NextGen held prompts drain one after another', (
     tester,
   ) async {
     final client = _RestStreams();
@@ -75,15 +86,17 @@ void main() {
     await _finishAll(tester, client);
   });
 
-  testWidgets('a refused Classic REST drain keeps the held prompt parked', (
+  testWidgets('a refused NextGen REST drain keeps the held prompt parked', (
     tester,
   ) async {
     final client = _RestStreams()..failPost = {2};
-    await startAndQueue(tester, client, ['keep me']);
+    final fixture = await startAndQueue(tester, client, ['keep me']);
     await _complete(tester, client.streams[0]);
     expect(client.prompts, hasLength(2));
     expect(jsonEncode(client.prompts[1]), contains('keep me'));
     await _pump(tester);
+    expect(fixture.chat.queued.map((row) => row.text), ['keep me']);
+    expect(fixture.chat.localQueuePaused, isTrue);
     expect(find.byKey(const ValueKey('client-held-queue')), findsOneWidget);
     expect(
       find.descendant(
@@ -92,40 +105,47 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('1 queued \u2014 paused'), findsOneWidget);
+    expect(
+      tester.widget<ClientHeldQueueBar>(find.byType(ClientHeldQueueBar)).parked,
+      isTrue,
+    );
     expect(find.textContaining('Send failed'), findsOneWidget);
     await _finishAll(tester, client);
   });
 
-  testWidgets('typing during a Classic turn survives the auto-drain', (
+  testWidgets('typing during a NextGen turn survives the auto-drain', (
     tester,
   ) async {
     final client = _RestStreams();
     await startAndQueue(tester, client, ['later']);
     await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
+      find.byKey(const Key('ng-composer-field')),
       'newer typing',
     );
     await _pump(tester);
     await _complete(tester, client.streams[0]);
     expect(client.prompts, hasLength(2));
     final composer = tester.widget<TextField>(
-      find.byKey(const Key('chat-message-composer')),
+      find.byKey(const Key('ng-composer-field')),
     );
     expect(composer.controller?.text, 'newer typing');
     await _finishAll(tester, client);
   });
 
   testWidgets(
-    'a Classic held prompt is restored parked and is not sent on reopen',
+    'a NextGen held prompt is restored parked and is not sent on reopen',
     (tester) async {
       final client = _RestStreams();
-      await startAndQueue(tester, client, ['remember me']);
+      final fixture = await startAndQueue(tester, client, ['remember me']);
       await tester.pumpWidget(const SizedBox());
+      fixture.dispose();
       await _pump(tester);
       await _finishAll(tester, client);
-      await _pumpClassic(tester, client);
+      final reopened = await _pumpNextGen(tester, client);
       await _pump(tester);
+      expect(client.prompts, hasLength(1));
+      expect(reopened.chat.queued.map((row) => row.text), ['remember me']);
+      expect(reopened.chat.localQueuePaused, isTrue);
       expect(find.byKey(const ValueKey('client-held-queue')), findsOneWidget);
       expect(
         find.descendant(
@@ -134,7 +154,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('1 queued \u2014 paused'), findsOneWidget);
+      expect(
+        tester
+            .widget<ClientHeldQueueBar>(find.byType(ClientHeldQueueBar))
+            .parked,
+        isTrue,
+      );
       expect(
         client.prompts.any(
           (prompt) => jsonEncode(prompt).contains('remember me'),
@@ -206,24 +231,18 @@ const _session = Session(
   startedAt: 1,
 );
 
-Future<void> _pumpClassic(WidgetTester tester, http.Client client) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: _connection,
-        session: _session,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: client,
-        ),
-      ),
-    ),
+Future<NgMigrationAChat> _pumpNextGen(
+  WidgetTester tester,
+  http.Client client,
+) async {
+  final fixture = await NgMigrationAChat.mount(
+    tester,
+    connection: _connection,
+    client: client,
+    sessionId: _session.id,
   );
   await _pump(tester);
+  return fixture;
 }
 
 Future<void> _pump(WidgetTester tester) async {
