@@ -1758,12 +1758,15 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       final guardLength = _rowIds.length;
       final guardShift = _olderShift;
       final restSession = _restRetentionSession;
+      // Session strings and paging counts can both return to their old values.
+      final restGeneration = _restGeneration;
       final page = await _fetchRows(id, limit: ngHistoryPage, offset: offset);
       if (_disposed ||
           (gateway.isRestOnly &&
               (!draftOwnerCurrent ||
                   storedId != id ||
-                  _restRetentionSession != restSession))) {
+                  _restRetentionSession != restSession ||
+                  _restGeneration != restGeneration))) {
         return;
       }
       kanban.observeHistoryRows(page);
