@@ -18,7 +18,6 @@ import '../widgets/cron_model_picker.dart';
 import '../widgets/cron_schedule_labels.dart';
 import '../utils/cron_schedule.dart';
 import '../utils/relative_time.dart';
-import 'chat_screen.dart';
 
 import 'package:hermes_android/core/l10n/l10n.dart';
 
@@ -288,21 +287,7 @@ class _CronScreenState extends State<CronScreen> {
     final openSession = widget.onOpenSession;
     if (openSession != null) {
       openSession(run);
-      return;
     }
-    unawaited(
-      Navigator.of(context).push(
-        resumableChatRoute(
-          run,
-          (session, onOpenSession) => ChatScreen(
-            connection: widget.connection,
-            session: session,
-            turnApplicationController: widget.turnApplicationController,
-            onOpenSession: onOpenSession,
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildRunsSection(String jobId) {

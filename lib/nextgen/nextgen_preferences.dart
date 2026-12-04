@@ -1,8 +1,8 @@
-// Device preferences for the NextGen interface.
+// Device preferences for Ares (NextGen).
 //
-// NextGen and the classic interface share every saved connection, chat and
-// sign-in. Only how the app looks and which connection NextGen opens on launch
-// are kept here.
+// Stores look/accent preferences, active connection/session tracking,
+// notification routing signals, and idempotent one-time Classic preference
+// migration.
 import 'package:flutter/material.dart';
 import '../core/services/notification_approval_authority.dart';
 import '../core/services/server_profile_switcher.dart';
@@ -11,11 +11,6 @@ import '../core/services/turn_notification_service.dart'
     show WindowsToastTarget;
 import '../core/theme/hermes_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-/// Whether the app runs the NextGen interface. Toggled from Settings in either
-/// interface; the root rebuilds when it changes. [NextGenPreferences.load]
-/// resolves it at startup: a saved choice wins, fresh installs get NextGen.
-final ValueNotifier<bool> nextGenEnabled = ValueNotifier(false);
 
 /// A chat a notification tap asked NextGen to open, carrying its immutable
 /// origin profile and optional account/mutation provenance.
@@ -28,19 +23,19 @@ typedef NgOpenRequest = ({
   String? originMutation,
 });
 
-/// Set by the app root when a notification is tapped while NextGen runs.
+/// Set by the app root when a notification is tapped.
 /// NextGen switches to the connection (and immutable origin profile), opens
 /// the chat and clears it.
 final ValueNotifier<NgOpenRequest?> nextGenOpenRequest = ValueNotifier(null);
 
 /// Set by the app root when something owned by a connection (a quick-entry
-/// hand-back waiting in the deep-link service) must be shown there: NextGen
-/// switches to that connection and clears it. Its main page then consumes
-/// the owned link.
+/// hand-back waiting in the deep-link service or a connection-level
+/// notification) must be shown there: NextGen switches to that connection and
+/// clears it.
 final ValueNotifier<String?> nextGenConnectionRequest = ValueNotifier(null);
 
-/// Routes a notification tap to NextGen. Returns false when NextGen is off
-/// or the payload names no chat, so the classic routing handles it.
+/// Routes a notification tap to NextGen. Returns false when the payload names
+/// no connection or chat.
 WindowsToastTarget? pendingWindowsToastTarget;
 
 bool routeNotificationToNextGen(
@@ -52,7 +47,6 @@ bool routeNotificationToNextGen(
   String? originMutation,
   WindowsToastTarget? target,
 }) {
-  if (!nextGenEnabled.value) return false;
   if (connectionId == null || connectionId.isEmpty) return false;
   if (sessionId == null || sessionId.isEmpty) return false;
   pendingWindowsToastTarget = target;
@@ -67,7 +61,7 @@ bool routeNotificationToNextGen(
   return true;
 }
 
-/// An approval answered from a notification's button while NextGen runs.
+/// An approval answered from a notification's button.
 /// Requires a validated [NotificationApprovalAuthority] bound to the exact
 /// origin connection, profile, credentials, and mutation epoch.
 typedef NgNotificationAnswer = ({
@@ -85,8 +79,8 @@ typedef NgNotificationAnswer = ({
 final ValueNotifier<NgNotificationAnswer?> nextGenNotificationAnswer =
     ValueNotifier(null);
 
-/// Routes an approval button to NextGen; rejects when NextGen is off or
-/// when validated [authority] proof is missing or no longer current.
+/// Routes an approval button to NextGen; rejects when validated [authority]
+/// proof is missing or no longer current.
 bool routeNotificationAnswerToNextGen({
   required String? connectionId,
   String? profile,
@@ -96,7 +90,6 @@ bool routeNotificationAnswerToNextGen({
   required String? choice,
   required NotificationApprovalAuthority? authority,
 }) {
-  if (!nextGenEnabled.value) return false;
   if (connectionId == null || connectionId.isEmpty) return false;
   if (requestId == null || requestId.isEmpty || choice == null) return false;
   if (authority == null || !authority.isCurrent) return false;
@@ -197,20 +190,9 @@ abstract final class NextGenPreferences {
     }
   }
 
-  /// NextGen is now the sole interface; existing Classic installs migrate in
-  /// place without resetting accounts, sessions, or credentials.
-  static bool resolveEnabled(SharedPreferences prefs) => true;
-
-  /// Saves the interface [resolveEnabled] picked when nothing was saved yet.
-  static Future<void> pinInstallDefault(SharedPreferences prefs) async {
-    if (prefs.containsKey(enabledKey)) return;
-    await prefs.setBool(enabledKey, true);
-  }
-
   /// Reads every NextGen preference into memory. Synchronous: the shared
   /// [SharedPreferences] instance is already loaded at startup.
   static void load(SharedPreferences prefs) {
-    nextGenEnabled.value = resolveEnabled(prefs);
     final look = NextGenLook.instance;
     final rawMode =
         prefs.getString(themeModeKey) ??
@@ -239,11 +221,6 @@ abstract final class NextGenPreferences {
     }
     look.pureBlack = prefs.getBool(pureBlackKey) ?? false;
     look.glow = prefs.getBool(glowKey) ?? true;
-  }
-
-  static Future<void> setEnabled(SharedPreferences prefs, bool enabled) async {
-    nextGenEnabled.value = enabled;
-    await prefs.setBool(enabledKey, enabled);
   }
 
   static String? currentConnectionId(SharedPreferences prefs) =>
