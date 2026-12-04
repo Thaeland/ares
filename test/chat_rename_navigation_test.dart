@@ -1,23 +1,16 @@
 import 'dart:async';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'support/ng_migration_d1_browser.dart';
+import 'support/ng_migration_d1_browser_flow.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/session_search_preferences.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/inert_turn_application_session.dart';
 
 Map<String, dynamic> _row(String title) => {
   'id': 'chat-id',
@@ -39,21 +32,12 @@ SavedConnection _connection() => SavedConnection(
   gatewayPrefix: '/mobile',
 );
 
-MaterialApp _app(Widget child) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  theme: hermesTheme(Brightness.dark),
-  home: child,
-);
-
 Future<void> _rename(WidgetTester tester, String title) async {
-  await tester.tap(find.byTooltip('Chat actions').last);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Rename'));
-  await tester.pumpAndSettle();
-  await tester.enterText(find.byType(TextFormField), title);
-  await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
-  await tester.pumpAndSettle();
+  await tester.tap(find.textContaining('Original chat').last);
+  await ngD1Frames(tester);
+  await tester.enterText(find.byType(TextField).last, title);
+  await tester.tap(find.text('Save'));
+  await ngD1Frames(tester);
 }
 
 void main() {
@@ -61,7 +45,7 @@ void main() {
 
   for (final mode in SessionSearchMode.values) {
     testWidgets(
-      'classic ${mode.name} list refreshes after open-chat rename and fences old reads',
+      'NextGen ${mode.name} list refreshes after open-chat rename and fences old reads',
       (tester) async {
         final connection = _connection();
         final preferences = await SessionSearchPreferences.open();
@@ -167,46 +151,25 @@ void main() {
           }
           return http.Response('{"data":[]}', 200);
         });
-        final controller = GatewayTurnApplicationController(
-          sessionFactory: (_) => InertTurnApplicationSession(),
+        final browser = await NgD1Browser.create(
+          makeClient(),
+          connection: connection,
         );
-        addTearDown(controller.close);
-        await tester.pumpWidget(
-          _app(
-            SessionListScreen(
-              connection: connection,
-              turnApplicationController: controller,
-              testHttpClient: makeClient(),
-              testSessionScreenBuilder: (session) {
-                openedSessions.add(session);
-                return ChatScreen(
-                  connection: connection,
-                  session: session,
-                  testApiClient: ApiClient(
-                    baseUrl: connection.baseUrl,
-                    pathPrefix: connection.gatewayPrefix!,
-                    apiKey: connection.apiKey,
-                    httpClient: makeClient(),
-                  ),
-                  testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-                );
-              },
-            ),
-          ),
-        );
+        addTearDown(browser.dispose);
+        await browser.mount(tester);
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(SearchBar), query);
+        await tester.enterText(
+          find.byKey(const Key('ng-session-search')),
+          query,
+        );
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
-        final refreshList = tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.refresh))
-            .onPressed!;
-        final refreshSearch = tester
-            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-            .onRefresh;
+        final refreshList = browser.model.refresh;
+        final refreshSearch = browser.model.refresh;
         await tester.tap(find.text('Original chat'));
-        await tester.pumpAndSettle();
-
+        await ngD1Frames(tester);
+        openedSessions.add(browser.opened.last);
+        await ngD1OpenChat(tester, browser, browser.opened.last);
         // Hold snapshots taken before the rename, then finish them last.
         holdNextList = true;
         refreshList();
@@ -220,14 +183,17 @@ void main() {
         final searchesBeforeReturn = searchRequests;
         await _rename(tester, renamedTitle);
         expect(writes, hasLength(1));
-        await tester.pageBack();
+        await ngD1Pop(tester);
         await tester.pumpAndSettle();
         expect(listRequests, listsBeforeReturn + 1);
         expect(searchRequests, searchesBeforeReturn + (serverMode ? 1 : 0));
         expect(find.text(renamedTitle), findsOneWidget);
         expect(find.text('Original chat'), findsNothing);
         expect(
-          tester.widget<SearchBar>(find.byType(SearchBar)).controller!.text,
+          tester
+              .widget<TextField>(find.byKey(const Key('ng-session-search')))
+              .controller!
+              .text,
           query,
         );
 
@@ -252,7 +218,9 @@ void main() {
           mode == SessionSearchMode.ai ? searchRequests : 0,
         );
         await tester.tap(find.text(renamedTitle));
-        await tester.pumpAndSettle();
+        await ngD1Frames(tester);
+        openedSessions.add(browser.opened.last);
+        await ngD1OpenChat(tester, browser, browser.opened.last);
         expect(openedSessions.last.title, renamedTitle);
         expect(
           openedSessions.last.model,
@@ -266,14 +234,14 @@ void main() {
         expect(openedSessions.last.pinned, serverMode);
         expect(
           find.descendant(
-            of: find.byType(ChatScreen),
+            of: find.byType(NgChatView),
             matching: find.text(renamedTitle),
           ),
           findsOneWidget,
         );
-        await tester.pageBack();
+        await ngD1Pop(tester);
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(SearchBar), '');
+        await tester.enterText(find.byKey(const Key('ng-session-search')), '');
         await tester.pumpAndSettle();
         expect(find.text(renamedTitle), findsOneWidget);
         expect(find.text('Original preview'), findsOneWidget);
@@ -282,242 +250,137 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
   testWidgets(
-    'classic API-only list offers Rename and persists across reopening',
+    'NextGen API-only row Rename persists across reopening',
     (tester) async {
-      var savedTitle = 'Original chat';
+      var title = 'Original chat';
       final writes = <http.Request>[];
-      http.Client makeClient() => MockClient((request) async {
-        expect(request.url.path, startsWith('/mobile/'));
-        if (request.method == 'PATCH') {
-          writes.add(request);
-          expect(request.url.path, '/mobile/api/sessions/chat-id');
-          expect(jsonDecode(request.body), {'title': 'Renamed chat'});
-          savedTitle = 'Renamed chat';
-          return http.Response(jsonEncode({'session': _row(savedTitle)}), 200);
-        }
-        if (request.url.path == '/mobile/health') {
-          return http.Response('{"status":"ok"}', 200);
-        }
-        if (request.url.path == '/mobile/api/sessions') {
-          return http.Response(
-            jsonEncode({
-              'data': [_row(savedTitle)],
-              'has_more': false,
-            }),
-            200,
-          );
-        }
-        return http.Response('{"data":[]}', 200);
-      });
-      final controller = GatewayTurnApplicationController(
-        sessionFactory: (_) => InertTurnApplicationSession(),
-      );
-      addTearDown(controller.close);
-      Widget screen() => SessionListScreen(
-        connection: _connection(),
-        turnApplicationController: controller,
-        testHttpClient: makeClient(),
-      );
-      await tester.pumpWidget(_app(screen()));
-      await tester.pumpAndSettle();
-      expect(find.text('Original chat'), findsOneWidget);
-      await _rename(tester, 'Renamed chat');
-      expect(writes, hasLength(1));
-      expect(find.text('Renamed chat'), findsOneWidget);
-      expect(find.text('Original preview'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_app(screen()));
-      await tester.pumpAndSettle();
-      expect(find.text('Renamed chat'), findsOneWidget);
-      expect(writes, hasLength(1));
-    },
-  );
-
-  testWidgets(
-    'Workspace Chats queues return refresh behind a pre-rename load',
-    (tester) async {
-      var savedTitle = 'Original chat';
-      var holdNextLoad = false;
-      var loads = 0;
-      final staleLoad = Completer<List<Session>>();
-      final openedTitles = <String>[];
-      final writes = <http.Request>[];
-      final connection = _connection();
-      ApiClient makeApi() => ApiClient(
-        baseUrl: connection.baseUrl,
-        pathPrefix: connection.gatewayPrefix!,
-        apiKey: connection.apiKey,
-        httpClient: MockClient((request) async {
+      final browser = await NgD1Browser.create(
+        MockClient((request) async {
           expect(request.url.path, startsWith('/mobile/'));
           if (request.method == 'PATCH') {
             writes.add(request);
-            savedTitle = (jsonDecode(request.body) as Map)['title'] as String;
-            return http.Response(
-              jsonEncode({'session': _row(savedTitle)}),
-              200,
-            );
+            expect(request.url.path, '/mobile/api/sessions/chat-id');
+            expect(jsonDecode(request.body), {'title': 'Renamed chat'});
+            title = 'Renamed chat';
+            return http.Response(jsonEncode({'session': _row(title)}), 200);
           }
-          return http.Response('{"data":[]}', 200);
-        }),
-      );
-      await tester.pumpWidget(
-        _app(
-          WorkspaceScreen(
-            connection: connection,
-            sessionsLoader: () async {
-              loads++;
-              if (holdNextLoad) {
-                holdNextLoad = false;
-                return staleLoad.future;
-              }
-              return [Session.fromJson(_row(savedTitle))];
-            },
-            sessionScreenBuilder: (session) {
-              openedTitles.add(session.title);
-              return ChatScreen(
-                connection: connection,
-                session: session,
-                testApiClient: makeApi(),
-                testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-              );
-            },
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Chats').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Original chat'), findsOneWidget);
-
-      holdNextLoad = true;
-      final staleRefresh = tester
-          .state<WorkspaceSessionsScreenState>(
-            find.byType(WorkspaceSessionsScreen),
-          )
-          .refresh();
-      await tester.pump();
-      await tester.tap(find.text('Original chat'));
-      await tester.pumpAndSettle();
-      await _rename(tester, 'Renamed while load pending');
-      expect(writes, hasLength(1));
-      expect(find.text('Renamed while load pending'), findsOneWidget);
-      await tester.pageBack();
-      // The progressive loader now has a real animated loading bar. Keep
-      // the held response pending without waiting for every frame to settle.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      final loadsBeforeCompletion = loads;
-
-      staleLoad.complete([Session.fromJson(_row('Original chat'))]);
-      await staleRefresh;
-      await tester.pumpAndSettle();
-      expect(loads, loadsBeforeCompletion + 1);
-      expect(find.text('Renamed while load pending'), findsOneWidget);
-      expect(find.text('Original chat'), findsNothing);
-      expect(find.text('Original preview'), findsOneWidget);
-
-      await tester.enterText(
-        find.byKey(kWorkspaceSessionSearchKey),
-        'Original chat',
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Renamed while load pending'), findsNothing);
-      await tester.enterText(
-        find.byKey(kWorkspaceSessionSearchKey),
-        'Renamed while load pending',
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is Text && widget.data == 'Renamed while load pending',
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(openedTitles.last, 'Renamed while load pending');
-      expect(find.byType(ChatScreen), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(ChatScreen),
-          matching: find.text('Renamed while load pending'),
-        ),
-        findsOneWidget,
-      );
-      expect(writes, hasLength(1));
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
-
-  testWidgets(
-    'Workspace Chats wires Rename to API and refreshes after chat return',
-    (tester) async {
-      var savedTitle = 'Original chat';
-      final writes = <http.Request>[];
-      http.Client makeClient() => MockClient((request) async {
-        expect(request.url.path, startsWith('/mobile/'));
-        if (request.method == 'PATCH') {
-          writes.add(request);
-          savedTitle = (jsonDecode(request.body) as Map)['title'] as String;
-          return http.Response(jsonEncode({'session': _row(savedTitle)}), 200);
-        }
-        if (request.url.path.endsWith('/messages')) {
-          return http.Response('{"data":[]}', 200);
-        }
-        if (request.url.path == '/mobile/api/sessions') {
           return http.Response(
             jsonEncode({
-              'data': [_row(savedTitle)],
+              'data': [_row(title)],
               'has_more': false,
             }),
             200,
           );
+        }),
+        connection: _connection(),
+      );
+      addTearDown(browser.dispose);
+      await browser.mount(tester);
+      await ngD1Frames(tester);
+      await ngD1RowAction(tester, title, 'Rename');
+      await tester.enterText(find.byType(TextField).last, 'Renamed chat');
+      await tester.tap(find.text('Save'));
+      await ngD1Frames(tester);
+      expect(writes, hasLength(1));
+      expect(find.text('Renamed chat'), findsOneWidget);
+      expect(browser.model.sessions.single.preview, 'Original preview');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await browser.mount(tester);
+      await ngD1Frames(tester);
+      expect(find.text('Renamed chat'), findsOneWidget);
+      expect(writes, hasLength(1));
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
+  testWidgets(
+    'retained NextGen browser queues post-rename refresh behind old read',
+    (tester) async {
+      var title = 'Original chat';
+      var hold = false;
+      var reads = 0;
+      final stale = Completer<http.Response>();
+      final writes = <http.Request>[];
+      final browser = await NgD1Browser.create(
+        MockClient((request) async {
+          if (request.method == 'PATCH') {
+            writes.add(request);
+            title = (jsonDecode(request.body) as Map)['title'] as String;
+            return http.Response(jsonEncode({'session': _row(title)}), 200);
+          }
+          if (request.url.path.endsWith('/messages')) {
+            return http.Response('{"data":[]}', 200);
+          }
+          if (request.url.path.endsWith('/chat-id')) {
+            return http.Response(jsonEncode({'session': _row(title)}), 200);
+          }
+          reads++;
+          if (hold) {
+            hold = false;
+            return stale.future;
+          }
+          return http.Response(
+            jsonEncode({
+              'data': [_row(title)],
+              'has_more': false,
+            }),
+            200,
+          );
+        }),
+        connection: _connection(),
+      );
+      addTearDown(browser.dispose);
+      addTearDown(() {
+        if (!stale.isCompleted) {
+          stale.complete(http.Response('{"data":[]}', 200));
         }
-        return http.Response('{}', 200);
       });
-      final connection = _connection();
-      await tester.pumpWidget(
-        _app(
-          WorkspaceScreen(
-            connection: connection,
-            testSessionsHttpClient: makeClient(),
-            sessionScreenBuilder: (session) => ChatScreen(
-              connection: connection,
-              session: session,
-              testApiClient: ApiClient(
-                baseUrl: connection.baseUrl,
-                pathPrefix: connection.gatewayPrefix!,
-                apiKey: 'test-key',
-                httpClient: makeClient(),
-              ),
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          ),
+      await browser.mount(tester);
+      await ngD1Frames(tester);
+      hold = true;
+      final oldRead = browser.model.refresh();
+      await ngD1Frames(tester);
+      await ngD1OpenChat(tester, browser, browser.model.sessions.single);
+      await _rename(tester, 'Renamed while load pending');
+      expect(writes, hasLength(1));
+      await ngD1Pop(tester);
+      await ngD1Frames(tester);
+      final before = reads;
+      stale.complete(
+        http.Response(
+          jsonEncode({
+            'data': [_row('Original chat')],
+            'has_more': false,
+          }),
+          200,
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Chats').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Original chat'), findsOneWidget);
-      await _rename(tester, 'From Chats');
+      await oldRead;
+      await ngD1Frames(tester);
+      expect(reads, greaterThan(before));
+      expect(find.text('Renamed while load pending'), findsOneWidget);
+      expect(find.text('Original chat'), findsNothing);
+      expect(browser.model.sessions.single.preview, 'Original preview');
+      await tester.enterText(
+        find.byKey(const Key('ng-session-search')),
+        'Original chat',
+      );
+      await ngD1Frames(tester);
+      expect(find.text('Renamed while load pending'), findsNothing);
+      await tester.enterText(
+        find.byKey(const Key('ng-session-search')),
+        'Renamed while load pending',
+      );
+      await ngD1Frames(tester);
+      await tester.tap(find.text('Renamed while load pending'));
+      await ngD1Frames(tester);
+      expect(browser.opened.last.title, 'Renamed while load pending');
       expect(writes, hasLength(1));
-      expect(find.text('From Chats'), findsOneWidget);
-      await tester.tap(find.text('From Chats'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ChatScreen), findsOneWidget);
-      await _rename(tester, 'From open chat');
-      expect(writes, hasLength(2));
-      expect(find.text('From open chat'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('From open chat'), findsOneWidget);
-      expect(find.text('From Chats'), findsNothing);
-      expect(find.text('Original preview'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }

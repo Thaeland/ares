@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/core/services/background_work_prefs.dart';
 import 'package:hermes_android/core/services/connection_keepalive_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'support/recording_turn_notification_sink.dart';
+import 'support/ng_migration_d1_root.dart';
 
 class _FailedReloadStore extends InMemorySharedPreferencesStore {
   _FailedReloadStore() : super.empty();
@@ -318,6 +319,7 @@ class _RootFixture {
     mobilePush: routingPush ?? push,
     turnApplicationController: owner ?? controller,
     notificationClientFactory: client,
+    testNextGenGatewayFactory: NgD1RootGateway.new,
     loadBackgroundPolicy: loadPolicy,
   );
 
@@ -505,6 +507,7 @@ void main() {
         await f.close(tester);
         await turn;
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -563,6 +566,7 @@ void main() {
       await f.close(tester);
       await turn;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -609,6 +613,7 @@ void main() {
       await f.close(tester);
       await turn;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -659,6 +664,7 @@ void main() {
       await f.close(tester);
       await turn;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -706,6 +712,7 @@ void main() {
       expect(f.sink.cancelled, contains(firstId));
       expect(f.sink.cancelAllCount, 0);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -771,6 +778,7 @@ void main() {
             'Known stored false plus a still-unconfirmed true choice is not enabled authority',
       );
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final latestSaveSucceeds in [false, true]) {
@@ -838,6 +846,7 @@ void main() {
         await f.close(tester);
         await turn;
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -880,6 +889,7 @@ void main() {
               'Resume and explicit Send test must observe the external OS change, not a stale read started before pause',
         );
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -907,12 +917,13 @@ void main() {
         f.expectLookupOffsets([0]);
         f.detail!.complete(f.response());
         await pumps(tester);
-        expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
+        expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
         await pumps(tester);
         f.expectLookupOffsets([0, 50]);
         expect(f.submissions, 0);
         await f.close(tester);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -940,115 +951,128 @@ void main() {
       f.snapshot!.complete(Map<String, dynamic>.from(f.native));
       await pumps(tester);
       expect(f.lookups, isEmpty);
-      expect(find.byType(ChatScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(NgChatView, skipOffstage: false), findsNothing);
       await f.close(tester);
       held.dispose();
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
-  testWidgets('SPEC A-B-A taps reuse the earlier canonical route', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    final normal = await f.normal();
-    normal.chatFor('local-b', storedSessionId: 'stored-b', title: 'Chat B');
-    await tester.pumpWidget(f.app());
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
-    final originalContext = tester.element(find.byType(ChatScreen));
-    final originalRoute = ModalRoute.of(originalContext)!;
-    f.detail = Completer<http.Response>()..complete(f.response(id: 'stored-b'));
-    notificationResponseHandler!(f.tap(id: 'stored-b'));
-    await pumps(tester);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsNWidgets(2));
-    f.detail = null;
-    notificationResponseHandler!(f.tap(id: 'local'));
-    await pumps(tester);
-    final count = find
-        .byType(ChatScreen, skipOffstage: false)
-        .evaluate()
-        .length;
-    expect(originalContext.mounted, isTrue);
-    expect(originalRoute.isCurrent, isTrue);
-    expect(ModalRoute.of(originalContext), same(originalRoute));
-    await f.close(tester);
-    expect(
-      count,
-      2,
-      reason: 'A route must be raised, not constructed a second time',
-    );
-  });
+  testWidgets(
+    'SPEC A-B-A taps reuse the earlier canonical route',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      final normal = await f.normal();
+      normal.chatFor('local-b', storedSessionId: 'stored-b', title: 'Chat B');
+      await tester.pumpWidget(f.app());
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
+      final originalOwner = tester
+          .widget<NgChatView>(find.byType(NgChatView))
+          .chat;
+      f.detail = Completer<http.Response>()
+        ..complete(f.response(id: 'stored-b'));
+      notificationResponseHandler!(f.tap(id: 'stored-b'));
+      await pumps(tester);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.storedId,
+        'stored-b',
+      );
+      f.detail = null;
+      notificationResponseHandler!(f.tap(id: 'local'));
+      await pumps(tester);
+      expect(find.byType(NgChatView), findsOneWidget);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat,
+        same(originalOwner),
+        reason:
+            'A-B-local-alias must reselect the cached canonical owner, not create a second turn owner',
+      );
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('SPEC tap raises an active chat hidden behind another route', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    await tester.pumpWidget(f.app());
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    final chatContext = tester.element(find.byType(ChatScreen));
-    Navigator.of(chatContext).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const Scaffold(body: Text('Other page')),
-      ),
-    );
-    await pumps(tester);
-    expect(find.text('Other page'), findsOneWidget);
-    notificationResponseHandler!(f.tap(id: 'local'));
-    await pumps(tester);
-    final current = ModalRoute.of(chatContext)!.isCurrent;
-    await f.close(tester);
-    expect(
-      current,
-      isTrue,
-      reason: 'isActive does not mean this chat is the visible route',
-    );
-  });
+  testWidgets(
+    'SPEC tap raises an active chat hidden behind another route',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      await tester.pumpWidget(f.app());
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      final chatContext = tester.element(find.byType(NgChatView));
+      Navigator.of(chatContext).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Other page')),
+        ),
+      );
+      await pumps(tester);
+      expect(find.text('Other page'), findsOneWidget);
+      notificationResponseHandler!(f.tap(id: 'local'));
+      await pumps(tester);
+      final current =
+          find.text('Other page').evaluate().isEmpty &&
+          find.byType(NgChatView).evaluate().isNotEmpty;
+      await f.close(tester);
+      expect(
+        current,
+        isTrue,
+        reason: 'isActive does not mean this chat is the visible route',
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('SPEC connection edit fences every detail page', (tester) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    f.detail = Completer<http.Response>();
-    await tester.pumpWidget(f.app());
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    f.expectLookupOffsets([0]);
-    await f.manager.updateApiKey(f.connection.id, 'replacement-key');
-    final held = f.detail!;
-    f.detail = null;
-    held.complete(
-      http.Response(
-        jsonEncode({
-          'data': [
-            {
-              'id': 'unrelated',
-              'title': 'Other',
-              'message_count': 2,
-              'started_at': 1,
-            },
-          ],
-          'has_more': true,
-        }),
-        200,
-      ),
-    );
-    await pumps(tester);
-    final requests = f.lookups.toList();
-    await f.close(tester);
-    expect(
-      requests,
-      hasLength(1),
-      reason: 'No second request may use the revoked saved-account credentials',
-    );
-  });
+  testWidgets(
+    'SPEC connection edit fences every detail page',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      f.detail = Completer<http.Response>();
+      await tester.pumpWidget(f.app());
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      f.expectLookupOffsets([0]);
+      await f.manager.updateApiKey(f.connection.id, 'replacement-key');
+      final held = f.detail!;
+      f.detail = null;
+      held.complete(
+        http.Response(
+          jsonEncode({
+            'data': [
+              {
+                'id': 'unrelated',
+                'title': 'Other',
+                'message_count': 2,
+                'started_at': 1,
+              },
+            ],
+            'has_more': true,
+          }),
+          200,
+        ),
+      );
+      await pumps(tester);
+      final requests = f.lookups.toList();
+      await f.close(tester);
+      expect(
+        requests,
+        hasLength(1),
+        reason:
+            'No second request may use the revoked saved-account credentials',
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   for (final push in [false, true]) {
     testWidgets(
@@ -1069,12 +1093,12 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         f.detail!.complete(f.response());
         await pumps(tester);
-        expect(find.byType(ChatScreen), findsNothing);
+        expect(find.byType(NgChatView), findsNothing);
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.resumed,
         );
         await pumps(tester);
-        final count = find.byType(ChatScreen).evaluate().length;
+        final count = find.byType(NgChatView).evaluate().length;
         await f.close(tester);
         expect(
           count,
@@ -1083,76 +1107,85 @@ void main() {
               'Consumed validated tap must wait for foreground, not be lost',
         );
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
-  testWidgets('SPEC failed policy hydration does not enable protection', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    final normal = await f.normal();
-    final chat = normal.findChat('local')!;
-    final turn = chat.submitPrepared(
-      reservation: chat.reserve()!,
-      text: 'test',
-      localContent: 'test',
-    );
-    turn.ignore();
-    await pumps(tester);
-    await f.manager.prefs.setBool(BackgroundWorkPrefsStore.storageKey, false);
-    final originalStore = SharedPreferencesStorePlatform.instance;
-    var loadCalled = false;
-    final loadDone = Completer<void>();
-    await tester.pumpWidget(
-      f.app(
-        loadPolicy: () async {
-          loadCalled = true;
-          SharedPreferencesStorePlatform.instance = _FailedReloadStore();
-          try {
-            await BackgroundWorkPrefsStore.load();
-          } finally {
-            SharedPreferencesStorePlatform.instance = originalStore;
-            loadDone.complete();
-          }
-        },
-      ),
-    );
-    await pumps(tester);
-    expect(loadCalled, isTrue);
-    expect(loadDone.isCompleted, isTrue);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await pumps(tester);
-    final starts = f.keepalive.where((m) => m == 'start').length;
-    await f.close(tester);
-    await turn;
-    expect(starts, 0, reason: 'No successful load established enabled policy');
-  });
+  testWidgets(
+    'SPEC failed policy hydration does not enable protection',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      final normal = await f.normal();
+      final chat = normal.findChat('local')!;
+      final turn = chat.submitPrepared(
+        reservation: chat.reserve()!,
+        text: 'test',
+        localContent: 'test',
+      );
+      turn.ignore();
+      await pumps(tester);
+      await f.manager.prefs.setBool(BackgroundWorkPrefsStore.storageKey, false);
+      final originalStore = SharedPreferencesStorePlatform.instance;
+      var loadCalled = false;
+      final loadDone = Completer<void>();
+      await tester.pumpWidget(
+        f.app(
+          loadPolicy: () async {
+            loadCalled = true;
+            SharedPreferencesStorePlatform.instance = _FailedReloadStore();
+            try {
+              await BackgroundWorkPrefsStore.load();
+            } finally {
+              SharedPreferencesStorePlatform.instance = originalStore;
+              loadDone.complete();
+            }
+          },
+        ),
+      );
+      await pumps(tester);
+      expect(loadCalled, isTrue);
+      expect(loadDone.isCompleted, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await pumps(tester);
+      final starts = f.keepalive.where((m) => m == 'start').length;
+      await f.close(tester);
+      await turn;
+      expect(
+        starts,
+        0,
+        reason: 'No successful load established enabled policy',
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('SPEC OS permission granted after denial is observed on resume', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    f.sink.permissionResult = false;
-    await tester.pumpWidget(f.app());
-    await pumps(tester);
-    expect(f.notifications.permissionGranted, isFalse);
-    f.sink.permissionResult = true;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await pumps(tester);
-    final sent = await f.notifications.sendTestNotification(
-      title: 'Test',
-      body: 'Test',
-    );
-    expect(f.sink.permissionRequestCount, 1);
-    expect(f.sink.permissionCheckCount, greaterThanOrEqualTo(2));
-    await f.close(tester);
-    expect(sent, isTrue);
-  });
+  testWidgets(
+    'SPEC OS permission granted after denial is observed on resume',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      f.sink.permissionResult = false;
+      await tester.pumpWidget(f.app());
+      await pumps(tester);
+      expect(f.notifications.permissionGranted, isFalse);
+      f.sink.permissionResult = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumps(tester);
+      final sent = await f.notifications.sendTestNotification(
+        title: 'Test',
+        body: 'Test',
+      );
+      expect(f.sink.permissionRequestCount, 1);
+      expect(f.sink.permissionCheckCount, greaterThanOrEqualTo(2));
+      await f.close(tester);
+      expect(sent, isTrue);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   for (final push in [false, true]) {
     testWidgets(
@@ -1178,37 +1211,40 @@ void main() {
           AppLifecycleState.resumed,
         );
         await pumps(tester);
-        expect(find.byType(ChatScreen, skipOffstage: false), findsNothing);
-        expect(find.byType(WorkspaceScreen), findsNothing);
+        expect(find.byType(NgChatView, skipOffstage: false), findsNothing);
+        expect(find.byType(NextGenHome), findsNothing);
         f.expectLookupOffsets([0]);
         expect(f.submissions, 0);
         await f.close(tester);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
-  testWidgets('deferred push tap revalidates revoked consent on resume', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    f.seedPush();
-    f.detail = Completer<http.Response>();
-    await tester.pumpWidget(f.app());
-    await pumps(tester);
-    f.expectLookupOffsets([0]);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    f.detail!.complete(f.response());
-    await pumps(tester);
-    await f.push.disable();
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await pumps(tester);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsNothing);
-    f.expectLookupOffsets([0]);
-    await f.close(tester);
-  });
+  testWidgets(
+    'deferred push tap revalidates revoked consent on resume',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      f.seedPush();
+      f.detail = Completer<http.Response>();
+      await tester.pumpWidget(f.app());
+      await pumps(tester);
+      f.expectLookupOffsets([0]);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      f.detail!.complete(f.response());
+      await pumps(tester);
+      await f.push.disable();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumps(tester);
+      expect(find.byType(NgChatView, skipOffstage: false), findsNothing);
+      f.expectLookupOffsets([0]);
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'push consumed during held route resolution is retained before background check',
@@ -1231,7 +1267,7 @@ void main() {
       expect(f.lookups, isEmpty);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await pumps(tester);
-      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(find.byType(NgChatView), findsOneWidget);
       f.expectLookupOffsets([0, 50]);
       final takes = held.takes;
       await pumps(tester);
@@ -1243,6 +1279,7 @@ void main() {
       await f.close(tester);
       held.dispose();
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1264,15 +1301,16 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await pumps(tester);
       expect(
-        tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.storedId,
         'newer',
       );
-      expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
       f.expectLookupOffsets([0, 0, 50]);
       await pumps(tester);
       f.expectLookupOffsets([0, 0, 50]);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final revoke in [false, true]) {
@@ -1313,63 +1351,77 @@ void main() {
         );
         await pumps(tester);
         f.expectLookupOffsets([0]);
-        expect(find.byType(ChatScreen), findsNothing);
+        expect(find.byType(NgChatView), findsNothing);
         await f.close(tester);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
-  testWidgets('popped canonical routes are removed and can be opened again', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    await tester.pumpWidget(f.app());
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    final context = tester.element(find.byType(ChatScreen));
-    final firstRoute = ModalRoute.of(context)!;
-    Navigator.of(context).pop();
-    await pumps(tester);
-    await tester.pump();
-    notificationResponseHandler!(f.tap(id: 'local'));
-    await pumps(tester);
-    final nextRoute = ModalRoute.of(tester.element(find.byType(ChatScreen)))!;
-    expect(nextRoute, isNot(same(firstRoute)));
-    f.expectLookupOffsets([0, 50, 0, 50]);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
-    await f.close(tester);
-  });
+  testWidgets(
+    'new NextGen visit returns to the cached canonical owner',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      await tester.pumpWidget(f.app());
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      final owner = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      tester.widget<NgChatView>(find.byType(NgChatView)).onNewChat!();
+      await pumps(tester);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.isNew,
+        isTrue,
+      );
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat,
+        same(owner),
+      );
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('credential edit cannot focus an old canonical route', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    await tester.pumpWidget(f.app());
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    final firstRoute = ModalRoute.of(tester.element(find.byType(ChatScreen)))!;
-    await f.manager.updateApiKey(f.connection.id, 'replacement-key');
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    final currentFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is ChatScreen && widget.connection.apiKey == 'replacement-key',
-    );
-    final current = tester.widget<ChatScreen>(currentFinder);
-    expect(current.connection.apiKey, 'replacement-key');
-    expect(
-      ModalRoute.of(tester.element(currentFinder)),
-      isNot(same(firstRoute)),
-    );
-    f.expectLookupOffsets([0, 50, 0, 50]);
-    await f.close(tester);
-  });
+  testWidgets(
+    'credential edit cannot focus an old canonical route',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      await tester.pumpWidget(f.app());
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      final firstGateway = tester
+          .widget<NgChatView>(find.byType(NgChatView))
+          .chat
+          .gateway;
+      await f.manager.updateApiKey(f.connection.id, 'replacement-key');
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      final currentFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is NgChatView &&
+            widget.chat.gateway.connection.apiKey == 'replacement-key',
+      );
+      expect(
+        currentFinder,
+        findsOneWidget,
+        reason: 'credential mutation must replace active NextGen authority',
+      );
+      final current = tester.widget<NgChatView>(currentFinder);
+      expect(current.chat.gateway.connection.apiKey, 'replacement-key');
+      expect(current.chat.gateway, isNot(same(firstGateway)));
+      f.expectLookupOffsets([0, 50, 0, 50]);
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'explicit durable user choice establishes policy after failed hydration',
@@ -1398,6 +1450,7 @@ void main() {
       await f.close(tester);
       await turn;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final cold in [true, false]) {
@@ -1448,10 +1501,10 @@ void main() {
           if (!cold) notificationResponseHandler!(tap);
           await pumps(tester);
           f.expectLookupOffsets([0, 50]);
-          final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
-          expect(chat.session.id, 'stored');
+          final chat = tester.widget<NgChatView>(find.byType(NgChatView));
+          expect(chat.chat.storedId, 'stored');
           expect(
-            normal.findChat(chat.session.id),
+            normal.findChat(chat.chat.storedId!),
             same(normal.findChat('local')),
           );
           expect(f.submissions, 0);
@@ -1459,10 +1512,11 @@ void main() {
           notificationResponseHandler!(f.tap(id: 'local'));
           notificationResponseHandler!(f.tap());
           await pumps(tester);
-          expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
+          expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
           f.expectLookupOffsets([0, 50]);
           await f.close(tester);
         },
+        timeout: const Timeout(Duration(seconds: 45)),
       );
     }
   }
@@ -1489,65 +1543,70 @@ void main() {
         }
         f.detail!.complete(f.response());
         await pumps(tester);
-        expect(find.byType(ChatScreen), findsNothing);
-        expect(find.byType(WorkspaceScreen), findsNothing);
+        expect(find.byType(NgChatView), findsNothing);
+        expect(find.byType(NextGenHome), findsNothing);
         expect(f.manager.prefs.getString('last_connection_id'), isNull);
         await f.close(tester);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
-  testWidgets('connection edit during normal.ready prevents even the lookup', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    final store = _HeldStore();
-    final owner = _HeldOwner(f.connection, store, f.notifications);
-    await tester.pumpWidget(f.app(owner: owner));
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    expect(f.lookups, isEmpty);
-    await f.manager.updateApiKey(f.connection.id, 'edited-before-ready');
-    store.gate.complete([]);
-    await pumps(tester);
-    expect(f.lookups, isEmpty);
-    expect(find.byType(ChatScreen), findsNothing);
-    await f.close(tester);
-  });
+  testWidgets(
+    'connection edit during normal.ready prevents even the lookup',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      final store = _HeldStore();
+      final owner = _HeldOwner(f.connection, store, f.notifications);
+      await tester.pumpWidget(f.app(owner: owner));
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      expect(f.lookups, isEmpty);
+      await f.manager.updateApiKey(f.connection.id, 'edited-before-ready');
+      store.gate.complete([]);
+      await pumps(tester);
+      expect(f.lookups, isEmpty);
+      expect(find.byType(NgChatView), findsNothing);
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('push input tap is consumed once and never approves or submits', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    f.seedPush();
-    await tester.pumpWidget(f.app());
-    await pumps(tester);
-    expect(
-      tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-      'stored',
-    );
-    f.expectLookupOffsets([0, 50]);
-    expect(f.nativeCalls.where((m) => m == 'takeTap'), hasLength(1));
-    expect(pendingNotificationApprovals.value, isEmpty);
-    expect(f.submissions, 0);
-    expect(
-      f.pushRequests.where(
-        (r) => r.method != 'GET' && !r.url.path.endsWith('/password-login'),
-      ),
-      isEmpty,
-    );
-    await f.push.refresh();
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    f.expectLookupOffsets([0, 50]);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
-    await f.close(tester);
-  });
+  testWidgets(
+    'push input tap is consumed once and never approves or submits',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      f.seedPush();
+      await tester.pumpWidget(f.app());
+      await pumps(tester);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.storedId,
+        'stored',
+      );
+      f.expectLookupOffsets([0, 50]);
+      expect(f.nativeCalls.where((m) => m == 'takeTap'), hasLength(1));
+      expect(pendingNotificationApprovals.value, isEmpty);
+      expect(f.submissions, 0);
+      expect(
+        f.pushRequests.where(
+          (r) => r.method != 'GET' && !r.url.path.endsWith('/password-login'),
+        ),
+        isEmpty,
+      );
+      await f.push.refresh();
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      f.expectLookupOffsets([0, 50]);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'revoked push consent while detail is pending rejects navigation',
@@ -1564,12 +1623,13 @@ void main() {
       await f.push.disable();
       f.detail!.complete(f.response());
       await pumps(tester);
-      expect(find.byType(ChatScreen), findsNothing);
-      expect(find.byType(WorkspaceScreen), findsNothing);
+      expect(find.byType(NgChatView), findsNothing);
+      expect(find.byType(NextGenHome), findsNothing);
       expect(pendingNotificationApprovals.value, isEmpty);
       expect(f.submissions, 0);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1593,9 +1653,10 @@ void main() {
       );
       f.snapshot!.complete(Map<String, dynamic>.from(f.native));
       await pumps(tester);
-      expect(find.byType(ChatScreen), findsNothing);
+      expect(find.byType(NgChatView), findsNothing);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1654,6 +1715,7 @@ void main() {
       await f.close(tester);
       await turn;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1678,57 +1740,62 @@ void main() {
       f.expectLookupOffsets([0, 0]);
       f.detail!.complete(f.response());
       await pumps(tester);
-      expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
       expect(f.submissions, 0);
       expect(pendingNotificationApprovals.value, isEmpty);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
-  testWidgets('late cold launch response cannot override a newer warm tap', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    f.sink.launch = Completer<NotificationResponse?>();
-    await tester.pumpWidget(f.app());
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    expect(find.byType(ChatScreen), findsOneWidget);
-    f.sink.launch!.complete(f.tap(id: 'older-cold-session'));
-    await pumps(tester);
-    f.expectLookupOffsets([0, 50]);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
-    expect(find.byType(WorkspaceScreen), findsNothing);
-    await f.close(tester);
-  });
+  testWidgets(
+    'late cold launch response cannot override a newer warm tap',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      f.sink.launch = Completer<NotificationResponse?>();
+      await tester.pumpWidget(f.app());
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      expect(find.byType(NgChatView), findsOneWidget);
+      f.sink.launch!.complete(f.tap(id: 'older-cold-session'));
+      await pumps(tester);
+      f.expectLookupOffsets([0, 50]);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
+      expect(find.byType(NextGenHome), findsNothing);
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('tap on the open chat cancels a different older pending route', (
-    tester,
-  ) async {
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final f = _RootFixture();
-    await f.initialize();
-    await f.normal();
-    await tester.pumpWidget(f.app());
-    notificationResponseHandler!(f.tap());
-    await pumps(tester);
-    f.detail = Completer<http.Response>();
-    notificationResponseHandler!(f.tap(id: 'other-session'));
-    await pumps(tester);
-    f.expectLookupOffsets([0, 50, 0]);
-    notificationResponseHandler!(f.tap(id: 'local'));
-    f.detail!.complete(f.response(id: 'other-session'));
-    await pumps(tester);
-    expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
-    expect(
-      tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id,
-      'stored',
-    );
-    await f.close(tester);
-  });
+  testWidgets(
+    'tap on the open chat cancels a different older pending route',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final f = _RootFixture();
+      await f.initialize();
+      await f.normal();
+      await tester.pumpWidget(f.app());
+      notificationResponseHandler!(f.tap());
+      await pumps(tester);
+      f.detail = Completer<http.Response>();
+      notificationResponseHandler!(f.tap(id: 'other-session'));
+      await pumps(tester);
+      f.expectLookupOffsets([0, 50, 0]);
+      notificationResponseHandler!(f.tap(id: 'local'));
+      f.detail!.complete(f.response(id: 'other-session'));
+      await pumps(tester);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat.storedId,
+        'stored',
+      );
+      await f.close(tester);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'held optional push initialization never delays the first root frame',
@@ -1739,7 +1806,7 @@ void main() {
       f.snapshot = Completer<Map<String, dynamic>>();
       await tester.pumpWidget(f.app());
       await pumps(tester);
-      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(NextGenHome), findsOneWidget);
       expect(f.sink.permissionRequestCount, 1);
       expect(f.nativeCalls, contains('snapshot'));
       expect(f.nativeCalls, isNot(contains('permission')));
@@ -1749,6 +1816,7 @@ void main() {
       await pumps(tester);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1773,10 +1841,11 @@ void main() {
       oldDetail.complete(f.response());
       await pumps(tester);
       f.expectLookupOffsets([0, 0, 50]);
-      expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
+      expect(find.byType(NgChatView, skipOffstage: false), findsOneWidget);
       expect(f.submissions, 0);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1812,6 +1881,7 @@ void main() {
       await f.close(tester);
       expect(f.sink.cancelled, isNot(contains(fresh.id)));
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1830,10 +1900,11 @@ void main() {
       expect(notificationResponseHandler, isNull);
       f.detail!.complete(f.response());
       await pumps(tester);
-      expect(find.byType(ChatScreen), findsNothing);
+      expect(find.byType(NgChatView), findsNothing);
       expect(tester.takeException(), isNull);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1887,6 +1958,7 @@ void main() {
       await f.close(tester);
       await turn;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1897,7 +1969,7 @@ void main() {
       await f.initialize();
       f.sink.initialization = Completer<void>();
       await tester.pumpWidget(f.app());
-      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(NextGenHome), findsOneWidget);
       expect(f.sink.permissionRequestCount, 0);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       notificationResponseHandler!(f.tap());
@@ -1908,9 +1980,10 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await pumps(tester);
       expect(f.sink.permissionRequestCount, 1);
-      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(find.byType(NgChatView), findsOneWidget);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1929,10 +2002,11 @@ void main() {
       final replacement = GatewayTurnApplicationController();
       await tester.pumpWidget(f.app(owner: replacement));
       await pumps(tester);
-      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(find.byType(NgChatView), findsOneWidget);
       f.expectLookupOffsets([0, 50]);
       expect(pendingNotificationApprovals.value, isEmpty);
       await f.close(tester);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }

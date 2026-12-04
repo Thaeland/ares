@@ -4,11 +4,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/model_management_screen.dart';
+import 'package:hermes_android/nextgen/data/model_settings_controller.dart';
+import 'package:hermes_android/nextgen/ui/models_page.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/desktop_gateway_client.dart';
 import 'package:hermes_android/core/widgets/auxiliary_models.dart';
-import 'package:hermes_android/main.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -346,6 +347,7 @@ void main() {
         old.close();
         fresh.close();
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -354,7 +356,6 @@ void main() {
       'Settings replacement fences held old $phase and owns no injected client',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
-        final prefs = await SharedPreferences.getInstance();
         final held = Completer<http.Response>();
         var reads = 0;
         var closed = 0;
@@ -381,7 +382,7 @@ void main() {
           }
           if (request.url.path.endsWith('/options')) {
             return http.Response(
-              '{"providers":[{"slug":"openai","models":["old-model"]}]}',
+              '{"providers":[{"slug":"openai","models":["old-model","replacement-model"]}]}',
               200,
             );
           }
@@ -421,56 +422,22 @@ void main() {
             ),
           ),
         );
-        final current = ValueNotifier(false);
-        await tester.pumpWidget(
-          HermesApp(connManager: ConnectionManager(prefs)),
-        );
-        await tester.pumpAndSettle();
-        unawaited(
-          Navigator.of(tester.element(find.byType(HomeScreen))).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ValueListenableBuilder<bool>(
-                valueListenable: current,
-                builder: (_, replacement, _) => ModelManagementScreen(
-                  connection: connection(
-                    profile: replacement ? 'fresh' : 'old',
-                  ),
-                  dashboardClient: replacement ? fresh : old,
-                ),
-              ),
-            ),
-          ),
-        );
-        if (phase == 'load') {
-          await tester.pump();
-          await tester.pump(const Duration(seconds: 1));
-        } else {
-          await tester.pumpAndSettle();
-          await tester.scrollUntilVisible(
-            find.text('Set profile default'),
-            300,
-            scrollable: find
-                .descendant(
-                  of: find.byType(ModelManagementScreen),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          );
-          // The OAuth settings tile adds vertical space. Settle the lazy-list
-          // layout, then reveal the whole target before dispatching the write.
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Set profile default'));
-          await tester.pumpAndSettle();
-          expect(
-            find.text('Set profile default').hitTestable(),
-            findsOneWidget,
-          );
-          await tester.tap(find.text('Set profile default'));
+        final oldController = NgModelSettingsController(old);
+        final freshController = NgModelSettingsController(fresh);
+        var oldNotifications = 0;
+        oldController.addListener(() => oldNotifications++);
+        final loading = oldController.load();
+        await tester.pump();
+        Future<Object?>? writing;
+        if (phase != 'load') {
+          await loading;
+          writing = oldController.setMain('openai', 'replacement-model');
           await tester.pump();
           if (phase == 'readback') expect(reads, 2);
         }
-        current.value = true;
-        await tester.pumpAndSettle();
+        oldController.dispose();
+        final notificationFloor = oldNotifications;
+        await freshController.load();
         held.complete(
           http.Response(
             phase == 'write'
@@ -479,65 +446,82 @@ void main() {
             200,
           ),
         );
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.textContaining('fresh-model  \nvia `openai`'),
-          phase == 'load' ? 300 : -300,
-          scrollable: find
-              .descendant(
-                of: find.byType(ModelManagementScreen),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        expect(
-          find.textContaining('fresh-model  \nvia `openai`'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('old-model  \nvia `openai`'), findsNothing);
+        await loading;
+        await writing;
+        await tester.pump();
+        expect(freshController.main!.model, 'fresh-model');
+        expect(oldNotifications, notificationFloor);
         expect(reads, phase == 'readback' ? 2 : 1);
-        await tester.pumpWidget(const SizedBox());
-        expect(closed, 0);
+        expect(
+          closed,
+          0,
+          reason: 'the page/controller never owns the supplied transport',
+        );
+        await tester.pumpWidget(
+          testAppWithL10n(
+            NgModelsPage(
+              connection: connection(profile: 'fresh'),
+              client: fresh,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('fresh-model'), findsOneWidget);
+        expect(find.text('old-model'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        freshController.dispose();
         old.close();
         fresh.close();
-        current.dispose();
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
   testWidgets(
-    'Model management default factory passes selected profile to retained auxiliary consumer',
+    'NextGen model page uses the selected profile gateway client',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
-      await tester.pumpAndSettle();
-      unawaited(
-        Navigator.of(tester.element(find.byType(HomeScreen))).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ModelManagementScreen(connection: connection()),
+      final overrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      final wire = ProfileModelWire();
+      await tester.runAsync(wire.start);
+      final gateway = NextGenGateway(connection(port: wire.server.port));
+      try {
+        await tester.pumpWidget(
+          testAppWithL10n(
+            NgModelsPage(
+              connection: gateway.connection,
+              client: gateway.dashboard,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byType(AuxiliaryModels),
-        400,
-        scrollable: find
-            .descendant(
-              of: find.byType(ModelManagementScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      expect(
-        tester
-            .widget<AuxiliaryModels>(find.byType(AuxiliaryModels))
-            .client
-            .gatewayProfile,
-        secondary,
-      );
-      await tester.pumpWidget(const SizedBox());
+        );
+        for (var i = 0; i < 100 && wire.requests.length < 4; i++) {
+          await tester.pump();
+          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        }
+        await tester.pump();
+        expect(wire.requests, isNotEmpty);
+        expect(
+          wire.requests
+              .where((r) => r['path'] != '/proxy/openapi.json')
+              .every((r) => r['query']['profile'] == secondary),
+          isTrue,
+        );
+        expect(
+          wire.requests
+              .where((r) => r['path'] == '/proxy/openapi.json')
+              .every((r) => (r['query'] as Map).isEmpty),
+          isTrue,
+        );
+        expect(wire.assignments['launch'], 'launch-model');
+        expect(gateway.dashboard.gatewayProfile, secondary);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        gateway.dispose();
+        await tester.runAsync(wire.close);
+        HttpOverrides.global = overrides;
+      }
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }

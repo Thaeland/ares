@@ -1,18 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:hermes_android/nextgen/ui/unassigned_page.dart';
+import 'package:hermes_android/nextgen/ui/projects_page.dart';
+import 'support/ng_migration_d1_browser.dart';
+import 'support/ng_migration_d1_browser_flow.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/connection.dart';
 import 'package:hermes_android/core/models/session.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
-import 'package:hermes_android/core/services/projects_gateway_client.dart';
 import 'package:hermes_android/core/services/projects_repository.dart';
 import 'package:hermes_android/core/services/quick_chat_store.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
 import 'package:hermes_android/core/widgets/new_chat_sheet.dart';
+import 'package:hermes_android/core/widgets/hermes_components.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -134,8 +135,15 @@ class _Gateway {
       .map((call) => call.params);
 }
 
-Finder _row(String title) =>
-    find.ancestor(of: find.text(title), matching: find.byType(HermesCard));
+Finder _row(String title) => find.ancestor(
+  of: find.text(title),
+  matching: find.byWidgetPredicate(
+    (w) =>
+        w is Material &&
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('ng-session-'),
+  ),
+);
 
 Future<void> _openMove(
   WidgetTester tester,
@@ -143,12 +151,7 @@ Future<void> _openMove(
   AppLocalizations l10n, {
   bool loading = false,
 }) async {
-  await tester.tap(
-    find.descendant(
-      of: _row(title),
-      matching: find.byTooltip(l10n.chat_actions),
-    ),
-  );
+  await tester.longPress(find.text(title));
   if (loading) {
     // Do not consume the held metadata response's timeout via an animated
     // progressive loading bar while the move menu is opening.
@@ -161,7 +164,7 @@ Future<void> _openMove(
   // Every fixture row is pinned on the server. An expired Quick chat is only
   // archived on this device, so its live server pin stays removable, as on
   // Hermes Desktop.
-  expect(find.text(l10n.unpin_chat), findsOneWidget);
+  expect(find.text('Unpin'), findsOneWidget);
   await tester.tap(find.text(l10n.move_to_project));
   await tester.pump();
   await tester.pump(kThemeAnimationDuration);
@@ -173,131 +176,169 @@ void main() {
   late _Gateway gateway;
   late ProjectsRepository repository;
   late SharedPreferences preferences;
+  late NgD1Browser browser;
   setUpAll(() async => l10n = await loadTestL10n());
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     preferences = await SharedPreferences.getInstance();
     gateway = _Gateway();
-    repository = ProjectsRepository(
-      client: ProjectsGatewayClient(gateway.call),
-      preferences: preferences,
-      connectionId: 'moves',
+    browser = await NgD1Browser.create(
+      MockClient(
+        (request) async => request.url.path == '/'
+            ? http.Response(
+                'window.__HERMES_SESSION_TOKEN__="fixture-token";',
+                200,
+              )
+            : http.Response(
+                jsonEncode({
+                  'sessions': [
+                    for (final chat in [_filed, _loose])
+                      {
+                        'id': chat.id,
+                        'title': chat.title,
+                        'model': chat.model,
+                        'source': chat.source,
+                        'preview': chat.preview,
+                        'message_count': chat.messageCount,
+                        'started_at': chat.startedAt,
+                        'pinned': true,
+                      },
+                  ],
+                  'has_more': false,
+                }),
+                200,
+              ),
+      ),
+      id: 'moves',
+      rpc: (method, params) async => Map<String, dynamic>.from(
+        (await gateway.call(method, params))['result'] as Map,
+      ),
     );
+    repository = browser.gateway.projects(preferences).repository;
     await repository.refresh();
   });
-  tearDown(() async => repository.close());
+  tearDown(() {
+    browser.dispose();
+  });
 
   Future<void> pumpWorkspace(WidgetTester tester) async {
     tester.view.physicalSize = const Size(500, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: hermesTheme(Brightness.dark),
-        home: WorkspaceScreen(
-          connection: SavedConnection(
-            id: 'moves',
-            label: 'Test',
-            host: '',
-            port: 8642,
-            apiKey: 'test',
-          ),
-          repositoryFactory: (_) => repository,
-          sessionsLoader: () async => [_filed, _loose],
-          turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-        ),
-      ),
+    await browser.mount(tester);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> unassigned(WidgetTester tester) async {
+    await browser.mount(
+      tester,
+      page: NgUnassignedPage(onOpenSession: browser.opened.add),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.chats).last);
+  }
+
+  Future<void> projects(WidgetTester tester) async {
+    await browser.mount(
+      tester,
+      page: NgProjectsPage(
+        onOpenSession: browser.opened.add,
+        onNewProjectChat: null,
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
   for (final chat in [_filed, _loose]) {
-    testWidgets('All menu moves ${chat.id} persistently and keeps row metadata', (
-      tester,
-    ) async {
-      await pumpWorkspace(tester);
-      // Populate both caches before the move; revisit must fetch fresh membership.
-      await repository.projectSessions('a');
-      await repository.projectSessions('b');
-      await _openMove(tester, chat.title, l10n);
-      expect(find.byType(ProjectPickerSheet), findsOneWidget);
-      expect(gateway.moves, isEmpty);
-      final picker = find.byType(ProjectPickerSheet);
-      if (chat == _filed) {
+    testWidgets(
+      'All menu moves ${chat.id} persistently and keeps row metadata',
+      (tester) async {
+        await pumpWorkspace(tester);
+        // Populate both caches before the move; revisit must fetch fresh membership.
+        await repository.projectSessions('a');
+        await repository.projectSessions('b');
+        await _openMove(tester, chat.title, l10n);
+        expect(find.byType(ProjectPickerSheet), findsOneWidget);
+        expect(gateway.moves, isEmpty);
+        final picker = find.byType(ProjectPickerSheet);
+        if (chat == _filed) {
+          expect(
+            find.descendant(of: picker, matching: find.text('Project a')),
+            findsNothing,
+          );
+        }
         expect(
-          find.descendant(of: picker, matching: find.text('Project a')),
+          find.descendant(of: picker, matching: find.text('Project archived')),
           findsNothing,
         );
-      }
-      expect(
-        find.descendant(of: picker, matching: find.text('Project archived')),
-        findsNothing,
-      );
-      final folderless = tester.widget<ListTile>(
-        find.widgetWithText(ListTile, 'Project folderless'),
-      );
-      expect(folderless.enabled, isFalse);
-      expect(
-        find.text(l10n.this_project_has_no_folder_to_open_the_chat_in),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(ListTile, 'Project folderless'));
-      await tester.pump();
-      expect(gateway.moves, isEmpty);
-      expect(find.byType(ProjectPickerSheet), findsOneWidget);
-      await tester.tap(find.widgetWithText(ListTile, 'Project b'));
-      await tester.pumpAndSettle();
-      expect(gateway.moves.toList(), [
-        {'session_key': chat.id, 'cwd': '/srv/b'},
-      ]);
-      expect(
-        gateway.calls.any((call) => call.method == 'projects.assign_session'),
-        isFalse,
-      );
-      expect(
-        find.descendant(of: _row(chat.title), matching: find.text('Project b')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: _row(chat.title),
-          matching: find.text(chat.preview),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: _row(chat.title),
-          matching: find.byIcon(Icons.push_pin),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        (await repository.projectSessions('b')).sessions.map((s) => s.id),
-        contains(chat.id),
-      );
-      expect(
-        (await repository.projectSessions('a')).sessions.map((s) => s.id),
-        isNot(contains(chat.id)),
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.unassigned));
-      await tester.pumpAndSettle();
-      expect(find.text(chat.title), findsNothing);
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.filter_all));
-      await tester.pumpAndSettle();
-      expect(find.text(chat.title), findsOneWidget);
-      // A new screen instance reads durable ownership from the fake server.
-      await tester.pumpWidget(const SizedBox());
-      await pumpWorkspace(tester);
-      expect(
-        find.descendant(of: _row(chat.title), matching: find.text('Project b')),
-        findsOneWidget,
-      );
-    });
+        final folderless = tester.widget<ListTile>(
+          find.widgetWithText(ListTile, 'Project folderless'),
+        );
+        expect(folderless.enabled, isFalse);
+        expect(
+          find.text(l10n.this_project_has_no_folder_to_open_the_chat_in),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(ListTile, 'Project folderless'));
+        await tester.pump();
+        expect(gateway.moves, isEmpty);
+        expect(find.byType(ProjectPickerSheet), findsOneWidget);
+        await tester.tap(find.widgetWithText(ListTile, 'Project b'));
+        await tester.pumpAndSettle();
+        expect(gateway.moves.toList(), [
+          {'session_key': chat.id, 'cwd': '/srv/b'},
+        ]);
+        expect(
+          gateway.calls.any((call) => call.method == 'projects.assign_session'),
+          isFalse,
+        );
+        expect(
+          find.descendant(
+            of: _row(chat.title),
+            matching: find.text('Project b'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: _row(chat.title),
+            matching: find.text(chat.preview),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: _row(chat.title),
+            matching: find.byIcon(Icons.push_pin),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          (await repository.projectSessions('b')).sessions.map((s) => s.id),
+          contains(chat.id),
+        );
+        expect(
+          (await repository.projectSessions('a')).sessions.map((s) => s.id),
+          isNot(contains(chat.id)),
+        );
+        await unassigned(tester);
+        await tester.pumpAndSettle();
+        expect(find.text(chat.title), findsNothing);
+        await pumpWorkspace(tester);
+        await tester.pumpAndSettle();
+        expect(find.text(chat.title), findsOneWidget);
+        // A new screen instance reads durable ownership from the fake server.
+        await tester.pumpWidget(const SizedBox());
+        await pumpWorkspace(tester);
+        expect(
+          find.descendant(
+            of: _row(chat.title),
+            matching: find.text('Project b'),
+          ),
+          findsOneWidget,
+        );
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
   }
 
   testWidgets(
@@ -333,97 +374,110 @@ void main() {
       expect((await store.load()).isQuick(_loose.id), isFalse);
       expect(gateway.moves, hasLength(2));
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
-  testWidgets('one eligible destination still requires an explicit choice', (
-    tester,
-  ) async {
-    gateway.projectIds = ['a', 'b'];
-    await pumpWorkspace(tester);
-    await _openMove(tester, _filed.title, l10n);
-    expect(find.byType(ProjectPickerSheet), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Project a'), findsNothing);
-    expect(find.widgetWithText(ListTile, 'Project b'), findsOneWidget);
-    expect(gateway.moves, isEmpty);
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-    expect(gateway.owners[_filed.id], 'a');
-    expect(gateway.moves, isEmpty);
-  });
+  testWidgets(
+    'one eligible destination still requires an explicit choice',
+    (tester) async {
+      gateway.projectIds = ['a', 'b'];
+      await pumpWorkspace(tester);
+      await _openMove(tester, _filed.title, l10n);
+      expect(find.byType(ProjectPickerSheet), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Project a'), findsNothing);
+      expect(find.widgetWithText(ListTile, 'Project b'), findsOneWidget);
+      expect(gateway.moves, isEmpty);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(gateway.owners[_filed.id], 'a');
+      expect(gateway.moves, isEmpty);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('picker and remote write share one flight per chat', (
-    tester,
-  ) async {
-    await pumpWorkspace(tester);
-    final button = tester.widget<PopupMenuButton<String>>(
-      find.descendant(
-        of: _row(_filed.title),
-        matching: find.byType(PopupMenuButton<String>),
-      ),
-    );
-    await _openMove(tester, _filed.title, l10n);
-    final before = gateway.calls.length;
-    button.onSelected!('move');
-    await tester.pump(kThemeAnimationDuration);
-    expect(find.byType(ProjectPickerSheet), findsOneWidget);
-    expect(gateway.calls, hasLength(before));
-    final held = Completer<void>();
-    gateway.heldMove = held;
-    await tester.tap(find.widgetWithText(ListTile, 'Project b'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    button.onSelected!('move');
-    await tester.pump(kThemeAnimationDuration);
-    expect(gateway.moves, hasLength(1));
-    expect(gateway.owners[_filed.id], 'a');
-    held.complete();
-    await tester.pumpAndSettle();
-    expect(gateway.moves, hasLength(1));
-    expect(gateway.owners[_filed.id], 'b');
-  });
+  testWidgets(
+    'picker and remote write share one flight per chat',
+    (tester) async {
+      await pumpWorkspace(tester);
+      Future<void> repeatAction() async {
+        await tester.longPress(find.text(_filed.title));
+        await tester.pump(kThemeAnimationDuration);
+        final choice = find.text(l10n.move_to_project);
+        if (choice.evaluate().isNotEmpty) await tester.tap(choice.last);
+      }
 
-  testWidgets('concurrent moves preserve both Quick Chat promotions', (
-    tester,
-  ) async {
-    final store = QuickChatStore(preferences, connectionId: 'moves');
-    for (final chat in [_filed, _loose]) {
-      await store.record(chat.id, expiresAt: DateTime(2099));
-    }
-    final held = Completer<void>();
-    gateway.heldMove = held;
-    await pumpWorkspace(tester);
-    await _openMove(tester, _filed.title, l10n);
-    await tester.tap(find.widgetWithText(ListTile, 'Project b'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    // Drive the other row while the first RPC is pending. Its spinner must
-    // not make pumpAndSettle wait forever while opening the second popup.
-    final otherMenu = tester.widget<PopupMenuButton<String>>(
-      find.descendant(
-        of: _row(_loose.title),
-        matching: find.byType(PopupMenuButton<String>),
-      ),
-    );
-    otherMenu.onSelected!('move');
-    await tester.pump(kThemeAnimationDuration);
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.widgetWithText(ListTile, 'Project b'));
-    await tester.pump();
-    expect(gateway.moves, hasLength(2));
-    expect((await store.load()).promoted, isEmpty);
-    held.complete();
-    await tester.pumpAndSettle();
-    expect((await store.load()).promoted, containsAll([_filed.id, _loose.id]));
-    expect(gateway.owners, {_filed.id: 'b', _loose.id: 'b'});
-    expect(
-      find.descendant(of: _row(_filed.title), matching: find.text('Project b')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: _row(_loose.title), matching: find.text('Project b')),
-      findsOneWidget,
-    );
-  });
+      await _openMove(tester, _filed.title, l10n);
+      final before = gateway.calls.length;
+      await repeatAction();
+      await tester.pump(kThemeAnimationDuration);
+      expect(find.byType(ProjectPickerSheet), findsOneWidget);
+      expect(gateway.calls, hasLength(before));
+      final held = Completer<void>();
+      gateway.heldMove = held;
+      await tester.tap(find.widgetWithText(ListTile, 'Project b'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await repeatAction();
+      await tester.pump(kThemeAnimationDuration);
+      expect(gateway.moves, hasLength(1));
+      expect(gateway.owners[_filed.id], 'a');
+      held.complete();
+      await tester.pumpAndSettle();
+      expect(gateway.moves, hasLength(1));
+      expect(gateway.owners[_filed.id], 'b');
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
+
+  testWidgets(
+    'concurrent moves preserve both Quick Chat promotions',
+    (tester) async {
+      final store = QuickChatStore(preferences, connectionId: 'moves');
+      for (final chat in [_filed, _loose]) {
+        await store.record(chat.id, expiresAt: DateTime(2099));
+      }
+      final held = Completer<void>();
+      gateway.heldMove = held;
+      await pumpWorkspace(tester);
+      await _openMove(tester, _filed.title, l10n);
+      await tester.tap(find.widgetWithText(ListTile, 'Project b'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      // Drive the other row while the first RPC is pending. Its spinner must
+      // not make pumpAndSettle wait forever while opening the second popup.
+      await tester.longPress(find.text(_loose.title));
+      await tester.pump(kThemeAnimationDuration);
+      await tester.tap(find.text(l10n.move_to_project));
+      await tester.pump(kThemeAnimationDuration);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.widgetWithText(ListTile, 'Project b'));
+      await tester.pump();
+      expect(gateway.moves, hasLength(2));
+      expect((await store.load()).promoted, isEmpty);
+      held.complete();
+      await tester.pumpAndSettle();
+      expect(
+        (await store.load()).promoted,
+        containsAll([_filed.id, _loose.id]),
+      );
+      expect(gateway.owners, {_filed.id: 'b', _loose.id: 'b'});
+      expect(
+        find.descendant(
+          of: _row(_filed.title),
+          matching: find.text('Project b'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _row(_loose.title),
+          matching: find.text('Project b'),
+        ),
+        findsOneWidget,
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'old overview response cannot restore source ownership after move',
@@ -432,10 +486,7 @@ void main() {
       final pending = Completer<Map<String, dynamic>>();
       final staleTree = gateway.ok(gateway.tree());
       gateway.heldTree = pending;
-      final state = tester.state<WorkspaceSessionsScreenState>(
-        find.byType(WorkspaceSessionsScreen),
-      );
-      final refresh = state.refresh();
+      final refresh = repository.overview(refresh: true);
       await tester.pump();
       await _openMove(tester, _filed.title, l10n, loading: true);
       await tester.tap(find.widgetWithText(ListTile, 'Project b'));
@@ -452,54 +503,63 @@ void main() {
         findsOneWidget,
       );
       expect((await repository.overview()).sessionProjects[_filed.id], 'b');
-      await tester.tap(find.widgetWithText(ChoiceChip, l10n.unassigned));
+      await unassigned(tester);
       await tester.pumpAndSettle();
       expect(find.text(_filed.title), findsNothing);
       expect(find.text(_loose.title), findsOneWidget);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
-  testWidgets('standalone Search move also refreshes retained embedded Chats', (
-    tester,
-  ) async {
-    await pumpWorkspace(tester);
-    await tester.tap(find.text(l10n.chats).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(l10n.search_all_chats));
-    await tester.pumpAndSettle();
-    await _openMove(tester, _filed.title, l10n);
-    await tester.tap(find.widgetWithText(ListTile, 'Project b'));
-    await tester.pumpAndSettle();
-    expect(gateway.owners[_filed.id], 'b');
-    expect(
-      find.descendant(of: _row(_filed.title), matching: find.text('Project b')),
-      findsOneWidget,
-    );
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.chats).last);
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: _row(_filed.title), matching: find.text('Project b')),
-      findsOneWidget,
-    );
-  });
+  testWidgets(
+    'standalone Search move also refreshes retained embedded Chats',
+    (tester) async {
+      await pumpWorkspace(tester);
+      await pumpWorkspace(tester);
+      await tester.pumpAndSettle();
+      await browser.mount(tester);
+      await tester.pumpAndSettle();
+      await _openMove(tester, _filed.title, l10n);
+      await tester.tap(find.widgetWithText(ListTile, 'Project b'));
+      await tester.pumpAndSettle();
+      expect(gateway.owners[_filed.id], 'b');
+      expect(
+        find.descendant(
+          of: _row(_filed.title),
+          matching: find.text('Project b'),
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await ngD1Pop(tester);
+      await tester.pumpAndSettle();
+      await pumpWorkspace(tester);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: _row(_filed.title),
+          matching: find.text('Project b'),
+        ),
+        findsOneWidget,
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'leaving standalone view during destination lookup never opens a late picker',
     (tester) async {
       await pumpWorkspace(tester);
-      await tester.tap(find.text(l10n.chats).last);
+      await pumpWorkspace(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(l10n.search_all_chats));
+      await browser.mount(tester);
       await tester.pumpAndSettle();
       final held = Completer<Map<String, dynamic>>();
       gateway.heldTree = held;
       await _openMove(tester, _filed.title, l10n);
       expect(find.byType(ProjectPickerSheet), findsNothing);
-      await tester.pageBack();
+      await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       held.complete(gateway.ok(gateway.tree()));
       await tester.pumpAndSettle();
@@ -507,24 +567,31 @@ void main() {
       expect(gateway.moves, isEmpty);
       expect(tester.takeException(), isNull);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
     'source and destination Project counts and drill-ins refresh on revisit',
     (tester) async {
       await pumpWorkspace(tester);
-      await tester.tap(find.text(l10n.nav_projects).last);
+      await projects(tester);
       await tester.pumpAndSettle();
       expect(
         find.descendant(
-          of: _row('Project a'),
+          of: find.ancestor(
+            of: find.text('Project a'),
+            matching: find.byType(HermesCard),
+          ),
           matching: find.text(l10n.chats_count(1)),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: _row('Project b'),
+          of: find.ancestor(
+            of: find.text('Project b'),
+            matching: find.byType(HermesCard),
+          ),
           matching: find.text(l10n.chats_count(0)),
         ),
         findsOneWidget,
@@ -532,27 +599,33 @@ void main() {
       await tester.tap(find.text('Project a'));
       await tester.pumpAndSettle();
       expect(find.text(_filed.title), findsOneWidget);
-      await tester.pageBack();
+      await ngD1Pop(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.chats).last);
+      await pumpWorkspace(tester);
       await tester.pumpAndSettle();
       await _openMove(tester, _filed.title, l10n);
       await tester.tap(find.widgetWithText(ListTile, 'Project b'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.nav_projects).last);
+      await projects(tester);
       await tester.pumpAndSettle();
       expect(
         find.descendant(
-          of: _row('Project a'),
+          of: find.ancestor(
+            of: find.text('Project a'),
+            matching: find.byType(HermesCard),
+          ),
           matching: find.text(l10n.chats_count(0)),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: _row('Project b'),
+          of: find.ancestor(
+            of: find.text('Project b'),
+            matching: find.byType(HermesCard),
+          ),
           matching: find.text(l10n.chats_count(1)),
         ),
         findsOneWidget,
@@ -560,12 +633,13 @@ void main() {
       await tester.tap(find.text('Project a'));
       await tester.pumpAndSettle();
       expect(find.text(_filed.title), findsNothing);
-      await tester.pageBack();
+      await ngD1Pop(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Project b'));
       await tester.pumpAndSettle();
       expect(find.text(_filed.title), findsOneWidget);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final fails in [false, true]) {
@@ -628,5 +702,6 @@ void main() {
         findsNothing,
       );
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }

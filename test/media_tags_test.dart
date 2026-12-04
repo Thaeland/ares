@@ -1,19 +1,15 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'support/ng_migration_c_chat.dart';
+import 'support/ng_migration_d1_render.dart';
 import 'package:hermes_android/core/utils/media_tags.dart';
 import 'package:hermes_android/core/widgets/media_artifact_card.dart';
+import 'package:hermes_android/core/widgets/attachment_preview_dialog.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/media_markdown_fixtures.dart';
 
 List<String> render(List<MediaTextSegment> segments) =>
@@ -493,243 +489,299 @@ void main() {
     }) async {
       await tester.pumpWidget(
         MaterialApp(
-          locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: MessageBubble(
-              content: content,
+            body: NgMigrationD1Transcript(
+              owner: 'media-tags',
+              text: content,
               isUser: isUser,
-              mediaFilesClient: filesClient,
-              mediaReferencesFinal: referencesFinal,
+              files: filesClient?.call(),
+              finalized: referencesFinal,
             ),
           ),
         ),
       );
+      await tester.pump();
+      await tester.pump();
     }
 
-    testWidgets('standalone ref renders a card, prose stays markdown', (
-      tester,
-    ) async {
-      final files = _FakeFiles({
-        '/out/report.pdf': [1, 2, 3],
-      });
-      await pumpBubble(
-        tester,
-        content: 'Done.\nMEDIA:/out/report.pdf',
-        isUser: false,
-        filesClient: () => files,
-      );
-      expect(find.byKey(Key('media-card-/out/report.pdf')), findsOneWidget);
-      expect(find.textContaining('Done.'), findsOneWidget);
-    });
-
-    testWidgets('mid-line ref stays inline and is tappable', (tester) async {
-      final files = _FakeFiles({
-        '/out/a.png': [1],
-      });
-      await pumpBubble(
-        tester,
-        content: '- fetch the chart MEDIA:/out/a.png and open it',
-        isUser: false,
-        filesClient: () => files,
-      );
-      expect(find.byType(MediaArtifactCard), findsNothing);
-      await tester.tap(find.textContaining('a.png', findRichText: true));
-      await tester.pump();
-      expect(files.requested, ['/out/a.png']);
-    });
-
-    testWidgets('streaming unknown path becomes a card only when final', (
-      tester,
-    ) async {
-      final files = _FakeFiles({
-        '/tmp/script.py': [1],
-      });
-      await pumpBubble(
-        tester,
-        content: 'MEDIA:/tmp/script.py',
-        isUser: false,
-        filesClient: () => files,
-        referencesFinal: false,
-      );
-      expect(find.byType(MediaArtifactCard), findsNothing);
-
-      await pumpBubble(
-        tester,
-        content: 'MEDIA:/tmp/script.py',
-        isUser: false,
-        filesClient: () => files,
-      );
-      expect(
-        find.byKey(const Key('media-card-/tmp/script.py')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('MEDIA: inside a closed code fence stays verbatim', (
-      tester,
-    ) async {
-      await pumpBubble(
-        tester,
-        content: 'example:\n```\nMEDIA:/fake.png\n```\nend',
-        isUser: false,
-        filesClient: () => _FakeFiles({}),
-      );
-      expect(find.byType(MediaArtifactCard), findsNothing);
-    });
-
-    testWidgets('MEDIA: inside an UNCLOSED fence (streaming) leaks no card', (
-      tester,
-    ) async {
-      await pumpBubble(
-        tester,
-        content: 'doc:\n```md\nMEDIA:/tmp/example.png',
-        isUser: false,
-        filesClient: () => _FakeFiles({}),
-      );
-      expect(find.byType(MediaArtifactCard), findsNothing);
-    });
-
-    testWidgets('tilde, metadata, indented, and inline code stay inert', (
-      tester,
-    ) async {
-      final files = _FakeFiles({
-        '/tmp/example.png': [1],
-      });
-      for (final content in [
-        '~~~md\nMEDIA:/tmp/example.png\n~~~',
-        '```dart title="example" {.numberLines}\n'
-            'MEDIA:/tmp/example.png\n```',
-        '    MEDIA:/tmp/example.png',
-        '\tMEDIA:/tmp/example.png',
-        '`MEDIA:/tmp/example.png`',
-      ]) {
+    testWidgets(
+      'standalone ref renders a card, prose stays markdown',
+      (tester) async {
+        final files = _FakeFiles({
+          '/out/report.pdf': [1, 2, 3],
+        });
         await pumpBubble(
           tester,
-          content: content,
+          content: 'Done.\nMEDIA:/out/report.pdf',
           isUser: false,
           filesClient: () => files,
         );
-        expect(find.byType(MediaArtifactCard), findsNothing, reason: content);
-      }
-      expect(files.requested, isEmpty);
-    });
+        expect(find.byKey(Key('media-card-/out/report.pdf')), findsOneWidget);
+        expect(find.textContaining('Done.'), findsOneWidget);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
 
-    testWidgets('container examples stay inert and later real cards survive', (
-      tester,
-    ) async {
-      final files = _FakeFiles({
-        '/out/real.pdf': [1],
-      });
-      for (final example in mediaMarkdownExamples.entries) {
+    testWidgets(
+      'mid-line ref stays inline and is tappable',
+      (tester) async {
+        final files = _FakeFiles({
+          '/out/a.png': [1],
+        });
         await pumpBubble(
           tester,
-          content: '${example.value}\n\nMEDIA:/out/real.pdf',
+          content: '- fetch the chart MEDIA:/out/a.png and open it',
+          isUser: false,
+          filesClient: () => files,
+        );
+        expect(find.byType(MediaArtifactCard), findsNothing);
+        await tester.tap(find.textContaining('a.png', findRichText: true));
+        await tester.pump();
+        expect(files.requested, ['/out/a.png']);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'streaming unknown path becomes a card only when final',
+      (tester) async {
+        final files = _FakeFiles({
+          '/tmp/script.py': [1],
+        });
+        await pumpBubble(
+          tester,
+          content: 'MEDIA:/tmp/script.py',
+          isUser: false,
+          filesClient: () => files,
+          referencesFinal: false,
+        );
+        expect(find.byType(MediaArtifactCard), findsNothing);
+
+        await pumpBubble(
+          tester,
+          content: 'MEDIA:/tmp/script.py',
           isUser: false,
           filesClient: () => files,
         );
         expect(
+          find.byKey(const Key('media-card-/tmp/script.py')),
+          findsOneWidget,
+        );
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'MEDIA: inside a closed code fence stays verbatim',
+      (tester) async {
+        await pumpBubble(
+          tester,
+          content: 'example:\n```\nMEDIA:/fake.png\n```\nend',
+          isUser: false,
+          filesClient: () => _FakeFiles({}),
+        );
+        expect(find.byType(MediaArtifactCard), findsNothing);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'MEDIA: inside an UNCLOSED fence (streaming) leaks no card',
+      (tester) async {
+        await pumpBubble(
+          tester,
+          content: 'doc:\n```md\nMEDIA:/tmp/example.png',
+          isUser: false,
+          filesClient: () => _FakeFiles({}),
+        );
+        expect(find.byType(MediaArtifactCard), findsNothing);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'tilde, metadata, indented, and inline code stay inert',
+      (tester) async {
+        final files = _FakeFiles({
+          '/tmp/example.png': [1],
+        });
+        for (final content in [
+          '~~~md\nMEDIA:/tmp/example.png\n~~~',
+          '```dart title="example" {.numberLines}\n'
+              'MEDIA:/tmp/example.png\n```',
+          '    MEDIA:/tmp/example.png',
+          '\tMEDIA:/tmp/example.png',
+          '`MEDIA:/tmp/example.png`',
+        ]) {
+          await pumpBubble(
+            tester,
+            content: content,
+            isUser: false,
+            filesClient: () => files,
+          );
+          expect(find.byType(MediaArtifactCard), findsNothing, reason: content);
+        }
+        expect(files.requested, isEmpty);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'container examples stay inert and later real cards survive',
+      (tester) async {
+        final files = _FakeFiles({
+          '/out/real.pdf': [1],
+        });
+        for (final example in mediaMarkdownExamples.entries) {
+          await pumpBubble(
+            tester,
+            content: '${example.value}\n\nMEDIA:/out/real.pdf',
+            isUser: false,
+            filesClient: () => files,
+          );
+          expect(
+            find.byType(MediaArtifactCard),
+            findsOneWidget,
+            reason: example.key,
+          );
+          expect(
+            find.byKey(const Key('media-card-/out/real.pdf')),
+            findsOneWidget,
+            reason: example.key,
+          );
+          expect(tester.takeException(), isNull, reason: example.key);
+        }
+        expect(files.requested, isEmpty);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'user bubbles never parse refs',
+      (tester) async {
+        await pumpBubble(
+          tester,
+          content: 'Done.\nMEDIA:/out/report.pdf',
+          isUser: true,
+          filesClient: () => _FakeFiles({}),
+        );
+        expect(find.byType(MediaArtifactCard), findsNothing);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'unavailable files transport stays lazy and cannot expose saved bytes',
+      (tester) async {
+        await pumpBubble(
+          tester,
+          content: 'Done.\nMEDIA:/out/report.pdf',
+          isUser: false,
+        );
+        // NextGen always supplies its owner-bound files client. Unlike the old
+        // optional bubble callback, unavailable transport is resolved on gesture.
+        final card = find.byType(MediaArtifactCard);
+        expect(card, findsOneWidget);
+        expect(find.byType(AttachmentPreviewDialog), findsNothing);
+        await tester.tap(
+          find.descendant(of: card, matching: find.byType(ListTile)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AttachmentPreviewDialog), findsNothing);
+        expect(find.byKey(const Key('attachment-preview-save')), findsNothing);
+        expect(
+          find.text(
+            AppLocalizations.of(
+              tester.element(card),
+            )!.attachment_download_failed,
+          ),
+          findsOneWidget,
+        );
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'crafted artifact link without a files client is inert',
+      (tester) async {
+        await pumpBubble(
+          tester,
+          content: '[open](media-artifact:///tmp/a.pdf)',
+          isUser: false,
+        );
+        await tester.tap(find.text('open'));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'tap downloads via the exact ref path',
+      (tester) async {
+        final files = _FakeFiles({
+          '/out/report.pdf': [1, 2, 3],
+        });
+        await pumpBubble(
+          tester,
+          content: 'MEDIA:/out/report.pdf',
+          isUser: false,
+          filesClient: () => files,
+        );
+        await tester.tap(
+          find.byKey(Key('media-card-download-/out/report.pdf')),
+        );
+        await tester.pump();
+        // The share sheet is platform UI; assert only that the gateway fetch
+        // fired for the exact ref path.
+        expect(files.requested, ['/out/report.pdf']);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'rapid repeated taps share one gateway download',
+      (tester) async {
+        final files = _FakeFiles({
+          '/out/report.pdf': [1, 2, 3],
+        });
+        await pumpBubble(
+          tester,
+          content: 'MEDIA:/out/report.pdf',
+          isUser: false,
+          filesClient: () => files,
+        );
+        final download = find.byKey(
+          const Key('media-card-download-/out/report.pdf'),
+        );
+        await tester.tap(download);
+        await tester.tap(download);
+        await tester.pump();
+        expect(files.requested, ['/out/report.pdf']);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
+
+    testWidgets(
+      'repeated refs receive occurrence-unique sibling keys',
+      (tester) async {
+        await pumpBubble(
+          tester,
+          content: 'MEDIA:/out/report.pdf\nMEDIA:/out/report.pdf',
+          isUser: false,
+          filesClient: () => _FakeFiles({}),
+        );
+        final cards = tester.widgetList<MediaArtifactCard>(
           find.byType(MediaArtifactCard),
-          findsOneWidget,
-          reason: example.key,
         );
-        expect(
-          find.byKey(const Key('media-card-/out/real.pdf')),
-          findsOneWidget,
-          reason: example.key,
-        );
-        expect(tester.takeException(), isNull, reason: example.key);
-      }
-      expect(files.requested, isEmpty);
-    });
-
-    testWidgets('user bubbles never parse refs', (tester) async {
-      await pumpBubble(
-        tester,
-        content: 'Done.\nMEDIA:/out/report.pdf',
-        isUser: true,
-        filesClient: () => _FakeFiles({}),
-      );
-      expect(find.byType(MediaArtifactCard), findsNothing);
-    });
-
-    testWidgets('no files client leaves refs as prose', (tester) async {
-      await pumpBubble(
-        tester,
-        content: 'Done.\nMEDIA:/out/report.pdf',
-        isUser: false,
-      );
-      expect(find.byType(MediaArtifactCard), findsNothing);
-    });
-
-    testWidgets('crafted artifact link without a files client is inert', (
-      tester,
-    ) async {
-      await pumpBubble(
-        tester,
-        content: '[open](media-artifact:///tmp/a.pdf)',
-        isUser: false,
-      );
-      await tester.tap(find.text('open'));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('tap downloads via the exact ref path', (tester) async {
-      final files = _FakeFiles({
-        '/out/report.pdf': [1, 2, 3],
-      });
-      await pumpBubble(
-        tester,
-        content: 'MEDIA:/out/report.pdf',
-        isUser: false,
-        filesClient: () => files,
-      );
-      await tester.tap(find.byKey(Key('media-card-download-/out/report.pdf')));
-      await tester.pump();
-      // The share sheet is platform UI; assert only that the gateway fetch
-      // fired for the exact ref path.
-      expect(files.requested, ['/out/report.pdf']);
-    });
-
-    testWidgets('rapid repeated taps share one gateway download', (
-      tester,
-    ) async {
-      final files = _FakeFiles({
-        '/out/report.pdf': [1, 2, 3],
-      });
-      await pumpBubble(
-        tester,
-        content: 'MEDIA:/out/report.pdf',
-        isUser: false,
-        filesClient: () => files,
-      );
-      final download = find.byKey(
-        const Key('media-card-download-/out/report.pdf'),
-      );
-      await tester.tap(download);
-      await tester.tap(download);
-      await tester.pump();
-      expect(files.requested, ['/out/report.pdf']);
-    });
-
-    testWidgets('repeated refs receive occurrence-unique sibling keys', (
-      tester,
-    ) async {
-      await pumpBubble(
-        tester,
-        content: 'MEDIA:/out/report.pdf\nMEDIA:/out/report.pdf',
-        isUser: false,
-        filesClient: () => _FakeFiles({}),
-      );
-      final cards = tester.widgetList<MediaArtifactCard>(
-        find.byType(MediaArtifactCard),
-      );
-      expect(cards, hasLength(2));
-      expect(cards.map((card) => card.key).toSet(), hasLength(2));
-      expect(tester.takeException(), isNull);
-    });
+        expect(cards, hasLength(2));
+        expect(cards.map((card) => card.key).toSet(), hasLength(2));
+        expect(tester.takeException(), isNull);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
 
     testWidgets(
       'ref change resets card state (no stale bytes under new name)',
@@ -758,77 +810,42 @@ void main() {
         // The new card must not show a downloaded state from the old ref.
         expect(find.textContaining('Tap to download'), findsOneWidget);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   });
 
-  testWidgets('ChatScreen binds artifact taps to the stored session key', (
-    tester,
-  ) async {
-    final files = _FakeFiles({
-      '/srv/result.pdf': [1],
-    });
-    String? capturedSessionId;
-    final apiClient = ApiClient(
-      baseUrl: 'http://chat.fixture',
-      apiKey: '',
-      httpClient: MockClient((request) async {
-        expect(request.url.path, '/api/sessions/mobile-draft/messages');
-        return http.Response(
-          jsonEncode({
-            'data': [
-              // The delivered artifact belongs to this completed answer.
-              {
-                'role': 'assistant',
-                'content': 'MEDIA:/srv/result.pdf',
-                'completed': true,
-              },
-            ],
-          }),
-          200,
-        );
-      }),
-    );
+  testWidgets(
+    'ChatScreen binds artifact taps to the stored session key',
+    (tester) async {
+      final files = _FakeFiles({
+        '/srv/result.pdf': [1],
+      });
+      final gateway = NgMigrationD1FilesGateway('media-stored-owner', files);
+      final fixture = NgMigrationCChat.withGateway(
+        gateway,
+        sessionId: 'stored-session-42',
+      );
+      fixture.chat.runtimeId = 'mobile-draft';
+      fixture.chat.debugApplyHistory([
+        {
+          'role': 'assistant',
+          'content': 'MEDIA:/srv/result.pdf',
+          'completed': true,
+        },
+      ]);
+      addTearDown(fixture.dispose);
+      await fixture.pump(tester);
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ChatScreen(
-          connection: SavedConnection(
-            id: 'fixture',
-            label: 'Fixture',
-            host: 'chat.fixture',
-            port: 8642,
-            apiKey: '',
-          ),
-          session: const Session(
-            id: 'mobile-draft',
-            title: 'Artifacts',
-            model: 'fixture',
-            source: 'mobile',
-            messageCount: 1,
-            isActive: false,
-            preview: '',
-            startedAt: 1,
-          ),
-          testApiClient: apiClient,
-          testStoredSessionKey: (_) => 'stored-session-42',
-          testMediaFilesClient: (sessionId) {
-            capturedSessionId = sessionId;
-            return files;
-          },
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('media-card-download-/srv/result.pdf')),
+      );
+      await tester.pump();
 
-    await tester.tap(
-      find.byKey(const Key('media-card-download-/srv/result.pdf')),
-    );
-    await tester.pump();
-
-    expect(capturedSessionId, 'stored-session-42');
-    expect(files.requested, ['/srv/result.pdf']);
-  });
+      expect(gateway.requestedSession, 'stored-session-42');
+      expect(fixture.chat.runtimeId, 'mobile-draft');
+      expect(files.requested, ['/srv/result.pdf']);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 }

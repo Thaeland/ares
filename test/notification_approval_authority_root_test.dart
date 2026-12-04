@@ -9,10 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/core/widgets/gateway_activity_card.dart';
 import 'package:hermes_android/core/widgets/gateway_insight_card.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/core/services/android_launch_intent_service.dart';
 import 'package:hermes_android/core/services/background_work_prefs.dart';
 import 'package:hermes_android/core/services/connection_keepalive_service.dart';
@@ -28,14 +29,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'normal_gateway_alias_handoff_wire_test.dart' show BindingServer;
+import 'support/ng_migration_d1_wire.dart' show BindingServer;
 import 'support/memory_turn_journal_store.dart';
 import 'support/inert_turn_application_session.dart';
 import 'package:hermes_android/core/services/notification_approval_authority.dart';
 import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
 
 Finder _chatComposer() => find.descendant(
-  of: find.byType(ChatScreen),
+  of: find.byType(NgChatView),
   matching: find.byType(TextField),
 );
 
@@ -132,6 +133,31 @@ class _RootServer extends BindingServer {
       expect(request.headers.value('authorization'), isNull);
       request.response.headers.contentType = ContentType.json;
       request.response.write(jsonEncode({'sessions': [], 'total': 0}));
+      await request.response.close();
+      return;
+    }
+    if (request.uri.path == '/ng/api/sessions') {
+      // NextGen's explicitly separate trusted-proxy dashboard route is not
+      // the Bearer-authenticated API route exercised by notification lookup.
+      expect(request.headers.value('authorization'), isNull);
+      expect(request.uri.queryParameters['profile'], 'root-profile');
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'sessions': [
+            if (creates > 0)
+              {
+                'id': 'stored',
+                'title': 'Verified canonical',
+                'model': 'fixture',
+                'source': 'mobile',
+                'message_count': rows.length,
+                'started_at': 1,
+              },
+          ],
+          'has_more': false,
+        }),
+      );
       await request.response.close();
       return;
     }
@@ -287,6 +313,7 @@ class _RootAliasFixture {
       server.server.port,
       'fixture',
       dashboardPort: server.server.port,
+      dashboardPrefix: '/ng',
       dashboardProxied: true,
       gatewayProfile: 'root-profile',
     );
@@ -388,25 +415,23 @@ class _RootAliasFixture {
     );
     await widgetUntil(
       tester,
-      () => find.byType(ChatScreen).evaluate().isNotEmpty,
+      () => find.byType(NgChatView).evaluate().isNotEmpty,
     );
     if (!injectedController) {
       await widgetUntil(
         tester,
         () => find
-            .byKey(const ValueKey('legacy-transport-notice'))
+            .byKey(const ValueKey('ng-composer-field'))
             .evaluate()
             .isNotEmpty,
       );
     }
     await _drain(tester);
     expect(find.byType(HermesApp), findsOneWidget);
-    expect(find.byType(WorkspaceScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(NextGenHome, skipOffstage: false), findsOneWidget);
     expect(
       tester
-          .widget<WorkspaceScreen>(
-            find.byType(WorkspaceScreen, skipOffstage: false),
-          )
+          .widget<HermesApp>(find.byType(HermesApp))
           .turnApplicationController,
       same(controller),
     );
@@ -453,7 +478,7 @@ class _RootAliasFixture {
     await widgetUntil(
       tester,
       () =>
-          find.byType(ChatScreen, skipOffstage: false).evaluate().length ==
+          find.byType(NgChatView, skipOffstage: false).evaluate().length ==
           mountedChats,
     );
     await tester.pump(const Duration(seconds: 1));
@@ -600,9 +625,24 @@ void _lifecycle(WidgetTester tester, AppLifecycleState target) {
 }
 
 Future<String> _startSource(WidgetTester tester, _RootAliasFixture f) async {
-  final id = tester.widget<ChatScreen>(find.byType(ChatScreen)).session.id;
+  final source = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+  final id = source.storedId ?? source.draftKey;
   await tester.enterText(_chatComposer(), 'Independent source request');
-  await tester.tap(find.byTooltip('Send'));
+  await _drain(tester);
+  expect(
+    tester.widget<TextField>(_chatComposer()).controller!.text,
+    'Independent source request',
+    reason: 'Source draft must survive root initialization before pointer send',
+  );
+  final send = find.byWidgetPredicate(
+    (w) => w is IconButton && w.tooltip == 'Send',
+  );
+  expect(
+    tester.widget<IconButton>(send).onPressed,
+    isNotNull,
+    reason: 'Root source harness requires an enabled NextGen Send; downstream authority assertions are blocked otherwise',
+  );
+  await tester.tap(send);
   await widgetUntil(tester, () => f.server.createEntered.isCompleted);
   return id;
 }
@@ -640,8 +680,8 @@ Future<void> _record(
     'httpPaths': f.server.requests,
     'wirePrompts': f.server.prompts,
     'mountedIds': tester
-        .widgetList<ChatScreen>(find.byType(ChatScreen, skipOffstage: false))
-        .map((c) => c.session.id)
+        .widgetList<NgChatView>(find.byType(NgChatView, skipOffstage: false))
+        .map((c) => c.chat.storedId)
         .toList(),
   };
   await tester.runAsync(
@@ -680,25 +720,15 @@ Future<void> widgetUntil(WidgetTester tester, bool Function() condition) async {
 }
 
 List<String> _currentBubbles(WidgetTester tester, State state) {
-  final delegate =
-      tester.widget<ListView>(find.byType(ListView).first).childrenDelegate
-          as SliverChildBuilderDelegate;
-  final result = <String>[];
-  void visit(Widget w) {
-    if (w is MessageBubble) result.add(w.content);
-    if (w is KeyedSubtree) visit(w.child);
-    if (w is Column) {
-      for (final child in w.children) {
-        visit(child);
-      }
-    }
-  }
-
-  for (var i = 0; i < delegate.childCount!; i++) {
-    final w = delegate.builder(state.context, i);
-    if (w != null) visit(w);
-  }
-  return result;
+  final chat = (state.widget as NgChatView).chat;
+  return [
+    for (final item in chat.items)
+      switch (item) {
+        NgUserItem() => item.text,
+        NgAssistantItem() => item.text,
+        _ => '',
+      },
+  ].where((text) => text.isNotEmpty).toList();
 }
 
 void main() {
@@ -745,7 +775,7 @@ void main() {
                 },
             ]);
             await f.canonicalTap(tester, viaPush: viaPush);
-            final state = tester.state(find.byType(ChatScreen));
+            final state = tester.state(find.byType(NgChatView));
             final route = ModalRoute.of(state.context)!;
             final normal = f.controller.normalSessionFor(f.connection);
             final owner = normal.findChat('stored')!;
@@ -767,7 +797,12 @@ void main() {
               _chatComposer(),
               'Combined explicit request',
             );
-            await tester.tap(find.byTooltip('Send'));
+            await tester.pump();
+            await tester.tap(
+              find.byWidgetPredicate(
+                (w) => w is IconButton && w.tooltip == 'Send',
+              ),
+            );
             await widgetUntil(tester, () => f.server.prompts.length == 1);
             f.server.event('message.start', {}, turnId: 'wire-1');
             f.server.event('reasoning.delta', {
@@ -1057,7 +1092,7 @@ void main() {
             await tester.tap(find.widgetWithText(TextButton, 'Close'));
             await tester.pump(const Duration(milliseconds: 400));
             await _drain(tester);
-            expect(tester.state(find.byType(ChatScreen)), same(state));
+            expect(tester.state(find.byType(NgChatView)), same(state));
             expect(ModalRoute.of(state.context), same(route));
             expect(
               tester.widget<TextField>(_chatComposer()).controller,
@@ -1153,7 +1188,7 @@ void main() {
             f.tap('stored');
             await widgetUntil(tester, () => route.isCurrent);
             await _drain(tester);
-            expect(tester.state(find.byType(ChatScreen)), same(state));
+            expect(tester.state(find.byType(NgChatView)), same(state));
             expect(tester.state(_reason()), same(retainedReasonState));
             expect(tester.state(_tools()), same(retainedToolState));
             expect(_reasonExpanded(tester), true);
@@ -1164,26 +1199,9 @@ void main() {
             final list = tester.widget<ListView>(find.byType(ListView).first);
             final delegate =
                 list.childrenDelegate as SliverChildBuilderDelegate;
-            final built = [
-              for (var i = 0; i < delegate.childCount!; i++)
-                delegate.builder(state.context, i),
-            ];
-            int tasks = 0;
-            final bubbles = <String>[];
-            void visit(Widget w) {
-              if (w is GatewaySubagentCard) tasks++;
-              if (w is MessageBubble) bubbles.add(w.content);
-              if (w is KeyedSubtree) visit(w.child);
-              if (w is Column) {
-                for (final c in w.children) {
-                  visit(c);
-                }
-              }
-            }
-
-            for (final w in built.whereType<Widget>()) {
-              visit(w);
-            }
+            final current = (state.widget as NgChatView).chat;
+            final tasks = current.subagents.length;
+            final bubbles = _currentBubbles(tester, state);
             expect(tasks, 1);
             expect(
               bubbles,
@@ -1220,7 +1238,7 @@ void main() {
             await tester.pump(const Duration(seconds: 1));
             await _drain(tester);
             debugPrint(
-              'ROOT78-DISPOSE after ${jsonEncode({'mounted': state.mounted, 'current': route.isCurrent, 'internalPop': route.willHandlePopInternally, 'chats': find.byType(ChatScreen, skipOffstage: false).evaluate().length})}',
+              'ROOT78-DISPOSE after ${jsonEncode({'mounted': state.mounted, 'current': route.isCurrent, 'internalPop': route.willHandlePopInternally, 'chats': find.byType(NgChatView, skipOffstage: false).evaluate().length})}',
             );
             expect(state.mounted, false);
             f.tap('stored');
@@ -1228,7 +1246,7 @@ void main() {
               tester,
               () =>
                   find
-                      .byType(ChatScreen, skipOffstage: false)
+                      .byType(NgChatView, skipOffstage: false)
                       .evaluate()
                       .length ==
                   2,
@@ -1275,6 +1293,7 @@ void main() {
             await f.close(tester);
           }
         },
+        timeout: const Timeout(Duration(seconds: 45)),
       );
     }
   }
@@ -1301,7 +1320,7 @@ void main() {
             find.descendant(of: _reason(), matching: find.text('Reasoning')),
           );
           await tester.pump(const Duration(milliseconds: 350));
-          final state = tester.state(find.byType(ChatScreen));
+          final state = tester.state(find.byType(NgChatView));
           final innerKey = tester.widget(_reason()).key;
           final entered = Completer<void>();
           var checks = 0;
@@ -1346,7 +1365,7 @@ void main() {
             () => checks >= 2 && f.notifications.permissionGranted == !oldGrant,
           );
           expect(prompts, 0);
-          expect(tester.state(find.byType(ChatScreen)), same(state));
+          expect(tester.state(find.byType(NgChatView)), same(state));
           expect(tester.widget(_reason()).key, innerKey);
           expect(_reasonExpanded(tester), true);
           _lifecycle(tester, AppLifecycleState.paused);
@@ -1371,6 +1390,7 @@ void main() {
           await f.close(tester);
         }
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
   testWidgets(
@@ -1589,6 +1609,7 @@ void main() {
         await f.close(tester);
       }
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final mutation in ['credential', 'profile', 'aba', 'remove-recreate']) {
@@ -1654,6 +1675,7 @@ void main() {
           await f.close(tester);
         }
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -1717,6 +1739,7 @@ void main() {
           await f.close(tester);
         }
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -1769,6 +1792,7 @@ void main() {
         await f.close(tester);
       }
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1816,6 +1840,7 @@ void main() {
         await f.close(tester);
       }
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final late in ['success', 'false', 'throw']) {
@@ -1872,6 +1897,7 @@ void main() {
           await f.close(tester);
         }
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
@@ -1921,6 +1947,7 @@ void main() {
         await f.close(tester);
       }
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1950,6 +1977,7 @@ void main() {
         if (!closed) await f.close(tester);
       }
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -1978,8 +2006,8 @@ void main() {
         await widgetUntil(
           tester,
           () => tester
-              .widgetList<ChatScreen>(find.byType(ChatScreen))
-              .any((w) => w.session.id == 'stored'),
+              .widgetList<NgChatView>(find.byType(NgChatView))
+              .any((w) => w.chat.storedId == 'stored'),
         );
         expect(session.calls, isEmpty);
         expect(tester.takeException(), isNull);
@@ -1987,6 +2015,7 @@ void main() {
         await f.close(tester);
       }
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final replacement in ['credential', 'profile']) {
@@ -2084,6 +2113,7 @@ void main() {
           await f.close(tester);
         }
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 }

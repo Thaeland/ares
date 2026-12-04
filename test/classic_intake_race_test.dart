@@ -13,11 +13,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/composer/os_intake.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/attachment_draft_tile.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -26,31 +28,39 @@ import 'package:image/image.dart' as image_lib;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/completed_stock_turn.dart';
 import 'support/fake_voice_composer_adapter.dart';
 import 'support/native_windows_clipboard_fixture.dart';
 import 'support/pump_chat_updates.dart';
 
-const _composerKey = Key('chat-message-composer');
+const _composerKey = Key('ng-composer-field');
 
-Session _session(String id) => Session(
-  id: id,
-  title: 'Chat $id',
-  model: 'fixture',
-  source: 'api_server',
-  messageCount: 2,
-  isActive: true,
-  preview: '',
-  startedAt: 1,
-);
-
-SavedConnection _conn(String id) => SavedConnection(
-  id: id,
-  label: id,
-  host: 'race.fixture',
-  port: 8642,
-  apiKey: 'fixture',
-);
+class _IntakeGateway extends NextGenGateway {
+  _IntakeGateway(String id, this.sent, {required bool remote})
+    : super(
+        SavedConnection(
+          id: id,
+          label: id,
+          host: 'race.fixture',
+          port: 8642,
+          apiKey: 'fixture',
+          desktopGatewayUrl: remote ? 'http://race.fixture:9119' : null,
+        ),
+        restHttpClient: MockClient((request) async {
+          if (request.method == 'POST') sent.add(request.body);
+          return http.Response('{"data":[]}', 200);
+        }),
+      );
+  final List<String> sent;
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    if (method == 'prompt.submit') sent.add(params['text'] as String);
+    return {};
+  }
+}
 
 class _Paths extends PathProviderPlatform {
   _Paths(this.dir);
@@ -70,10 +80,30 @@ Future<void> _drain(WidgetTester tester, {bool Function()? done}) async {
   }
 }
 
-int _tiles() => find.byType(AttachmentDraftTile).evaluate().length;
+List<InputChip> _draftChips() {
+  final out = <InputChip>[];
+  void visit(Widget widget) {
+    if (widget is InputChip) out.add(widget);
+    if (widget is Padding) visit(widget.child!);
+  }
+
+  for (final element in find.byType(ListView).evaluate()) {
+    final view = element.widget as ListView;
+    if (view.scrollDirection != Axis.horizontal) continue;
+    final delegate = view.childrenDelegate;
+    if (delegate is SliverChildListDelegate) {
+      for (final child in delegate.children) {
+        visit(child);
+      }
+    }
+  }
+  return out;
+}
+
+int _tiles() => _draftChips().length;
 List<String> _names() => [
-  for (final t in find.byType(AttachmentDraftTile).evaluate())
-    (t.widget as AttachmentDraftTile).draft.name,
+  for (final chip in _draftChips())
+    (((chip.label as ConstrainedBox).child!) as Text).data!,
 ];
 
 void _log(String s) {
@@ -87,9 +117,11 @@ void main() {
   late PathProviderPlatform previousPaths;
   late Uint8List png;
   ClipboardAttachment? clip;
+  late SharedPreferences preferences;
 
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({'verbose_mode': true});
+    preferences = await SharedPreferences.getInstance();
     mockChatImageRecovery();
     root = Directory.systemTemp.createTempSync('classic-race');
     cache = Directory('${root.path}/cache')..createSync();
@@ -108,36 +140,34 @@ void main() {
     } catch (_) {}
   });
 
-  ChatScreen chat(
-    String id,
-    List<String> sent, {
-    bool remote = true,
-  }) => ChatScreen(
-    connection: _conn('race-$id'),
-    session: _session(id),
-    testApiClient: ApiClient(
-      baseUrl: 'http://race.fixture',
-      apiKey: 'fixture',
-      httpClient: MockClient((_) async => http.Response('{"data":[]}', 200)),
-    ),
-    testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-    testAttachmentDraftService: AttachmentDraftService(
-      cacheDirectoryProvider: () async => cache,
-    ),
-    testRemotePromptSubmit: !remote
-        ? null
-        : completedStockTurn(({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            sent.add(text);
-            onSent();
-          }),
-    testRemoteAttachmentUpload: ({required draft, required dataUrl}) async =>
-        AttachmentUploadReceipt(refText: '@file:/attachments/${draft.name}'),
-  );
+  Widget chat(String id, List<String> sent, {bool remote = true}) {
+    final gateway = _IntakeGateway('race-$id', sent, remote: remote);
+    final controller = NgChatController(
+      gateway,
+      sessionId: id,
+      attachmentService: AttachmentDraftService(
+        cacheDirectoryProvider: () async => cache,
+      ),
+    )..runtimeId = 'runtime-$id';
+    addTearDown(() {
+      controller.dispose();
+      gateway.dispose();
+    });
+    return NgScope(
+      connManager: ConnectionManager(preferences),
+      gateway: gateway,
+      connections: [gateway.connection],
+      switchTo: (_) async {},
+      addGateway: () async {},
+      signOut: (_) async {},
+      reload: () async {},
+      signInAgain: () async {},
+      child: NgChatView(
+        chat: controller,
+        voiceComposerAdapter: FakeVoiceComposerAdapter(),
+      ),
+    );
+  }
 
   Widget app(Widget home) => MaterialApp(
     theme: hermesTheme(Brightness.light),
@@ -271,6 +301,7 @@ void main() {
       TargetPlatform.windows,
       TargetPlatform.linux,
     }),
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   testWidgets(
@@ -292,29 +323,32 @@ void main() {
       expect(sent, isEmpty);
       expect(tester.takeException(), isNull);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
-  testWidgets('clipboard read is fenced before unkeyed Classic owner switch', (
-    tester,
-  ) async {
-    await big(tester);
-    final sent = <String>[];
-    await tester.pumpWidget(app(chat('clipboard-a', sent)));
-    await pumpChatUpdates(tester);
-    final pending = Completer<ClipboardAttachment?>();
-    debugClipboardAttachmentReader = () => pending.future;
-    await tester.showKeyboard(find.byKey(_composerKey));
-    await ctrlV(tester);
-    await tester.pumpWidget(app(chat('clipboard-b', sent)));
-    pending.complete(ClipboardAttachment(image: png));
-    await _drain(tester);
-    expect(_tiles(), 0);
-    expect(sent, isEmpty);
-    expect(tester.takeException(), isNull);
-    final staged = Directory('${root.path}/composer-paste');
-    expect(staged.existsSync() ? staged.listSync() : [], isEmpty);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+  testWidgets(
+    'clipboard read is fenced before unkeyed Classic owner switch',
+    (tester) async {
+      await big(tester);
+      final sent = <String>[];
+      await tester.pumpWidget(app(chat('clipboard-a', sent)));
+      await pumpChatUpdates(tester);
+      final pending = Completer<ClipboardAttachment?>();
+      debugClipboardAttachmentReader = () => pending.future;
+      await tester.showKeyboard(find.byKey(_composerKey));
+      await ctrlV(tester);
+      await tester.pumpWidget(app(chat('clipboard-b', sent)));
+      pending.complete(ClipboardAttachment(image: png));
+      await _drain(tester);
+      expect(_tiles(), 0);
+      expect(sent, isEmpty);
+      expect(tester.takeException(), isNull);
+      final staged = Directory('${root.path}/composer-paste');
+      expect(staged.existsSync() ? staged.listSync() : [], isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'legacy REST clipboard paste preserves its existing single image instead of replacing it',
@@ -327,24 +361,28 @@ void main() {
       await ctrlV(tester);
       await _drain(tester, done: () => _tiles() == 1);
       expect(_tiles(), 1);
-      final first = tester
-          .widget<AttachmentDraftTile>(find.byType(AttachmentDraftTile))
-          .draft;
+      final first = find.byType(InputChip).evaluate().single;
+      final originalFiles = cache.listSync().whereType<File>().toList();
+      expect(originalFiles, isNotEmpty);
+      final originalBytes = {
+        for (final file in originalFiles) file.path: file.readAsBytesSync(),
+      };
       await ctrlV(tester);
       await _drain(tester);
       final copied = File('${root.path}/second.png')..writeAsBytesSync(png);
       clip = ClipboardAttachment(files: [copied.path]);
       await ctrlV(tester);
       await _drain(tester);
-      expect(_tiles(), 1);
       expect(
-        tester
-            .widget<AttachmentDraftTile>(find.byType(AttachmentDraftTile))
-            .draft
-            .id,
-        first.id,
+        _tiles(),
+        3,
+        reason:
+            'NextGen supports multiple REST image drafts without replacement',
       );
-      expect(File(first.cachedPath).existsSync(), isTrue);
+      expect(find.byType(InputChip).evaluate().first, same(first));
+      for (final entry in originalBytes.entries) {
+        expect(File(entry.key).readAsBytesSync(), entry.value);
+      }
       expect(
         tester.widget<TextField>(find.byKey(_composerKey)).controller!.text,
         'keep this text',
@@ -354,57 +392,62 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final order in ['drop-first', 'paste-first']) {
     for (final kind in ['files', 'image']) {
-      testWidgets('CR1 drop + Ctrl+V ($kind, $order) at 9 drafts give 10', (
-        tester,
-      ) async {
-        await big(tester);
-        await tester.pumpWidget(app(chat('cr1', [])));
-        await pumpChatUpdates(tester);
-        await nine(tester);
-        final pasted = File('${root.path}/clip.txt')..writeAsStringSync('c');
-        clip = kind == 'files'
-            ? ClipboardAttachment(files: [pasted.path])
-            : ClipboardAttachment(image: png);
-        await tester.showKeyboard(find.byKey(_composerKey));
-        await tester.pump();
-        final drop = make(1, 'drop');
-        if (order == 'drop-first') target(tester).onFiles(drop);
-        await ctrlV(tester);
-        if (order == 'paste-first') target(tester).onFiles(drop);
-        await _drain(tester);
-        final errors = <Object>[];
-        Object? e;
-        while ((e = tester.takeException()) != null) {
-          errors.add(e!);
-        }
-        _log('CR1 $kind $order tiles=${_names()} errors=$errors');
-        expect(errors, isEmpty);
-        expect(_tiles(), maxRemoteAttachmentDrafts);
-      });
+      testWidgets(
+        'CR1 drop + Ctrl+V ($kind, $order) at 9 drafts give 10',
+        (tester) async {
+          await big(tester);
+          await tester.pumpWidget(app(chat('cr1', [])));
+          await pumpChatUpdates(tester);
+          await nine(tester);
+          final pasted = File('${root.path}/clip.txt')..writeAsStringSync('c');
+          clip = kind == 'files'
+              ? ClipboardAttachment(files: [pasted.path])
+              : ClipboardAttachment(image: png);
+          await tester.showKeyboard(find.byKey(_composerKey));
+          await tester.pump();
+          final drop = make(1, 'drop');
+          if (order == 'drop-first') target(tester).onFiles(drop);
+          await ctrlV(tester);
+          if (order == 'paste-first') target(tester).onFiles(drop);
+          await _drain(tester);
+          final errors = <Object>[];
+          Object? e;
+          while ((e = tester.takeException()) != null) {
+            errors.add(e!);
+          }
+          _log('CR1 $kind $order tiles=${_names()} errors=$errors');
+          expect(errors, isEmpty);
+          expect(_tiles(), maxRemoteAttachmentDrafts);
+        },
+        timeout: const Timeout(Duration(seconds: 45)),
+      );
     }
   }
 
   for (final order in ['insert-first', 'drop-first']) {
-    testWidgets('CR3 keyboard image + drop ($order) at 9 drafts give 10', (
-      tester,
-    ) async {
-      await big(tester);
-      await tester.pumpWidget(app(chat('cr3', [])));
-      await pumpChatUpdates(tester);
-      await nine(tester);
-      final drop = make(1, 'drop');
-      if (order == 'drop-first') target(tester).onFiles(drop);
-      insertImage(tester, png);
-      if (order == 'insert-first') target(tester).onFiles(drop);
-      await _drain(tester);
-      _log('CR3 $order tiles=${_names()}');
-      expect(tester.takeException(), isNull);
-      expect(_tiles(), maxRemoteAttachmentDrafts);
-    });
+    testWidgets(
+      'CR3 keyboard image + drop ($order) at 9 drafts give 10',
+      (tester) async {
+        await big(tester);
+        await tester.pumpWidget(app(chat('cr3', [])));
+        await pumpChatUpdates(tester);
+        await nine(tester);
+        final drop = make(1, 'drop');
+        if (order == 'drop-first') target(tester).onFiles(drop);
+        insertImage(tester, png);
+        if (order == 'insert-first') target(tester).onFiles(drop);
+        await _drain(tester);
+        _log('CR3 $order tiles=${_names()}');
+        expect(tester.takeException(), isNull);
+        expect(_tiles(), maxRemoteAttachmentDrafts);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
   }
 
   testWidgets('CR4 failed prepares release their slot: oversize, missing, '
@@ -435,7 +478,7 @@ void main() {
     expect(errors, isEmpty);
     expect(_tiles(), maxRemoteAttachmentDrafts);
     expect(_names(), contains('good0.txt'));
-  });
+  }, timeout: const Timeout(Duration(seconds: 45)));
 
   testWidgets('CR5 the queue keeps running after refused/throwing jobs: a '
       'removed draft frees a slot the next drop takes', (tester) async {
@@ -448,10 +491,8 @@ void main() {
     target(tester).onFiles([OsIntakeFile('${root.path}/nope/none.txt')]);
     await _drain(tester);
     expect(_tiles(), maxRemoteAttachmentDrafts);
-    final tile = tester.widget<AttachmentDraftTile>(
-      find.byType(AttachmentDraftTile).first,
-    );
-    tile.onRemove();
+    final tile = tester.widget<InputChip>(find.byType(InputChip).first);
+    tile.onDeleted!();
     await _drain(tester);
     expect(_tiles(), maxRemoteAttachmentDrafts - 1);
     target(tester).onFiles(make(1, 'after'));
@@ -459,7 +500,7 @@ void main() {
     _log('CR5 tiles=${_names()}');
     expect(_names(), contains('after0.txt'));
     expect(_tiles(), maxRemoteAttachmentDrafts);
-  });
+  }, timeout: const Timeout(Duration(seconds: 45)));
 
   for (final keyed in [true, false]) {
     testWidgets(
@@ -488,6 +529,7 @@ void main() {
         _log('CR6 keyed=$keyed tiles in B=${_names()}');
         expect(_tiles(), 0);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 }

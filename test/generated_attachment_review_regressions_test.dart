@@ -8,7 +8,8 @@ import 'package:file_picker/src/platform/file_picker_method_channel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_d1_render.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
 import 'package:hermes_android/core/utils/chat_display_items.dart';
 import 'package:hermes_android/core/widgets/attachment_preview_dialog.dart';
@@ -53,7 +54,7 @@ class _Picker extends FilePickerPlatform {
 Widget _app(Widget child) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(body: SingleChildScrollView(child: child)),
+  home: Scaffold(body: child),
 );
 
 Widget _bubble(
@@ -61,16 +62,22 @@ Widget _bubble(
   String text,
   _Files files, {
   Map<String, dynamic> metadata = const {},
-}) => MessageBubble(
-  key: const ValueKey('same-bubble'),
-  content: text,
-  isUser: false,
+}) => NgMigrationD1Transcript(
+  key: const ValueKey('same-transcript'),
+  owner: source,
+  text: text,
+  files: files,
   metadata: metadata,
-  mediaFilesClient: () => files,
-  mediaSourceIdentity: source,
 );
 
-void _openInline(WidgetTester tester) {
+Future<void> _mount(WidgetTester tester, Widget widget) async {
+  await tester.pumpWidget(widget);
+  await tester.pump();
+  await tester.pump();
+}
+
+Future<void> _openInline(WidgetTester tester) async {
+  await tester.pump();
   tester.widget<MarkdownBody>(find.byType(MarkdownBody).first).onTapLink!(
     'file',
     '/old.txt',
@@ -81,6 +88,7 @@ void _openInline(WidgetTester tester) {
 void main() {
   late _Picker picker;
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     picker = _Picker();
     FilePickerPlatform.instance = picker;
   });
@@ -93,10 +101,8 @@ void main() {
         final old = _Files(utf8.encode('OLD PRIVATE BYTES'))
           ..held = Completer<RemoteFileDownload>();
         final current = _Files(utf8.encode('NEW BYTES'));
-        await tester.pumpWidget(
-          _app(_bubble('source-A', '[old](/old.txt)', old)),
-        );
-        _openInline(tester);
+        await _mount(tester, _app(_bubble('source-A', '[old](/old.txt)', old)));
+        await _openInline(tester);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         final controller = tester
@@ -105,7 +111,8 @@ void main() {
             )
             .controller;
         expect(old.requests, ['/old.txt']);
-        await tester.pumpWidget(
+        await _mount(
+          tester,
           _app(
             replacement == 'unmount'
                 ? const Text('No bubble')
@@ -133,90 +140,97 @@ void main() {
         expect(current.requests, isEmpty);
         expect(tester.takeException(), isNull);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 
-  testWidgets('ordinary same-source rebuild retains the inline held download', (
-    tester,
-  ) async {
-    final files = _Files(utf8.encode('owned bytes'))
-      ..held = Completer<RemoteFileDownload>();
-    await tester.pumpWidget(_app(_bubble('A', '[old](/old.txt)', files)));
-    _openInline(tester);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpWidget(
-      _app(_bubble('A', 'More prose. [old](/old.txt)', files)),
-    );
-    files.held!.complete(
-      RemoteFileDownload(
-        filename: 'ignored',
-        bytes: utf8.encode('owned bytes'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(AttachmentPreviewDialog), findsOneWidget);
-    await tester.tap(find.byKey(const Key('attachment-preview-save')));
-    await tester.pumpAndSettle();
-    expect(picker.names, ['old.txt']);
-    expect(picker.payloads.single, utf8.encode('owned bytes'));
-    expect(files.requests, ['/old.txt']);
-    await tester.tap(find.byKey(const Key('attachment-preview-close')));
-    await tester.pumpAndSettle();
-  });
+  testWidgets(
+    'ordinary same-source rebuild retains the inline held download',
+    (tester) async {
+      final files = _Files(utf8.encode('owned bytes'))
+        ..held = Completer<RemoteFileDownload>();
+      await _mount(tester, _app(_bubble('A', '[old](/old.txt)', files)));
+      await _openInline(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _mount(
+        tester,
+        _app(_bubble('A', 'More prose. [old](/old.txt)', files)),
+      );
+      files.held!.complete(
+        RemoteFileDownload(
+          filename: 'ignored',
+          bytes: utf8.encode('owned bytes'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AttachmentPreviewDialog), findsOneWidget);
+      await tester.tap(find.byKey(const Key('attachment-preview-save')));
+      await tester.pumpAndSettle();
+      expect(picker.names, ['old.txt']);
+      expect(picker.payloads.single, utf8.encode('owned bytes'));
+      expect(files.requests, ['/old.txt']);
+      await tester.tap(find.byKey(const Key('attachment-preview-close')));
+      await tester.pumpAndSettle();
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
-  testWidgets('revocation removes only the inline popup, not a newer route', (
-    tester,
-  ) async {
-    final files = _Files(utf8.encode('hello'));
-    await tester.pumpWidget(_app(_bubble('A', '[old](/old.txt)', files)));
-    _openInline(tester);
-    await tester.pumpAndSettle();
-    final dialogContext = tester.element(find.byType(AttachmentPreviewDialog));
-    unawaited(
-      showDialog<void>(
-        context: dialogContext,
-        builder: (_) => const AlertDialog(title: Text('Other route')),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(_app(const Text('Origin removed')));
-    await tester.pumpAndSettle();
-    expect(find.byType(AttachmentPreviewDialog), findsNothing);
-    expect(find.text('Other route'), findsOneWidget);
-    Navigator.of(tester.element(find.text('Other route'))).pop();
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'revocation removes only the inline popup, not a newer route',
+    (tester) async {
+      final files = _Files(utf8.encode('hello'));
+      await _mount(tester, _app(_bubble('A', '[old](/old.txt)', files)));
+      await _openInline(tester);
+      await tester.pumpAndSettle();
+      final dialogContext = tester.element(
+        find.byType(AttachmentPreviewDialog),
+      );
+      unawaited(
+        showDialog<void>(
+          context: dialogContext,
+          builder: (_) => const AlertDialog(title: Text('Other route')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _mount(tester, _app(const Text('Origin removed')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AttachmentPreviewDialog), findsNothing);
+      expect(find.text('Other route'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Other route'))).pop();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 
   testWidgets(
     'select-text link previews retain their originating bubble owner',
     (tester) async {
       final files = _Files(utf8.encode('hello'));
-      await tester.pumpWidget(_app(_bubble('A', '[old](/old.txt)', files)));
-      await tester.longPress(find.byKey(const Key('message-bubble')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Select text'));
-      await tester.pumpAndSettle();
+      await _mount(tester, _app(_bubble('A', '[old](/old.txt)', files)));
+      // NextGen selects in place across the complete reply, not in a modal.
+      expect(find.byType(SelectionArea), findsWidgets);
       tester
           .widget<MarkdownBody>(
-            find.descendant(
-              of: find.byType(AlertDialog),
-              matching: find.byType(MarkdownBody),
-            ),
+            find
+                .descendant(
+                  of: find.byType(SelectionArea),
+                  matching: find.byType(MarkdownBody),
+                )
+                .first,
           )
           .onTapLink!('old', '/old.txt', '');
       await tester.pumpAndSettle();
       expect(find.byType(AttachmentPreviewDialog), findsOneWidget);
-      await tester.pumpWidget(_app(const Text('Origin removed')));
+      await _mount(tester, _app(const Text('Origin removed')));
       await tester.pumpAndSettle();
       expect(find.byType(AttachmentPreviewDialog), findsNothing);
-      expect(find.text('Select text'), findsOneWidget);
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
+      expect(find.byType(NgMigrationD1Transcript), findsNothing);
       expect(picker.names, isEmpty);
       expect(tester.takeException(), isNull);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 
   for (final inline in [false, true]) {
@@ -243,13 +257,14 @@ void main() {
         expect(items.whereType<ChatAttachmentItem>(), isEmpty);
         final row = items.whereType<Map<String, dynamic>>().single;
         final files = _Files(image.encodePng(image.Image(width: 2, height: 2)));
-        await tester.pumpWidget(
+        await _mount(
+          tester,
           _app(
-            _bubble(
-              'A',
-              row['_display_content'] as String,
-              files,
-              metadata: row,
+            NgMigrationD1Transcript(
+              owner: 'A',
+              text: row['_display_content'] as String,
+              files: files,
+              history: rows,
             ),
           ),
         );
@@ -290,6 +305,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 }

@@ -1,76 +1,107 @@
+// Browser/Quick durability and Activity safety through actual NextGen pages.
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/operational_activity_store.dart';
 import 'package:hermes_android/core/services/quick_chat_store.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/activity_feed.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/core/widgets/activity_pane.dart';
-import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/ui/more_page.dart';
+import 'package:hermes_android/nextgen/ui/unassigned_page.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// This platform interface is already used by the original durability fixture.
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'support/ng_migration_d1_browser.dart';
+import 'support/ng_migration_d1_browser_flow.dart';
 
-Session row(
-  String title, {
-  String id = 'chat',
-  String? root,
-  bool archived = false,
-}) => Session(
-  id: id,
-  title: title,
-  model: 'model',
-  source: 'cli',
-  messageCount: 4,
-  isActive: false,
-  preview: 'Retained preview',
-  startedAt: 1,
-  lastActive: DateTime.now().millisecondsSinceEpoch / 1000,
-  lineageRootId: root,
-  archived: archived,
-);
-Widget app(Widget child) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  theme: hermesTheme(Brightness.dark),
-  home: Scaffold(body: child),
-);
-Future<void> frames(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 350));
-  await tester.pump(const Duration(milliseconds: 350));
-}
-
-Future<void> rename(WidgetTester tester, String title) async {
-  await tester.tap(find.byTooltip('Chat actions').last);
-  await frames(tester);
-  await tester.tap(find.text('Rename'));
-  await frames(tester);
-  await tester.enterText(find.byType(TextFormField), title);
-  await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
-  await frames(tester);
-}
-
-SavedConnection connection(String id, {bool dashboard = false}) =>
-    SavedConnection(
+class _Server {
+  String title = 'Initial', id = 'chat';
+  String? root;
+  bool archived = false, fail = false;
+  int activeReads = 0, archiveReads = 0, patches = 0;
+  Completer<http.Response>? held;
+  Map<String, Object?> row() => {
+    'id': id,
+    'lineage_root_id': ?root,
+    'title': title,
+    'source': 'cli',
+    'model': 'model',
+    'message_count': 4,
+    'preview': 'Retained preview',
+    'started_at': 1,
+    'last_active': 2,
+    'archived': archived,
+    'pinned': true,
+  };
+  late final client = MockClient((r) async {
+    if (r.url.path == '/') {
+      return http.Response(
+        'window.__HERMES_SESSION_TOKEN__="fixture-token";',
+        200,
+      );
+    }
+    if (r.method == 'PATCH') {
+      patches++;
+      final body = jsonDecode(r.body) as Map;
+      if (body.containsKey('title')) title = body['title'] as String;
+      if (body.containsKey('archived')) archived = body['archived'] as bool;
+      return http.Response(jsonEncode({'session': row()}), 200);
+    }
+    if (r.url.queryParameters['archived'] == 'only') {
+      archiveReads++;
+      return http.Response(
+        jsonEncode({
+          'sessions': archived ? [row()] : [],
+          'total': archived ? 1 : 0,
+        }),
+        200,
+      );
+    }
+    if (r.url.path.endsWith('/messages')) {
+      return http.Response('{"data":[]}', 200);
+    }
+    if (r.url.path.endsWith('/chat')) {
+      return http.Response(jsonEncode({'session': row()}), 200);
+    }
+    activeReads++;
+    final wait = held;
+    held = null;
+    if (wait != null) return wait.future;
+    return fail
+        ? http.Response('{"error":"active offline"}', 503)
+        : http.Response(
+            jsonEncode({
+              'sessions': archived ? [] : [row()],
+              'has_more': false,
+            }),
+            200,
+          );
+  });
+  Future<NgD1Browser> mount(
+    WidgetTester tester, {
+    String id = 'blockers',
+  }) async {
+    final b = await NgD1Browser.create(
+      client,
       id: id,
-      label: 'Test',
-      host: 'fixture.invalid',
-      port: 8642,
-      apiKey: 'fixture',
-      dashboardProxied: dashboard,
+      rpc: (m, p) => {'projects': []},
     );
-http.Response response(Object body) => http.Response(jsonEncode(body), 200);
+    addTearDown(b.dispose);
+    await b.mount(tester);
+    await ngD1Frames(tester);
+    return b;
+  }
+}
+
+Future<void> _archived(WidgetTester t, NgD1Browser b) async {
+  await t.pumpWidget(const SizedBox.shrink());
+  await b.mount(t, page: NgArchivedPage(onOpenSession: b.opened.add));
+  await ngD1Frames(t);
+}
 
 class RejectingPreferences extends InMemorySharedPreferencesStore {
   RejectingPreferences() : super.empty();
@@ -95,7 +126,6 @@ class RejectingPreferences extends InMemorySharedPreferencesStore {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
   test(
     'Quick promotion rejects false durability and repairs phantom cache before retry',
     () async {
@@ -159,7 +189,7 @@ void main() {
   );
 
   testWidgets(
-    'Workspace unarchive keeps retryable expired row after rejected local persistence',
+    'NextGen unarchive keeps retryable expired row after rejected local persistence',
     (tester) async {
       final platform = RejectingPreferences();
       SharedPreferencesStorePlatform.instance = platform;
@@ -169,332 +199,253 @@ void main() {
         'chat',
         expiresAt: DateTime.now().subtract(const Duration(days: 1)),
       );
-      var archived = true;
-      var patches = 0;
-      Map<String, Object?> jsonRow() => {
-        'id': 'chat',
-        'title': 'Expired conversation',
-        'archived': archived,
-        'source': 'cli',
-        'message_count': 4,
-        'started_at': 1,
-      };
-      await tester.pumpWidget(
-        app(
-          WorkspaceScreen(
-            connection: connection('restore-reject', dashboard: true),
-            turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-            testSessionsHttpClient: MockClient((request) async {
-              if (request.method == 'PATCH') {
-                patches++;
-                archived = false;
-                return response({'session': jsonRow()});
-              }
-              if (request.url.path.endsWith('/chat')) {
-                return response({'session': jsonRow()});
-              }
-              return response({
-                'data': request.url.queryParameters['offset'] == '0'
-                    ? [jsonRow()]
-                    : [],
-                'has_more': false,
-              });
-            }),
-            testArchivedSessionsHttpClient: MockClient(
-              (_) async => response({
-                'sessions': archived ? [jsonRow()] : [],
-                'total': archived ? 1 : 0,
-              }),
-            ),
-          ),
-        ),
-      );
-      await frames(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await frames(tester);
+      final server = _Server()
+        ..archived = true
+        ..title = 'Expired conversation';
+      final browser = await server.mount(tester, id: 'restore-reject');
+      await _archived(tester, browser);
       platform.reject = true;
-      await tester.tap(find.byTooltip('Chat actions').last);
-      await frames(tester);
-      await tester.tap(find.text('Unarchive chat'));
-      await frames(tester);
-      expect(patches, 1);
-      expect(find.text('Chat unarchived'), findsNothing);
+      await tester.tap(find.text('Restore'));
+      await ngD1Frames(tester);
+      expect(server.patches, 1);
+      expect(find.text('Restored'), findsNothing);
       expect(find.text('Expired conversation'), findsOneWidget);
-      expect(find.textContaining('Could not update'), findsOneWidget);
+      expect(find.textContaining('Could not'), findsOneWidget);
       expect(
         (await store.load()).statusFor('chat', DateTime.now()),
         QuickChatStatus.archived,
       );
       platform.reject = false;
       await tester.tap(find.text('Retry'));
-      await frames(tester);
-      expect(patches, 2);
-      expect(find.text('Chat unarchived'), findsOneWidget);
+      await ngD1Frames(tester);
+      expect(server.patches, 2);
       await prefs.reload();
       expect(
         (await store.load()).statusFor('chat', DateTime.now()),
         QuickChatStatus.promoted,
       );
-      await tester.pumpWidget(const SizedBox());
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
-
   testWidgets(
     'complete empty archive replaces removed rows while active scan stays held',
     (tester) async {
-      final held = Completer<WorkspaceSessionsData>();
-      late void Function(WorkspaceSessionsData) publish;
-      await tester.pumpWidget(
-        app(
-          WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            initialData: WorkspaceSessionsData(
-              archivedSessions: [row('Removed archive', archived: true)],
-            ),
-            load: () => held.future,
-            loadProgressively: (emit) {
-              publish = emit;
-              return held.future;
-            },
-            onOpenSession: (_) {},
-          ),
-        ),
-      );
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await frames(tester);
+      final server = _Server()
+        ..archived = true
+        ..title = 'Removed archive';
+      final browser = await server.mount(tester);
+      await _archived(tester, browser);
       expect(find.text('Removed archive'), findsOneWidget);
-      publish(
-        const WorkspaceSessionsData(
-          isPartial: true,
-          sessionsKnown: false,
-          archivesKnown: true,
-        ),
-      );
-      await frames(tester);
+      final gate = Completer<http.Response>();
+      server.held = gate;
+      final active = browser.model.refresh();
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete(http.Response('{"data":[]}', 200));
+      });
+      server.archived = false;
+      await _archived(tester, browser);
       expect(find.text('Removed archive'), findsNothing);
-      expect(find.byType(EmptyState), findsOneWidget);
+      expect(find.text('Nothing archived'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-      held.complete(const WorkspaceSessionsData());
-      await tester.pump();
+      gate.complete(http.Response('{"data":[]}', 200));
+      await active;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
-
   for (final failed in [false, true]) {
     testWidgets(
-      'unresolved expired Quick ID cannot claim empty archive: failed=$failed',
+      'unresolved expired Quick ID cannot claim empty NextGen archive: failed=$failed',
       (tester) async {
-        await tester.pumpWidget(
-          app(
-            WorkspaceSessionsScreen(
-              title: 'Chats',
-              view: WorkspaceSessionView.all,
-              embedded: true,
-              load: () async => WorkspaceSessionsData(
-                sessionsKnown: false,
-                isPartial: !failed,
-                sessionsError: failed ? StateError('active offline') : null,
-                archivesKnown: true,
-                archivedQuickChatIds: const {'missing-expired'},
-              ),
-              onOpenSession: (_) {},
-            ),
-          ),
+        final prefs = await SharedPreferences.getInstance();
+        final store = QuickChatStore(prefs, connectionId: 'unknown');
+        await store.record(
+          'missing-expired',
+          expiresAt: DateTime.now().subtract(const Duration(days: 1)),
         );
-        await frames(tester);
-        await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-        await frames(tester);
-        expect(find.byType(EmptyState), findsNothing);
+        final server = _Server()..fail = failed;
+        final browser = await server.mount(tester, id: 'unknown');
+        final gate = Completer<http.Response>();
+        server.held = failed ? null : gate;
+        addTearDown(() {
+          if (!gate.isCompleted) {
+            gate.complete(http.Response('{"data":[]}', 200));
+          }
+        });
+        final read = browser.model.refresh();
+        unawaited(read);
+        await _archived(tester, browser);
+        expect(
+          find.text('Nothing archived'),
+          findsNothing,
+          reason:
+              'an unresolved local expired ID is not an authoritative empty verdict',
+        );
         expect(
           failed ? find.text('Retry') : find.byType(LinearProgressIndicator),
           findsOneWidget,
         );
-        await tester.pumpWidget(const SizedBox());
+        if (!gate.isCompleted) gate.complete(http.Response('{"data":[]}', 200));
+        await read;
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
-
   testWidgets(
-    'Archived Retry resolves unknown Quick history through active authority',
+    'NextGen Archived Retry resolves unknown Quick history through active authority',
     (tester) async {
-      var activeReads = 0;
-      var archiveReads = 0;
-      await tester.pumpWidget(
-        app(
-          WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            load: () async => WorkspaceSessionsData(
-              sessionsKnown: false,
-              sessionsError: StateError('active offline'),
-              archivesKnown: true,
-              archivedQuickChatIds: const {'expired'},
-            ),
-            reloadActive: (_) async {
-              activeReads++;
-              return WorkspaceSessionsData(
-                sessions: [row('Recovered expired chat', id: 'expired')],
-                archivedQuickChatIds: const {'expired'},
-              );
-            },
-            reloadArchives: (_) async {
-              archiveReads++;
-              return [];
-            },
-            onOpenSession: (_) {},
-          ),
-        ),
-      );
-      await frames(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-      await frames(tester);
-      expect(find.byType(EmptyState), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      await QuickChatStore(
+        prefs,
+        connectionId: 'retry',
+      ).record('chat', expiresAt: DateTime(2020));
+      final server = _Server()..fail = true;
+      final browser = await server.mount(tester, id: 'retry');
+      await _archived(tester, browser);
+      expect(find.text('Nothing archived'), findsNothing);
+      final before = server.activeReads;
+      final archiveBefore = server.archiveReads;
+      server.fail = false;
+      server.title = 'Recovered expired chat';
       await tester.tap(find.text('Retry'));
-      await frames(tester);
-      expect(activeReads, 1);
-      expect(
-        archiveReads,
-        0,
-        reason: 'the completed server archive cannot resolve local Quick IDs',
-      );
+      await ngD1Frames(tester);
+      expect(server.activeReads, before + 1);
+      expect(server.archiveReads, archiveBefore);
       expect(find.text('Recovered expired chat'), findsOneWidget);
       expect(find.text('Retry'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
-
-  for (final archives in [false, true]) {
+  for (final archived in [false, true]) {
     testWidgets(
-      'old aggregate preserves fresh ${archives ? 'archive' : 'active'} title epoch after local rename',
+      'old NextGen aggregate preserves fresh ${archived ? 'archive' : 'active'} title epoch after local rename',
       (tester) async {
-        final held = Completer<WorkspaceSessionsData>();
-        final key = GlobalKey<WorkspaceSessionsScreenState>();
-        final initial = row('Initial', archived: archives);
-        WorkspaceSessionsData data(Session r) => WorkspaceSessionsData(
-          sessions: archives ? const [] : [r],
-          archivedSessions: archives ? [r] : const [],
+        final server = _Server()..archived = archived;
+        final browser = await server.mount(tester);
+        if (archived) await _archived(tester, browser);
+        final row = Session.fromJson(server.row());
+        await ngD1OpenChat(tester, browser, row);
+        await tester.tap(find.text('Initial').last);
+        await ngD1Frames(tester);
+        await tester.enterText(
+          find.byType(TextField).last,
+          'Confirmed local rename',
         );
-        await tester.pumpWidget(
-          app(
-            WorkspaceSessionsScreen(
-              key: key,
-              title: 'Chats',
-              view: WorkspaceSessionView.all,
-              embedded: true,
-              initialData: data(initial),
-              load: () => held.future,
-              reloadActive: (_) async =>
-                  data(initial.withTitle('New external title')),
-              reloadArchives: (_) async => [
-                initial.withTitle('New external title'),
+        await tester.tap(find.text('Save'));
+        await ngD1Frames(tester);
+        expect(server.title, 'Confirmed local rename');
+        await ngD1Pop(tester);
+        await ngD1Frames(tester);
+        final gate = Completer<http.Response>();
+        server.held = gate;
+        final oldRead = browser.model.refresh();
+        await ngD1Frames(tester);
+        addTearDown(() {
+          if (!gate.isCompleted) {
+            gate.complete(http.Response('{"data":[]}', 200));
+          }
+        });
+        server.title = 'New external title';
+        final fresh = browser.model.refresh();
+        await ngD1Frames(tester);
+        gate.complete(
+          http.Response(
+            jsonEncode({
+              'sessions': [
+                {...server.row(), 'title': 'Initial'},
               ],
-              onRename: (_, title) async => title,
-              onOpenSession: (_) {},
-            ),
+              'has_more': false,
+            }),
+            200,
           ),
         );
-        if (archives) {
-          await tester.tap(find.widgetWithText(ChoiceChip, 'Archived'));
-          await frames(tester);
-        }
-        await rename(tester, 'Confirmed local rename');
-        expect(find.text('Confirmed local rename'), findsOneWidget);
-        await key.currentState!.refresh();
-        await frames(tester);
-        expect(find.text('New external title'), findsOneWidget);
-        held.complete(data(initial));
-        await frames(tester);
+        await oldRead;
+        await fresh;
+        await ngD1Frames(tester);
+        if (archived) await _archived(tester, browser);
         expect(find.text('New external title'), findsOneWidget);
         expect(find.text('Confirmed local rename'), findsNothing);
-        await tester.pumpWidget(const SizedBox());
+        expect(find.text('Initial'), findsNothing);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
-
   testWidgets(
-    'server pins in initial rows lead before held history completes',
+    'server pins in initial NextGen rows lead before held history completes',
     (tester) async {
-      final held = Completer<WorkspaceSessionsData>();
-      await tester.pumpWidget(
-        app(
-          WorkspaceSessionsScreen(
-            title: 'Chats',
-            view: WorkspaceSessionView.all,
-            embedded: true,
-            initialData: WorkspaceSessionsData(
-              sessions: [row('Pinned conversation').withPinned(true)],
-              archivedIsPartial: true,
-            ),
-            onPin: (_, pinned) async => pinned,
-            load: () => held.future,
-            onOpenSession: (_) {},
-          ),
+      final server = _Server()..title = 'Pinned conversation';
+      final browser = await server.mount(tester);
+      final gate = Completer<http.Response>();
+      server.held = gate;
+      final read = browser.model.refresh();
+      await ngD1Frames(tester);
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete(http.Response('{"data":[]}', 200));
+      });
+      expect(find.text('PINNED'), findsOneWidget);
+      expect(browser.model.sessions.single.pinned, isTrue);
+      gate.complete(
+        http.Response(
+          jsonEncode({
+            'sessions': [server.row()],
+            'has_more': false,
+          }),
+          200,
         ),
       );
-      await frames(tester);
-      expect(find.text('Pinned'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-      held.complete(const WorkspaceSessionsData());
-      await tester.pump();
+      await read;
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
-
-  for (final view in [
-    WorkspaceSessionView.search,
-    WorkspaceSessionView.unassigned,
-  ]) {
+  for (final unassigned in [false, true]) {
     testWidgets(
-      'standalone ${view.name} rename reconciles retained embedded Chats',
+      'NextGen ${unassigned ? 'unassigned' : 'search'} rename reconciles retained browser',
       (tester) async {
-        var title = 'Initial title';
-        await tester.pumpWidget(
-          app(
-            WorkspaceScreen(
-              connection: connection('standalone-${view.name}'),
-              sessionsLoader: () async => [row(title)],
-              turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-              testSessionsHttpClient: MockClient((request) async {
-                title = (jsonDecode(request.body) as Map)['title'] as String;
-                return response({
-                  'session': {'id': 'chat', 'title': title},
-                });
-              }),
-            ),
-          ),
-        );
-        await frames(tester);
-        if (view == WorkspaceSessionView.search) {
-          await tester.tap(find.byTooltip('Search all chats'));
+        final server = _Server()..title = 'Initial title';
+        final browser = await server.mount(tester);
+        if (unassigned) {
+          await browser.mount(
+            tester,
+            page: NgUnassignedPage(onOpenSession: browser.opened.add),
+          );
+          await ngD1Frames(tester);
         } else {
-          await tester.tap(find.text('More').last);
-          await frames(tester);
-          await tester.tap(find.text('Unassigned chats'));
+          browser.model.search('title');
+          await ngD1Frames(tester);
         }
-        await frames(tester);
-        await rename(tester, 'Standalone saved title');
-        await tester.pageBack();
-        await frames(tester);
-        if (view == WorkspaceSessionView.unassigned) {
-          await tester.tap(find.text('Chats').last);
-          await frames(tester);
-        }
+        await tester.tap(find.text('Initial title'));
+        await ngD1OpenChat(tester, browser, browser.opened.last);
+        await tester.tap(find.text('Initial title').last);
+        await ngD1Frames(tester);
+        await tester.enterText(
+          find.byType(TextField).last,
+          'Standalone saved title',
+        );
+        await tester.tap(find.text('Save'));
+        await ngD1Frames(tester);
+        expect(server.patches, 1);
+        await ngD1Pop(tester);
+        await ngD1Frames(tester);
+        await browser.mount(tester);
+        await ngD1Frames(tester);
         expect(find.text('Standalone saved title'), findsOneWidget);
         expect(find.text('Initial title'), findsNothing);
-        await tester.pumpWidget(const SizedBox());
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
-
   testWidgets(
-    'persisted historical Activity tip retains root across workspace and preference restart',
+    'persisted historical Activity tip retains root across NextGen and preference restart',
     (tester) async {
+      final server = _Server()
+        ..id = 'tip-1'
+        ..root = 'root'
+        ..title = 'Conversation';
+      final browser = await server.mount(tester, id: 'lineage-restart');
       final store = OperationalActivityStore();
-      final c = connection('lineage-restart');
       final controller = GatewayTurnApplicationController(activityStore: store);
-      final scope = controller.normalSessionFor(c).scope;
+      final scope = controller
+          .normalSessionFor(browser.gateway.connection)
+          .scope;
       await store.put(
         OperationalActivityRecord(
           scope: scope,
@@ -505,115 +456,75 @@ void main() {
           updatedAtEpochMs: DateTime.now().millisecondsSinceEpoch,
         ),
       );
-      Widget workspace(
-        GatewayTurnApplicationController owner,
-        String tip,
-        List<String> opened,
-      ) => app(
-        WorkspaceScreen(
-          connection: c,
-          turnApplicationController: owner,
-          sessionsLoader: () async => [
-            row('Conversation', id: tip, root: 'root'),
-          ],
-          onOpenSession: (session) => opened.add(session.id),
-        ),
-      );
-      await tester.pumpWidget(workspace(controller, 'tip-1', []));
-      await frames(tester);
-      await tester.tap(find.text('Activity').last);
-      await frames(tester);
-      expect(find.text('Conversation'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
       await controller.close();
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
-      final durable = prefs.getKeys().fold<Map<String, Object>>(
-        {},
-        (all, key) => all..[key] = prefs.get(key)!,
-      );
+      final durable = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
       SharedPreferences.setMockInitialValues(durable);
-      final replacement = GatewayTurnApplicationController();
-      final opened = <String>[];
-      await tester.pumpWidget(workspace(replacement, 'tip-2', opened));
-      await frames(tester);
-      await tester.tap(find.text('Activity').last);
-      await frames(tester);
-      final feed = await tester
-          .widget<ActivityPane>(find.byType(ActivityPane))
-          .loadFeed();
-      expect(
-        feed.groups
-            .expand((group) => group.items)
-            .map((item) => item.sessionId),
-        ['tip-2'],
+      server.id = 'tip-2';
+      final restarted = await NgD1Browser.create(
+        server.client,
+        id: 'lineage-restart',
       );
+      addTearDown(restarted.dispose);
+      await restarted.mount(
+        tester,
+        page: NgMorePage(onOpenSession: restarted.opened.add),
+      );
+      await ngD1Frames(tester);
+      await tester.tap(find.text('Activity'));
+      await ngD1Frames(tester);
       expect(find.text('Conversation'), findsOneWidget);
       await tester.tap(find.text('Conversation'));
-      await frames(tester);
-      expect(opened, ['tip-2']);
-      await tester.pumpWidget(const SizedBox());
-      await replacement.close();
+      await ngD1Frames(tester);
+      expect(restarted.opened.map((s) => s.id), ['tip-2']);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
-
   testWidgets(
-    'uncached Activity root lookup navigates to canonical returned tip',
+    'uncached NextGen Activity root lookup navigates to canonical returned tip',
     (tester) async {
-      final opened = <String>[];
       var lookups = 0;
-      await tester.pumpWidget(
-        app(
-          WorkspaceScreen(
-            connection: connection('fallback'),
-            sessionsLoader: () async => [],
-            activityFeedLoader: (_, _) async => ActivityFeed(
-              groups: [
-                ActivityGroup(
-                  kind: ActivityGroupKind.completed,
-                  totalCount: 1,
-                  items: [
-                    ActivityItem(
-                      sessionId: 'root',
-                      clientTurnId: 'turn',
-                      title: 'Older activity',
-                      label: 'Completed',
-                      status: HermesStatus.completed,
-                      updatedAt: DateTime.now(),
-                    ),
-                  ],
-                ),
-              ],
-              blockedCount: 0,
-              runningCount: 0,
-            ),
-            testSessionsHttpClient: MockClient((_) async {
-              lookups++;
-              return response({
-                'data': [
-                  {
-                    'id': 'current-tip',
-                    '_lineage_root_id': 'root',
-                    'title': 'Canonical conversation',
-                    'source': 'cli',
-                  },
-                ],
-                'has_more': false,
-              });
-            }),
-            onOpenSession: (session) => opened.add(session.id),
-          ),
+      final browser = await NgD1Browser.create(
+        MockClient((r) async {
+          if (r.url.path.endsWith('/root')) {
+            lookups++;
+            return http.Response(
+              '{"session":{"id":"canonical-tip","title":"Canonical title"}}',
+              200,
+            );
+          }
+          return http.Response('{"data":[]}', 200);
+        }),
+        id: 'activity-lookup',
+      );
+      addTearDown(browser.dispose);
+      final activity = OperationalActivityStore();
+      final owner = GatewayTurnApplicationController(activityStore: activity);
+      addTearDown(owner.close);
+      await activity.put(
+        OperationalActivityRecord(
+          scope: owner.normalSessionFor(browser.gateway.connection).scope,
+          localSessionId: 'local',
+          storedSessionId: 'root',
+          turnId: 'actual-turn',
+          state: OperationalActivityState.completed,
+          updatedAtEpochMs: DateTime.now().millisecondsSinceEpoch,
         ),
       );
-      await frames(tester);
-      await tester.tap(find.text('Activity').last);
-      await frames(tester);
-      await tester.tap(find.text('Older activity'));
-      await frames(tester);
+      await browser.mount(
+        tester,
+        page: NgMorePage(onOpenSession: browser.opened.add),
+      );
+      await ngD1Frames(tester);
+      await tester.tap(find.text('Activity'));
+      await ngD1Frames(tester);
+      await tester.tap(find.textContaining('root'));
+      await ngD1Frames(tester);
       expect(lookups, 1);
-      expect(opened, ['current-tip']);
-      expect(find.text('This chat is no longer available'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
+      expect(browser.opened.map((s) => s.id), ['canonical-tip']);
+      expect(browser.opened.single.title, 'Canonical title');
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }

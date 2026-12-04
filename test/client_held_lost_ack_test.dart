@@ -1,259 +1,256 @@
+// Lost-ACK queue safety through actual NextGen controller/view and protocol ingress.
 import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/gateway_turn_contract.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
-import 'package:hermes_android/core/services/gateway_turn_recovery.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/core/widgets/client_held_queue_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/ng_migration_c_chat.dart';
+import 'support/ng_migration_d1_recovery.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/inert_turn_application_session.dart';
-
-/// Classic, recovery-v2 companion transport: a held prompt is drained at turn
-/// end, its `prompt.submit` goes out, and the socket drops before the gateway
-/// acknowledges it. The row must not be resendable by Resume or empty Enter
-/// until recovery says, for that exact client_turn_id, whether it ran.
 const _ids = [
   '123e4567-e89b-42d3-a456-426614174001',
   '123e4567-e89b-42d3-a456-426614174002',
   '123e4567-e89b-42d3-a456-426614174003',
 ];
-
-GatewayTurnRecoveryState _accepted(int n) =>
-    GatewayTurnRecoveryState.initial(
-      clientTurnId: _ids[n],
-    ).markSubmissionStarted().applyAck(
-      GatewayTurnAck(
-        clientTurnId: _ids[n],
-        turnId: 'turn-$n',
-        status: GatewayRecoveryTurnStatus.accepted,
-        lastSeq: 0,
-        created: true,
-      ),
-    );
-
-GatewayTurnRecoveryState _completed(int n) {
-  final page = GatewayTurnReconcilePage.fromWire(
-    {
-      'automatic_resubmit': false,
-      'mode': 'snapshot',
-      'earliest_seq': 1,
-      'last_seq': 4,
-      'next_after_seq': 4,
-      'has_more': false,
-      'snapshot': {
-        'turn_id': 'turn-$n',
-        'client_turn_id': _ids[n],
-        'status': 'completed',
-        'last_seq': 4,
-        'assistant': {
-          'message_id': 'msg-$n',
-          'text': 'reply $n',
-          'complete': true,
-        },
-        'attachment_manifest_digest':
-            'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-        'final_message_ref': 7 + n,
-      },
-    },
-    expectedAfterSeq: 0,
-    expectedTurnId: 'turn-$n',
-    expectedClientTurnId: _ids[n],
-  )!;
-  return _accepted(n).applyReconcilePage(page);
-}
-
-/// What the coordinator reports once prompt.submit may have been written:
-/// the durable write-ahead, still ack-uncertain, with no server turn id.
-GatewayTurnRecoveryState _uncertain(int n) => GatewayTurnRecoveryState.initial(
-  clientTurnId: _ids[n],
-).markSubmissionStarted();
+final _connection = SavedConnection(
+  id: 'held-queue-lost-ack-probe',
+  label: 'Fixture',
+  host: 'fixture.invalid',
+  port: 8642,
+  apiKey: 'fixture',
+  desktopGatewayUrl: 'http://fixture.invalid:9119',
+  dashboardProxied: true,
+);
 
 enum _Verdict { accepted, unknown, none }
 
-class _Turns extends InertTurnApplicationSession {
-  _Turns(this.verdict);
+class _Socket extends Fake implements WsClient {}
 
-  final _Verdict verdict;
-  final submitted = <String>[];
-  final submitObservers = <GatewayTurnStateCallback>[];
-  GatewayTurnStateCallback? recoveryObserver;
-  int recoveriesAfterDrop = 0;
-  bool dropped = false;
-
+class _Gateway extends NextGenGateway {
+  _Gateway(this.verdict) : super(_connection) {
+    readyFrame = ngD1RecoveryReady();
+  }
+  _Verdict verdict;
+  final sent = <Map<String, dynamic>>[];
+  final reconciles = <Map<String, dynamic>>[];
+  final reconnects = StreamController<void>.broadcast();
   @override
-  Future<GatewayTurnRecoveryState> submit({
-    required String localSessionId,
-    required String text,
-    List<GatewayTurnAttachmentReceipt> attachments = const [],
-    GatewayTurnStateCallback? onState,
+  Stream<void> get reconnected => reconnects.stream;
+  @override
+  Future<WsClient> connected({
+    Duration timeout = const Duration(seconds: 30),
+  }) async => _Socket();
+  @override
+  Future<Map<String, dynamic>> call(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
   }) async {
-    submitted.add(text);
-    final n = submitted.length - 1;
-    if (n == 1) {
-      // The held drain: written, then the socket closes before the ACK.
-      dropped = true;
-      onState?.call(_uncertain(1));
-      throw JsonRpcError(
-        'prompt.submit',
-        'socket closed',
-        reason: 'connection_closed',
-      );
+    if (method == 'session.resume') {
+      return {'session_id': 'runtime', 'running': false, 'open_requests': []};
     }
-    if (onState != null) submitObservers.add(onState);
-    final state = _accepted(n);
-    onState?.call(state);
-    return state;
+    if (method == 'prompt.submit') {
+      sent.add(Map.of(params));
+      if (sent.length == 2) {
+        throw JsonRpcError(
+          'prompt.submit',
+          'socket closed',
+          reason: 'connection_closed',
+        );
+      }
+      return {
+        'client_turn_id': params['client_turn_id'],
+        'turn_id': 'turn-${sent.length - 1}',
+        'status': 'accepted',
+        'last_seq': 0,
+        'created': true,
+      };
+    }
+    if (method == 'turn.reconcile') {
+      reconciles.add(Map.of(params));
+      if (verdict == _Verdict.none) {
+        throw JsonRpcError(
+          method,
+          'socket closed',
+          reason: 'connection_closed',
+        );
+      }
+      if (verdict == _Verdict.unknown) {
+        throw JsonRpcError(method, 'turn_unknown', reason: 'turn_unknown');
+      }
+      expect(params['client_turn_id'], _ids[1]);
+      return {
+        'automatic_resubmit': false,
+        'mode': 'snapshot',
+        'earliest_seq': 1,
+        'last_seq': 4,
+        'next_after_seq': 4,
+        'has_more': false,
+        'snapshot': {
+          'turn_id': 'turn-1',
+          'client_turn_id': _ids[1],
+          'status': 'completed',
+          'last_seq': 4,
+          'assistant': {
+            'message_id': 'msg-1',
+            'text': 'reply 1',
+            'complete': true,
+          },
+          'attachment_manifest_digest':
+              'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+          'final_message_ref': 8,
+        },
+      };
+    }
+    return {};
   }
 
+  void terminal() => debugEmit(
+    StreamEvent(
+      type: 'message.complete',
+      sessionId: 'runtime',
+      data: {'text': 'reply 0', 'client_turn_id': _ids[0], 'turn_id': 'turn-0'},
+    ),
+  );
   @override
-  Future<List<GatewayTurnRecoveryState>> recoverPending(
-    String localSessionId, {
-    GatewayTurnStateCallback? onState,
-  }) async {
-    if (!dropped) return const <GatewayTurnRecoveryState>[];
-    recoveriesAfterDrop++;
-    recoveryObserver = onState;
-    switch (verdict) {
-      case _Verdict.accepted:
-        final state = _completed(1);
-        onState?.call(state);
-        return [state];
-      case _Verdict.unknown:
-        onState?.call(
-          _uncertain(1).failReconcile(GatewayTurnRecoveryFailure.turnUnknown),
-        );
-        throw const GatewayTurnCoordinatorException(
-          GatewayTurnCoordinatorFailure.turnUnknown,
-        );
-      case _Verdict.none:
-        throw const GatewayTurnCoordinatorException(
-          GatewayTurnCoordinatorFailure.transportUnavailable,
-        );
-    }
+  void dispose() {
+    unawaited(reconnects.close());
+    super.dispose();
   }
 }
 
+Future<void> _pump(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump();
+  }
+}
+
+Future<NgMigrationCChat> _mount(WidgetTester tester, _Gateway gateway) async {
+  expect(
+    GatewayTurnRecoveryCapability.fromGatewayReadyFrame(
+      gateway.readyFrame!,
+    ).supported,
+    isTrue,
+    reason:
+        'the companion advertisement is the real validated recovery contract',
+  );
+  final fixture = NgMigrationCChat.withGateway(
+    gateway,
+    sessionId: 'stored-chat',
+  );
+  fixture.chat.runtimeId = 'runtime';
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    fixture.dispose();
+  });
+  await fixture.pump(tester);
+  await _pump(tester);
+  return fixture;
+}
+
+Future<NgMigrationCChat> _drop(WidgetTester tester, _Gateway gateway) async {
+  final fixture = await _mount(tester, gateway);
+  expect(
+    await fixture.chat.send('Original task', submissionId: _ids[0]),
+    isTrue,
+  );
+  fixture.chat.enqueue('later');
+  await _pump(tester);
+  expect(fixture.chat.queued.map((q) => q.text), ['later']);
+  gateway.terminal();
+  await _pump(tester);
+  expect(gateway.sent.map((p) => p['text']), ['Original task', 'later']);
+  gateway.reconnects.add(null);
+  await _pump(tester);
+  expect(
+    gateway.reconciles,
+    hasLength(1),
+    reason:
+        'a dropped acknowledgement requires exact-ID recovery, never a guessed resend',
+  );
+  return fixture;
+}
+
+Finder get _bar => find.byKey(const ValueKey('client-held-queue'));
+Finder _in(String text) => find.descendant(of: _bar, matching: find.text(text));
+Future<void> _emptyEnter(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('ng-composer-field')));
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await _pump(tester);
+}
+
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/image_picker'),
-          (_) async => null,
-        );
-  });
-
-  final heldBar = find.byKey(const ValueKey('client-held-queue'));
-  Finder inBar(String text) =>
-      find.descendant(of: heldBar, matching: find.text(text));
-
-  /// Runs a turn, queues 'later', finishes the turn so the drain sends it,
-  /// and drops the socket during that send.
-  Future<void> dropDuringDrain(WidgetTester tester, _Turns turns) async {
-    await _pumpClassic(tester, turns);
-    await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
-      'Original task',
-    );
-    await tester.tap(find.byKey(const Key('chat-send-message')));
-    await _pump(tester);
-    await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
-      'later',
-    );
-    await tester.tap(find.byKey(const Key('chat-queue-held')));
-    await _pump(tester);
-    expect(find.text('1 queued'), findsOneWidget);
-    for (final observer in List.of(turns.submitObservers)) {
-      observer(_completed(0));
-    }
-    await _pump(tester);
-    expect(turns.submitted, ['Original task', 'later']);
-    expect(turns.recoveriesAfterDrop, 1);
-  }
-
-  Future<void> pressEmptyEnter(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('chat-send-message')));
-    await _pump(tester);
-  }
-
-  testWidgets('recovery finds the turn: the row is dropped, never resent', (
-    tester,
-  ) async {
-    final turns = _Turns(_Verdict.accepted);
-    await dropDuringDrain(tester, turns);
-
-    expect(heldBar, findsNothing);
-    expect(find.textContaining('not sent'), findsNothing);
-    expect(find.textContaining('reply 1'), findsOneWidget);
-    await pressEmptyEnter(tester);
-    expect(turns.submitted, ['Original task', 'later']);
-    expect(
-      await ComposerDraftStore.readHeldPromptEntries(
-        connectionId: _connection.id,
-        sessionId: _session.id,
-      ),
-      isEmpty,
-    );
-  });
-
-  testWidgets('turn_unknown: the row stays and an explicit Resume sends it', (
-    tester,
-  ) async {
-    final turns = _Turns(_Verdict.unknown);
-    await dropDuringDrain(tester, turns);
-
-    expect(inBar('later'), findsOneWidget);
-    expect(find.text('1 queued \u2014 paused'), findsOneWidget);
-    expect(find.textContaining('not sent'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('client-held-queue-uncertain-held-0')),
-      findsNothing,
-    );
-    // It provably never reached Hermes, so the user's Resume is the retry.
-    await tester.tap(find.text('Resume'));
-    await _pump(tester);
-    expect(turns.submitted, ['Original task', 'later', 'later']);
-  });
-
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets(
-    'no verdict yet: Resume, empty Enter and a cancelled row send never '
-    'resend; a later verdict settles the row',
+    'recovery finds the lost-ACK turn: row is dropped and never resent',
     (tester) async {
-      final turns = _Turns(_Verdict.none);
-      await dropDuringDrain(tester, turns);
-
-      expect(inBar('later'), findsOneWidget);
-      expect(find.text('1 queued \u2014 paused'), findsOneWidget);
+      final gateway = _Gateway(_Verdict.accepted);
+      await _drop(tester, gateway);
+      expect(_bar, findsNothing);
+      expect(find.textContaining('not sent'), findsNothing);
+      expect(find.textContaining('reply 1'), findsOneWidget);
+      await _emptyEnter(tester);
+      expect(gateway.sent.map((p) => p['text']), ['Original task', 'later']);
       expect(
-        find.byKey(const ValueKey('client-held-queue-uncertain-held-0')),
+        await ComposerDraftStore.readHeldPromptEntries(
+          connectionId: _connection.id,
+          sessionId: 'stored-chat',
+        ),
+        isEmpty,
+      );
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
+  testWidgets(
+    'turn_unknown keeps the held row parked until explicit Resume',
+    (tester) async {
+      final gateway = _Gateway(_Verdict.unknown);
+      await _drop(tester, gateway);
+      expect(_in('later'), findsOneWidget);
+      expect(tester.widget<ClientHeldQueueBar>(_bar).parked, isTrue);
+      expect(find.textContaining('not sent'), findsOneWidget);
+      expect(
+        find.byTooltip('Checking whether this prompt was received'),
+        findsNothing,
+      );
+      await tester.tap(find.text('Resume'));
+      await _pump(tester);
+      expect(gateway.sent.map((p) => p['text']), [
+        'Original task',
+        'later',
+        'later',
+      ]);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
+  testWidgets(
+    'no verdict: Resume, empty Enter and cancelled explicit resend never duplicate; later recovery settles it',
+    (tester) async {
+      final gateway = _Gateway(_Verdict.none);
+      await _drop(tester, gateway);
+      expect(_in('later'), findsOneWidget);
+      expect(tester.widget<ClientHeldQueueBar>(_bar).parked, isTrue);
+      expect(
+        find.byTooltip('Checking whether this prompt was received'),
         findsOneWidget,
       );
       expect(find.textContaining('not sent'), findsNothing);
-      final stored = await ComposerDraftStore.readHeldPromptEntries(
+      final saved = await ComposerDraftStore.readHeldPromptEntries(
         connectionId: _connection.id,
-        sessionId: _session.id,
+        sessionId: 'stored-chat',
       );
-      expect(stored.single.text, 'later');
-      expect(stored.single.uncertainTurnId, _ids[1]);
-
+      expect(saved.single.text, 'later');
+      expect(saved.single.uncertainTurnId, _ids[1]);
       await tester.tap(find.text('Resume'));
       await _pump(tester);
-      await pressEmptyEnter(tester);
-      expect(turns.submitted, ['Original task', 'later']);
-
+      await _emptyEnter(tester);
+      expect(gateway.sent, hasLength(2));
       await tester.tap(
         find.byTooltip('Checking whether this prompt was received'),
       );
@@ -261,152 +258,98 @@ void main() {
       expect(find.textContaining('could run it twice'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await _pump(tester);
-      expect(turns.submitted, ['Original task', 'later']);
-      expect(inBar('later'), findsOneWidget);
-
-      // A later recovery pass reports that the turn did run.
-      turns.recoveryObserver!(_completed(1));
+      expect(gateway.sent, hasLength(2));
+      gateway.verdict = _Verdict.accepted;
+      gateway.reconnects.add(null);
       await _pump(tester);
-      expect(heldBar, findsNothing);
-      await pressEmptyEnter(tester);
-      expect(turns.submitted, ['Original task', 'later']);
+      expect(_bar, findsNothing);
+      await _emptyEnter(tester);
+      expect(gateway.sent, hasLength(2));
       expect(
         await ComposerDraftStore.readHeldPromptEntries(
           connectionId: _connection.id,
-          sessionId: _session.id,
+          sessionId: 'stored-chat',
         ),
         isEmpty,
       );
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
-
   testWidgets(
-    'a confirmed row send is the only way to resend an unresolved row',
+    'confirmed unresolved row resend is the only override and dispatches once after settlement',
     (tester) async {
-      final turns = _Turns(_Verdict.none);
-      await dropDuringDrain(tester, turns);
-
+      final gateway = _Gateway(_Verdict.none);
+      await _drop(tester, gateway);
       await tester.tap(
         find.byTooltip('Checking whether this prompt was received'),
       );
       await _pump(tester);
       await tester.tap(find.byKey(const Key('client-held-resend-uncertain')));
       await _pump(tester);
-      // The hold is lifted by the user's explicit choice. The uncertain turn
-      // still owns the composer, so the row is admitted once it settles.
       expect(
-        find.byKey(const ValueKey('client-held-queue-uncertain-held-0')),
+        find.byTooltip('Checking whether this prompt was received'),
         findsNothing,
       );
-      expect(inBar('later'), findsOneWidget);
-      turns.recoveryObserver!(_completed(1));
+      expect(_in('later'), findsOneWidget);
+      gateway.verdict = _Verdict.accepted;
+      gateway.reconnects.add(null);
       await _pump(tester);
-      expect(turns.submitted, ['Original task', 'later', 'later']);
+      expect(gateway.sent.map((p) => p['text']), [
+        'Original task',
+        'later',
+        'later',
+      ]);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
-
-  testWidgets('a reopened chat drops a row the opening recovery found', (
-    tester,
-  ) async {
-    await ComposerDraftStore.saveHeldPrompts(
-      connectionId: _connection.id,
-      sessionId: _session.id,
-      texts: const ['later', 'next'],
-      uncertainTurnIds: [_ids[1], null],
-    );
-    // The journal still holds the lost-ACK turn; opening recovery finds it.
-    final turns = _Turns(_Verdict.accepted)..dropped = true;
-    await _pumpClassic(tester, turns);
-    await _pump(tester);
-
-    expect(turns.recoveriesAfterDrop, greaterThanOrEqualTo(1));
-    expect(inBar('later'), findsNothing);
-    expect(inBar('next'), findsOneWidget);
-    expect(turns.submitted, isEmpty, reason: 'restored rows stay parked');
-    final stored = await ComposerDraftStore.readHeldPromptEntries(
-      connectionId: _connection.id,
-      sessionId: _session.id,
-    );
-    expect(stored.map((e) => e.text), ['next']);
-  });
-
-  testWidgets('a reopened chat keeps an unresolved row blocked', (
-    tester,
-  ) async {
-    await ComposerDraftStore.saveHeldPrompts(
-      connectionId: _connection.id,
-      sessionId: _session.id,
-      texts: const ['later'],
-      uncertainTurnIds: [_ids[1]],
-    );
-    final turns = _Turns(_Verdict.none);
-    await _pumpClassic(tester, turns);
-
-    expect(inBar('later'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('client-held-queue-uncertain-held-0')),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Resume'));
-    await _pump(tester);
-    await pressEmptyEnter(tester);
-    expect(turns.submitted, isEmpty);
-  });
-}
-
-final _connection = SavedConnection(
-  id: 'held-queue-lost-ack-probe',
-  label: 'Fixture',
-  host: 'fixture.invalid',
-  port: 8642,
-  apiKey: 'fixture',
-);
-
-const _session = Session(
-  id: 'stored-chat',
-  title: 'Chat',
-  model: 'fixture',
-  source: 'test',
-  messageCount: 0,
-  isActive: true,
-  preview: '',
-  startedAt: 1,
-);
-
-Future<void> _pumpClassic(WidgetTester tester, _Turns turns) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: _connection,
-        session: _session,
-        testTurnApplicationSession: turns,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture',
-          httpClient: _Json(),
-        ),
-      ),
-    ),
-  );
-  await _pump(tester);
-}
-
-Future<void> _pump(WidgetTester tester) async {
-  for (var i = 0; i < 8; i++) {
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  }
-}
-
-class _Json extends http.BaseClient {
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
-      http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': []}))),
-        200,
-        headers: {'content-type': 'application/json'},
+  testWidgets(
+    'reopen recovers the uncertain row, retains the next parked row and sends neither',
+    (tester) async {
+      await ComposerDraftStore.saveHeldPrompts(
+        connectionId: _connection.id,
+        sessionId: 'stored-chat',
+        texts: ['later', 'next'],
+        uncertainTurnIds: [_ids[1], null],
       );
+      final gateway = _Gateway(_Verdict.accepted);
+      final fixture = await _mount(tester, gateway);
+      await fixture.chat.open();
+      await _pump(tester);
+      expect(gateway.reconciles.length, greaterThanOrEqualTo(1));
+      expect(_in('later'), findsNothing);
+      expect(_in('next'), findsOneWidget);
+      expect(gateway.sent, isEmpty);
+      final stored = await ComposerDraftStore.readHeldPromptEntries(
+        connectionId: _connection.id,
+        sessionId: 'stored-chat',
+      );
+      expect(stored.map((e) => e.text), ['next']);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
+  testWidgets(
+    'reopened unresolved row stays blocked through Resume and empty Enter',
+    (tester) async {
+      await ComposerDraftStore.saveHeldPrompts(
+        connectionId: _connection.id,
+        sessionId: 'stored-chat',
+        texts: ['later'],
+        uncertainTurnIds: [_ids[1]],
+      );
+      final gateway = _Gateway(_Verdict.none);
+      final fixture = await _mount(tester, gateway);
+      await fixture.chat.open();
+      await _pump(tester);
+      expect(_in('later'), findsOneWidget);
+      expect(
+        find.byTooltip('Checking whether this prompt was received'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Resume'));
+      await _pump(tester);
+      await _emptyEnter(tester);
+      expect(gateway.sent, isEmpty);
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 }

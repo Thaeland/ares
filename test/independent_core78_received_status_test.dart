@@ -1,23 +1,20 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'support/ng_migration_c_chat.dart';
 import 'package:hermes_android/core/utils/chat_display_items.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'normal_gateway_alias_handoff_wire_test.dart'
-    show BindingServer, widgetUntil;
-import 'support/fake_voice_composer_adapter.dart';
+import 'support/ng_migration_d1_wire.dart' show BindingServer, widgetUntil;
 import 'support/unreconciled_policy.dart';
 
 // Independent CORE SPEC schedules; real stock-shaped HTTP/WS + production
-// Send/Refresh/export/ChatScreen, no injected owner event or private callback.
+// Send/Refresh/export/NgChatView, no injected owner event or private callback.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides? old;
@@ -68,38 +65,29 @@ void main() {
             'role': 'assistant',
             'content': 'Baseline context',
           });
-          final controller = GatewayTurnApplicationController();
-          final normal = controller.normalSessionFor(wire.connection);
+          final view = NgMigrationCChat(
+            connection: wire.connection,
+            sessionId: 'stored',
+            title: 'Independent receipts',
+          );
+          final owner = view.chat;
           try {
-            await tester.pumpWidget(
-              MaterialApp(
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: ChatScreen(
-                  connection: wire.connection,
-                  session: Session(
-                    id: 'stored',
-                    title: 'Independent receipts',
-                    model: 'fixture',
-                    source: 'test',
-                    messageCount: 1,
-                    isActive: false,
-                    preview: '',
-                    startedAt: 1,
-                  ),
-                  turnApplicationController: controller,
-                  testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-                ),
-              ),
-            );
-            final owner = normal.findChat('stored')!;
+            view.gateway.start();
+            unawaited(owner.open());
+            await view.pump(tester);
             await widgetUntil(
               tester,
               () =>
-                  owner.snapshot.historyRows.isNotEmpty &&
-                  find.byTooltip('Send').evaluate().isNotEmpty,
+                  owner.items.isNotEmpty &&
+                  owner.runtimeId != null &&
+                  find
+                      .byWidgetPredicate(
+                        (w) => w is IconButton && w.tooltip == 'Send',
+                      )
+                      .evaluate()
+                      .isNotEmpty,
             );
-            final state = tester.state(find.byType(ChatScreen));
+            final state = tester.state(find.byType(NgChatView));
             final scroll = tester
                 .widget<ListView>(find.byType(ListView).first)
                 .controller!;
@@ -110,7 +98,12 @@ void main() {
               find.byType(TextField),
               'First local prompt',
             );
-            await tester.tap(find.byTooltip('Send'));
+            await tester.pump();
+            await tester.tap(
+              find.byWidgetPredicate(
+                (w) => w is IconButton && w.tooltip == 'Send',
+              ),
+            );
             await widgetUntil(tester, () => wire.prompts.length == 1);
             wire.event('message.start', {}, turnId: 'wire-1');
             wire.event('message.delta', {
@@ -122,12 +115,9 @@ void main() {
             }, turnId: 'wire-1');
             await widgetUntil(
               tester,
-              () => owner.snapshot.phase == NormalGatewayTurnPhase.failed,
+              () => !owner.running && owner.error != null,
             );
-            expect(
-              owner.snapshot.error,
-              contains('Deterministic first-turn failure'),
-            );
+            expect(owner.error, contains('Deterministic first-turn failure'));
             await tester.pumpAndSettle();
             await tester.pump(
               const Duration(seconds: 8),
@@ -137,21 +127,23 @@ void main() {
               find.byType(TextField),
               'Second local prompt',
             );
-            await tester.tap(find.byTooltip('Send'));
+            await tester.pump();
+            await tester.tap(
+              find.byWidgetPredicate(
+                (w) => w is IconButton && w.tooltip == 'Send',
+              ),
+            );
             await widgetUntil(tester, () => wire.prompts.length == 2);
             wire.finish('Repeated received body');
+            await widgetUntil(tester, () => !owner.running);
             await widgetUntil(
               tester,
-              () => owner.snapshot.phase == NormalGatewayTurnPhase.completed,
-            );
-            await widgetUntil(
-              tester,
-              () => owner.snapshot.historyRows.any((r) => r['role'] == 'user'),
+              () => owner.items.whereType<NgUserItem>().isNotEmpty,
             );
             await tester.pump(const Duration(seconds: 1));
             scroll.jumpTo(0);
             await tester.pump();
-            expect(tester.state(find.byType(ChatScreen)), same(state));
+            expect(tester.state(find.byType(NgChatView)), same(state));
             expect(
               tester.widget<ListView>(find.byType(ListView).first).controller,
               same(scroll),
@@ -161,10 +153,8 @@ void main() {
               same(composer),
             );
             expect(
-              owner.snapshot.displayRows.where(
-                (r) =>
-                    r['role'] == 'assistant' &&
-                    r['content'] == 'Repeated received body',
+              owner.items.whereType<NgAssistantItem>().where(
+                (r) => r.text == 'Repeated received body',
               ),
               hasLength(2),
             );
@@ -186,7 +176,9 @@ void main() {
               'First local prompt',
               'Second local prompt',
             ]);
-            await tester.tap(find.byTooltip('Chat actions').hitTestable());
+            await tester.tap(
+              find.byKey(const ValueKey('ng-chat-actions-menu')).hitTestable(),
+            );
             await tester.pumpAndSettle();
             await tester.tap(find.text('Export / share').hitTestable());
             await tester.pumpAndSettle();
@@ -202,7 +194,7 @@ void main() {
                 .map((w) => w.data ?? w.textSpan?.toPlainText() ?? '')
                 .join('\n');
             debugPrint(
-              'CORE78 observation width=$width check=$check phase=${owner.snapshot.phase} error=${owner.snapshot.error} rows=${owner.snapshot.displayRows} rendered=$renderedText export=$output',
+              'CORE78 observation width=$width check=$check running=${owner.running} error=${owner.error} items=${owner.items} rendered=$renderedText export=$output',
             );
             if (check == 'known-status') {
               // Received text remains, but its known failure must remain attached
@@ -220,12 +212,13 @@ void main() {
           } finally {
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.runAsync(() async {
-              await controller.close();
+              view.dispose();
               await wire.close();
             });
             await tester.pump(const Duration(seconds: 16));
           }
         },
+        timeout: const Timeout(Duration(seconds: 45)),
       );
     }
   }

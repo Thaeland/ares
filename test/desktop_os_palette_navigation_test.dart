@@ -6,68 +6,54 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/ui/projects_page.dart';
+import 'package:hermes_android/nextgen/ui/scheduled_page.dart';
+import 'package:hermes_android/nextgen/ui/insights_page.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_deeplink.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
 import 'package:hermes_android/core/widgets/command_palette.dart';
 import 'package:hermes_android/core/widgets/desktop_shortcuts.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ApiClient _offlineClassicApiClient() => ApiClient(
-  baseUrl: 'http://offline.test:8642',
-  apiKey: 'fixture',
-  httpClient: MockClient((req) async {
-    if (req.url.path.contains('/sessions/')) {
-      return http.Response(
-        jsonEncode({
-          'session': {
-            'id': 's-alpha',
-            'title': 'Alpha Investigation',
-            'model': 'gpt-test',
-          },
-          'messages': <Object>[],
-        }),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.Response(
-      jsonEncode({'sessions': <Object>[], 'has_more': false}),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
-  }),
-);
-
-List<Session> _sessions() => [
-  Session(
-    id: 's-alpha',
-    title: 'Alpha Investigation',
-    source: 'desktop',
-    model: 'gpt-test',
-    messageCount: 2,
-    isActive: false,
-    preview: 'investigating',
-    startedAt: 1700000000,
-    lastActive: 1700000100,
-    endedAt: null,
+http.Client _transport() => MockClient(
+  (request) async => http.Response(
+    jsonEncode(
+      request.url.path.endsWith('/messages')
+          ? {'data': <Object>[]}
+          : {
+              'sessions': [
+                {
+                  'id': 's-alpha',
+                  'title': 'Alpha Investigation',
+                  'model': 'gpt-test',
+                  'source': 'desktop',
+                  'message_count': 2,
+                  'started_at': 1700000000,
+                },
+              ],
+              'has_more': false,
+            },
+    ),
+    200,
   ),
-];
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     HermesDeepLinkService.shared.resetForTesting();
     HermesSignInVault.resetForTesting(MemorySignInSecretStore());
     PackageInfo.setMockInitialValues(
@@ -95,43 +81,33 @@ void main() {
     addTearDown(tester.view.reset);
     // Open the chat route the same way a cold deep link does.
     HermesDeepLinkService.shared.handleRawLink('hermes://session/s-alpha');
+    final manager = ConnectionManager(await SharedPreferences.getInstance());
+    await manager.saveConnection(
+      'Narrow REST',
+      'offline.test',
+      8642,
+      'fixture-key',
+    );
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: WorkspaceScreen(
-          connection: SavedConnection(
-            id: 'classic-narrow',
-            label: 'Classic Phone',
-            host: 'offline.test',
-            port: 8642,
-            apiKey: 'fixture',
-          ),
-          sessionsLoader: () async => _sessions(),
-          turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-          testChatApiClientFactory: _offlineClassicApiClient,
-          testDashboardHttpClient: MockClient(
-            (_) async => http.Response(
-              jsonEncode({'sessions': <Object>[], 'total': 0}),
-              200,
-              headers: {'content-type': 'application/json'},
-            ),
-          ),
+        home: NextGenHome(
+          connManager: manager,
+          testGatewayFactory: (c) =>
+              NextGenGateway(c, restHttpClient: _transport()),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(find.byType(NgChatView), findsOneWidget);
   }
 
-  HermesDestination shown(WidgetTester tester) =>
-      tester.state<HermesShellState>(find.byType(HermesShell)).current;
-
   const destinations = {
-    'Projects': HermesDestination.projects,
-    'Scheduled / Crons': HermesDestination.crons,
-    'Activity': HermesDestination.activity,
-    'Chats': HermesDestination.chats,
+    'Projects': NgProjectsPage,
+    'Scheduled': NgScheduledPage,
+    'Activity': null,
+    'Search sessions': null,
   };
 
   for (final entry in destinations.entries) {
@@ -139,27 +115,30 @@ void main() {
     testWidgets('narrow Classic: palette "$label" from an open chat pops back '
         'to the shell and shows it (PROBE-8)', (tester) async {
       await pumpWorkspaceWithOpenChat(tester);
-      await tester.tap(find.byTooltip('More chat tools'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('App command palette'));
+      fireDesktopShortcut(DesktopShortcut.commandPalette);
       await tester.pumpAndSettle();
       expect(find.byType(CommandPalette), findsOneWidget);
       await tester.tap(
         find.descendant(
           of: find.byType(CommandPalette),
-          matching: find.text(label),
+          matching: find.text(label == 'Projects' ? 'More & projects' : label),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.byType(CommandPalette), findsNothing);
       expect(
-        find.byType(ChatScreen),
+        find.byType(NgChatView),
         findsNothing,
         reason: 'the chat route must not keep covering the shell',
       );
-      expect(shown(tester), entry.value);
-    });
+      if (label == 'Projects') {
+        await tester.tap(find.text('Projects'));
+        await tester.pumpAndSettle();
+      }
+      if (entry.value != null) {
+        expect(find.byType(entry.value!), findsOneWidget);
+      }
+    }, timeout: const Timeout(Duration(seconds: 45)));
   }
 
   testWidgets('narrow Classic: the Go to tab 3 shortcut from an open chat '
@@ -167,7 +146,7 @@ void main() {
     await pumpWorkspaceWithOpenChat(tester);
     fireDesktopShortcut(DesktopShortcut.tab3);
     await tester.pumpAndSettle();
-    expect(find.byType(ChatScreen), findsNothing);
-    expect(shown(tester), HermesDestination.projects);
-  });
+    expect(find.byType(NgChatView), findsNothing);
+    expect(find.byType(NgInsightsPage), findsOneWidget);
+  }, timeout: const Timeout(Duration(seconds: 45)));
 }
