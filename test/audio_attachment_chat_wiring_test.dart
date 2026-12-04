@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/composer/os_intake.dart';
 import 'package:hermes_android/core/models/attachment_draft.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -26,7 +25,6 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/audio_preview_fixture.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
 SavedConnection _connection() => SavedConnection(
@@ -193,27 +191,7 @@ Future<void> _pump(
     addTearDown(() => expect(gateway.calls, isNot(contains('prompt.submit'))));
     addTearDown(() => expect(gateway.calls, isNot(contains('file.attach'))));
   } else {
-    home = ChatScreen(
-      connection: _connection(),
-      session: const Session(
-        id: 'audio-chat',
-        title: 'Audio',
-        model: 'fixture',
-        source: 'desktop',
-        messageCount: 2,
-        isActive: false,
-        preview: '',
-        startedAt: 1,
-      ),
-      testApiClient: ApiClient(
-        baseUrl: 'http://audio.fixture',
-        apiKey: 'synthetic',
-        httpClient: client,
-      ),
-      testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      testAttachmentDraftService: drafts,
-      testMediaFilesClient: files == null ? null : (_) => files,
-    );
+    throw UnsupportedError('Classic layout removed');
   }
   await tester.pumpWidget(
     audio.wrap(
@@ -360,7 +338,7 @@ void main() {
     },
   );
 
-  for (final nextgen in [false, true]) {
+  for (final nextgen in [true]) {
     final layout = nextgen ? 'NextGen' : 'Classic';
     testWidgets(
       '$layout actual composer: picked audio preview preserves draft and removal releases player',

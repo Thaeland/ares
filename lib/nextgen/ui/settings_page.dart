@@ -399,14 +399,14 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                                 onPressed: () =>
                                     _editLegacyConnection(scope, conn),
                                 icon: const Icon(Icons.edit_outlined, size: 18),
-                                label: Text(context.l10n.edit_connection),
+                                label: Text(context.sharedL10n.edit_connection),
                               ),
                               TextButton.icon(
                                 key: const Key('ng-settings-update-api-key'),
                                 onPressed: () =>
                                     _updateLegacyApiKey(scope, conn),
                                 icon: const Icon(Icons.key_outlined, size: 18),
-                                label: Text(context.l10n.update_api_key),
+                                label: Text(context.sharedL10n.update_api_key),
                               ),
                               TextButton.icon(
                                 key: const Key('ng-settings-dashboard-auth'),
@@ -417,7 +417,7 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                                   size: 18,
                                 ),
                                 label: Text(
-                                  context.l10n.dashboard_proxy_settings,
+                                  context.sharedL10n.dashboard_proxy_settings,
                                 ),
                               ),
                             ],

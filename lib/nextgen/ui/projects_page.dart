@@ -99,7 +99,7 @@ class _ProjectsBrowserState extends State<_ProjectsBrowser> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            context.l10n.this_project_has_no_folder_to_open_the_chat_in,
+            context.sharedL10n.this_project_has_no_folder_to_open_the_chat_in,
           ),
           duration: const Duration(seconds: 6),
         ),
@@ -155,7 +155,7 @@ class _ProjectsBrowserState extends State<_ProjectsBrowser> {
           builder: (_) => Scaffold(
             appBar: AppBar(
               leading: BackButton(onPressed: widget.onBack),
-              title: Text(context.l10n.projects),
+              title: Text(context.sharedL10n.projects),
             ),
             body: ProjectsPane(
               workspace: widget.gateway.workspace,

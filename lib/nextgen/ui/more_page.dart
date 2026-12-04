@@ -150,7 +150,7 @@ class NgMorePage extends StatelessWidget {
                 ),
                 NgRow(
                   icon: Icons.folder_open_outlined,
-                  title: context.l10n.files,
+                  title: context.sharedL10n.files,
                   onTap: () => FilesScreen.open(
                     context,
                     scope.gateway.createFilesClient(),
@@ -158,7 +158,7 @@ class NgMorePage extends StatelessWidget {
                 ),
                 NgRow(
                   icon: Icons.perm_media_outlined,
-                  title: context.l10n.assets,
+                  title: context.sharedL10n.assets,
                   onTap: () => push(
                     AssetsScreen(
                       source: ChatAssetsClient(
@@ -187,8 +187,8 @@ class NgMorePage extends StatelessWidget {
                 ),
                 NgRow(
                   icon: Icons.drive_file_move_outline,
-                  title: context.l10n.projects_root_title,
-                  subtitle: context.l10n.projects_root_more_subtitle,
+                  title: context.sharedL10n.projects_root_title,
+                  subtitle: context.sharedL10n.projects_root_more_subtitle,
                   onTap: () => push(ProjectsRootScreen(connection: conn)),
                 ),
                 NgRow(
@@ -432,14 +432,14 @@ class NgMorePage extends StatelessWidget {
                 NgRow(
                   icon: Icons.public,
                   title: 'OpenRouter',
-                  subtitle: context.l10n.provider_usage,
+                  subtitle: context.sharedL10n.provider_usage,
                   onTap: () => push(OpenRouterScreen(connection: conn)),
                 ),
                 for (final (providerId, title) in _providerUsageEntries)
                   NgRow(
                     icon: Icons.public,
                     title: title,
-                    subtitle: context.l10n.provider_usage,
+                    subtitle: context.sharedL10n.provider_usage,
                     onTap: () => push(
                       ProviderScreen(
                         connection: conn,
@@ -452,13 +452,13 @@ class NgMorePage extends StatelessWidget {
             ),
           ),
           if (!scope.gateway.isRestOnly) ...[
-            NgSectionLabel(context.l10n.system),
+            NgSectionLabel(context.sharedL10n.system),
             NgCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: NgRow(
                 key: const Key('ng-more-open-dashboard'),
                 icon: Icons.open_in_new,
-                title: context.l10n.open_the_hermes_dashboard,
+                title: context.sharedL10n.open_the_hermes_dashboard,
                 subtitle: context
                     .l10n
                     .everything_not_yet_native_in_the_authenticated_web_dashboard,
@@ -483,7 +483,7 @@ class NgMorePage extends StatelessWidget {
     if (uri == null) return;
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && context.mounted) {
-      ngToast(context, context.l10n.could_not_open_the_hermes_dashboard);
+      ngToast(context, context.sharedL10n.could_not_open_the_hermes_dashboard);
     }
   }
 }

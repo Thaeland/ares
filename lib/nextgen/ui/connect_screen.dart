@@ -499,7 +499,7 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
       if (!mounted) return;
       final message = error is ConfigBackupException
           ? error.message
-          : context.l10n.the_backup_could_not_be_restored;
+          : context.sharedL10n.the_backup_could_not_be_restored;
       ngToast(context, message);
       return;
     }
@@ -522,7 +522,7 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
       if (!mounted) return;
       final message = error is ConfigBackupException
           ? error.message
-          : context.l10n.the_backup_could_not_be_restored;
+          : context.sharedL10n.the_backup_could_not_be_restored;
       ngToast(context, message);
     }
   }
@@ -664,7 +664,7 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
             if (widget.firstRun && !_signInStep)
               IconButton(
                 key: const Key('connect-appearance-button'),
-                tooltip: context.l10n.appearance,
+                tooltip: context.sharedL10n.appearance,
                 icon: const Icon(Icons.palette_outlined),
                 onPressed: _showAppearance,
               ),
@@ -777,14 +777,14 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
                   setState(() => _showCustomHeaders = !_showCustomHeaders),
             ),
             NgPill(
-              context.l10n.gateway_api_access,
+              context.sharedL10n.gateway_api_access,
               key: const Key('ng-connect-rest-api'),
               icon: Icons.api_outlined,
               onTap: _addLegacyRestConnection,
             ),
             if (widget.firstRun)
               NgPill(
-                context.l10n.restore_configuration,
+                context.sharedL10n.restore_configuration,
                 key: const Key('connect-restore-config-button'),
                 icon: Icons.settings_backup_restore,
                 onTap: _showRestoreConfig,

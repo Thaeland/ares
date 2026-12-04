@@ -325,11 +325,11 @@ class _NgChatViewState extends State<NgChatView>
       if (saved) widget.sessions?.remove(id);
       ngToast(
         context,
-        saved ? context.l10n.chat_archived : context.l10n.chat_unarchived,
+        saved ? context.sharedL10n.chat_archived : context.sharedL10n.chat_unarchived,
       );
     } catch (e) {
       if (mounted) {
-        ngToast(context, context.l10n.could_not_update_chat_archive(e));
+        ngToast(context, context.sharedL10n.could_not_update_chat_archive(e));
       }
     } finally {
       if (mounted) setState(() => _archivingSession = false);
@@ -666,7 +666,7 @@ class _NgChatViewState extends State<NgChatView>
     if (!handsFreeEnabled.value || !_handsFreeSupported) return;
     final authority = _captureHandsFreeAuthority();
     if (!_canStartHandsFree(authority)) {
-      ngToast(context, context.l10n.hands_free_start_blocked);
+      ngToast(context, context.sharedL10n.hands_free_start_blocked);
       return;
     }
     final setup = await showHandsFreeSetup(
@@ -3273,7 +3273,7 @@ class _NgChatViewState extends State<NgChatView>
                               value: 'record-voice',
                               child: ListTile(
                                 leading: const Icon(Icons.mic_outlined),
-                                title: Text(context.l10n.voice_recording_start),
+                                title: Text(context.sharedL10n.voice_recording_start),
                               ),
                             ),
                           if (chat.items.isNotEmpty)
@@ -3281,7 +3281,7 @@ class _NgChatViewState extends State<NgChatView>
                               value: 'export',
                               child: ListTile(
                                 leading: const Icon(Icons.share_outlined),
-                                title: Text(context.l10n.export_share),
+                                title: Text(context.sharedL10n.export_share),
                               ),
                             ),
                           if (chat.storedId != null)
@@ -3295,8 +3295,8 @@ class _NgChatViewState extends State<NgChatView>
                                 ),
                                 title: Text(
                                   _sessionArchived
-                                      ? context.l10n.unarchive_chat
-                                      : context.l10n.archive_chat,
+                                      ? context.sharedL10n.unarchive_chat
+                                      : context.sharedL10n.archive_chat,
                                 ),
                               ),
                             ),
@@ -3377,7 +3377,7 @@ class _NgChatViewState extends State<NgChatView>
                               value: 'record-voice',
                               child: ListTile(
                                 leading: const Icon(Icons.mic_outlined),
-                                title: Text(context.l10n.voice_recording_start),
+                                title: Text(context.sharedL10n.voice_recording_start),
                               ),
                             ),
                           if (_wake.state.offered)
@@ -3421,7 +3421,7 @@ class _NgChatViewState extends State<NgChatView>
                               value: 'export',
                               child: ListTile(
                                 leading: const Icon(Icons.share_outlined),
-                                title: Text(context.l10n.export_share),
+                                title: Text(context.sharedL10n.export_share),
                               ),
                             ),
                           if (chat.storedId != null)
@@ -3435,8 +3435,8 @@ class _NgChatViewState extends State<NgChatView>
                                 ),
                                 title: Text(
                                   _sessionArchived
-                                      ? context.l10n.unarchive_chat
-                                      : context.l10n.archive_chat,
+                                      ? context.sharedL10n.unarchive_chat
+                                      : context.sharedL10n.archive_chat,
                                 ),
                               ),
                             ),
@@ -4545,8 +4545,8 @@ class _NgChatViewState extends State<NgChatView>
                         IconButton(
                           key: const Key('hands-free-composer-button'),
                           tooltip: _handsFree.active
-                              ? context.l10n.hands_free_stop
-                              : context.l10n.hands_free_title,
+                              ? context.sharedL10n.hands_free_stop
+                              : context.sharedL10n.hands_free_title,
                           icon: Icon(
                             _handsFree.active
                                 ? Icons.stop_circle_outlined

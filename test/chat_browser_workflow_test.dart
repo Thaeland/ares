@@ -3,14 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/local_voice_recorder.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -20,38 +15,9 @@ import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_hands_free_voice.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/mtls_fixture.dart';
 import 'support/pump_chat_updates.dart';
 import 'support/strict_authority_gateway.dart';
-
-class _IdleRecorder implements VoiceRecorder {
-  @override
-  Future<void> close() async {}
-  @override
-  Future<void> discard() async {}
-  @override
-  Future<Duration> get duration async => Duration.zero;
-  @override
-  Future<bool> hasPermission({bool request = false}) async => false;
-  @override
-  Future<void> pause() async {}
-  @override
-  Future<String> get path async => '';
-  @override
-  Future<void> play(void Function() onComplete) async {}
-  @override
-  Future<String> prepareForSend() async => '';
-  @override
-  Future<void> resumeRecording() async {}
-  @override
-  Future<bool> restore() async => false;
-  @override
-  Future<void> start() async {}
-  @override
-  Future<void> stop() async {}
-}
 
 class _Servers {
   late HttpServer owner, guest;
@@ -163,13 +129,9 @@ void main() {
   setUp(mockChatImageRecovery);
   // 390 is a phone: the app bar keeps from overflowing by moving the browser
   // preview into More chat tools.
-  for (final (classic, width) in [
-    (true, 480.0),
-    (true, 390.0),
-    (false, 1240.0),
-  ]) {
+  for (final width in [390.0, 1240.0]) {
     testWidgets(
-      '${classic ? 'Classic narrow' : 'NextGen wide'} at $width: real chat → authorised preview → rendered comment and crop in draft',
+      'NextGen at $width: real chat → authorised preview → rendered comment and crop in draft',
       (t) async {
         SharedPreferences.setMockInitialValues({});
         t.view.devicePixelRatio = 1;
@@ -187,7 +149,7 @@ void main() {
           cacheDirectoryProvider: () async => dir,
         );
         final c = SavedConnection(
-          id: 'fixture-$classic',
+          id: 'fixture-$width',
           label: 'Fixture',
           host: '127.0.0.1',
           port: servers.owner.port,
@@ -201,20 +163,16 @@ void main() {
         final manager = ConnectionManager(
           (await t.runAsync(SharedPreferences.getInstance))!,
         );
-        final controller = GatewayTurnApplicationController();
-        DesktopGatewayClient? desktop;
         NextGenGateway? gateway;
         NgChatController? ng;
         var released = false;
         void releaseClients() {
           if (released) return;
           released = true;
-          desktop?.close();
           ng?.dispose();
           gateway?.dispose();
         }
 
-        addTearDown(controller.close);
         addTearDown(releaseClients);
         Future<void> until(bool Function() ready, String hint) async {
           final clock = Stopwatch()..start();
@@ -260,55 +218,31 @@ void main() {
             sessionId: 'stored',
             attachmentService: service,
           );
-          if (!classic) {
-            await t.runAsync(() async {
-              await gateway!.connected();
-              await gateway!.call('session.resume', {'session_id': 'stored'});
-            });
-          }
-          final composer = find.byKey(
-            Key(classic ? 'chat-message-composer' : 'ng-composer-field'),
-          );
+          await t.runAsync(() async {
+            await gateway!.connected();
+            await gateway!.call('session.resume', {'session_id': 'stored'});
+          });
+          final composer = find.byKey(const Key('ng-composer-field'));
           await t.pumpWidget(
             MaterialApp(
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              theme: classic
-                  ? hermesTheme(Brightness.dark)
-                  : nextGenTheme(Brightness.dark, NextGenLook.instance),
-              home: classic
-                  ? ChatScreen(
-                      connection: c,
-                      session: Session.fromJson({
-                        'id': 'stored',
-                        'title': 'Test',
-                        'source': 'desktop',
-                        'started_at': 1700000000,
-                      }),
-                      testAttachmentDraftService: service,
-                      testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-                      testVoiceRecorder: _IdleRecorder(),
-                      testHandsFreePlatform: FakeHandsFreeVoicePlatform(),
-                      testVoiceReplySpeaker: FakeVoiceReplySpeaker(),
-                      testDesktopGateway: (gateway) => desktop = gateway,
-                      turnApplicationController: controller,
-                      initialComposerText: 'Keep me',
-                    )
-                  : NgScope(
-                      connManager: manager,
-                      gateway: gateway!,
-                      connections: [c],
-                      switchTo: (_) async {},
-                      addGateway: () async {},
-                      signOut: (_) async {},
-                      reload: () async {},
-                      signInAgain: () async {},
-                      child: NgChatView(chat: ng!),
-                    ),
+              theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+              home: NgScope(
+                connManager: manager,
+                gateway: gateway!,
+                connections: [c],
+                switchTo: (_) async {},
+                addGateway: () async {},
+                signOut: (_) async {},
+                reload: () async {},
+                signInAgain: () async {},
+                child: NgChatView(chat: ng!),
+              ),
             ),
           );
           await t.pump();
-          if (!classic) await t.enterText(composer, 'Keep me');
+          await t.enterText(composer, 'Keep me');
           await openPreview();
           final address = find.byKey(const Key('preview-address'));
           await until(() {
@@ -337,41 +271,35 @@ void main() {
             () => find.text('Painted /first').evaluate().isNotEmpty,
             'history back',
           );
-          if (!classic) {
-            await tap(find.byTooltip('Share page with Hermes'));
-            await shown('Share page');
-            await tap(find.text('Share page'));
-            await until(
-              () => find.byTooltip('Stop sharing page').evaluate().isNotEmpty,
-              'share grant',
-            );
-            servers.ask('srq-ok', 'preview.read', 'runtime');
-            servers.ask('srq-deny', 'preview.read', 'another');
-            servers.ask('srq-vault', 'preview.act', 'runtime', action: 'vault');
-            await until(() => servers.replies.length == 3, 'wire replies');
-            expect(
-              servers.replies['srq-ok']!['result']['value'],
-              contains('Painted /first'),
-            );
-            expect(servers.replies['srq-deny']!['error'], isNotNull);
-            expect(servers.replies['srq-vault']!['error'], isNotNull);
-          }
+          await tap(find.byTooltip('Share page with Hermes'));
+          await shown('Share page');
+          await tap(find.text('Share page'));
+          await until(
+            () => find.byTooltip('Stop sharing page').evaluate().isNotEmpty,
+            'share grant',
+          );
+          servers.ask('srq-ok', 'preview.read', 'runtime');
+          servers.ask('srq-deny', 'preview.read', 'another');
+          servers.ask('srq-vault', 'preview.act', 'runtime', action: 'vault');
+          await until(() => servers.replies.length == 3, 'wire replies');
+          expect(
+            servers.replies['srq-ok']!['result']['value'],
+            contains('Painted /first'),
+          );
+          expect(servers.replies['srq-deny']!['error'], isNotNull);
+          expect(servers.replies['srq-vault']!['error'], isNotNull);
           await tap(find.byTooltip('Hide preview'));
           await openPreview();
           expect(find.text('Painted /first'), findsOneWidget);
           await tap(find.byTooltip('Annotate element or region'));
           await t.pump();
-          if (classic) {
-            await t.tapAt(t.getCenter(find.text('Painted /first')));
-          } else {
-            await t.dragFrom(
-              t.getTopLeft(
-                    find.byKey(const Key('preview-annotation-surface')),
-                  ) +
-                  const Offset(12, 12),
-              const Offset(150, 80),
-            );
-          }
+          await t.dragFrom(
+            t.getTopLeft(
+                  find.byKey(const Key('preview-annotation-surface')),
+                ) +
+                const Offset(12, 12),
+            const Offset(150, 80),
+          );
           await t.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 40)),
           );

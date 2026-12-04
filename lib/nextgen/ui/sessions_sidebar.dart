@@ -718,7 +718,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         (
           value: 'moveToProject',
           icon: Icons.folder_outlined,
-          label: context.l10n.move_to_project,
+          label: context.sharedL10n.move_to_project,
           danger: false,
         ),
       (
@@ -879,7 +879,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
               .where((p) => !p.archived)
               .toList();
           if (activeProjects.isEmpty) {
-            if (mounted) ngToast(context, context.l10n.no_projects_yet);
+            if (mounted) ngToast(context, context.sharedL10n.no_projects_yet);
             return;
           }
           if (!mounted || !currentOwner()) return;
