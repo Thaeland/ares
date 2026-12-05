@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "ares_integration_commit": "dc3403587dc2449df6cc8f255a876a843f2441c4",
+  "ares_runtime_pin_commit": "5b29911440c28baf3768a2d1b6d57f8dca56981e",
+  "hermes_fork_commit": "7a91fd8698d92bfe50fc0afc90603ee745f802fc",
+  "runtime_archive": {
+    "deterministic_two_builds": true,
+    "bytes": 17565522,
+    "sha256": "2f4d5b9f5d9225b2cd2ebedb3cdfa0187bde1635de0e6a9e92c15e9f56e61633",
+    "file_count": 3399
+  },
+  "wheels": {"require_hashes_exit": 0, "locked": 84, "downloaded": 84, "all_hashes_match": true},
+  "python": {"exit": 0, "run": 108, "passed": 108, "failed": 0, "skipped": 0, "mixed_wire_tests": 4},
+  "kotlin": {
+    "runtime": {"exit": 0, "tests": 52, "failures": 0, "errors": 0, "skipped": 0},
+    "app_local": {"exit": 0, "tests": 115, "failures": 0, "errors": 0, "skipped": 0},
+    "app_remote": {"exit": 0, "tests": 115, "failures": 0, "errors": 0, "skipped": 0}
+  },
+  "flutter": {
+    "files": 38,
+    "suites_loaded": 38,
+    "exit": 1,
+    "visible": 689,
+    "passed": 675,
+    "failed": 14,
+    "hidden": 42,
+    "skipped": 0,
+    "error_events": 14,
+    "unfinished": 0,
+    "terminal_done": true,
+    "terminal_success": false,
+    "new_failed_names": [],
+    "missing_known_failed_names": []
+  },
+  "analyze": {"exit": 0, "result": "No issues found"},
+  "apk": {
+    "file": "build/apk-candidate/ares-dc340358-localdebug.apk",
+    "bytes": 188843232,
+    "sha256": "6bacf434077ef54eec052a6d4917de916e32e23a5a3d926176efe927b05dba78",
+    "installed_sha256_matches": true,
+    "package": "com.hermesagent.ares.localdebug",
+    "label": "Ares Local Test",
+    "abis": ["arm64-v8a"],
+    "signature_exit": 0,
+    "zipalign_16kb_exit": 0,
+    "elf_objects": 91,
+    "elf_below_16kb": 0,
+    "runtime_sha256": "2f4d5b9f5d9225b2cd2ebedb3cdfa0187bde1635de0e6a9e92c15e9f56e61633",
+    "runtime_matches_lock": true,
+    "manifest_fork_commit": "7a91fd8698d92bfe50fc0afc90603ee745f802fc",
+    "gguf_entries": 0
+  },
+  "mixed_e2e": {
+    "session_title": "Full Hermes proof #5",
+    "same_chat_local_then_cloud": true,
+    "local_reply_observation": "local Qwen completed at Last 2.2 tok/s but echoed client-context instructions rather than naming fruits",
+    "cloud_approval": "Allow once for python3 -c print(2**10)",
+    "output": "1024",
+    "tool_exit": 0,
+    "durable_row_count_at_tool_proof": 7,
+    "durable_roles_at_tool_proof": ["user", "assistant", "user model-switch pivot", "user", "assistant", "tool", "assistant"],
+    "terminal_tool_rows": 1,
+    "visible_cloud_user_count": 1,
+    "visible_final_assistant_count": 1,
+    "duplicate_cloud_material_after_completion": false,
+    "unconfirmed_after_completion": false,
+    "unconfirmed_after_history_reload": false,
+    "unconfirmed_after_cold_process_and_fresh_socket_reconnect": false,
+    "cloud_last_tok_s": 152.9
+  },
+  "background_e2e": {
+    "fresh_cloud_only_session_title": "Full Hermes proof #6",
+    "fgs_foreground_while_launcher_top_resumed": true,
+    "notification_id": 18501,
+    "foreground_service_type": "specialUse / 0x40000000",
+    "notification_channel": "hermes_runtime_work",
+    "database_completed_while_backgrounded": true,
+    "durable_rows": 2,
+    "final_text": "Working slowly: part0 through part29 SLOW-DONE",
+    "visible_slow_prompt_count": 1,
+    "visible_slow_done_count": 1,
+    "returned_last_tok_s": 1.4,
+    "returned_unconfirmed": false
+  },
+  "additional_observation": {
+    "mixed_chat_later_long_turn_clean": false,
+    "detail": "After the passed mixed tool proof, an unrelated later slow turn in that same mixed chat left duplicate received/canonical slow-turn material and a match-unconfirmed marker. A fresh cloud-only background turn passed cleanly."
+  },
+  "native_crypto_selftest": {
+    "ok": true,
+    "returncode": 0,
+    "openssl": "3.5.9",
+    "cffi_buffer_roundtrip": true,
+    "rsa_pkcs8_load_sign_verify": true,
+    "fernet_roundtrip": true,
+    "google_service_account_jwt_assertion": true,
+    "azure_client_secret_credential_constructed": true,
+    "rpds_map_operation": true,
+    "network_requests": 0
+  },
+  "crashes_in_uid_logcat": {"fatal_exception": 0, "fatal_signal": 0},
+  "cleanup": {"ares_force_stopped": true, "adb_reverse_mappings": 0, "stub_stopped": true},
+  "committed_images": [
+    "docs/mobile-full-integration-images/dc340358-mixed-reconnect.png",
+    "docs/mobile-full-integration-images/dc340358-background-complete.png"
+  ],
+  "remaining_limits": [
+    "No real cloud account, OAuth/token refresh or billable provider request; the model was scripted.",
+    "No physical phone, thermal, LMK, battery or Play-policy validation.",
+    "A later long non-tool turn in the already-mixed chat still exhibited a separate received-projection duplicate; the requested mixed approved-tool case passed completion, reload and cold reconnect.",
+    "Targeted Flutter selection only, not the entire Flutter repository suite; the same 14 documented failures remain.",
+    "Autonomous post-process-death wake, always-on cron and complete MCP-extra support remain unproven."
+  ]
+}

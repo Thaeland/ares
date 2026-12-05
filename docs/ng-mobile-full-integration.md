@@ -424,3 +424,64 @@ compatibility limit are in
 [`mobile-mixed-transcript-correctness.md`](mobile-mixed-transcript-correctness.md). Ares production Dart
 is unchanged. The runtime archive/APK must be rebuilt with that fork commit before claiming an on-device
 mixed-chat fix.
+
+## Final dc340358 / 7a91fd86 APK verification
+
+Ares runtime-pin commit **`5b29911440c28baf3768a2d1b6d57f8dca56981e`** sits directly on integration
+HEAD **`dc3403587dc2449df6cc8f255a876a843f2441c4`** and updates only the archive lock/catalog,
+notice and runtime-version fixture. Two independent archive builds from fork
+**`7a91fd8698d92bfe50fc0afc90603ee745f802fc`** were byte-identical: **17,565,522 bytes**, SHA-256
+**`2f4d5b9f5d9225b2cd2ebedb3cdfa0187bde1635de0e6a9e92c15e9f56e61633`**, 3,399 files. The final
+documentation commit follows the compiled source. Full machine evidence is in
+[`ng-mobile-dc340358-final-evidence.json`](ng-mobile-dc340358-final-evidence.json).
+
+- Wheel closure: **84/84**, `--require-hashes`, every hash matched; native crypto wheels unchanged.
+- Python: **108/108 passed, 0 skipped**, including all four real mixed-wire tests.
+- Kotlin: runtime **52/52**, app local **115/115**, app remote **115/115**, no failures/errors/skips.
+- Flutter requested/retained expanded selection: 38/38 suites loaded, **689 visible = 675 passed +
+  exactly the same 14 known failures**, 42 hidden, 0 skipped/unfinished, terminal `done`, exit 1;
+  mechanical comparison found **0 new and 0 missing failed names**. Whole analyzer exited 0.
+
+### Release candidate artifact
+
+| Field | Value |
+|---|---|
+| APK | `build/apk-candidate/ares-dc340358-localdebug.apk` |
+| Bytes | **188843232** |
+| SHA-256 | **`6bacf434077ef54eec052a6d4917de916e32e23a5a3d926176efe927b05dba78`** |
+| Package / ABI | `com.hermesagent.ares.localdebug` / arm64-v8a only |
+| Signature / ZIP | apksigner exit 0 / `zipalign -c -P 16 -v 4` exit 0 |
+| ELF | **91/91** at least 16 KB, including nested cffi, cryptography and rpds |
+| Runtime | Stored archive matches `2f4d5b9f…61633`; packaged manifest names `7a91fd86…` |
+| GGUF / install | **0 GGUF entries** / installed emulator `base.apk` hash matches exactly |
+
+### Explicit same-chat mixed emulator proof
+
+A fresh chat first completed a real local Qwen turn (**Last 2.2 tok/s**). The small model's answer was
+poor—it echoed client-context instructions instead of naming fruits—but its local receipt completed.
+Without leaving that chat, the picker switched to `stub-cloud`; `python demo` requested
+`python3 -c 'print(2**10)'`, and **Allow once** produced **1024 / exit_code 0**.
+
+Immediately after completion, after explicit history reload, and after cold process restart plus fresh
+socket reconnect, UI and vision showed **one cloud prompt, one final assistant, no duplicate cloud
+material, and no match/outcome-unconfirmed banner**. Durable history at the tool proof had exactly seven
+rows: local user/assistant, model-switch pivot, cloud user/assistant-tool-call, **one terminal result**,
+and final assistant. [Mixed chat after cold reconnect](mobile-full-integration-images/dc340358-mixed-reconnect.png).
+
+A separate fresh cloud-only chat then ran the 60-second `slow demo`. Runtime FGS id **18501**, type
+**specialUse**, channel `hermes_runtime_work`, remained foreground while the launcher was top-resumed.
+The app-private database contained complete `part0 … part29 SLOW-DONE` history before returning. The
+returned UI had one prompt, one SLOW-DONE reply, **Last 1.4 tok/s**, and no warning.
+[Background completion](mobile-full-integration-images/dc340358-background-complete.png).
+The native crypto child-process self-check also remained green with 0 network requests; package UID
+logcat had 0 fatal exceptions/signals.
+
+**Remaining limit:** after the passed mixed tool proof, an unrelated later long non-tool turn in that
+already-mixed chat left duplicate received/canonical slow-turn material and a match-unconfirmed marker.
+This does not alter the approved-tool completion/reload/cold-reconnect result above, and the fresh
+cloud-only background turn was clean, but the additional mixed long-turn path is not claimed fixed.
+No real cloud account/OAuth or physical-phone validation was performed. Flutter remains a targeted
+selection with the same 14 known failures; autonomous post-process-death wake, always-on cron and
+complete MCP-extra support remain unproven.
+
+Ares is force-stopped, the host stub is stopped, and no adb reverse mapping remains.
