@@ -246,8 +246,8 @@ LocalRuntimeCapabilities _supportedCaps({
     recommendedThreads: 2,
     storageSufficient: storageOk,
     memorySufficient: memOk,
-    runtimeForkCommit: '8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b',
-    runtimeForkShort: '8f4fe1c4',
+    runtimeForkCommit: '7a91fd8698d92bfe50fc0afc90603ee745f802fc',
+    runtimeForkShort: '7a91fd86',
     runtimeUpstreamBaseCommit: '13bed071c448c7b2d63a89cc1db1eae2005aaf35',
     runtimeUpstreamBaseShort: '13bed071',
     runtimeForkBranch: 'feat/ares-generation-speed',
@@ -781,7 +781,7 @@ void main() {
         // Opening page MUST NOT start any download!
         expect(fake.startDownloadCalls, 0);
         // Shows accurate fork commit & upstream base & RAM warning.
-        expect(find.textContaining('8f4fe1c4'), findsOneWidget);
+        expect(find.textContaining('7a91fd86'), findsOneWidget);
         expect(find.textContaining('13bed071'), findsOneWidget);
 
         // Explicit user tap starts download.

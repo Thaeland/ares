@@ -9,8 +9,9 @@ only after explicit user confirmation.
 
 1. **Hermes Agent (local Android portability fork)**
    - Upstream base: `NousResearch/hermes-agent` commit `13bed071c448c7b2d63a89cc1db1eae2005aaf35`
-   - Tested local fork branch/commit: `feat/ares-mobile-full` @ `8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b`
-     (full embedded mobile profile v2 + client-executed toolsets, atop `feat/ares-generation-speed` @
+   - Tested local fork branch/commit: `feat/ares-mobile-full` @ `7a91fd8698d92bfe50fc0afc90603ee745f802fc`
+     (full embedded mobile profile v2 + client-executed toolsets, with model-switch-pivot-aware
+     persisted-turn receipts, atop `feat/ares-generation-speed` @
      `de9a4a4936e3b32d5c32757630347ad2d8db3359`, atop `mobile-runtime/android-portability` @
      `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`; measured completed-response generation rates, the
      display-only live native counter bridge and connection-scoped `session.stats` on the standalone
