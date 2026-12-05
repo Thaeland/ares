@@ -1,94 +1,81 @@
-# Measured generation-rate status
+# Measured Current / Last generation rate
 
-## Status and limitation
+## Current status
 
-**Implemented: a default-visible, coloured last-measured API-response rate beside Context, with jointly expanded weighted session/per-model averages. Genuine live/current streaming TPS is not implemented.** The header deliberately says `Last … tok/s`; it must not be presented as live inference speed or as completion of the unrestricted “current TPS” request.
+**The missing pure-Python local live numeric bridge is implemented and exercised before completion.** The context header shows **Current … tok/s** only from an active, validated explicit numeric stream observation. On a cleanly ended call it retains **Last … tok/s** from completed provider output usage/API timing. Active streams without numeric counters are neutral unknown; text arrival and rolling `avg_tps` are never called Current.
 
-Producer commit: **`6dcc8d3f59ad07edb12229a07d7d5a6bfc842e45`**, on `feat/ares-generation-speed` in `/Volumes/Storage/Hermes/workspace/hermes-ares-generation-speed`, based on `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`. No push/publication or installed-runtime change was made.
+Producer: **`aade03df06f1d2310f51ef0c2e03d797e0d92ff1`**, on `feat/ares-generation-speed`, directly atop `6dcc8d3f59ad07edb12229a07d7d5a6bfc842e45`. Client base: `da070747251ebddde688e8d4b6cbbd2bcdd36382`. No sibling/keyboard/dialog/core commits were adopted in this bridge change.
 
-The Android runtime archive/catalog remains pinned to **838c44a9**. Existing APK/native build artifacts do **not** contain the producer change. A parent-owned runtime archive/provenance refresh and fresh verification are required before claiming this feature works in a shipped/local-phone artifact. No Kotlin/JNI/C++/ABI/build/emulator work was performed here.
+**Source only:** Android runtime archive/catalog remains pinned to **838c44a941ce2cbbfb93cb51265d9e40d0e4e585**. Existing APK/native artifacts do not contain these source changes. Parent owns combined integration, native inference, archive provenance and APK gates. No native C++/Kotlin/JNI/ABI, emulator, dependency/version, routing/default/fallback, installed runtime or publication change was made.
 
-## Client behaviour
+## What is measured
 
-- The shared context header retains the full-width track and its 16px edges. The new numeric label is right-aligned in the header, not beside/narrowing the gauge. Composer padding/layout is unchanged by the metrics feature.
-- Bands: red below 5; orange from 5 to below 15; green from 15 to below 40; blue at 40 or above. Tooltips/semantics include the band name and timing provenance; colour is not the only signal. Missing measurement is a neutral `— tok/s`, not zero. A provider-confirmed zero output over valid elapsed time is a real zero.
-- The existing context toggle opens **both** context categories and throughput details. `Session avg` and provider/model rows use total measured output tokens divided by total measured duration, never an arithmetic mean of rates. Expansion remains view state across usage updates.
-- Snapshots are consumed from public, authenticated gateway events by a separate display-only inherited boundary. It does not change the controller, owner adapter, send/admission/finality/replay engine, usage parser or shared wire fixtures.
-- An optional one-shot `session.stats` read is made only when the real server advertises `generation_speed_stats: true`. Old/REST-only servers remain unknown, with no speculative new RPC. Existing rolling `avg_tps` is **not** reused or relabelled; the older optional diagnostic remains separate.
-- Cumulative snapshots replace earlier snapshots only at a newer persisted revision. Controller/visit generation, stored/runtime alias mapping, socket, profile and account-mutation epoch fence observations and late reads. Disposal cancels subscriptions. There is no metrics timer or process-global text/session cache. A transaction leaves the old view unknown until an authoritative owner/gateway binding re-establishes its scope.
+The actual phone Python route is `runtime_service.py` → `LocalLlamaHttpServer` → local OpenAI SDK/Hermes stream handler → existing scoped usage publication, forwarded by `MobileHermesAsgiApp` on authenticated `/api/ws`.
 
-Owned production edits are `lib/core/widgets/composer_context_status.dart`, new `lib/core/composer/generation_speed.dart`, `lib/core/widgets/generation_speed.dart`, `lib/nextgen/ui/generation_speed_scope.dart`, and the non-layout outer wrapper/import in `chat_view.dart`. Reserved controller/adapter/core-preparation files were not edited.
+- `local_llama_server.py` forwards actual cumulative **`step['completion_tokens']`** from `backend.next_delta()`, plus monotonic elapsed seconds starting immediately before `begin_generation`, random physical call ID, increasing sequence and terminal flag. The additive field is **`ares_generation`**, not repeated standard SSE `usage`.
+- **Current = actual cumulative native output tokens / elapsed local-server prefill + generation seconds at the latest numeric observation.** It includes prompt processing/local server work, not client network before arrival. It is not an instantaneous hardware decode benchmark and is not extrapolated between observations.
+- Existing **Last** and averages use actual provider output usage divided by monotonic completed API/middleware-boundary seconds, including prompt/network/SDK work inside that boundary and excluding time between calls.
+- Session and provider/model averages retain immutable lifetime totals, **sum(tokens) / sum(duration)**, across more than ten calls and actual persisted reopen. Progress replaces a transient observation; it never adds the same call repeatedly. Missing output usage is not a fabricated zero; confirmed zero over valid timing is valid.
+- No characters, words, chunks, tokenizer estimates, extra model calls or private prompt storage. User prompt content bytes are unchanged. Existing WAL/admission/finality/send policy is untouched.
 
-## Producer and timing provenance
+Live coverage is **the local numeric extension**, not every remote broker/provider. Old servers, REST-only routes or brokers omitting intermediate actual counts remain unknown for Current. Completed timing coverage remains `measured_calls_only`; historical/unsupported calls and MoA fan-out cannot be reconstructed.
 
-The optional fork captures the actual returned response identity and monotonic elapsed API/middleware-boundary duration in `agent/turn_api_call.py`. `agent/turn_usage.py` consumes the response once, using canonical **provider-reported output** tokens only. Missing output usage is not a fabricated zero. It never tokenizes text, counts chunks/characters/words, or makes a model/network request to estimate tokens.
+## Client and ownership
 
-Lifetime numeric snapshots are queued through the existing usage-delta persistence into an additive `generation_speed TEXT` session column; worker receipts carry the same optional field. Model replacement/reopen hydrates the existing row before adding new measured calls. Provider/model attribution uses response-reported serving identifiers when available, otherwise the actual request route, not a later selector. Snapshots retain all measured calls beyond ten and up to 256 distinct routes. No prompt, credential or private tool data is stored.
+The right-aligned label retains the full-width context gauge/16px edges and existing composer geometry. Bands remain red <5, orange 5–<15, green 15–<40, blue ≥40. Text/semantics include units and provenance, not colour alone. Joint expansion shows both context categories and weighted Session avg/provider-model rows; expansion remains view state.
 
-The existing canonical usage/completion/status projections and embedded usage ticker transport this additive field. Strict Python models and generated TypeScript/OpenRPC contracts describe it. Other clients can ignore it. The old rolling `avg_tps` and its deque remain unchanged.
+`generation_speed.live` is an additive typed producer contract, with regenerated TypeScript/OpenRPC outputs. It is transient and never persisted. Guards cover physical call ID/model, process epoch/generation, monotonic sequence/counters/time, duplicate/out-of-order/old/terminal frames, existing stream attempt/single-writer identity, cancellation/errors, and the exact scoped turn/agent holder.
 
-**Meaning:** output tokens / completed API-response elapsed time. This includes prompt processing, network/SDK/middleware overhead and waits inside that boundary; time between calls is excluded. It is not a hardware decode benchmark. Historical calls without timing, MoA fan-out and paths outside the instrumented loop cannot be reconstructed; the UI explicitly labels coverage `measured calls` and warns that earlier/unsupported calls may be absent.
+The producer advertises `generation_speed_live: true`. The existing one-shot `session.stats` read adds `generation_live: true` **only** when advertised and returns an authoritative live observation or idle process-generation watermark. Client binding fences session/runtime alias, visit/controller generation, socket identity/connectivity, profile and account mutation epoch. Live rendering waits for that read and reconciles bounded pending numeric observations, so an older stats response cannot revive a call that ended while it was in flight. Reconnect replay predating the idle watermark is rejected. No speculative RPC/poll loop is added.
 
-### Actual phone route and missing live dependency
+The real ready frame is a JSON-RPC envelope; capability lookup now reads its nested `params.payload` (the previous flat-only lookup worked only in a fake). The feature-owned loopback peer validates new `session.stats` parameters against the actual generated Python schema without modifying the pinned shared/core fixture table or runtime pin.
 
-The Ares Python route was traced, not assumed:
+Owned production client edits remain the existing new metrics model/widget/scope files. The only phone producer edit is pure Python `android/local-runtime-android/src/main/python/ares_local_runtime/local_llama_server.py`. Reserved controller/adapter/core-preparation/picker/error/retry/compress/model-sheet files were not edited.
 
-1. `android/local-runtime-android/src/main/python/ares_local_runtime/runtime_service.py` starts `LocalLlamaHttpServer`, configures the custom loopback provider with zero CLI tools, imports `hermes_cli.web_server`, and wraps its app with `MobileHermesAsgiApp`.
-2. `mobile_asgi.py` authenticates/tickets and forwards `/api/ws` to the upstream Hermes handler; it does not itself count generated tokens.
-3. `local_llama_server.py` reads actual `step['completion_tokens']` from `backend.next_delta()`, but its current OpenAI-compatible SSE emits usage only on the **terminal** chunk. Nonterminal text chunks do not carry token usage to the Hermes observer.
-4. The fork's response accounting seam consequently has trustworthy token counts only after the response completes.
+## Real executed proof
 
-A true live implementation needs an additive **pure-Python numeric stream observation bridge** from those cumulative native step counts/timings through the OpenAI stream handler and existing scoped usage transport, with call identity, monotonic ordering, cancellation and ownership fencing. No new native ABI is demonstrated as necessary, but that bridge is **not implemented or verified here**. Receiving text chunks must not be substituted for it. Completion-only measurements are intentionally labelled `Last` until that work exists.
+Evidence: [`ng-generation-live-evidence.json`](ng-generation-live-evidence.json), [`ng-generation-live-sha256.json`](ng-generation-live-sha256.json), manifest [`ng-generation-speed-test-manifest.json`](ng-generation-speed-test-manifest.json). Separate raw stdout/stderr and captures: `build/generation-live-proof/` in this checkout. No interrupted stream is counted as a pass.
 
-## Verification
+| Accepted batch | Full files | Visible pass | Hidden pass | Errors | Skips / unfinished | Actual exit |
+|---|---:|---:|---:|---:|---:|---:|
+| Complete keyboard matrix | 2 | **166** | 2 | **0** | 0 / 0 | 0 |
+| Final feature bytes | 6 | **30** | 8 | **0** | 0 / 0 | 0 |
+| Relevant 1 | 40 | 417 | 40 | 52 existing | 0 / 0 | 1 |
+| Relevant 2 | 40 | 503 | 42 | 42 existing | 0 / 0 | 1 |
+| Relevant 3 | 33 | 438 | 33 | 73 existing | 0 / 0 | 1 |
 
-Ares starting base: `8719439688b47d8148d7e5dfe06a7cc3014cf1eb`.
-The approved keyboard commit `114315ff474f02c7e6c19b5b01361794a367871c` was adopted without conflicts as **`7c3ff0709880308d39ba43ecac25732875009657`** before the final proof. The metrics commit should be cherry-picked independently by the parent, which already owns the keyboard change. No error-bar callback or later project-repair changes were adopted/edited.
+Across **121 full files: 1554 visible successes, 125 hidden successes, 167 errors, zero skips/unfinished**, all with actual terminal `done` events. **Not a green broad suite.** Every currently failing full file (28 files) was rerun against byte-restored base production with the final test bytes: **167 exact `(file, test name)` failed keys match; no introduced/resolved keys**. Tests remain enabled and unweakened. No keyboard/golden refresh was required by this bridge.
 
-### Final frozen client proof
+The broad run's first feature batch exposed a **test-fixture** invalid generation-zero watermark after switching from timestamps to ordered process generations. Its failing raw stream is preserved, not declared green. Only the loopback test/capture and producer probe harness changed afterward: the probe now captures the **real authenticated `session.stats` binding response**, instead of synthesizing generation−1. No production bytes changed. All six final feature files were rerun completely: **30 visible +8 hidden successes**, including the previous complete 15 cases. Final whole-project `flutter analyze --no-pub --fatal-infos`: **exit 0, no issues**. Hashes verify frozen inputs during accepted runs and restored final production bytes.
 
-Exact selected paths: [`ng-generation-speed-test-manifest.json`](ng-generation-speed-test-manifest.json). Raw output directory: `/Users/sam.russell/.hermes/cache/scratch/generation-speed-proof/`.
+Python canonical runner: **228 passed, zero failed, 15 complete files, exit 0**, retaining the previous full 162 selection and adding live/lifecycle/stream/transport coverage. It tests actual SQLite persistence/reopen across 13 unequal-duration calls/models and proves live progress does not enter completed totals. Exact selection/command is in the companion producer documentation and evidence.
 
-| Batch | Complete files | Visible pass | Hidden pass | Errors | Skips | Unfinished | Actual exit |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Full keyboard matrix, after TPS UI | 2 | **166** | 2 | **0** | 0 | 0 | 0 |
-| New feature | 4 | **15** | 6 | **0** | 0 | 0 | 0 |
-| Relevant 1 | 40 | 417 | 40 | 52 | 0 | 0 | 1 |
-| Relevant 2 | 40 | 503 | 42 | 42 | 0 | 0 | 1 |
-| Relevant 3 | 33 | 438 | 33 | 73 | 0 | 0 | 1 |
+### Before-terminal, cross-language evidence (fixture counts, not inference)
 
-All batches have an actual terminal `done` event; none is a partial stream. Across 119 full files this is **1539 visible successes, 123 hidden successes, 167 errors, zero skips/unfinished**. This is **not** a green full suite. The complete 29 initially failing files were rerun, unfiltered, against the keyboard-dependent base production source. The remaining **167 exact `(file, test name)` failed keys match that base**, with no introduced/resolved keys. They remain enabled. The intentional expanded-throughput section required refreshing only the context-spacing golden; all track/inset/RTL/2x assertions remain intact.
+1. Before implementation, the actual phone Python HTTP test failed: no numeric observation before terminal. With the new phone server it passes over a real loopback HTTP SSE connection and checks unchanged user content, numeric counts unrelated to text length, and terminal-only standard usage.
+2. The final probe drives a synthetic numeric backend through **actual LocalLlama HTTP SSE → actual OpenAI SDK → actual Hermes streaming handler → existing scoped publisher → ticket-authenticated public Python `/api/ws`**. It receives count **17 while the backend is blocked before completion**, then releases it and confirms **standard final usage =23 exactly once**, not 17+23. The upstream authenticated WS uses ASGI TestClient; it is not physical-device inference.
+3. [`test/fixtures/generation_live_producer.json`](../test/fixtures/generation_live_producer.json) is that actual serialized producer capture, including authenticated binding/WS frames and its generated strict params schema. Mounted `NgChatView` consumes it over **actual host TCP HTTP/WebSocket**, changes to Current before the terminal fixture frame, handles replay and old-terminal-after-new-call, then retains truthful Last. This is a generated-producer-fixture integration, not a single continuous device-to-widget run.
+4. With Hermes `chat_completion_helpers.py` verified byte-identical to base `6dcc8d3f…`, the same physical HTTP/SDK capture fails with **actual exit 1**, `no actual stream observation before completion` (`base-hermes-no-live.stderr`). Final handler restored and final authenticated wire probe exits **0**.
+5. Additional mounted scope tests cover a terminal crossing a pending stats read, socket outage/reconnect replay, account transaction, A→B→A late read, aliases and disposal. Unit guards cover missing/nonfinite/negative/zero timing/counts, duplicate/out-of-order/regressing observations, cancellation/error/disconnect and old-scope closure after a newer call. Numeric test values are explicitly fixtures, never a reported model benchmark.
 
-After the broad run, two **test-only** assertions were strengthened: unequal durations now discriminate weighted totals from mean TPS, and the loopback test performs/validates actual `session.resume` rather than assigning a runtime ID. The complete four feature files were rerun at their final bytes: **15 visible + 6 hidden successes, zero errors/skips/unfinished, terminal success, exit 0**. The same final files fail on base production. No production source changed after the broad freeze. Final whole-project `flutter analyze --no-pub --fatal-infos`: **exit 0, no issues**.
-
-The new tests cover parsing/missing/invalid timing, real observed zero, band boundaries, weighted totals, session/model attribution, replay/stale snapshots, A→B→A late reads, authoritative aliases, account mutation/disposal, joint expansion/state retention, light/dark, large rates/long model names and 320px/2x layout. The HTTP/WebSocket native-widget test consumes the exact Python producer capture and validates real connection/resume plus scoped usage events; it does not override `gateway.call`/`onSent`. Counters are explicitly **synthetic protocol-fixture inputs, not real inference**.
-
-Commands actually used:
+Commands used (all Flutter through shared slots, with `PYTHONPATH` unset):
 
 ```sh
-env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/generation_speed_proof.py
+env -u PYTHONPATH python3 tool/generation_live_proof.py
+# Bounded runner: keyboard, six feature files, 40/40/33 relevant files,
+# analyze, real phone HTTP test, complete Python selection; separate streams.
 
-# The runner executes these exact forms, with the manifest split into 40/40/33 relevant files:
-env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- flutter test --no-pub -j1 --reporter json test/nextgen_parallel_keyboard_test.dart test/classic_parallel_keyboard_test.dart
+# Final test-only supplement after the fixture correction:
+env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- \
+  flutter test --no-pub -j1 --reporter json \
+  test/generation_live_test.dart test/generation_live_scope_test.dart \
+  test/generation_speed_loopback_test.dart test/generation_speed_scope_test.dart \
+  test/generation_speed_test.dart test/generation_speed_widget_test.dart
 
-env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- flutter test --no-pub -j1 test/generation_speed_test.dart test/generation_speed_widget_test.dart test/generation_speed_loopback_test.dart test/generation_speed_scope_test.dart --reporter json
+env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- \
+  flutter analyze --no-pub --fatal-infos
 
-env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- flutter analyze --no-pub --fatal-infos
+env -u PYTHONPATH python3 -m unittest python_tests/test_live_generation_speed.py
 ```
 
-The earlier `proc_1c044fd59820` run was interrupted with SIGTERM / actual exit **-15** and is **INCOMPLETE**, not an accepted layout failure or pass. Its raw files remain in `generation-speed-proof-interrupted`; the bounded complete reruns above supersede it. The golden's old/new mismatch feedback remains in `generation-speed-golden-failures`. No production source edits occurred during an accepted proof.
-
-### Python / cross-language evidence
-
-The project-local fork venv ran the canonical runner: **162 passed, zero failed, 11 full files, exit 0**. This includes the 14 new producer/API-seam/SQLite/contract tests, queued usage contracts, generated contracts, canonical wire contracts and schema parity/init tests. Exact command is in the fork's `website/docs/developer-guide/generation-speed.md`; raw log is `/Users/sam.russell/.hermes/cache/scratch/generation-speed-python-final.log`. Final new producer tests fail on the original fork base because the feature module is absent.
-
-`env -u PYTHONPATH .venv/bin/python -m scripts.capture_generation_speed_fixture` exited 0 and its actual serialized output matched `test/fixtures/generation_speed_producer.json`. This is a serialization/host-integration capture with labelled fixture counters, not a model speed benchmark. No physical-device/native inference was run.
-
-### Artifacts
-
-- [`ng-generation-speed-evidence.json`](ng-generation-speed-evidence.json): actual exits, terminal events, visible/hidden/skipped/error accounting and every retained base-failure key.
-- [`ng-generation-speed-source-test-sha256.json`](ng-generation-speed-source-test-sha256.json): final 594 source/test/golden input hashes. The broad frozen run's original hashes remain in the raw directory; only the two explicitly supplemented test files differ.
-- [`ng-generation-speed-producer-sha256.json`](ng-generation-speed-producer-sha256.json): exact producer file hashes and capture match.
-- Actual Flutter renders: [`fixture-light.png`](generation-speed-images/fixture-light.png), [`fixture-dark.png`](generation-speed-images/fixture-dark.png). Both are explicitly labelled fixture values; Geist was loaded for legible text and dark captures have an opaque background. Visual inspection found readable rates/rows and no clipping. Flutter test icon glyphs are not a physical-device icon/font proof.
-
-No full-suite/APK readiness, live TPS, native packaging, publication or installed-runtime deployment is claimed.
+The old completed-only evidence/images remain historical artifacts in `ng-generation-speed-evidence.json` and `generation-speed-images/`; they are not live/native proof. No full-suite/APK readiness, physical-device inference, native packaging or installed-runtime deployment is claimed.

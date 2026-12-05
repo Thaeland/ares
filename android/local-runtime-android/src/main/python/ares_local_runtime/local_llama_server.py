@@ -195,7 +195,7 @@ class LocalLlamaHttpServer:
     def _next_completion_id(self) -> str:
         with self._stats_lock:
             self._req_counter += 1
-            return f"chatcmpl-local-llama-{self._req_counter}"
+            return f"chatcmpl-local-llama-{secrets.token_hex(12)}-{self._req_counter}"
 
     def _verify_bearer(self, auth_header: str, raw_path: str) -> bool:
         parsed = urllib.parse.urlsplit(raw_path)
@@ -353,6 +353,7 @@ class LocalLlamaHttpServer:
                 elif isinstance(stop_raw, list):
                     stops = [str(s) for s in stop_raw if isinstance(s, str) and s]
 
+                measurement_start = time.monotonic()
                 begin = owner.backend.begin_generation(
                     json.dumps(messages, ensure_ascii=False),
                     max_tokens=max_tokens,
@@ -425,6 +426,7 @@ class LocalLlamaHttpServer:
                         ):
                             return
 
+                        observation_sequence = 0
                         while True:
                             if self._client_disconnected():
                                 owner.backend.cancel()
@@ -434,13 +436,24 @@ class LocalLlamaHttpServer:
                                 break
                             text = str(step.get("text") or "")
                             completion_tokens = int(step.get("completion_tokens", completion_tokens))
-                            if text:
+                            observation_sequence += 1
+                            numeric_tokens = step.get("completion_tokens")
+                            observation = None
+                            if isinstance(numeric_tokens, int) and not isinstance(numeric_tokens, bool) and numeric_tokens >= 0:
+                                observation = {
+                                    "version": 1, "call_id": cid, "sequence": observation_sequence,
+                                    "output_tokens": numeric_tokens,
+                                    "elapsed_s": time.monotonic() - measurement_start,
+                                    "terminal": bool(step.get("done")),
+                                }
+                            if text or observation is not None:
                                 if not _emit_sse(
                                     {
                                         "id": cid,
                                         "object": "chat.completion.chunk",
                                         "created": created,
                                         "model": model_name,
+                                        **({"ares_generation": observation} if observation is not None else {}),
                                         "choices": [
                                             {"index": 0, "delta": {"content": text}, "finish_reason": None}
                                         ],

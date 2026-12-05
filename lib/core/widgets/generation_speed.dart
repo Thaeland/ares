@@ -16,7 +16,9 @@ class GenerationSpeedLabel extends StatelessWidget {
   final GenerationSpeed? speed;
   @override
   Widget build(BuildContext context) {
-    final rate = speed?.latest?.rate;
+    final current = speed?.live?.sample;
+    final active = speed?.live != null && !speed!.live!.closed;
+    final rate = active ? current?.rate : speed?.latest?.rate;
     final band = speedBand(rate);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final color = rate == null
@@ -30,9 +32,13 @@ class GenerationSpeedLabel extends StatelessWidget {
         : (dark ? Colors.blue.shade200 : Colors.blue.shade800);
     final label = rate == null
         ? generationRateLabel(null)
-        : 'Last ${generationRateLabel(rate)}';
+        : '${current != null ? 'Current' : 'Last'} ${generationRateLabel(rate)}';
     final description =
-        '$label · $band. ${rate == null ? 'Provider has not reported measured speed.' : 'Last completed API response, not live inference speed. Includes prompt processing and network time.'}';
+        '$label · $band. ${rate == null
+            ? 'Provider has not reported measured speed.'
+            : current != null
+            ? 'Actual cumulative native output tokens / local server generation elapsed time, including prompt processing. Not a hardware decode benchmark.'
+            : 'Last completed API response, not live inference speed. Includes prompt processing and network time.'}';
     return Tooltip(
       message: description,
       child: Semantics(
@@ -77,7 +83,9 @@ class GenerationSpeedBreakdown extends StatelessWidget {
       ),
       if (speed != null)
         Text(
-          'Last completed response; not live. API time includes prompt processing and network, excludes time between calls.',
+          speed?.live?.sample == null
+              ? 'Last completed response; not live. API time includes prompt processing and network, excludes time between calls.'
+              : 'Current: actual native counters / local server elapsed time including prompt processing. Averages use completed API responses including network, not progress. Other providers may not supply live counters.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
     ],

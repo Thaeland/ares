@@ -41,6 +41,8 @@
     "test/document_intake_profile_test.dart",
     "test/duplicate_review_owner_context_test.dart",
     "test/gateway_wake_capture_authority_test.dart",
+    "test/generation_live_test.dart",
+    "test/generation_live_scope_test.dart",
     "test/generation_speed_loopback_test.dart",
     "test/generation_speed_scope_test.dart",
     "test/generation_speed_test.dart",
