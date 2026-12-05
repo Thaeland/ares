@@ -9,7 +9,12 @@ import '../models/provider_oauth.dart';
 import '../l10n/l10n.dart';
 import '../services/connection_manager.dart';
 import '../services/desktop_gateway_client.dart';
+import '../services/provider_oauth_flow_store.dart';
 import 'provider_browser_oauth_screen.dart';
+
+void _ignorePreferenceWrite(Future<void> operation) {
+  unawaited(operation.catchError((Object _) {}));
+}
 
 enum _OAuthNotice {
   transportInitFailed,
@@ -33,13 +38,18 @@ class ProviderOAuthScreen extends StatefulWidget {
   final DashboardClient? dashboardClient;
   final Future<bool> Function(Uri)? openBrowser;
   final VoidCallback? onProviderChanged;
+  final ProviderOAuthFlowStore? flowStore;
   const ProviderOAuthScreen({
     required this.connection,
     this.dashboardClient,
     this.openBrowser,
     this.onProviderChanged,
+    this.flowStore,
     super.key,
   });
+  static final _mountedFlowKeys = <String>{};
+  static bool hasMountedFlow(String key) => _mountedFlowKeys.contains(key);
+
   @override
   State<ProviderOAuthScreen> createState() => _ProviderOAuthScreenState();
 }
@@ -62,12 +72,23 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
   _OAuthNotice? _message;
   bool _cancellationUnconfirmed = false;
   bool _copied = false;
+  ModalRoute<void>? _route;
+
+  String? get _flowKey => widget.flowStore?.keyFor(widget.connection);
 
   @override
   void initState() {
     super.initState();
+    final key = _flowKey;
+    if (key != null) ProviderOAuthScreen._mountedFlowKeys.add(key);
     WidgetsBinding.instance.addObserver(this);
     _connect();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
   }
 
   void _connect() {
@@ -112,7 +133,15 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.connection != widget.connection ||
         oldWidget.dashboardClient != widget.dashboardClient) {
-      _retire(close: oldWidget.dashboardClient == null);
+      final oldKey = oldWidget.flowStore?.keyFor(oldWidget.connection);
+      if (oldKey != null) ProviderOAuthScreen._mountedFlowKeys.remove(oldKey);
+      final newKey = _flowKey;
+      if (newKey != null) ProviderOAuthScreen._mountedFlowKeys.add(newKey);
+      _retire(
+        close: oldWidget.dashboardClient == null,
+        store: oldWidget.flowStore,
+        connection: oldWidget.connection,
+      );
       _providers = const [];
       _provider = null;
       _message = null;
@@ -126,18 +155,37 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
 
   // Capture the OLD authority. A late start is cancelled before closing its
   // owned client, never via the replacement connection/profile.
-  void _retire({required bool close}) {
+  void _retire({
+    required bool close,
+    bool preserve = false,
+    ProviderOAuthFlowStore? store,
+    SavedConnection? connection,
+  }) {
     _generation++;
     _pollTimer?.cancel();
     _expiryTimer?.cancel();
     final client = _client;
     final session = _session;
     final starting = _starting;
+    final providerId = _provider?.id;
     _session = null;
     _starting = null;
     _client = null;
+    if (!preserve) {
+      final effectiveStore = store ?? widget.flowStore;
+      final effectiveConnection = connection ?? widget.connection;
+      if (effectiveStore != null) {
+        _ignorePreferenceWrite(
+          effectiveStore.clear(
+            effectiveConnection,
+            providerId: providerId,
+            sessionId: session?.id,
+          ),
+        );
+      }
+    }
     unawaited(() async {
-      if (session != null && client != null) {
+      if (!preserve && session != null && client != null) {
         await _cancelHost(client, session.id);
       }
       await starting;
@@ -147,8 +195,14 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
 
   @override
   void dispose() {
+    final key = _flowKey;
+    if (key != null) ProviderOAuthScreen._mountedFlowKeys.remove(key);
     WidgetsBinding.instance.removeObserver(this);
-    _retire(close: widget.dashboardClient == null);
+    // Removing the entire app/activity tree is not a route cancellation. Keep
+    // the host session for cold restoration; an intentional pop still retires
+    // it because this route is no longer current by the time it is disposed.
+    final preserve = widget.flowStore != null && (_route?.isCurrent ?? false);
+    _retire(close: widget.dashboardClient == null, preserve: preserve);
     super.dispose();
   }
 
@@ -184,6 +238,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
         _providers = providers;
         _loading = false;
       });
+      _restorePendingFlow(generation);
     } catch (_) {
       if (!_current(generation)) return;
       setState(() {
@@ -232,12 +287,65 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     if (connected == true) unawaited(_loadCatalog());
   }
 
+  void _restorePendingFlow(int generation) {
+    final store = widget.flowStore;
+    if (store == null ||
+        !_current(generation) ||
+        _busy ||
+        _session != null ||
+        _provider != null) {
+      return;
+    }
+    final pending = store.read(widget.connection);
+    if (pending == null) return;
+    final matches = _providers
+        .where((provider) => provider.id == pending.providerId)
+        .toList();
+    if (matches.length != 1 || matches.single.disabledReason != null) {
+      _ignorePreferenceWrite(
+        store.clear(widget.connection, providerId: pending.providerId),
+      );
+      return;
+    }
+    final provider = matches.single;
+    final session = pending.session;
+    if (session == null) {
+      // The process may have died while the host start request was in flight.
+      // No session was durably known, so restart that explicit provider intent.
+      _start(provider);
+      return;
+    }
+    setState(() {
+      _provider = provider;
+      _session = session;
+      _message = null;
+      _busy = false;
+      _copied = false;
+    });
+    _armSession(generation, session);
+    if (_foreground) unawaited(_poll(generation, session));
+  }
+
+  void _armSession(int generation, OAuthDeviceSession session) {
+    _expiryTimer?.cancel();
+    _expiryTimer = Timer(session.lifetime, () {
+      if (_current(generation) && identical(_session, session)) {
+        unawaited(_finish(_OAuthNotice.expired, cancel: true));
+      }
+    });
+    _schedulePoll(generation);
+  }
+
   void _start(OAuthProvider provider) {
     if (_phoneBrowser(provider)) {
       unawaited(_openPhoneBrowser(provider));
       return;
     }
     if (_busy || _session != null || _disabled(provider)) return;
+    final store = widget.flowStore;
+    if (store != null) {
+      _ignorePreferenceWrite(store.begin(widget.connection, provider.id));
+    }
     setState(() {
       _busy = true;
       _message = null;
@@ -273,19 +381,26 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
         return;
       }
       final session = OAuthDeviceSession.fromJson(data);
+      final store = widget.flowStore;
+      if (store != null) {
+        _ignorePreferenceWrite(
+          store.save(widget.connection, provider.id, session),
+        );
+      }
       setState(() {
         _session = session;
         _busy = false;
       });
-      _expiryTimer = Timer(session.lifetime, () {
-        if (_current(generation)) {
-          unawaited(_finish(_OAuthNotice.expired, cancel: true));
-        }
-      });
-      _schedulePoll(generation);
+      _armSession(generation, session);
     } catch (_) {
       if (sessionId != null) await _cancelHost(client, sessionId);
       if (!_current(generation)) return;
+      final store = widget.flowStore;
+      if (store != null) {
+        _ignorePreferenceWrite(
+          store.clear(widget.connection, providerId: provider.id),
+        );
+      }
       setState(() {
         _busy = false;
         _message = _OAuthNotice.startFailed;
@@ -338,7 +453,11 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
   Future<void> _refreshAfterApproval(int generation) async {
     final client = _client!;
     final providerId = _provider!.id;
-    await _finish(_OAuthNotice.checkingAccount, keepBusy: true);
+    await _finish(
+      _OAuthNotice.checkingAccount,
+      keepBusy: true,
+      preservePending: true,
+    );
     if (!_current(generation)) return;
     try {
       // OAuth-scoped transport rejects redirects and retains profile/auth/mTLS.
@@ -368,11 +487,23 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
         _message = _OAuthNotice.connected;
         _busy = false;
       });
+      final store = widget.flowStore;
+      if (store != null) {
+        _ignorePreferenceWrite(
+          store.clear(widget.connection, providerId: providerId),
+        );
+      }
       // The host has confirmed credentials. Do not infer an account identity,
       // but do invalidate model discovery through the account that signed in.
       widget.onProviderChanged?.call();
     } catch (_) {
       if (!_current(generation)) return;
+      final store = widget.flowStore;
+      if (store != null) {
+        _ignorePreferenceWrite(
+          store.clear(widget.connection, providerId: providerId),
+        );
+      }
       setState(() {
         // Do not retain a pre-approval logged-in snapshot on failed readback.
         _providers = const [];
@@ -394,10 +525,22 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     _OAuthNotice message, {
     bool cancel = false,
     bool keepBusy = false,
+    bool preservePending = false,
   }) async {
     final session = _session;
     final client = _client;
     final generation = _generation;
+    final providerId = _provider?.id;
+    final store = widget.flowStore;
+    if (!preservePending && store != null) {
+      _ignorePreferenceWrite(
+        store.clear(
+          widget.connection,
+          providerId: providerId,
+          sessionId: session?.id,
+        ),
+      );
+    }
     _pollTimer?.cancel();
     _expiryTimer?.cancel();
     setState(() {
