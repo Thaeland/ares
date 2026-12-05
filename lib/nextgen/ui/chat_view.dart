@@ -138,6 +138,27 @@ import '../nextgen_l10n.dart';
 import '../../core/services/android_share_intent_service.dart';
 import '../../core/desktop/screen_capture.dart';
 
+// The dialog, not the originating view's Future, owns this registration.
+// Navigator teardown can dispose a route without resolving showDialog's Future.
+class _ErrorDetailsLifetime extends StatefulWidget {
+  const _ErrorDetailsLifetime({required this.child, required this.onDispose});
+  final Widget child;
+  final VoidCallback onDispose;
+  @override
+  State<_ErrorDetailsLifetime> createState() => _ErrorDetailsLifetimeState();
+}
+
+class _ErrorDetailsLifetimeState extends State<_ErrorDetailsLifetime> {
+  @override
+  void dispose() {
+    widget.onDispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class NgChatView extends StatefulWidget {
   const NgChatView({
     super.key,
@@ -2532,11 +2553,13 @@ class _NgChatViewState extends State<NgChatView>
 
   /// Compress from the failure card: on the live session (a stored chat
   /// attaches first). A failure is shown, never swallowed.
-  Future<void> _compressChat() async {
+  Future<void> _compressChat({bool Function()? isCurrent}) async {
+    bool current() => mounted && (isCurrent?.call() ?? true);
+    if (!mounted || !current()) return;
     final owner = chat;
     final shared = context.sharedL10n;
     final id = await owner.liveSessionId();
-    if (!mounted) return;
+    if (!mounted || !current()) return;
     if (id == null) {
       ngToast(context, shared.composer_command_needs_session);
       return;
@@ -2545,9 +2568,10 @@ class _NgChatViewState extends State<NgChatView>
       await owner.gateway.call('session.compress', {
         'session_id': id,
       }, timeout: const Duration(minutes: 2));
+      if (!mounted || !current()) return;
       await owner.reloadTranscript();
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || !current()) return;
       owner.showCommandNotice(
         ngL.ng_slash_command_failed(
           error is JsonRpcError ? error.message : error.toString(),
@@ -2555,22 +2579,28 @@ class _NgChatViewState extends State<NgChatView>
       );
       return;
     }
-    if (!mounted) return;
+    if (!mounted || !current()) return;
     owner.showCommandNotice(shared.composer_compress_done);
     await _loadBreakdown(refreshAfterInFlight: true);
   }
 
-  Future<void> _switchToSuggested(ModelSuggestion suggestion) async {
-    final provider = suggestion.provider ?? chat.provider;
+  Future<void> _switchToSuggested(
+    ModelSuggestion suggestion, {
+    bool Function()? isCurrent,
+  }) async {
+    bool current() => mounted && (isCurrent?.call() ?? true);
+    if (!mounted || !current()) return;
+    final owner = chat;
+    final provider = suggestion.provider ?? owner.provider;
     if (provider == null || provider.isEmpty) {
-      await showNgModelSheet(context, chat);
+      await showNgModelSheet(context, owner);
       return;
     }
-    final result = await chat.setModel(
+    final result = await owner.setModel(
       provider: provider,
       model: suggestion.model,
     );
-    if (!mounted) return;
+    if (!mounted || !current()) return;
     if (result is NgModelSwitchNeedsConfirmation) {
       final again = await showDialog<bool>(
         context: context,
@@ -2588,23 +2618,23 @@ class _NgChatViewState extends State<NgChatView>
           ],
         ),
       );
-      if (again != true) return;
-      final confirmed = await chat.setModel(
+      if (again != true || !current()) return;
+      final confirmed = await owner.setModel(
         provider: provider,
         model: suggestion.model,
         confirm: true,
       );
-      if (!mounted) return;
+      if (!mounted || !current()) return;
       if (confirmed is NgModelSwitchFailed) {
-        chat.showCommandNotice(confirmed.message);
+        owner.showCommandNotice(confirmed.message);
         return;
       }
-      if (confirmed is NgModelSwitchDone) await _retry();
+      if (confirmed is NgModelSwitchDone) await _retry(isCurrent: isCurrent);
     } else if (result is NgModelSwitchFailed) {
-      chat.showCommandNotice(result.message);
+      owner.showCommandNotice(result.message);
     } else if (result is NgModelSwitchDone) {
       // Desktop's switchAndRetry: the failed turn runs again on the model.
-      await _retry();
+      await _retry(isCurrent: isCurrent);
     }
   }
 
@@ -4099,7 +4129,8 @@ class _NgChatViewState extends State<NgChatView>
   /// When an accepted turn has no durable row to replace, nothing is sent:
   /// the prompt comes back to an empty composer so the person can send it
   /// deliberately, and newer typing is never replaced.
-  Future<void> _retry() async {
+  Future<void> _retry({bool Function()? isCurrent}) async {
+    if (!mounted || !(isCurrent?.call() ?? true)) return;
     final owner = chat;
     final last = owner.items
         .whereType<NgUserItem>()
@@ -4107,6 +4138,7 @@ class _NgChatViewState extends State<NgChatView>
         .lastOrNull;
     final result = await owner.retryLast();
     if (!mounted || !identical(owner, widget.chat)) return;
+    if (!(isCurrent?.call() ?? true)) return;
     if (result != NgRetryResult.notFound) return;
     ngToast(context, context.sharedL10n.composer_retry_not_found);
     final text = last?.sentText ?? last?.text;
@@ -4181,9 +4213,11 @@ class _NgChatViewState extends State<NgChatView>
   Widget _errorBar(
     NgColors c, {
     bool expanded = false,
+    bool Function()? detailsCurrent,
     double available = double.infinity,
   }) {
-    final message = chat.error ?? '';
+    final owner = chat;
+    final message = owner.error ?? '';
     if (!expanded && (keyboardHeightOf(context) > 0 || available < 600)) {
       // Keep a real, readable warning beside a usable editor. The entire
       // message remains semantic text; tap opens every recovery/diagnostic
@@ -4194,20 +4228,49 @@ class _NgChatViewState extends State<NgChatView>
           color: c.dangerSoft,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                content: SingleChildScrollView(
-                  child: _errorBar(c, expanded: true),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(context.sharedL10n.close),
+            onTap: () {
+              final surface = owner.turnFailure;
+              var valid = true;
+              // Untyped warnings have no raw failure identity. Revoke on the
+              // next controller observation rather than adopting equal text.
+              void changed() {
+                if (surface == null || !identical(owner.turnFailure, surface)) {
+                  valid = false;
+                }
+              }
+
+              owner.addListener(changed);
+              final content = _errorBar(
+                c,
+                expanded: true,
+                detailsCurrent: () => valid,
+              );
+              unawaited(
+                showDialog<void>(
+                  context: context,
+                  builder: (context) => _ErrorDetailsLifetime(
+                    onDispose: () {
+                      valid = false;
+                      owner.removeListener(changed);
+                    },
+                    child: AlertDialog(
+                      content: SingleChildScrollView(child: content),
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            if (context.mounted &&
+                                ModalRoute.of(context)?.isCurrent == true) {
+                              Navigator.of(context).pop();
+                            }
+                          },
+                          child: Text(context.sharedL10n.close),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
             child: SizedBox(
               height: 36,
               child: Padding(
@@ -4236,7 +4299,40 @@ class _NgChatViewState extends State<NgChatView>
         ),
       );
     }
-    final surface = chat.turnFailure;
+    final surface = owner.turnFailure;
+    // Existing same-State owner-visit fence (including A → B → A).
+    final visit = _breakdownGeneration;
+    final gateway = owner.gateway;
+    final account = ConnectionMutationBarrier.capture(gateway.connection.id);
+    final stored = owner.storedId;
+    final runtime = owner.runtimeId;
+    final turn = owner.turnStartedAt;
+    final lastUser = owner.items.whereType<NgUserItem>().lastOrNull;
+    final onNewChat = widget.onNewChat;
+    var consumed = false;
+    bool current() =>
+        mounted &&
+        (detailsCurrent?.call() ?? true) &&
+        visit == _breakdownGeneration &&
+        identical(widget.chat, owner) &&
+        identical(owner.gateway, gateway) &&
+        owner.draftOwnerCurrent &&
+        ConnectionMutationBarrier.isCurrent(gateway.connection.id, account) &&
+        owner.storedId == stored &&
+        owner.runtimeId == runtime &&
+        identical(owner.turnStartedAt, turn) &&
+        identical(owner.items.whereType<NgUserItem>().lastOrNull, lastUser) &&
+        identical(owner.turnFailure, consumed ? null : surface) &&
+        owner.error == (consumed ? null : message);
+    void dismiss() {
+      if (!current()) return;
+      setState(() {
+        owner.error = null;
+        owner.turnFailure = null;
+        consumed = true;
+      });
+    }
+
     final aligned =
         surface != null &&
             (surface.message == null || surface.message == message)
@@ -4257,22 +4353,33 @@ class _NgChatViewState extends State<NgChatView>
         ),
         showDiagnostics: showsDiagnostics(aligned),
         resetsAt: aligned?.resetsAt,
-        onDismiss: () => setState(() {
-          chat.error = null;
-          chat.turnFailure = null;
-        }),
+        onDismiss: dismiss,
         onRetry: () {
-          setState(() {
-            chat.error = null;
-            chat.turnFailure = null;
-          });
-          unawaited(_retry());
+          if (!current() || consumed) return;
+          dismiss();
+          unawaited(_retry(isCurrent: current));
         },
-        onCompress: _compressChat,
-        onChooseModel: () => showNgModelSheet(context, chat),
-        onSwitchTo: _switchToSuggested,
-        onNewSession: widget.onNewChat,
-        onEdit: _editFailedPrompt,
+        onCompress: () async {
+          if (current() && !consumed) await _compressChat(isCurrent: current);
+        },
+        onChooseModel: () {
+          if (current() && !consumed) {
+            unawaited(showNgModelSheet(context, owner));
+          }
+        },
+        onSwitchTo: (suggestion) async {
+          if (current() && !consumed) {
+            await _switchToSuggested(suggestion, isCurrent: current);
+          }
+        },
+        onNewSession: onNewChat == null
+            ? null
+            : () {
+                if (current() && !consumed) onNewChat();
+              },
+        onEdit: () {
+          if (current() && !consumed) _editFailedPrompt();
+        },
       ),
     );
   }
