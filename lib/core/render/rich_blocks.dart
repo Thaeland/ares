@@ -507,10 +507,41 @@ bool _directiveNameStart(int c) => c >= 0x61 && c <= 0x7a;
 bool _directiveNameChar(int c) =>
     _directiveNameStart(c) || (c >= 0x30 && c <= 0x39) || c == 0x2d;
 
+Set<int> _boardDirectiveOffsets(String text) {
+  final offsets = <int>{};
+  final fencePattern = RegExp(r'^ {0,3}(`{3,}|~{3,})(.*)$');
+  final boardPattern = RegExp(r'^ {0,3}(::blocks\{id="[0-9a-f]{8}"\})[ \t]*\r?$');
+  String? fence;
+  var offset = 0;
+  for (final line in text.split('\n')) {
+    final mark = fencePattern.firstMatch(line);
+    if (fence == null && mark != null) {
+      fence = mark.group(1)!;
+    } else if (fence != null && mark != null) {
+      final closing = mark.group(1)!;
+      if (closing[0] == fence[0] &&
+          closing.length >= fence.length &&
+          mark.group(2)!.trim().isEmpty) {
+        fence = null;
+      }
+    } else if (fence == null) {
+      final board = boardPattern.firstMatch(line);
+      if (board != null) {
+        offsets.add(offset + line.indexOf('::blocks'));
+      }
+    }
+    offset += line.length + 1;
+  }
+  return offsets;
+}
+
 /// `::name{body}` with a lower-case name and a body free of braces, as the
 /// old pattern matched, read once from each `::`. A body over
 /// [directiveMaxBodyChars] is left as prose.
 void _directives(String text, List<_Hit> into) {
+  final boardOffsets = text.contains('::blocks')
+      ? _boardDirectiveOffsets(text)
+      : const <int>{};
   var at = text.indexOf('::');
   while (at >= 0) {
     var i = at + 2;
@@ -528,12 +559,17 @@ void _directives(String text, List<_Hit> into) {
           j++;
         }
         if (j < text.length && j <= limit && text.codeUnitAt(j) == 0x7d) {
+          final name = text.substring(at + 2, i);
+          if (name == 'blocks' && !boardOffsets.contains(at)) {
+            at = text.indexOf('::', j + 1);
+            continue;
+          }
           into.add(
             _Hit(
               at,
               j + 1,
               DirectivePiece(
-                text.substring(at + 2, i),
+                name,
                 _directiveAttrs(text.substring(i + 1, j)),
                 text.substring(at, j + 1),
               ),
