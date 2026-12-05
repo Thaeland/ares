@@ -151,6 +151,36 @@ internal object LocalRuntimeHost {
                         clazz.getMethod("stopRuntime", Function1::class.java)
                             .invoke(bridge, cb)
                     }
+                    // Full mobile runtime (docs/ng-mobile-full-runtime.md).
+                    "runtimeCapabilities" -> {
+                        result.success(clazz.getMethod("runtimeCapabilities").invoke(bridge))
+                    }
+                    "setBackgroundEnabled" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: true
+                        result.success(
+                            clazz.getMethod("setBackgroundEnabled", Boolean::class.javaPrimitiveType)
+                                .invoke(bridge, enabled),
+                        )
+                    }
+                    "setBackgroundWork" -> {
+                        result.success(
+                            clazz.getMethod(
+                                "setBackgroundWork",
+                                String::class.java,
+                                Boolean::class.javaPrimitiveType,
+                                String::class.java,
+                            ).invoke(
+                                bridge,
+                                call.argument<String>("workId"),
+                                call.argument<Boolean>("active") ?: false,
+                                call.argument<String>("label"),
+                            ),
+                        )
+                    }
+                    "unloadLocalModel", "loadLocalModel" -> {
+                        val cb: (Map<String, Any?>) -> Unit = { payload -> result.success(payload) }
+                        clazz.getMethod(call.method, Function1::class.java).invoke(bridge, cb)
+                    }
                     else -> result.notImplemented()
                 }
             }

@@ -1,10 +1,15 @@
 package com.hermesagent.ares.localruntime
 
+import android.Manifest
+import android.app.Activity
+import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -50,6 +55,46 @@ class LocalRuntimeBridge(context: Context) {
 
     private val operationGeneration = AtomicLong(0L)
     private val startInFlight = AtomicBoolean(false)
+
+    /** Background-work / foreground-only-model policy; see [BackgroundWorkPolicy]. */
+    private val policy = BackgroundWorkPolicy()
+
+    @Volatile
+    private var foregroundServiceActive = false
+
+    @Volatile
+    private var foregroundServiceError: String? = null
+
+    @Volatile
+    private var localModelUnloadedForBackground = false
+
+    private var startedActivities = 0
+    private val unloadForBackground = Runnable { requestModelUnload() }
+
+    private val lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityStarted(activity: Activity) {
+            startedActivities += 1
+            if (startedActivities == 1) onAppVisibilityChanged(true)
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            startedActivities = (startedActivities - 1).coerceAtLeast(0)
+            if (startedActivities == 0 && !activity.isChangingConfigurations) onAppVisibilityChanged(false)
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    init {
+        (appContext as? Application)?.registerActivityLifecycleCallbacks(lifecycleCallbacks)
+        // Created from MainActivity.configureFlutterEngine (inside onCreate): its onStart follows and
+        // is counted by the callbacks above; until then the app is treated as visible.
+        policy.setAppForeground(true)
+    }
 
     init {
         val model = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
@@ -131,6 +176,8 @@ class LocalRuntimeBridge(context: Context) {
                     )
                 }
             }
+            policy.setRuntimeRunning(false)
+            applyPolicy()
             if (wasRunning) {
                 runtimePort = 0
                 runtimeContextLength = 0
@@ -213,7 +260,145 @@ class LocalRuntimeBridge(context: Context) {
             "downloadErrorCode" to dl.errorCode,
             "downloadErrorMessage" to dl.errorMessage,
             "generation" to operationGeneration.get(),
+            "networkEnabled" to true,
+            "backgroundEnabled" to policy.isBackgroundEnabled(),
+            "backgroundWorkCount" to policy.decide().activeWorkCount,
+            "foregroundServiceActive" to foregroundServiceActive,
+            "foregroundServiceError" to foregroundServiceError,
+            "appForeground" to policy.isAppForeground(),
+            "localModelUnloadedForBackground" to localModelUnloadedForBackground,
         )
+    }
+
+    /**
+     * Full-runtime capability map for Dart (non-secret). Method channel `runtimeCapabilities`.
+     */
+    fun runtimeCapabilities(): Map<String, Any?> {
+        val launcher = java.io.File(appContext.applicationInfo.nativeLibraryDir ?: "", PYTHON_LAUNCHER)
+        val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        return mapOf(
+            "profile" to "mobile-full",
+            "networkEnabled" to true,
+            "cloudProviders" to true,
+            "localModelForegroundOnly" to true,
+            "localProviderId" to LOCAL_PROVIDER_ID,
+            "localModelId" to LocalRuntimeCatalog.DEFAULT_MODEL_ID,
+            "pythonLauncherPresent" to (launcher.isFile && launcher.canExecute()),
+            "pythonLauncherPath" to launcher.absolutePath,
+            "shell" to "/system/bin/sh",
+            "backgroundWorkSupported" to true,
+            "foregroundServiceType" to "specialUse",
+            "backgroundEnabled" to policy.isBackgroundEnabled(),
+            "notificationPermissionGranted" to notificationsGranted,
+            "bundledProviderSdks" to listOf("openai", "anthropic", "mistralai", "boto3"),
+            "unavailableProviderSdks" to mapOf(
+                "google-auth" to "requires native cryptography (no Android cp314 wheel)",
+                "azure-identity" to "requires native cryptography/msal (no Android cp314 wheel)",
+            ),
+        )
+    }
+
+    /** User master switch for background cloud work (default on). */
+    fun setBackgroundEnabled(enabled: Boolean): Map<String, Any?> {
+        policy.setBackgroundEnabled(enabled)
+        applyPolicy()
+        return getStatus()
+    }
+
+    /**
+     * Register/unregister one unit of background-capable Hermes work (cloud turn, cron, task).
+     * Call with active=true when it starts (while the app is visible) and active=false when it
+     * settles. Reference-counted by [workId]; expires after 6 h if never cleared.
+     */
+    fun setBackgroundWork(workId: String?, active: Boolean, label: String?): Map<String, Any?> {
+        if (workId.isNullOrBlank()) {
+            return mapOf("ok" to false, "errorCode" to "invalid_work_id")
+        }
+        policy.setWork(workId, active, label)
+        applyPolicy()
+        return getStatus() + mapOf("ok" to (foregroundServiceError == null || !active))
+    }
+
+    fun unloadLocalModel(callback: (Map<String, Any?>) -> Unit) {
+        controlExecutor.execute { postCallback(callback, modelRpc(LocalRuntimeService.MSG_UNLOAD_LOCAL_MODEL)) }
+    }
+
+    fun loadLocalModel(callback: (Map<String, Any?>) -> Unit) {
+        controlExecutor.execute {
+            val r = modelRpc(LocalRuntimeService.MSG_LOAD_LOCAL_MODEL)
+            if (r["ok"] == true) localModelUnloadedForBackground = false
+            emitStatus()
+            postCallback(callback, r)
+        }
+    }
+
+    private fun modelRpc(what: Int): Map<String, Any?> {
+        val messenger = synchronized(serviceLock) { serviceMessenger }
+            ?: return mapOf("ok" to false, "errorCode" to "not_running")
+        return runCatching {
+            val reply = sendWorkerRpc(messenger, what, Bundle(), timeoutSeconds = 90L)
+            reply.keys().asSequence().associateWith { reply.opt(it) }
+        }.getOrElse { mapOf("ok" to false, "errorCode" to it.javaClass.simpleName, "error" to it.message) }
+    }
+
+    private fun onAppVisibilityChanged(visible: Boolean) {
+        policy.setAppForeground(visible)
+        mainHandler.removeCallbacks(unloadForBackground)
+        val d = policy.decide()
+        if (!visible && d.unloadLocalModel) {
+            // Short debounce so a quick app switch does not drop the model.
+            mainHandler.postDelayed(unloadForBackground, BACKGROUND_UNLOAD_DELAY_MS)
+        } else if (visible && d.reloadLocalModel && localModelUnloadedForBackground) {
+            loadLocalModel {}
+        }
+        applyPolicy()
+    }
+
+    private fun requestModelUnload() {
+        if (policy.isAppForeground() || runtimeState != "running") return
+        controlExecutor.execute {
+            val r = modelRpc(LocalRuntimeService.MSG_UNLOAD_LOCAL_MODEL)
+            if (r["ok"] == true) localModelUnloadedForBackground = true
+            emitStatus()
+        }
+    }
+
+    /** Start/stop the foreground service to match the policy. Main-thread safe; never throws. */
+    private fun applyPolicy() {
+        val d = policy.decide()
+        if (d.holdForegroundService) {
+            val intent = Intent(appContext, LocalRuntimeService::class.java)
+                .setAction(LocalRuntimeService.ACTION_ENTER_FOREGROUND)
+                .putExtra(LocalRuntimeService.EXTRA_NOTIFICATION_TEXT, d.notificationText)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    appContext.startForegroundService(intent)
+                } else {
+                    appContext.startService(intent)
+                }
+                foregroundServiceActive = true
+                foregroundServiceError = null
+            } catch (t: Throwable) {
+                // e.g. ForegroundServiceStartNotAllowedException when requested from background.
+                foregroundServiceError = t.javaClass.simpleName
+            }
+        } else if (foregroundServiceActive) {
+            runCatching {
+                appContext.startService(
+                    Intent(appContext, LocalRuntimeService::class.java)
+                        .setAction(LocalRuntimeService.ACTION_EXIT_FOREGROUND),
+                )
+            }
+            foregroundServiceActive = false
+        }
+        emitStatus()
+    }
+
+    companion object {
+        const val PYTHON_LAUNCHER = "libhermes_python.so"
+        const val LOCAL_PROVIDER_ID = "ares-local"
+        const val BACKGROUND_UNLOAD_DELAY_MS = 3_000L
     }
 
     fun startDownload(modelId: String?, callback: (Map<String, Any?>) -> Unit) {
@@ -367,6 +552,9 @@ class LocalRuntimeBridge(context: Context) {
                 runtimePort = port
                 runtimeContextLength = nCtx
                 runtimeState = "running"
+                policy.setRuntimeRunning(true)
+                localModelUnloadedForBackground = false
+                mainHandler.post { applyPolicy() }
                 runtimeErrorCode = null
                 runtimeErrorMessage = null
                 emitStatus()
@@ -381,6 +569,11 @@ class LocalRuntimeBridge(context: Context) {
                         "modelId" to model.id,
                         "nCtx" to nCtx,
                         "generation" to myGen,
+                        "localModelLoaded" to reply.optBoolean("model_loaded", true),
+                        "pythonCliReady" to reply.optBoolean("python_cli_ready", false),
+                        "pythonCliError" to reply.optString("python_cli_error", ""),
+                        "localProviderId" to LOCAL_PROVIDER_ID,
+                        "defaultProvider" to reply.optString("default_provider", ""),
                     ),
                 )
             } catch (t: Throwable) {
@@ -398,6 +591,8 @@ class LocalRuntimeBridge(context: Context) {
     fun stopRuntime(callback: (Map<String, Any?>) -> Unit = {}) {
         // Advance generation immediately so any in-flight start compensates on completion.
         val stopGen = operationGeneration.incrementAndGet()
+        policy.setRuntimeRunning(false)
+        mainHandler.post { applyPolicy() }
         runtimeState = "stopping"
         runtimePort = 0
         runtimeContextLength = 0
@@ -437,7 +632,11 @@ class LocalRuntimeBridge(context: Context) {
             level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE
         ) {
             if (runtimeState == "running" || runtimeState == "starting") {
-                stopRuntime {}
+                when (policy.onCriticalTrim()) {
+                    // Active cloud/cron work: never kill it; free only the local model.
+                    BackgroundWorkPolicy.TrimAction.UNLOAD_MODEL_ONLY -> requestModelUnloadNow()
+                    BackgroundWorkPolicy.TrimAction.STOP_RUNTIME -> stopRuntime {}
+                }
             }
         }
     }
@@ -446,7 +645,18 @@ class LocalRuntimeBridge(context: Context) {
         eventListener = null
         if (isFinishing) {
             downloader.pause()
-            stopRuntime {}
+            // Finishing the Activity must not kill an active cloud turn held by the FGS.
+            if (policy.decide().allowStopRuntimeOnBackground) {
+                stopRuntime {}
+            }
+        }
+    }
+
+    private fun requestModelUnloadNow() {
+        controlExecutor.execute {
+            val r = modelRpc(LocalRuntimeService.MSG_UNLOAD_LOCAL_MODEL)
+            if (r["ok"] == true) localModelUnloadedForBackground = true
+            emitStatus()
         }
     }
 

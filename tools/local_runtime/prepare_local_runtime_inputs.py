@@ -112,6 +112,17 @@ def validate_runtime_artifacts_lock(data: Mapping[str, Any]) -> list[str]:
     return errors
 
 
+def stage_python_launcher(output_dir: Path, *, abi: str = "arm64-v8a") -> dict[str, Any]:
+    """Build ``<output>/python-launcher/<abi>/libhermes_python.so`` and fail closed on audit errors."""
+    from tools.local_runtime import android_python_launcher
+
+    out = output_dir / "python-launcher" / abi / android_python_launcher.LAUNCHER_NAME
+    report = android_python_launcher.build_launcher(out)
+    if report["errors"]:
+        raise RuntimeError(f"libhermes_python.so failed ELF audit: {report['errors']}")
+    return {k: report[k] for k in ("path", "bytes", "sha256", "source_sha256", "ndk_version")}
+
+
 def prepare_local_runtime_inputs(
     *,
     repo_root: Path,
@@ -188,12 +199,17 @@ def prepare_local_runtime_inputs(
         ]
     )
     if archive_src is None and hermes_repo is not None and hermes_repo.is_dir():
-        probe_lock.bundle_hermes_worktree(
-            worktree_dir=hermes_repo,
-            output_archive=archive_dst,
-            manifest_out=assets_out / "hermes-mobile-runtime.manifest.json",
+        # Build the exact locked commit from the fork's git objects (never its dirty worktree);
+        # the result is still verified against the lock below.
+        from tools.local_runtime import runtime_archive
+
+        built = runtime_archive.build_runtime_archive(
+            hermes_repo,
+            str(hermes_cfg["fork_commit"]),
+            output_dir / "runtime-archive-build",
+            branch=str(hermes_cfg.get("fork_branch", "")),
         )
-        archive_src = archive_dst
+        archive_src = Path(built["archive_path"])
     if archive_src is None:
         raise FileNotFoundError(
             f"Missing verified {archive_name} (fork {hermes_cfg['fork_commit']}). "
@@ -236,7 +252,11 @@ def prepare_local_runtime_inputs(
         _copy_if_different(src_notice, dst_notice)
         staged_notices.append(dst_notice.name)
 
-    # 5. Guardrail: never allow any .gguf model weights inside staged APK assets
+    # 5. Build the executable python3 launcher into its own jniLibs root (lands in nativeLibraryDir,
+    #    the only place Android lets the app execve). Built from tracked source with the pinned NDK.
+    staged_launcher = stage_python_launcher(output_dir)
+
+    # 6. Guardrail: never allow any .gguf model weights inside staged APK assets
     ggufs = list(assets_out.rglob("*.gguf"))
     if ggufs:
         raise RuntimeError(f"GGUF model files are forbidden in APK assets: {ggufs}")
@@ -251,6 +271,7 @@ def prepare_local_runtime_inputs(
             "path": staged_archive["path"],
         },
         "notices": staged_notices,
+        "python_launcher": staged_launcher,
     }
     (output_dir / "prepared-manifest.json").write_text(
         json.dumps(summary, indent=2) + "\n",
