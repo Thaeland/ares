@@ -287,6 +287,43 @@ void main() {
   });
 
   testWidgets(
+    'cloud-only picker omits local model and empty default prompts provider setup',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final dashboard = _Dashboard()
+        ..info = <String, dynamic>{}
+        ..providers = [
+          {
+            'slug': 'openrouter',
+            'name': 'OpenRouter',
+            'models': ['anthropic/claude-sonnet-4'],
+          },
+        ];
+      final (peer, gateway, manager) = await connect(tester, dashboard);
+      final chat = NgChatController(gateway);
+      await tester.pumpWidget(_app(manager, gateway, NgChatView(chat: chat)));
+      await _settle(tester, 120);
+      expect(
+        find.textContaining('Connect a cloud provider before starting a chat'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('ng-model-picker')));
+      await tester.pump();
+      await _settle(tester, 150);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('qwen3-0.6b'), findsNothing);
+      expect(find.textContaining('On device ·'), findsNothing);
+      expect(find.text('anthropic/claude-sonnet-4'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('ng-model-sheet-cloud-providers')),
+        findsOneWidget,
+      );
+      await close(tester, peer, gateway, chat);
+    },
+  );
+
+  testWidgets(
     'provider key goes only to the authenticated loopback dashboard',
     (tester) async {
       final dashboard = _Dashboard();

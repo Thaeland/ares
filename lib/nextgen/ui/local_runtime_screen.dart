@@ -1,13 +1,73 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/services/connection_manager.dart';
 import '../../core/services/local_runtime_platform.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 import 'widgets.dart';
+
+/// Pick and verify the same pinned GGUF without changing the resumable downloader.
+/// FilePicker supplies a readable cache path on Android; publish atomically into
+/// the native bridge's app-private `files/local-models` directory.
+Future<bool> importPinnedLocalGguf(LocalRuntimeController controller) async {
+  final model = controller.capabilities.model;
+  if (model == null) throw StateError('This build has no pinned GGUF model.');
+  final picked = await FilePicker.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: const ['gguf'],
+    allowMultiple: false,
+    withData: false,
+  );
+  final sourcePath = picked?.files.single.path;
+  if (sourcePath == null || sourcePath.isEmpty) return false;
+  final source = File(sourcePath);
+  if (await source.length() != model.expectedBytes) {
+    throw const FormatException('Selected GGUF has the wrong file size.');
+  }
+  if ((await sha256.bind(source.openRead()).first).toString().toLowerCase() !=
+      model.expectedSha256.toLowerCase()) {
+    throw const FormatException(
+      'Selected GGUF checksum does not match Qwen3 0.6B Q8_0.',
+    );
+  }
+  final documents = await getApplicationDocumentsDirectory();
+  final models = Directory('${documents.path}/local-models');
+  await models.create(recursive: true);
+  final destination = File('${models.path}/${model.filename}');
+  if (await destination.exists()) {
+    throw StateError('A local model is already installed.');
+  }
+  final staging = File('${destination.path}.importing');
+  await staging.delete().catchError((_) => staging);
+  try {
+    await source.copy(staging.path);
+    if (await staging.length() != model.expectedBytes) {
+      throw const FormatException('Imported GGUF copy was truncated.');
+    }
+    await staging.rename(destination.path);
+    final modified = await destination.lastModified();
+    await File('${destination.path}.verified.sha256').writeAsString(
+      '${model.expectedSha256}:${model.expectedBytes}:${modified.millisecondsSinceEpoch}\n',
+      flush: true,
+    );
+  } catch (_) {
+    await staging.delete().catchError((_) => staging);
+    await destination.delete().catchError((_) => destination);
+    await File(
+      '${destination.path}.verified.sha256',
+    ).delete().catchError((_) => File('${destination.path}.verified.sha256'));
+    rethrow;
+  }
+  await controller.refresh();
+  return true;
+}
 
 /// Shared device-local Hermes setup and settings screen.
 ///
@@ -20,11 +80,13 @@ class NgLocalRuntimeScreen extends StatefulWidget {
     required this.connManager,
     required this.controller,
     required this.onConnected,
+    this.importModel,
   });
 
   final ConnectionManager connManager;
   final LocalRuntimeController controller;
   final ValueChanged<SavedConnection> onConnected;
+  final Future<bool> Function()? importModel;
 
   @override
   State<NgLocalRuntimeScreen> createState() => _NgLocalRuntimeScreenState();
@@ -39,6 +101,21 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
     super.initState();
     // Refresh device capabilities & disk status only — never auto-download.
     unawaited(widget.controller.refresh());
+  }
+
+  Future<void> _import() async {
+    setState(() {
+      _busyAction = true;
+      _actionError = null;
+    });
+    try {
+      await (widget.importModel ??
+          () => importPinnedLocalGguf(widget.controller))();
+    } catch (e) {
+      if (mounted) setState(() => _actionError = '$e');
+    } finally {
+      if (mounted) setState(() => _busyAction = false);
+    }
   }
 
   Future<void> _download() async {
@@ -74,6 +151,28 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
     }
   }
 
+  Future<void> _loadModel() async {
+    setState(() {
+      _busyAction = true;
+      _actionError = null;
+    });
+    try {
+      final result = await widget.controller.loadLocalModel();
+      if (!mounted) return;
+      if (result['ok'] != true) {
+        setState(
+          () => _actionError =
+              result['error']?.toString() ??
+              'Could not load the on-device model.',
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _actionError = '$e');
+    } finally {
+      if (mounted) setState(() => _busyAction = false);
+    }
+  }
+
   Future<void> _stopOnly() async {
     setState(() {
       _busyAction = true;
@@ -94,6 +193,17 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
       _actionError = null;
     });
     try {
+      if (widget.controller.status.modelInstalled &&
+          !widget.controller.status.localModelLoaded) {
+        final loaded = await widget.controller.loadLocalModel();
+        if (loaded['ok'] != true) {
+          throw StateError(
+            loaded['error']?.toString() ??
+                'Could not load the on-device model.',
+          );
+        }
+      }
+      if (!mounted) return;
       final saved = await widget.controller.ensureRunningAndBind(
         widget.connManager,
         label: ngL.ng_local_device_account_label,
@@ -350,7 +460,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                             NgPill(
                               status.modelInstalled
                                   ? ngL.ng_local_model_ready
-                                  : ngL.ng_local_model_not_downloaded,
+                                  : ngL.ng_local_no_model_installed,
                               tone: status.modelInstalled
                                   ? NgTone.success
                                   : NgTone.neutral,
@@ -402,8 +512,15 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                                       ? ngL.ng_local_resume_download
                                       : status.downloadState == 'error'
                                       ? ngL.ng_local_retry_download
-                                      : ngL.ng_local_download_model,
+                                      : ngL.ng_local_download_offline,
                                 ),
+                              ),
+                            if (!status.modelInstalled && !status.isDownloading)
+                              OutlinedButton.icon(
+                                key: const ValueKey('ng-local-import-btn'),
+                                onPressed: _busyAction ? null : _import,
+                                icon: const Icon(Icons.upload_file_rounded),
+                                label: Text(ngL.ng_local_import_model),
                               ),
                             if (status.downloadState == 'downloading')
                               OutlinedButton.icon(
@@ -418,6 +535,15 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                                 onPressed: widget.controller.cancelDownload,
                                 icon: const Icon(Icons.close_rounded),
                                 label: Text(ngL.ng_local_cancel_download),
+                              ),
+                            if (status.modelInstalled &&
+                                !status.localModelLoaded &&
+                                !_busyAction)
+                              OutlinedButton.icon(
+                                key: const ValueKey('ng-local-load-model-btn'),
+                                onPressed: _loadModel,
+                                icon: const Icon(Icons.memory_rounded),
+                                label: Text(ngL.ng_local_load_model),
                               ),
                             if (status.modelInstalled &&
                                 !status.isDownloading &&
@@ -449,41 +575,41 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                     ),
                   ],
                   const SizedBox(height: 20),
-                  if (status.modelInstalled) ...[
-                    NgPrimaryButton(
-                      key: const ValueKey('ng-local-use-device-btn'),
-                      label: ngL.ng_local_use_this_device,
-                      busy: _busyAction || status.isStarting,
-                      onPressed: (_busyAction || status.isStarting)
-                          ? null
-                          : _useThisDevice,
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (!status.running)
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              key: const ValueKey('ng-local-start-btn'),
-                              onPressed: (_busyAction || status.isStarting)
-                                  ? null
-                                  : _startOnly,
-                              icon: const Icon(Icons.play_arrow_rounded),
-                              label: Text(ngL.ng_local_start),
-                            ),
+                  NgPrimaryButton(
+                    key: const ValueKey('ng-local-use-device-btn'),
+                    label: status.modelInstalled
+                        ? ngL.ng_local_use_this_device
+                        : ngL.ng_local_start_without_model,
+                    busy: _busyAction || status.isStarting,
+                    onPressed: (_busyAction || status.isStarting)
+                        ? null
+                        : _useThisDevice,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (!status.running)
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const ValueKey('ng-local-start-btn'),
+                            onPressed: (_busyAction || status.isStarting)
+                                ? null
+                                : _startOnly,
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(ngL.ng_local_start),
                           ),
-                        if (status.running || status.isStarting)
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              key: const ValueKey('ng-local-stop-btn'),
-                              onPressed: _busyAction ? null : _stopOnly,
-                              icon: const Icon(Icons.stop_rounded),
-                              label: Text(ngL.ng_local_stop),
-                            ),
+                        ),
+                      if (status.running || status.isStarting)
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const ValueKey('ng-local-stop-btn'),
+                            onPressed: _busyAction ? null : _stopOnly,
+                            icon: const Icon(Icons.stop_rounded),
+                            label: Text(ngL.ng_local_stop),
                           ),
-                      ],
-                    ),
-                  ],
+                        ),
+                    ],
+                  ),
                 ],
               );
             },

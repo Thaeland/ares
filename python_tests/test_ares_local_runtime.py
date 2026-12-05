@@ -101,7 +101,7 @@ class MobileAsgiSecurityTests(unittest.TestCase):
     def test_health_is_minimal_and_upstream_public_paths_are_gated(self) -> None:
         status, body = asyncio.run(_invoke_http(self.app, path="/api/health"))
         self.assertEqual(status, 200)
-        self.assertEqual(body, {"status": "ok", "model_ready": True})
+        self.assertEqual(body, {"status": "ok", "runtime_ready": True, "model_ready": True})
         self.assertEqual(len(self.forwarded_scopes), 0)
 
         # Upstream PUBLIC_API_PATHS must ALL require auth on the mobile wrapper.
@@ -207,11 +207,11 @@ class MobileAsgiSecurityTests(unittest.TestCase):
         self.assertEqual(status, 401)
         headers = [(b"x-hermes-session-token", self.token.encode())]
         status, body = asyncio.run(_invoke_http(self.app, path=path, headers=headers))
-        self.assertEqual((status, body), (200, {"status": "ok", "model_ready": True}))
+        self.assertEqual((status, body), (200, {"status": "ok", "runtime_ready": True, "model_ready": True}))
         self.assertEqual(self.forwarded_scopes, [])
         not_loaded = MobileHermesAsgiApp(self.app, session_token=self.token, model_ready_fn=lambda: False)
         status, body = asyncio.run(_invoke_http(not_loaded, path=path, headers=headers))
-        self.assertEqual((status, body), (200, {"status": "starting", "model_ready": False}))
+        self.assertEqual((status, body), (200, {"status": "starting", "runtime_ready": False, "model_ready": False}))
 
     def test_ticket_store_expiry(self) -> None:
         store = SingleUseTicketStore(ttl_seconds=10.0)

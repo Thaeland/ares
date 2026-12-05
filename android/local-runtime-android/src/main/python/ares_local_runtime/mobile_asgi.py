@@ -130,6 +130,7 @@ class MobileHermesAsgiApp:
         *,
         session_token: str,
         model_ready_fn: Callable[[], bool] | None = None,
+        runtime_ready_fn: Callable[[], bool] | None = None,
         active_work_fn: Callable[..., dict[str, Any]] | None = None,
         ticket_ttl_seconds: float = 30.0,
     ) -> None:
@@ -138,6 +139,7 @@ class MobileHermesAsgiApp:
         self._inner = inner
         self._session_token = session_token
         self._model_ready_fn = model_ready_fn
+        self._runtime_ready_fn = runtime_ready_fn
         self._active_work_fn = active_work_fn
         self._tickets = SingleUseTicketStore(ttl_seconds=ticket_ttl_seconds)
 
@@ -166,11 +168,16 @@ class MobileHermesAsgiApp:
             method = str(scope.get("method") or "GET").upper()
             # Minimal non-sensitive liveness health endpoint only.
             if normalized_path == "/api/health" and method == "GET":
-                ready = True if self._model_ready_fn is None else bool(self._model_ready_fn())
+                model_ready = True if self._model_ready_fn is None else bool(self._model_ready_fn())
+                runtime_ready = model_ready if self._runtime_ready_fn is None else bool(self._runtime_ready_fn())
                 await _send_json_response(
                     send,
                     200,
-                    {"status": "ok" if ready else "starting", "model_ready": ready},
+                    {
+                        "status": "ok" if runtime_ready else "starting",
+                        "runtime_ready": runtime_ready,
+                        "model_ready": model_ready,
+                    },
                 )
                 return
 
@@ -181,8 +188,17 @@ class MobileHermesAsgiApp:
             # Readiness is authenticated to this exact live native incarnation;
             # public liveness alone cannot authorize binding a saved account.
             if normalized_path == "/api/local-runtime/ready" and method == "GET":
-                ready = self._model_ready_fn is not None and bool(self._model_ready_fn())
-                await _send_json_response(send, 200, {"status": "ok" if ready else "starting", "model_ready": ready})
+                model_ready = self._model_ready_fn is not None and bool(self._model_ready_fn())
+                runtime_ready = model_ready if self._runtime_ready_fn is None else bool(self._runtime_ready_fn())
+                await _send_json_response(
+                    send,
+                    200,
+                    {
+                        "status": "ok" if runtime_ready else "starting",
+                        "runtime_ready": runtime_ready,
+                        "model_ready": model_ready,
+                    },
+                )
                 return
 
             if normalized_path == "/api/local-runtime/background-work" and method == "GET":

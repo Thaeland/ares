@@ -66,6 +66,9 @@ class LocalRuntimeBridge(context: Context) {
     private var foregroundServiceError: String? = null
 
     @Volatile
+    private var localModelLoaded = false
+
+    @Volatile
     private var localModelUnloadedForBackground = false
 
     private var startedActivities = 0
@@ -254,6 +257,7 @@ class LocalRuntimeBridge(context: Context) {
             "runtimeErrorMessage" to runtimeErrorMessage,
             "modelId" to model.id,
             "modelInstalled" to modelInstalled,
+            "localModelLoaded" to localModelLoaded,
             "downloadState" to dl.state.name.lowercase(),
             "downloadedBytes" to dl.downloadedBytes,
             "totalBytes" to dl.totalBytes,
@@ -323,7 +327,10 @@ class LocalRuntimeBridge(context: Context) {
     fun loadLocalModel(callback: (Map<String, Any?>) -> Unit) {
         controlExecutor.execute {
             val r = modelRpc(LocalRuntimeService.MSG_LOAD_LOCAL_MODEL)
-            if (r["ok"] == true) localModelUnloadedForBackground = false
+            if (r["ok"] == true) {
+                localModelLoaded = true
+                localModelUnloadedForBackground = false
+            }
             emitStatus()
             postCallback(callback, r)
         }
@@ -355,7 +362,10 @@ class LocalRuntimeBridge(context: Context) {
         if (policy.isAppForeground() || runtimeState != "running") return
         controlExecutor.execute {
             val r = modelRpc(LocalRuntimeService.MSG_UNLOAD_LOCAL_MODEL)
-            if (r["ok"] == true) localModelUnloadedForBackground = true
+            if (r["ok"] == true) {
+                localModelLoaded = false
+                localModelUnloadedForBackground = true
+            }
             emitStatus()
         }
     }
@@ -494,10 +504,6 @@ class LocalRuntimeBridge(context: Context) {
 
         controlExecutor.execute {
             try {
-                if (!downloader.verifyInstalledModel(model)) {
-                    failStart(myGen, "model_not_installed", "Download and verify Qwen3 0.6B before starting Local Hermes.", callback)
-                    return@execute
-                }
                 if (operationGeneration.get() != myGen) {
                     cancelledStart(myGen, callback)
                     return@execute
@@ -545,6 +551,7 @@ class LocalRuntimeBridge(context: Context) {
                     return@execute
                 }
 
+                localModelLoaded = reply.optBoolean("model_loaded", false)
                 runtimePort = port
                 runtimeContextLength = nCtx
                 runtimeState = "running"
@@ -589,6 +596,7 @@ class LocalRuntimeBridge(context: Context) {
         val stopGen = operationGeneration.incrementAndGet()
         policy.setRuntimeRunning(false)
         mainHandler.post { applyPolicy() }
+        localModelLoaded = false
         runtimeState = "stopping"
         runtimePort = 0
         runtimeContextLength = 0
@@ -651,7 +659,10 @@ class LocalRuntimeBridge(context: Context) {
     private fun requestModelUnloadNow() {
         controlExecutor.execute {
             val r = modelRpc(LocalRuntimeService.MSG_UNLOAD_LOCAL_MODEL)
-            if (r["ok"] == true) localModelUnloadedForBackground = true
+            if (r["ok"] == true) {
+                localModelLoaded = false
+                localModelUnloadedForBackground = true
+            }
             emitStatus()
         }
     }

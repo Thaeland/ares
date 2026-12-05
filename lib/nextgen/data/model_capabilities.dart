@@ -103,12 +103,17 @@ class NgModelCapabilities extends ChangeNotifier {
   String? _defaultModel;
   List<String>? _enabledToolsets;
   Map<String, _ProviderRuntime> _providers = const {};
+  Set<String> _offeredProviders = const {};
+  bool _inventoryLoaded = false;
+  bool _modelInfoLoaded = false;
 
   bool get loaded => _loaded;
   bool get loading => _pending != null;
   Object? get error => _error;
   String? get defaultProvider => _defaultProvider;
   String? get defaultModel => _defaultModel;
+
+  bool get hasConfirmedModelInfo => _modelInfoLoaded;
 
   /// Labels of the tool sets enabled on the server, or null when unknown.
   List<String>? get enabledToolsets => _enabledToolsets;
@@ -146,12 +151,16 @@ class NgModelCapabilities extends ChangeNotifier {
     String? model;
     List<String>? toolsets;
     var providers = <String, _ProviderRuntime>{};
+    var offeredProviders = <String>{};
+    var inventoryRead = false;
+    var modelInfoRead = false;
     await Future.wait([
       () async {
         try {
           final info = await client.getModelInfo();
           provider = _string(info['provider']);
           model = _string(info['model']);
+          modelInfoRead = true;
         } catch (e) {
           failure ??= e;
         }
@@ -171,9 +180,13 @@ class NgModelCapabilities extends ChangeNotifier {
             for (final row in rows.whereType<Map>()) {
               final slug = _string(row['slug'] ?? row['id']);
               final meta = _ProviderRuntime.parse(row['mobile_runtime']);
-              if (slug != null && meta != null) providers[slug] = meta;
+              if (slug != null) {
+                offeredProviders.add(slug);
+                if (meta != null) providers[slug] = meta;
+              }
             }
           }
+          inventoryRead = true;
         } catch (_) {
           // Optional metadata only; the fallback rules still apply.
         }
@@ -184,6 +197,9 @@ class NgModelCapabilities extends ChangeNotifier {
     _defaultModel = model;
     _enabledToolsets = toolsets;
     _providers = Map.unmodifiable(providers);
+    _offeredProviders = Set.unmodifiable(offeredProviders);
+    _inventoryLoaded = inventoryRead;
+    _modelInfoLoaded = modelInfoRead;
     _error = failure;
     _loaded = true;
   }
@@ -207,6 +223,12 @@ class NgModelCapabilities extends ChangeNotifier {
         if (row['enabled'] == true)
           _string(row['label']) ?? _string(row['name']) ?? '',
     ]..removeWhere((label) => label.isEmpty);
+  }
+
+  /// False only after a successful inventory read omitted this provider.
+  bool isProviderOffered(String? provider) {
+    if (provider == null || !_loaded || !_inventoryLoaded) return true;
+    return _offeredProviders.contains(provider);
   }
 
   /// What [provider]/[model] can do here. A null provider means the
@@ -267,8 +289,15 @@ String ngLocalGreeting(
   final route = provider ?? caps.defaultProvider;
   final name = model ?? caps.defaultModel;
   final cap = caps.forModel(route, name);
+  if (ngIsOnDeviceProvider(route) && !caps.isProviderOffered(route)) {
+    return ngL.ng_local_greeting_provider_required;
+  }
   if (cap.onDevice) return ngL.ng_local_greeting_on_device;
-  if (name == null || name.isEmpty) return ngL.ng_local_greeting_checking;
+  if (name == null || name.isEmpty) {
+    return caps.loaded && caps.hasConfirmedModelInfo
+        ? ngL.ng_local_greeting_provider_required
+        : ngL.ng_local_greeting_checking;
+  }
   return switch (cap.tools) {
     NgToolAvailability.available => ngL.ng_local_greeting_tools(
       name,

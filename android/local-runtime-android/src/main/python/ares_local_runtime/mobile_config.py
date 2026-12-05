@@ -121,6 +121,7 @@ def _enable_plugins(cfg: MutableMapping[str, Any], names: list[str], map_factory
 def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url: str, local_api_key: str,
                          model_id: str, context_length: int, workspace: str,
                          map_factory=dict, enable_plugins: list[str] | None = None,
+                         local_model_available: bool = True,
                          ) -> tuple[MutableMapping[str, Any], dict[str, Any]]:
     """Apply the managed keys to ``cfg`` in place (a new map when ``cfg`` is None).
 
@@ -129,13 +130,14 @@ def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url
     created = cfg is None
     if cfg is None:
         cfg = map_factory()
-        model = map_factory()
-        model["provider"] = MANAGED_PROVIDER_KEY
-        model["default"] = model_id
-        cfg["model"] = model
+        if local_model_available:
+            model = map_factory()
+            model["provider"] = MANAGED_PROVIDER_KEY
+            model["default"] = model_id
+            cfg["model"] = model
 
     migrated = False
-    if not created and is_legacy_v1_profile(cfg, model_id):
+    if local_model_available and not created and is_legacy_v1_profile(cfg, model_id):
         model = map_factory()
         model["provider"] = MANAGED_PROVIDER_KEY
         model["default"] = model_id
@@ -143,20 +145,37 @@ def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url
         del cfg["platform_toolsets"]
         migrated = True
 
+    if local_model_available:
+        current_model = cfg.get("model")
+        if not isinstance(current_model, MutableMapping):
+            current_model = map_factory()
+            cfg["model"] = current_model
+        # A cloud-only fresh profile has no route. The first explicit local
+        # download/import selects Qwen; an existing cloud/local choice is never replaced.
+        if not str(current_model.get("provider") or "") and not str(current_model.get("default") or ""):
+            current_model["provider"] = MANAGED_PROVIDER_KEY
+            current_model["default"] = model_id
+
     providers = _ensure_map(cfg, "providers", map_factory)
     previous = providers.get(MANAGED_PROVIDER_KEY)
     previous_ctx = previous.get("context_length") if isinstance(previous, MutableMapping) else None
-    entry = map_factory()
-    for k, v in managed_provider_entry(local_base_url=local_base_url, local_api_key=local_api_key,
-                                       model_id=model_id, context_length=context_length).items():
-        entry[k] = v
-    providers[MANAGED_PROVIDER_KEY] = entry
+    if local_model_available:
+        entry = map_factory()
+        for k, v in managed_provider_entry(local_base_url=local_base_url, local_api_key=local_api_key,
+                                           model_id=model_id, context_length=context_length).items():
+            entry[k] = v
+        providers[MANAGED_PROVIDER_KEY] = entry
+    else:
+        # No listener or credentials exist without a GGUF. Keeping this entry would
+        # advertise a dead local route and could silently error as the default.
+        providers.pop(MANAGED_PROVIDER_KEY, None)
 
     _ensure_map(cfg, "terminal", map_factory)["cwd"] = str(workspace)
     _ensure_map(cfg, "dashboard", map_factory)["turn_isolation"] = False
     _ensure_map(cfg, "local_runtime", map_factory)["enabled"] = False
-    _merge_local_model_gate(cfg, model_id=model_id, context_length=context_length,
-                            previous_context_length=previous_ctx, map_factory=map_factory)
+    if local_model_available:
+        _merge_local_model_gate(cfg, model_id=model_id, context_length=context_length,
+                                previous_context_length=previous_ctx, map_factory=map_factory)
     _enable_plugins(cfg, list(enable_plugins or []), map_factory)
 
     raw_model = cfg.get("model")
@@ -259,7 +278,8 @@ def install_bundled_plugins(home: Path | str, bundled_root: Path | str | None) -
 
 def write_runtime_config(home: Path | str, *, local_base_url: str, local_api_key: str, model_id: str,
                          context_length: int, workspace: Path | str,
-                         bundled_plugins_root: Path | str | None = None) -> dict[str, Any]:
+                         bundled_plugins_root: Path | str | None = None,
+                         local_model_available: bool = True) -> dict[str, Any]:
     """Create ``$HERMES_HOME/config.yaml`` on first run, else merge only the managed keys.
 
     Plugins shipped in the runtime source (``bundled_plugins_root``, the archive's ``ares_plugins``)
@@ -297,7 +317,7 @@ def write_runtime_config(home: Path | str, *, local_base_url: str, local_api_key
     cfg, info = merge_managed_config(existing, local_base_url=local_base_url, local_api_key=local_api_key,
                                      model_id=model_id, context_length=context_length,
                                      workspace=str(workspace), map_factory=CommentedMap,
-                                     enable_plugins=bundled)
+                                     enable_plugins=bundled, local_model_available=local_model_available)
     buf = StringIO()
     y.dump(cfg, buf)
     _atomic_write_private(path, buf.getvalue())

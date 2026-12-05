@@ -25992,6 +25992,36 @@ abstract class AppLocalizations {
   /// **'Download model (~639 MB)'**
   String get ng_local_download_model;
 
+  /// No description provided for @ng_local_start_without_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Start without a local model'**
+  String get ng_local_start_without_model;
+
+  /// No description provided for @ng_local_download_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for offline use ~640 MB'**
+  String get ng_local_download_offline;
+
+  /// No description provided for @ng_local_no_model_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'No on-device model installed'**
+  String get ng_local_no_model_installed;
+
+  /// No description provided for @ng_local_import_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GGUF'**
+  String get ng_local_import_model;
+
+  /// No description provided for @ng_local_load_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Load on-device model'**
+  String get ng_local_load_model;
+
   /// No description provided for @ng_local_resume_download.
   ///
   /// In en, this message translates to:
@@ -26147,6 +26177,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hermes is running on this device.'**
   String get ng_local_greeting_checking;
+
+  /// No description provided for @ng_local_greeting_provider_required.
+  ///
+  /// In en, this message translates to:
+  /// **'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.'**
+  String get ng_local_greeting_provider_required;
 
   /// No description provided for @ng_local_greeting_on_device.
   ///
