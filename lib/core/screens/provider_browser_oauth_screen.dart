@@ -351,7 +351,8 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
           await (widget.openBrowser?.call(session.authorizationUrl) ??
               launchUrl(
                 session.authorizationUrl,
-                mode: LaunchMode.externalApplication,
+                // Keep the return in Ares's task via an Android Custom Tab.
+                mode: LaunchMode.inAppBrowserView,
               ));
       if (!opened) throw StateError('Browser unavailable');
     } catch (_) {
