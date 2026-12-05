@@ -290,11 +290,8 @@ class LocalRuntimeBridge(context: Context) {
             "foregroundServiceType" to "specialUse",
             "backgroundEnabled" to policy.isBackgroundEnabled(),
             "notificationPermissionGranted" to notificationsGranted,
-            "bundledProviderSdks" to listOf("openai", "anthropic", "mistralai", "boto3"),
-            "unavailableProviderSdks" to mapOf(
-                "google-auth" to "requires native cryptography (no Android cp314 wheel)",
-                "azure-identity" to "requires native cryptography/msal (no Android cp314 wheel)",
-            ),
+            "bundledProviderSdks" to FullRuntimeContract.bundledProviderSdks,
+            "unavailableProviderSdks" to FullRuntimeContract.unavailableProviderSdks,
         )
     }
 

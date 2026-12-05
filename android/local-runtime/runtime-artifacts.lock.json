@@ -42,6 +42,24 @@
       "bytes": 114595,
       "sha256": "0a4e47e1f1933317aa4af63f857239ce1061a9fd154de59685a43ea417be2579",
       "license": "BSD-3-Clause"
+    },
+    {
+      "filename": "cffi-2.1.1-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 209433,
+      "sha256": "b3b439632759c1ed699871964cdd24ce0f1ee3c07e7c55bddfff7dc6cb3ca783",
+      "license": "MIT-0; libffi MIT"
+    },
+    {
+      "filename": "cryptography-50.0.2-cp314-abi3-android_24_arm64_v8a.whl",
+      "bytes": 4841177,
+      "sha256": "89034a193409c156be9f6d03b0f25aa13debcca68ce5dcbfc359f8b287882ce9",
+      "license": "Apache-2.0 OR BSD-3-Clause; OpenSSL Apache-2.0"
+    },
+    {
+      "filename": "rpds_py-2026.9.1-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 391817,
+      "sha256": "6c03fd34a48cf0b0f378a748f76041d0a41b79fdcd685da0ec182e9dd31cc39f",
+      "license": "MIT"
     }
   ]
 }

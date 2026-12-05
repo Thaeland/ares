@@ -1,10 +1,11 @@
 # Integrated on-phone Hermes candidate (emulator only)
 
-**Working integrated APK, not an all-provider/full-background release.** The real embedded Hermes
+**Working integrated APK, not a live-cloud/full-background release.** The real embedded Hermes
 core runs local Qwen or cloud models per chat, dispatches terminal/Python tools, executes approved
-phone tools, and finishes cloud turns in the background with its foreground service. Vertex/Azure
-identity dependency closure, cron-specific background registration, and transcript settlement defects
-remain open (see **Limits**). No physical-phone, real-cloud-key, OAuth-success or release claim.
+phone tools, and finishes cloud turns in the background with its foreground service. The follow-up
+native-crypto addendum closes Vertex/Azure identity packaging and adapter imports; cron-specific
+background registration and transcript settlement defects remain open (see **Limits**). No
+physical-phone, real-cloud-key, OAuth-success or release claim.
 Nothing pushed, tagged or published; no installed/global Hermes configuration changed.
 
 ## Source and artifact identities
@@ -288,12 +289,13 @@ Logcat for package UID: **0 FATAL EXCEPTION / 0 Fatal signal**.
 
 ## Limits / remaining gates
 
-1. **ALL cloud providers requirement is not met by this package closure.** B bundles OpenAI,
-   Anthropic, Mistral and boto3/Bedrock SDKs; Vertex/google-auth and Azure identity/msal remain
-   unavailable without Android CPython 3.14 cryptography/cffi/OpenSSL wheel closure. Missing core /
-   optional packages include the previously documented Pillow/resvg/browser-harness/etc. inventory.
-   A provider appearing in the UI is not proof its SDK imports or auth flow work. Real provider keys,
-   OAuth and all-provider imports were not exercised.
+1. **Provider live authentication remains unproven, but the native packaging gap is closed.** The native-crypto
+   addendum bundles and on-device-imports OpenAI, Anthropic, Mistral, boto3/Bedrock, Vertex/google-auth
+   and Azure identity/msal, including cryptography/cffi/OpenSSL. Hermes's Vertex and Azure adapters pass
+   local operation checks on emulator-5580 (see `ng-mobile-full-runtime.md`). Real provider keys, OAuth,
+   token refresh and billable requests were not exercised. Missing core / optional packages still include
+   the previously documented Pillow/resvg/browser-harness/etc. inventory; a provider appearing in the UI
+   is not proof of a live account or network flow.
 2. **Cron:** fork starts the in-process cron ticker, but this integration's Dart registration observes
    running chat owners, not cron jobs. No autonomous scheduled wake/FGS start/cron completion while
    suspended is proven. Do not advertise general always-on background automation.

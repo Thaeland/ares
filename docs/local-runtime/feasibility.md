@@ -340,3 +340,18 @@ Full machine-generated manifests: `build/local-runtime/evidence/llama-jni-build-
 4. **Offline isolation scope:** A6 enforced zero external/cloud inference via a process-local Python socket/DNS denial guard inside `:local_hermes_probe` (verified active via self-test, `0` blocked external attempts during Hermes operation) without altering global emulator networking; this is a controlled transport-guard proof, not a full device airplane-mode test.
 5. **No physical device testing:** Emulator latency/throughput/memory figures do not predict real phone thermals, LMK behaviour, or NEON/dotprod/i8mm/KleidiAI speedups on physical ARM64 SoCs.
 6. **Public `/api/*` loopback paths & unexercised security surfaces:** `hermes_cli/dashboard_auth/public_paths.py` still exempts `/api/status`, `/api/model/info`, etc. on loopback, and `cryptography`/`cffi` encrypted-vault/Bitwarden paths remain excluded/unexercised in this mobile V1 closure.
+
+---
+
+## 14. Addendum — Vertex/Azure native crypto and MCP `rpds-py` closure
+
+Superseded locally on 2026-12-05 by `feat/mobile-native-crypto`: the earlier optional cryptography gap is
+closed for the experimental full runtime. `cryptography==50.0.2` (`cp314-abi3`) and `cffi==2.1.1`
+(`cp314`) were cross-built with statically linked OpenSSL 3.5.9/libffi 3.5.2, and `rpds-py==2026.9.1`
+was cross-built with maturin/PyO3. Their bytes/SHA-256 pins are in `runtime-artifacts.lock.json`; the
+84-wheel requirements lock adds `google-auth==2.62.0`, `azure-identity==1.26.0` and their closures.
+All three extensions pass AArch64/16 KB/linkage/RECORD audits and real operations inside
+`com.hermesagent.ares.localdebug` on emulator-5580, including RSA, Fernet, Google service-account JWT
+signing, Hermes Vertex/Azure adapter imports, and rpds `HashTrieMap`. Exact artifacts, hashes and evidence
+are recorded in [`docs/ng-mobile-full-runtime.md`](../ng-mobile-full-runtime.md#native-crypto--mcp-addendum--2026-12-05).
+No real cloud account/OAuth request, complete MCP-extra integration, or physical-phone test is claimed.

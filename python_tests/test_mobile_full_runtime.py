@@ -425,8 +425,32 @@ class ProviderDependencyLockTests(unittest.TestCase):
         self.assertEqual(pins.get("boto3"), "1.43.115")
         self.assertEqual(pins.get("botocore"), "1.43.115")
         self.assertEqual(pins.get("openai"), "2.54.0")
+        self.assertEqual(pins.get("google-auth"), "2.62.0")
+        self.assertEqual(pins.get("azure-identity"), "1.26.0")
+        self.assertEqual(pins.get("msal"), "1.39.0")
+        self.assertEqual(pins.get("cryptography"), "50.0.2")
+        self.assertEqual(pins.get("cffi"), "2.1.1")
+        self.assertEqual(pins.get("rpds-py"), "2026.9.1")
         # botocore requires python-dateutil<3; the fork's uv.lock pins 2.9.0.post0.
         self.assertEqual(pins.get("python-dateutil"), "2.9.0.post0")
+
+    def test_native_crypto_and_mcp_wheels_match_artifact_lock(self) -> None:
+        pins = self._pins()
+        artifact_lock = json.loads(
+            (REPO_ROOT / "android/local-runtime/runtime-artifacts.lock.json").read_text(encoding="utf-8")
+        )
+        wheels = {entry["filename"]: entry for entry in artifact_lock["native_wheels"]}
+        self.assertEqual(len(wheels), 6)
+        expected = {
+            "cffi": "cffi-2.1.1-cp314-cp314-android_24_arm64_v8a.whl",
+            "cryptography": "cryptography-50.0.2-cp314-abi3-android_24_arm64_v8a.whl",
+            "rpds-py": "rpds_py-2026.9.1-cp314-cp314-android_24_arm64_v8a.whl",
+        }
+        for package, filename in expected.items():
+            self.assertIn(filename, wheels)
+            self.assertGreater(wheels[filename]["bytes"], 0)
+            self.assertEqual(len(wheels[filename]["sha256"]), 64)
+            self.assertEqual(pins[package], filename.split("-", 1)[1].split("-cp314", 1)[0])
 
 
 if __name__ == "__main__":

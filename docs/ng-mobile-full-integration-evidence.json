@@ -159,8 +159,39 @@
     "crashes_in_uid_logcat": 0,
     "cleanup": "Ares force-stopped; phone-use master off; accessibility component disabled; adb forward/reverse removed; stub stopped"
   },
+  "native_crypto_addendum": {
+    "date": "2026-12-05",
+    "document": "docs/ng-mobile-full-runtime.md#native-crypto--mcp-addendum--2026-12-05",
+    "locked_wheels": 84,
+    "python_tests": {"run": 36, "failed": 0, "skipped": 0},
+    "kotlin_runtime_tests": {"run": 52, "failed": 0, "skipped": 0},
+    "apk": {
+      "file": "build/app/outputs/flutter-apk/app-debug.apk",
+      "bytes": 188858321,
+      "sha256": "509f9f6416c3985661ea882c432ff026791951a07e72a8eff4551c59bb976003",
+      "installed_sha256_matches": true,
+      "elf_objects_16kb": 91,
+      "elf_below_16kb": 0
+    },
+    "device_selftest": {
+      "device": "emulator-5580",
+      "package": "com.hermesagent.ares.localdebug",
+      "ok": true,
+      "returncode": 0,
+      "parent_pid": 17793,
+      "rsa_pkcs8_load_sign_verify": true,
+      "fernet_roundtrip": true,
+      "google_service_account_jwt_assertion": true,
+      "vertex_adapter_google_auth": true,
+      "azure_identity_adapter_import": true,
+      "rpds_map_operation": true,
+      "network_requests": 0,
+      "evidence": "build/local-runtime/evidence/device-python-cli-selftest-final.json"
+    }
+  },
   "open_limits": [
-    "Vertex/google-auth and Azure identity native cryptography closure absent",
+    "Real Vertex/Azure accounts, OAuth/token refresh and provider network calls remain unproven; native imports and local crypto operations pass",
+    "Complete MCP extra/server integrations are not bundled or proven; native rpds-py imports and executes",
     "Cron-specific background-work registration not wired (in-process cron exists, scheduling while OS-suspended is not proven)",
     "Session-authority toolset fold-in absent (standalone embedded/remote dashboard path works)",
     "E2E transcript duplicate/received match-unconfirmed and outcome-not-confirmed warnings despite durable successful tool results",

@@ -18,6 +18,12 @@ internal object FullRuntimeContract {
         "backgroundSupported" to true,
     )
 
+    val bundledProviderSdks: List<String> = listOf(
+        "openai", "anthropic", "mistralai", "boto3", "google-auth", "azure-identity",
+    )
+
+    val unavailableProviderSdks: Map<String, String> = emptyMap()
+
     fun backgroundEnabledReply(status: Map<String, Any?>, enabled: Boolean): Map<String, Any?> =
         status + mapOf("ok" to true, "enabled" to enabled)
 }
