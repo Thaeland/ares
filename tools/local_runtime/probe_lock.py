@@ -25,6 +25,11 @@ _EXACT_PIN_RE = re.compile(r"^[A-Za-z0-9_.-]+(?:\[[A-Za-z0-9_,.-]+\])?==[A-Za-z0
 _HASH_OPT_RE = re.compile(r"^--hash=sha256:([0-9a-f]{64})$")
 _ANDROID_PLAT_RE = re.compile(r"^android_(\d+)_([a-z0-9_]+)$")
 _CP_TAG_RE = re.compile(r"^cp(\d)(\d+)$")
+# Core-surface catalogs only (agent.i18n reads <source>/locales/<lang>.yaml for every server-rendered
+# label, e.g. gateway.context.category.*); TUI/desktop surfaces (<lang>.tui.yaml, _keys.*.json) are
+# client-side catalogs the mobile runtime never renders.
+_LOCALE_DATA_DIR = "locales"
+_CORE_LOCALE_RE = re.compile(r"^[a-z]{2,3}(?:-[a-z]+)?\.yaml$")
 
 # Matches [tool.setuptools.packages.find] in NousResearch/hermes-agent pyproject.toml.
 HERMES_RUNTIME_PACKAGES: frozenset[str] = frozenset({
@@ -235,6 +240,8 @@ def _is_staged_runtime_member(rel_path: str) -> bool:
         name = parts[0]
         return name.endswith(".py") and name not in ("setup.py", "conftest.py")
     top = parts[0]
+    if top == _LOCALE_DATA_DIR:
+        return len(parts) == 2 and bool(_CORE_LOCALE_RE.fullmatch(parts[1]))
     if top not in HERMES_RUNTIME_PACKAGES:
         return False
     lower = rel_path.lower()
@@ -342,7 +349,7 @@ def bundle_hermes_worktree(
         rel_dir = Path(root).relative_to(src_root)
         # Prune non-runtime top-level dirs and __pycache__ / .git immediately.
         if rel_dir == Path("."):
-            dirs[:] = sorted(d for d in dirs if d in HERMES_RUNTIME_PACKAGES)
+            dirs[:] = sorted(d for d in dirs if d in HERMES_RUNTIME_PACKAGES or d == _LOCALE_DATA_DIR)
         else:
             dirs[:] = sorted(d for d in dirs if d != "__pycache__" and not d.startswith("."))
 

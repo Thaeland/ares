@@ -228,6 +228,22 @@ class ProbeLockValidatorTests(unittest.TestCase):
                 names = sorted(tf.getnames())
             self.assertEqual(names, ["hermes_platform/mobile_runtime.py", "run_agent.py"])
 
+    def test_bundle_hermes_worktree_ships_core_locale_catalogs(self) -> None:
+        """agent.i18n.t() reads <source>/locales/<lang>.yaml; without it every label is its raw key."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "hermes"
+            (src / "locales" / "nested").mkdir(parents=True)
+            (src / "run_agent.py").write_text("# agent\n", encoding="utf-8")
+            for name in ("en.yaml", "zh-hant.yaml", "en.tui.yaml", "_keys.tui.json", "nested/en.yaml", "README.md"):
+                (src / "locales" / name).write_text("x: y\n", encoding="utf-8")
+
+            archive = root / "out" / "hermes-mobile-runtime.tgz"
+            probe_lock.bundle_hermes_worktree(src, archive, commit="c" * 40)
+            with tarfile.open(archive, "r:gz") as tf:
+                names = sorted(tf.getnames())
+            self.assertEqual(names, ["locales/en.yaml", "locales/zh-hant.yaml", "run_agent.py"])
+
 
 if __name__ == "__main__":
     unittest.main()
