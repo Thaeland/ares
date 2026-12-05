@@ -207,16 +207,17 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       _busy = true;
       _message = null;
     });
-    final connected = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => ProviderBrowserOAuthScreen(
-          connection: widget.connection,
-          dashboardClient: _client!,
-          provider: provider,
-          openBrowser: widget.openBrowser,
-        ),
-      ),
-    );
+    final connected = await Navigator.of(context, rootNavigator: true)
+        .push<bool>(
+          MaterialPageRoute(
+            builder: (_) => ProviderBrowserOAuthScreen(
+              connection: widget.connection,
+              dashboardClient: _client!,
+              provider: provider,
+              openBrowser: widget.openBrowser,
+            ),
+          ),
+        );
     if (!mounted) return;
     setState(() => _busy = false);
     if (connected == true) unawaited(_loadCatalog());
