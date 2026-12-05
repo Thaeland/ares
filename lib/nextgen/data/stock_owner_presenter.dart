@@ -24,7 +24,7 @@ class _NgStockPresenter {
     _pendingUser = item;
   }
 
-  void present(NgChatController controller, NormalGatewayChatSnapshot state) {
+  List<Map<String, dynamic>> canonicalRows(NormalGatewayChatSnapshot state) {
     final canonicalById = <int, Map<String, dynamic>>{};
     final anonymous = <Map<String, dynamic>>[];
     for (final row in [
@@ -40,7 +40,29 @@ class _NgStockPresenter {
       }
     }
     final ids = canonicalById.keys.toList()..sort();
-    final canonical = [for (final id in ids) canonicalById[id]!, ...anonymous];
+    return [for (final id in ids) canonicalById[id]!, ...anonymous];
+  }
+
+  // Share the publication veto with export. Raw owner/history facts are intact.
+  List<Map<String, dynamic>> publishedRows(List<Map<String, dynamic>> rows) =>
+      rows
+          .where((row) => row['role'] != 'assistant' || row['partial'] != true)
+          .toList();
+
+  List<ChatDisplaySection> exportSections(NormalGatewayChatSnapshot state) =>
+      buildNormalChatDisplaySections(
+        canonicalRows: publishedRows(canonicalRows(state)),
+        receivedRows: state.displayRows,
+        receivedTools: state.tools,
+        receivedTimeline: state.timeline,
+        receivedOutcomes: state.receivedOutcomes,
+        // Classic explicitly exports the full public diagnostic projection,
+        // independently of the current quiet/verbose reading preference.
+        verbose: true,
+      );
+
+  void present(NgChatController controller, NormalGatewayChatSnapshot state) {
+    final canonical = canonicalRows(state);
     final projected = <NgItem>[];
     final rowCounters = <String, int>{};
     String keyFor(Map<String, dynamic> row, String prefix, String source) {
@@ -56,14 +78,7 @@ class _NgStockPresenter {
 
     projected.addAll(
       controller._itemsFrom(
-        // A canonical partial row is an explicit presentation veto. Keep the
-        // raw owner/history fact, but do not publish it as a saved reply (or
-        // export it) merely because verbose rendering can show diagnostics.
-        canonical
-            .where(
-              (row) => row['role'] != 'assistant' || row['partial'] != true,
-            )
-            .toList(),
+        publishedRows(canonical),
         keyFor: (row, prefix) => keyFor(row, prefix, 'canonical'),
       ),
     );

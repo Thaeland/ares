@@ -2971,6 +2971,43 @@ class NormalGatewayChatOwner {
     SystemSleepGate.instance.holdReconcile(this);
   }
 
+  /// Capture after choosing the authenticated transport for this submission.
+  /// A correlated admission ACK ends only the admission wait, not the retained
+  /// terminal future. Recovery still needs a fresh post-ACK resume/history read;
+  /// its immutable pre-wait observation fence remains authoritative.
+  void Function() captureSubmissionAcceptance({
+    required bool Function() transportCurrent,
+  }) {
+    if (_redirect != null) {
+      return _root.captureSubmissionAcceptance(
+        transportCurrent: transportCurrent,
+      );
+    }
+    final generation = _generation;
+    final turn = turnId;
+    var used = false;
+    return () {
+      if (used) return;
+      used = true;
+      if (!_current(generation) ||
+          turn == null ||
+          turnId != turn ||
+          !wireEmitted ||
+          !_submissionPending ||
+          !snapshot.hasActiveTurn ||
+          !transportCurrent()) {
+        return;
+      }
+      _submissionPending = false;
+      // ACK does not itself request reconciliation of a healthy live turn.
+      // Only unblock recovery already requested (including a pre-ACK retry),
+      // or let a later attach/lifecycle request begin its own fresh read.
+      if (_recovering || _recoveryQueued || _retryTimer != null) {
+        requestRecovery();
+      }
+    };
+  }
+
   void requestRecovery() {
     if (_redirect != null) return _root.requestRecovery();
     if (!snapshot.hasActiveTurn || (!wireEmitted && _terminalReceipt == null)) {

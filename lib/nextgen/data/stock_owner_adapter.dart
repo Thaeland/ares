@@ -317,6 +317,15 @@ class NgStockOwnerAdapter {
     final binding = await _binding(sessionId);
     _check(binding.socket);
     if (!maySend()) throw StateError('Prompt admission is no longer owned.');
+    final socketEpoch = binding.socket.socketEpoch;
+    final accepted = admitted!.captureSubmissionAcceptance(
+      transportCurrent: () =>
+          maySend() &&
+          identical(gateway.socket, binding.socket) &&
+          binding.socket.isConnected &&
+          binding.socket.socketEpoch == socketEpoch &&
+          runtimeFor(admitted) == binding.runtime,
+    );
     await binding.socket.submitPrompt(
       text,
       sessionId: binding.runtime,
@@ -324,7 +333,10 @@ class NgStockOwnerAdapter {
       extraParams: params,
       beforeLegacy: beforeLegacy,
       onReceipt: onReceipt,
-      onAccepted: onAccepted,
+      onAccepted: () {
+        accepted();
+        onAccepted?.call();
+      },
       onSent: onSent, // WsClient calls at the actual channel write, not RPC ACK
       onEvent: (_) {}, // ONLY gateway.events feeds the core reducer below
       maySend: () => maySend() && identical(gateway.socket, binding.socket),

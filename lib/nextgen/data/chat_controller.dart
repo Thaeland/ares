@@ -812,6 +812,14 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     return chat;
   }();
 
+  /// Fresh source-local public projection for an explicit export action.
+  /// No row correspondence, admission authority or parallel transcript cache.
+  List<ChatDisplaySection>? get stockExportSections {
+    final owner = _stockChat;
+    if (!retainedStockOwnerActive || owner == null) return null;
+    return _stockPresenter.exportSections(owner.snapshot);
+  }
+
   void _showStock(NormalGatewayChatSnapshot snapshot) {
     if (_disposed) return;
     final wasRunning = running;

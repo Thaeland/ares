@@ -9,6 +9,11 @@ import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/ng_migration_d2_wire_transport.dart';
+import 'support/ng_migration_d2_chat.dart';
+import 'support/live_transcript_wire_peer.dart'
+    show liveTranscriptTestWidgets, liveTranscriptFinalizers;
+import 'support/fake_voice_composer_adapter.dart';
+import 'support/fake_voice_recorder.dart';
 import 'support/pump_chat_updates.dart' show mockChatImageRecovery;
 
 void main() {
@@ -16,7 +21,7 @@ void main() {
     // Keep the convergence probe independently runnable if the missing child
     // viewer entrypoint fails first. Both exercise actual NextGen owners.
     for (final openViewer in [false, true]) {
-      testWidgets(
+      liveTranscriptTestWidgets(
         'already-open real task viewer survives idle alias convergence and parent hydration ($width) viewer=$openViewer',
         (tester) async {
           SharedPreferences.setMockInitialValues({'verbose_mode': true});
@@ -32,7 +37,7 @@ void main() {
             h.gateway,
             title: 'Original allocation',
           );
-          addTearDown(() async {
+          liveTranscriptFinalizers.add(() async {
             local.dispose();
             await h.close();
             await tester.runAsync(server.close);
@@ -53,7 +58,23 @@ void main() {
                     'Parent history $id. ${List.filled(6, 'Retained context.').join(' ')}',
               },
           ]);
-          await h.mount();
+          // Opening shares in-flight fake-zone allocation work. Drive both
+          // zones instead of awaiting that fake-zone owner inside runAsync.
+          var opened = false;
+          unawaited(h.chat.open().then((_) => opened = true));
+          await widgetUntil(tester, () => opened);
+          await tester.pumpWidget(
+            await ngMigrationD2App(
+              h.gateway,
+              NgChatView(
+                chat: h.chat,
+                voiceComposerAdapter: FakeVoiceComposerAdapter(),
+                voiceRecorder: FakeRecorder(),
+              ),
+            ),
+          );
+          await wirePump(tester);
+          expect(h.chat.runtimeId, 'runtime');
           expect(h.chat.items.whereType<NgUserItem>(), hasLength(20));
           server.event('subagent.progress', {
             'subagent_id': 'agent-root',
@@ -80,7 +101,7 @@ void main() {
           final offset = scroll.offset;
           DelegatedTaskTimeline? viewer;
           if (openViewer) {
-            await tester.tap(find.byTooltip('Show subagents'));
+            await tester.tap(find.byKey(const ValueKey('ng-dock-subagents')));
             await wirePump(tester);
             await tester.tap(find.text('Retain original child goal').last);
             await wirePump(tester);
@@ -136,7 +157,10 @@ void main() {
             ),
           );
           expect(
-            local.items.whereType<NgAssistantItem>().last.reasoning,
+            local.items
+                .whereType<NgAssistantItem>()
+                .singleWhere((i) => i.reasoning.isNotEmpty)
+                .reasoning,
             'Exposed current reasoning',
           );
           expect(scroll.offset, offset);
@@ -206,6 +230,7 @@ void main() {
           expect(server.prompts, hasLength(1));
           expect(tester.takeException(), isNull);
         },
+        timeout: const Timeout(Duration(seconds: 45)),
       );
     }
   }

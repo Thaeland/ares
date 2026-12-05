@@ -2,6 +2,10 @@
 // thinking and tool rows), status line, inline approval/question panel and the
 // pill composer (model chip, dictation, send/stop, steer or queue while busy).
 import '../../core/models/received_scope_outcome.dart';
+import '../../core/utils/chat_display_items.dart';
+import '../../core/utils/generated_media.dart';
+import '../../core/utils/message_content.dart';
+import '../../core/utils/android_prompt_context.dart';
 import 'dart:async';
 import 'dart:io';
 import '../../core/workspace/terminal_chat_link.dart';
@@ -368,8 +372,8 @@ class _NgChatViewState extends State<NgChatView>
     );
   }
 
-  String? _receivedOutcomeLabel(NgAssistantItem item) =>
-      switch (item.receivedOutcome) {
+  String? _receivedOutcomeLabel(ReceivedLifecycleOutcome? outcome) =>
+      switch (outcome) {
         ReceivedLifecycleOutcome.completed => context.sharedL10n.turn_completed,
         ReceivedLifecycleOutcome.failed => context.sharedL10n.turn_failed,
         ReceivedLifecycleOutcome.unknown =>
@@ -379,20 +383,52 @@ class _NgChatViewState extends State<NgChatView>
 
   Future<void> _exportTranscript() async {
     final buffer = StringBuffer();
-    for (final item in chat.items) {
-      if (item is NgUserItem && item.text.trim().isNotEmpty) {
-        buffer.writeln('User:\n${item.text.trim()}\n');
-      } else if (item is NgAssistantItem) {
-        if (item.receivedUnconfirmed) {
-          buffer.writeln(context.sharedL10n.received_output_heading);
-          final outcome = _receivedOutcomeLabel(item);
-          if (outcome != null) buffer.writeln(outcome);
+    final sections = chat.stockExportSections;
+    if (sections != null) {
+      buffer.writeln('# ${chat.title}\n');
+      for (final section in sections) {
+        if (section.source == ChatDisplaySource.auxiliary) continue;
+        final received = section.source == ChatDisplaySource.received;
+        buffer.writeln(
+          '## ${received ? context.sharedL10n.received_output_heading : context.sharedL10n.saved_history_heading}\n',
+        );
+        if (received) {
+          buffer.writeln('${context.sharedL10n.received_output_explanation}\n');
+          buffer.writeln('${context.sharedL10n.received_output_lifetime}\n');
         }
-        if (verboseModeEnabled.value && item.reasoning.trim().isNotEmpty) {
-          buffer.writeln('Thinking:\n${item.reasoning.trim()}\n');
+        for (final item in section.items) {
+          final fact = section.outcomes[chatDisplayItemIdentity(item)];
+          if (fact != null) {
+            buffer.writeln('${_receivedOutcomeLabel(fact.outcome)}\n');
+          }
+          if (item is Map<String, dynamic>) {
+            _writeStockExportMessage(buffer, item, localPrompt: received);
+          } else if (item is ChatReasoningItem) {
+            buffer.writeln('${item.text}\n');
+          } else if (item is ChatToolActivityGroup) {
+            for (final tool in item.activities) {
+              buffer.writeln('${tool.displayName}: ${tool.statusLabel}');
+            }
+            buffer.writeln();
+          }
         }
-        if (item.text.trim().isNotEmpty) {
-          buffer.writeln('Hermes:\n${item.text.trim()}\n');
+      }
+    } else {
+      for (final item in chat.items) {
+        if (item is NgUserItem && item.text.trim().isNotEmpty) {
+          buffer.writeln('User:\n${item.text.trim()}\n');
+        } else if (item is NgAssistantItem) {
+          if (item.receivedUnconfirmed) {
+            buffer.writeln(context.sharedL10n.received_output_heading);
+            final outcome = _receivedOutcomeLabel(item.receivedOutcome);
+            if (outcome != null) buffer.writeln(outcome);
+          }
+          if (verboseModeEnabled.value && item.reasoning.trim().isNotEmpty) {
+            buffer.writeln('Thinking:\n${item.reasoning.trim()}\n');
+          }
+          if (item.text.trim().isNotEmpty) {
+            buffer.writeln('Hermes:\n${item.text.trim()}\n');
+          }
         }
       }
     }
@@ -407,6 +443,40 @@ class _NgChatViewState extends State<NgChatView>
       return;
     }
     await SharePlus.instance.share(ShareParams(subject: subject, text: text));
+  }
+
+  // Same public-content/Android-wrapper boundary as Classic's shared-source
+  // export. Exporting verbose diagnostics never exposes hidden model carriers.
+  void _writeStockExportMessage(
+    StringBuffer buffer,
+    Map<String, dynamic> row, {
+    required bool localPrompt,
+  }) {
+    final role = row['role'];
+    if (role != 'user' && role != 'assistant' && role != 'agent') return;
+    if (!isPublicDeliveryMessage(row)) return;
+    final content = stripToolResultText(
+      messageContentToText(
+        row.containsKey('_display_content')
+            ? row['_display_content']
+            : AndroidPromptContext.displayContent(
+                row,
+                publicDeliveryContent(row),
+              ),
+      ),
+    ).trim();
+    if (content.isEmpty) return;
+    buffer
+      ..writeln(
+        role == 'user'
+            ? (localPrompt
+                  ? context.sharedL10n.local_prompt_context
+                  : context.sharedL10n.you_heading)
+            : context.sharedL10n.hermes_heading,
+      )
+      ..writeln()
+      ..writeln(content)
+      ..writeln();
   }
 
   Future<void> _toggleArchiveSession() async {
@@ -4380,7 +4450,7 @@ class _NgChatViewState extends State<NgChatView>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(
                 [
-                  _receivedOutcomeLabel(item),
+                  _receivedOutcomeLabel(item.receivedOutcome),
                   context.sharedL10n.received_output_badge,
                 ].whereType<String>().join(' · '),
                 style: NgType.caption.copyWith(color: c.text3),

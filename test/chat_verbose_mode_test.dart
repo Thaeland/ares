@@ -170,7 +170,7 @@ class _Fixture {
       peer!.rpc = (method, params) async {
         if (method == 'session.resume') {
           resumeReads++;
-          return resumeResult;
+          return resumeRead == null ? Map.of(resumeResult) : resumeRead!();
         }
         if (method == 'prompt.submit') {
           expectSync(params['session_id'], 'rt-stored-chat');
@@ -208,6 +208,7 @@ class _Fixture {
   String turn = '';
   bool autoStart = true;
   int resumeReads = 0;
+  Future<Map<String, dynamic>> Function()? resumeRead;
   Map<String, dynamic> resumeResult = {
     'session_id': 'rt-stored-chat',
     'running': true,
@@ -843,6 +844,103 @@ void main() {
           f,
           status == 'unknown' ? 'could not be confirmed' : 'Terminal $status',
         );
+      },
+    );
+  }
+
+  liveTranscriptTestWidgets(
+    'admission ACK alone never starts an unsolicited resume or history flight',
+    (tester) async {
+      await surface(tester);
+      final f = _Fixture();
+      await f.open(tester);
+      await f.send(tester);
+      final resumes = f.resumeReads;
+      final history = f.history.historyReads;
+      f.ack();
+      await _frames(tester);
+      expect(f.resumeReads, resumes);
+      expect(f.history.historyReads, history);
+      expect(f.chat.running, isTrue);
+      expect(f.submissions, 1);
+      f.emit('message.delta', {'text': 'A received reply'});
+      f.emit('message.complete', {'text': 'A received reply'});
+      await _frames(tester);
+      expect(f.chat.running, isTrue);
+      f.emit('turn.end', {'status': 'completed'});
+      await _frames(tester);
+      _stopped(tester, f);
+      _shown(['A received reply']);
+    },
+  );
+
+  for (final staleStatus in ['error', 'completed']) {
+    liveTranscriptTestWidgets(
+      'real admission ACK queues fresh idle recovery but never adopts held pre-ACK $staleStatus',
+      (tester) async {
+        await surface(tester);
+        final f = _Fixture();
+        await f.open(tester);
+        await f.send(tester, 'Unconfirmed prompt');
+        f.emit('message.delta', {'text': 'Unconfirmed received prose'});
+        await _frames(tester);
+        final owner = f.gateway.stockOwner().session.findChat('stored-chat')!;
+        final turn = owner.snapshot.turnId;
+        final held = Completer<Map<String, dynamic>>();
+        var entered = false;
+        final before = f.resumeReads;
+        f.resumeRead = () {
+          if (!entered) {
+            entered = true;
+            return held.future;
+          }
+          return Future.value({
+            'session_id': 'rt-stored-chat',
+            'running': false,
+            'status': 'idle',
+          });
+        };
+        liveTranscriptFinalizers.add(() async {
+          if (!held.isCompleted) {
+            held.complete({'session_id': 'rt-stored-chat', 'running': true});
+          }
+        });
+        owner.requestRecovery();
+        for (var i = 0; i < 20 && !entered; i++) {
+          await _frames(tester);
+        }
+        expect(entered, isTrue);
+        expect(f.resumeReads, before + 1);
+        f.ack();
+        await _frames(tester);
+        expect(
+          owner.snapshot.hasActiveTurn,
+          isTrue,
+          reason: 'ACK grants fresh observation, never terminal success',
+        );
+        expect(owner.snapshot.turnId, turn);
+        expect(f.chat.error, isNull);
+        held.complete({
+          'session_id': 'rt-stored-chat',
+          'running': false,
+          'status': staleStatus,
+          if (staleStatus == 'error')
+            'inflight': {'status': 'error', 'error': 'Foreign old failure'},
+        });
+        for (var i = 0; i < 20 && f.chat.running; i++) {
+          await _frames(tester);
+        }
+        expect(f.resumeReads, greaterThanOrEqualTo(before + 2));
+        _notice(f, 'could not be confirmed');
+        expect(owner.snapshot.terminal!.completed, isNull);
+        expect(f.chat.error, isNot(contains('Foreign old failure')));
+        _hidden(['Unconfirmed received prose']);
+        expect(f.submissions, 1);
+        await f.send(tester, 'Genuinely new prompt');
+        await f.complete(tester, 'Genuinely new final');
+        _hidden(['Unconfirmed received prose']);
+        _shown(['Genuinely new final']);
+        expect(f.submissions, 2);
       },
     );
   }

@@ -17,7 +17,11 @@ import 'ng_migration_d2_wire_transport.dart'
 
 final liveTranscriptFinalizers = <Future<void> Function()>[];
 
-void liveTranscriptTestWidgets(String description, WidgetTesterCallback body) {
+void liveTranscriptTestWidgets(
+  String description,
+  WidgetTesterCallback body, {
+  Timeout? timeout,
+}) {
   testWidgets(description, (tester) async {
     try {
       await body(tester);
@@ -27,7 +31,7 @@ void liveTranscriptTestWidgets(String description, WidgetTesterCallback body) {
       }
       liveTranscriptFinalizers.clear();
     }
-  });
+  }, timeout: timeout);
 }
 
 class LiveTranscriptChat {
