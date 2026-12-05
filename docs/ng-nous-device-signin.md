@@ -124,6 +124,35 @@ restored as `Qwen3-0.6B-Q8_0.gguf`, size **639446688 bytes**, SHA-256
 **`9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`**.
 The adb reverse rule and stub were removed/stopped. The emulator was not killed.
 
+## Final APK
+
+Built from implementation/proof commit
+**`da80623af25a3609c49c00015e31525ea30a1edc`** with the mandated slot wrapper and
+`flutter build apk --debug --no-pub --target-platform android-arm64 --dart-define=ARES_LOCAL_RUNTIME=true`;
+build exit 0. The subsequent commit containing this section is documentation-only and does not change
+packaged app/runtime sources.
+
+- Candidate: `build/apk-candidate/ares-da80623a-localdebug.apk`
+- Size: **188829160 bytes**
+- SHA-256: **`c09bc1825945e9711a4acecdb9201edcc71dfe5fcd8112d0b1bc26487aa8ac08`**
+- Badging: **`com.hermesagent.ares.localdebug`**, **Ares Local Test**, 5005 /
+  `5.0.5-local-debug`, launchable `com.hermesagent.hermes_android.MainActivity`, ARM64-v8a only.
+- `apksigner verify --verbose --print-certs`: exit 0, v2 verified, one Android Debug signer, certificate
+  SHA-256 `2e1c94446d3c1d33f843ca3b5425c6dfd1383bbd5fc3408d0c3039278715eff7`.
+- `zipalign -c -P 16 -v 4`: exit 0, Verification successful.
+- Recursive APK/nested-Chaquopy/wheel ELF audit: **91 ELF objects, 277 PT_LOAD segments, 0 below or
+  misaligned for 16 KB**.
+- Runtime archive is Stored, **17565698 bytes**, SHA-256
+  `0635e913cbece3bf6fdc27d99a9cb375a7e6146e0fccadb6ad23cadfa7618d9a`, exactly matching the lock;
+  packaged manifest is fork `ac696a8de263828fa40047385c11de8338bd24db`, 3399 files.
+- GGUF ZIP entries: **0**.
+
+The emulator proof used the immediately preceding build of the same uncommitted source. The final
+commit-identical candidate above was independently rebuilt and audited, but was not reinstalled for a
+second emulator run. Raw final verification is in ignored `build/nous-signin-evidence/final-build.log`,
+`final-badging.txt`, `final-apksigner.txt`, `final-zipalign.txt`, and
+`final-apk-content-audit.json`.
+
 ## Honest limits
 
 - This is scripted OAuth and scripted inference, **not a real Nous account, token refresh, or provider
