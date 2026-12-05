@@ -168,7 +168,11 @@ void main() {
       expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, label)).onPressed, isNull);
     }
     await tester.tap(find.text('Ask'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Tell me more'), findsOneWidget);
+    expect(sent, isEmpty);
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pump();
     expect(sent, ['Tell me more']);
@@ -187,11 +191,30 @@ void main() {
     await tester.pumpWidget(_app(load: (_) async => board, send: (_) async => throw StateError('offline')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ask'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
     expect(find.text('Message refused: could not send message.'), findsOneWidget);
     await tester.pumpWidget(_app(load: (_) async => board));
     await tester.pumpAndSettle();
     expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Ask')).onPressed, isNull);
+  });
+
+  testWidgets('cancelling a board action does not send its prompt', (tester) async {
+    final sent = <String>[];
+    await tester.pumpWidget(_app(
+      load: (_) async => {
+        'blocks': [{'type': 'button', 'label': 'Show', 'run': 'Private request'}],
+      },
+      send: (message) async => sent.add(message),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show'));
+    await tester.pumpAndSettle();
+    expect(find.text('Private request'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(sent, isEmpty);
   });
 
   testWidgets('caps nested blocks, lists and text without traversing cycles', (tester) async {

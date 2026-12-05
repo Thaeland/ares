@@ -121,11 +121,36 @@ class _GenuiBoardState extends State<GenuiBoard> {
       setState(() => _actionError = 'Message refused: please wait before sending again.');
       return;
     }
-    _lastAcceptedAt = now;
     _inFlight = true;
     final generation = _generation;
+    final deliver = widget.onIntent;
     try {
-      await widget.onIntent!(message.trim());
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Send this message?'),
+          content: SingleChildScrollView(child: SelectableText(message.trim())),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Send'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted ||
+          generation != _generation ||
+          confirmed != true ||
+          deliver == null ||
+          deliver != widget.onIntent) {
+        return;
+      }
+      _lastAcceptedAt = _clock.elapsedMilliseconds;
+      await deliver(message.trim());
       if (mounted && generation == _generation && _actionError != null) {
         setState(() => _actionError = null);
       }
@@ -186,6 +211,7 @@ class _BoardRenderer {
   static const int maxDepth = 6;
   static const int maxText = 2000;
   int remaining = 200;
+  int remainingTableCells = 1200;
   bool hasUnsupported = false;
 
   String text(Object? value, [int limit = maxText]) {
@@ -350,6 +376,11 @@ class _BoardRenderer {
     final rows = raw['rows'];
     if (columns is! List || columns.isEmpty || rows is! List) return fallback(raw);
     final cols = columns.take(8).toList();
+    final rowCount = (remainingTableCells ~/ cols.length).clamp(0, maxItems);
+    final visibleRows = rows.take(rowCount).toList();
+    remainingTableCells -= visibleRows.length * cols.length;
+    final omitted = columns.length > 8 || rows.length > visibleRows.length;
+    if (omitted) hasUnsupported = true;
     final title = first(raw, ['caption', 'title']);
     String cell(Object? value) {
       if (value is Map) return text(value['text'] ?? value['value']);
@@ -366,7 +397,7 @@ class _BoardRenderer {
               DataColumn(label: Text(col is Map ? first(col, ['label', 'id']) : text(col))),
           ],
           rows: [
-            for (final row in rows.take(maxItems))
+            for (final row in visibleRows)
               DataRow(cells: [
                 for (var i = 0; i < cols.length; i++)
                   DataCell(Text(cell(
@@ -382,7 +413,7 @@ class _BoardRenderer {
           ],
         ),
       ),
-      if (columns.length > 8 || rows.length > maxItems)
+      if (omitted)
         const Text('Additional table data omitted.'),
     ]);
   }

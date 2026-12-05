@@ -61,6 +61,7 @@ extension GenUiDashboardTransport on DashboardClient {
           : {'profile': gatewayProfile!},
     );
     final request = http.Request('GET', uri)..followRedirects = false;
+    final authGeneration = _authGeneration;
     request.headers.addAll(await _authHeaders());
     check();
     final response = await _http.send(request).timeout(ApiClient.requestTimeout);
@@ -70,6 +71,9 @@ extension GenUiDashboardTransport on DashboardClient {
     try {
       check();
       if (response.statusCode != 200) {
+        if (response.statusCode == 401 && _deploymentToken == null) {
+          _resetAuth(ifGeneration: authGeneration);
+        }
         throw DashboardHttpException(response.statusCode);
       }
       if ((response.contentLength ?? 0) > genUiBoardResponseLimit) {
