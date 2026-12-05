@@ -1,0 +1,223 @@
+{
+  "base_commit": "8e87f482999e405fc0ae77a79fa2262d4261ece3",
+  "accepted_native_dependency": "6d36ff478d462cdcef1c3037796d462e9bc70148",
+  "owned_production_changes": [],
+  "base_original_actual_exit": 1,
+  "dependency_original_actual_exit": 1,
+  "verification": {
+    "final-projects": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "--no-pub",
+        "-j1",
+        "--reporter",
+        "json",
+        "test/nextgen_projects_test.dart"
+      ],
+      "actual_exit": 1,
+      "summary": {
+        "starts": 68,
+        "test_done": 68,
+        "visible_pass": 64,
+        "hidden_pass": 1,
+        "nonpassing": 3,
+        "skips": 0,
+        "error_events": 3,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 92648
+          }
+        ],
+        "failed_names": [
+          "creation locks picks before connection wait and throughout held create",
+          "gateway cwd mismatch is visible but equivalent trailing slash is not",
+          "physical create records first-tick cwd theft while connection ACK is held"
+        ],
+        "sha256": "6d0c966cf53ae635e1cd9bd7306c93bebcc20e77c631bfec4377eec134e53cf9"
+      }
+    },
+    "final-regressions": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "--no-pub",
+        "-j1",
+        "--reporter",
+        "json",
+        "test/nextgen_brand_test.dart",
+        "test/nextgen_models_controller_test.dart",
+        "test/nextgen_models_page_test.dart",
+        "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+        "test/local_runtime_integration_test.dart",
+        "test/deployment_token_transport_test.dart",
+        "test/nextgen_pane_resume_test.dart",
+        "test/ng_rest_pane_isolation_test.dart",
+        "test/ng_rest_reply_retention_test.dart",
+        "test/nextgen_only_migration_test.dart",
+        "test/ng_native_client_context_test.dart"
+      ],
+      "actual_exit": 1,
+      "summary": {
+        "starts": 168,
+        "test_done": 168,
+        "visible_pass": 149,
+        "hidden_pass": 11,
+        "nonpassing": 8,
+        "skips": 0,
+        "error_events": 8,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 25300
+          }
+        ],
+        "failed_names": [
+          "NextGen disposes idle profiles immediately and revokes all retained siblings on sign-out",
+          "NextGen preserves running turn across A->B->A with held event delivery, approval, and foreground work aggregation",
+          "Retained parked NextGen gateway posts one background notification without duplicates on return",
+          "a NextGen pane lists the connection's chats and, outside a workspace, opens the pick in place of its chat",
+          "brand + project picker + sparkle 1440.0 Brightness.dark, keyboard and cwd send",
+          "brand + project picker + sparkle 1440.0 Brightness.light, keyboard and cwd send",
+          "brand + project picker + sparkle 393.0 Brightness.dark, keyboard and cwd send",
+          "brand + project picker + sparkle 393.0 Brightness.light, keyboard and cwd send"
+        ],
+        "sha256": "33f71078b3ad14317dca4ef587d35be369246565e6fb183cb77abe963279a1d0"
+      }
+    },
+    "final-analyze": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "analyze",
+        "--no-pub",
+        "--fatal-infos"
+      ],
+      "actual_exit": 0
+    }
+  },
+  "dependency_original_vs_final_delta": {
+    "base": {
+      "starts": 60,
+      "test_done": 60,
+      "visible_pass": 42,
+      "hidden_pass": 1,
+      "nonpassing": 17,
+      "skips": 0,
+      "error_events": 18,
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 48274
+        }
+      ],
+      "failed_names": [
+        "Home clears a pending cwd and sends neither cwd field",
+        "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.android)",
+        "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.iOS)",
+        "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.linux)",
+        "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.macOS)",
+        "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.windows)",
+        "ambiguous create never retries or unlocks the pending cwd",
+        "creation locks picks before connection wait and throughout held create",
+        "disposing an owner during held create cannot publish or submit",
+        "existing project chat uses the normal NextGen owner and route",
+        "explicit cwd survives first create (canonical)",
+        "explicit cwd survives first create (legacy)",
+        "gateway cwd mismatch is visible but equivalent trailing slash is not",
+        "internal create error is also ambiguous and cannot mint another session",
+        "new project chat binds cwd on its first actual create",
+        "older closed contract refuses explicit cwd without an unsafe create retry",
+        "picker send is explicit, hides after create and excludes folderless projects"
+      ],
+      "sha256": "75289ac4695f0bcb0d267a23f2c5b1be70c250a654362103c56e2f242af2a467"
+    },
+    "final": {
+      "starts": 68,
+      "test_done": 68,
+      "visible_pass": 64,
+      "hidden_pass": 1,
+      "nonpassing": 3,
+      "skips": 0,
+      "error_events": 3,
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 92648
+        }
+      ],
+      "failed_names": [
+        "creation locks picks before connection wait and throughout held create",
+        "gateway cwd mismatch is visible but equivalent trailing slash is not",
+        "physical create records first-tick cwd theft while connection ACK is held"
+      ],
+      "sha256": "6d0c966cf53ae635e1cd9bd7306c93bebcc20e77c631bfec4377eec134e53cf9"
+    },
+    "recovered_names": [
+      "Home clears a pending cwd and sends neither cwd field",
+      "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.android)",
+      "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.iOS)",
+      "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.linux)",
+      "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.macOS)",
+      "NextGen chat attachment opens the same rich Markdown fixture (variant: TargetPlatform.windows)",
+      "ambiguous create never retries or unlocks the pending cwd",
+      "disposing an owner during held create cannot publish or submit",
+      "existing project chat uses the normal NextGen owner and route",
+      "explicit cwd survives first create (canonical)",
+      "explicit cwd survives first create (legacy)",
+      "internal create error is also ambiguous and cannot mint another session",
+      "new project chat binds cwd on its first actual create",
+      "older closed contract refuses explicit cwd without an unsafe create retry",
+      "picker send is explicit, hides after create and excludes folderless projects"
+    ],
+    "remaining_original_names": [
+      "creation locks picks before connection wait and throughout held create",
+      "gateway cwd mismatch is visible but equivalent trailing slash is not"
+    ],
+    "added_nonpassing_names": [
+      "physical create records first-tick cwd theft while connection ACK is held"
+    ]
+  },
+  "sha256": {
+    "test/nextgen_projects_test.dart": "48933d044100936d9d6f55fa6d38ca420de0657c4c16007b6d4241c80c32050e",
+    "test/support/project_wire_peer.dart": "a05caf4df65b98bbe74d34d46af654691c06963b08a5933b6cb05bbf3d41cf3a",
+    "lib/nextgen/data/chat_controller.dart": "d4fce7d9640c84202054591cb06434120de3025559fc3155cb19478b19515af0",
+    "lib/nextgen/data/stock_owner_adapter.dart": "fd2529d27ead6c531937196f742bd160392d33d2aeaec9c0e7168e8cc9e9483e",
+    "lib/core/services/normal_gateway_application_session.dart": "fd058b1a04da2e21536fd8da484c84854f7c6b55ffb8aa527277be3fc689e56e",
+    "build/project-real-wire/freeze-before.json": "218b72a8f5a6caa41049cd12f1555fb1293aaf225bd395ed4dd3e8c74fe3bed2",
+    "build/project-real-wire/freeze-after.json": "218b72a8f5a6caa41049cd12f1555fb1293aaf225bd395ed4dd3e8c74fe3bed2",
+    "build/project-real-wire/verify.py": "9f5fe60f7311fc95b720b575910335887d5117a519469e6a18a2f29d48f073a1",
+    "build/project-real-wire/base-exact.jsonl": "1e0f1341691753d36a100414cb94ec663a967f3c8a93e2056c15ef702e87f5fa",
+    "build/project-real-wire/base-native.jsonl": "75289ac4695f0bcb0d267a23f2c5b1be70c250a654362103c56e2f242af2a467",
+    "build/project-real-wire/final-analyze.stdout": "afed5f809fedfa42b61d0edffa3e55f9cac638a3989f89241d7d5ff2b04fd279"
+  },
+  "source_freeze_matches": true,
+  "local_evidence_directory": "build/project-real-wire",
+  "scope": "Project protocol-fixture migration checkpoint, not full readiness. Three enabled project RED tests and eight enabled nonpassing unmodified regression tests."
+}

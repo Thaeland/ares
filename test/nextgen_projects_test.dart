@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/screens/projects_root_screen.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -20,13 +21,13 @@ import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/main_page.dart';
 import 'package:hermes_android/nextgen/ui/more_page.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/markdown_file_fixture.dart';
 import 'support/mtls_fixture.dart';
-import 'support/strict_nextgen_gateway.dart';
+import 'support/project_wire_peer.dart';
+import 'support/strict_authority_gateway.dart';
 
 SavedConnection _connection({String id = 'c1', String profile = 'work'}) =>
     SavedConnection(
@@ -44,27 +45,83 @@ SavedConnection _connection({String id = 'c1', String profile = 'work'}) =>
       signInMethod: 'none',
     );
 
-class _Gateway extends NextGenGateway {
-  _Gateway(super.connection, {this.markdown})
-    : super(
-        dashboard: DashboardClient.fromConnection(
-          connection,
-          httpClient: MockClient((request) async {
-            expectSync(request.method, 'GET', reason: 'no settings writes');
-            expectSync(request.url.path, startsWith('/hermes/api/'));
-            if (markdown != null) return markdown.respond(request);
-            if (request.url.path.endsWith('/messages')) {
-              return http.Response(jsonEncode({'messages': []}), 200);
-            }
-            if (request.url.path.endsWith('/sessions')) {
-              return http.Response(jsonEncode({'sessions': []}), 200);
-            }
-            return http.Response(jsonEncode({'model': 'test-model'}), 200);
-          }),
-        ),
-      );
+final _openGateways = <_Gateway>[];
 
-  final MarkdownDashboardFixture? markdown;
+void _projectWidgets(
+  String name,
+  WidgetTesterCallback body, {
+  TestVariant<Object?> variant = const DefaultTestVariant(),
+}) {
+  testWidgets(name, (tester) async {
+    try {
+      await body(tester);
+    } catch (_) {
+      for (final gateway in _openGateways) {
+        debugPrint(
+          'Project peer: ${gateway.state.reason}; '
+          '${gateway.peer.requests}; ${gateway.peer.frames}',
+        );
+      }
+      rethrow;
+    } finally {
+      await _close(tester, _openGateways.toList());
+    }
+  }, variant: variant);
+}
+
+class _Gateway extends NextGenGateway {
+  _Gateway._(this.peer) : super(peer.connection) {
+    _openGateways.add(this);
+    start(); // Create the real HTTP/WS attempt in runAsync's root zone.
+  }
+  final ProjectWirePeer peer;
+  static Future<_Gateway> launch(
+    SavedConnection connection, {
+    MarkdownDashboardFixture? markdown,
+    bool authority = true,
+  }) async => (await TestWidgetsFlutterBinding.instance.runAsync(
+    () async => _Gateway._(
+      await ProjectWirePeer.start(
+        connection,
+        markdown: markdown,
+        authority: authority,
+      ),
+    ),
+  ))!;
+  List<({String method, Map<String, dynamic> params})> get wireCalls =>
+      peer.wireCalls;
+  int reads(String method) => peer.reads(method);
+  Future<void> close() async {
+    dispose();
+    await peer.close();
+    _openGateways.remove(this);
+  }
+
+  Completer<void> get created => peer.created;
+  Completer<void>? get listGate => peer.listGate;
+  set listGate(Completer<void>? value) => peer.listGate = value;
+  Completer<void>? get treeGate => peer.treeGate;
+  set treeGate(Completer<void>? value) => peer.treeGate = value;
+  Completer<void>? get detailGate => peer.detailGate;
+  set detailGate(Completer<void>? value) => peer.detailGate = value;
+  Completer<void>? get createGate => peer.createGate;
+  set createGate(Completer<void>? value) => peer.createGate = value;
+  Completer<void>? get connectionGate => peer.connectionGate;
+  set connectionGate(Completer<void>? value) => peer.connectionGate = value;
+  Object? get createError => peer.createError;
+  set createError(Object? value) => peer.createError = value;
+  String? get actualCwd => peer.actualCwd;
+  set actualCwd(String? value) => peer.actualCwd = value;
+  bool get folderless => peer.folderless;
+  set folderless(bool value) => peer.folderless = value;
+  bool get empty => peer.empty;
+  set empty(bool value) => peer.empty = value;
+  bool get includeFolderless => peer.includeFolderless;
+  set includeFolderless(bool value) => peer.includeFolderless = value;
+  bool get unsupported => peer.unsupported;
+  set unsupported(bool value) => peer.unsupported = value;
+  int get count => peer.count;
+  set count(int value) => peer.count = value;
   @override
   RemoteFilesClient createFilesClient({
     String? sessionId,
@@ -73,141 +130,23 @@ class _Gateway extends NextGenGateway {
     connection,
     sessionId: sessionId,
     maxDownloadBytes: maxDownloadBytes,
-    httpClient: MockClient(markdown!.respond),
+    httpClient: MockClient(peer.markdown!.respond),
   );
+}
 
-  @override
-  NgConnectionState get state =>
-      const NgConnectionState(NgConnectionPhase.connected);
-
-  final calls = <({String method, Map<String, dynamic> params})>[];
-  final dummy = WsClient('https://gateway.example/hermes');
-  Completer<void>? listGate;
-  Completer<void>? treeGate;
-  Completer<void>? detailGate;
-  bool folderless = false;
-  bool empty = false;
-  bool includeFolderless = false;
-  Completer<void>? createGate;
-  Completer<void>? connectionGate;
-  Object? createError;
-  String? actualCwd;
-  final created = Completer<void>();
-  bool unsupported = false;
-  int count = 2;
-
-  Map<String, dynamic> get project => {
-    'id': 'p1',
-    'slug': 'project',
-    'name': '${profile!} project',
-    'primary_path': folderless ? null : '/srv/${profile!}/project',
-    'folders': [],
-  };
-
-  @override
-  Future<WsClient> connected({
-    Duration timeout = const Duration(seconds: 20),
-  }) async {
-    await connectionGate?.future;
-    return dummy;
+Future<void> _until(bool Function() predicate) async {
+  final limit = DateTime.now().add(const Duration(seconds: 5));
+  while (!predicate() && DateTime.now().isBefore(limit)) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
   }
-
-  /// On an authority gateway the call goes through the client's guard and
-  /// the strict contract check, as the real socket does.
-  @override
-  Future<Map<String, dynamic>> call(
-    String method,
-    Map<String, dynamic> params, {
-    Duration timeout = const Duration(seconds: 30),
-  }) => sessionAuthority
-      ? strictCall(this, method, params, _answer)
-      : _answer(method, params);
-
-  Future<Map<String, dynamic>> _answer(
-    String method,
-    Map<String, dynamic> params,
-  ) async {
-    calls.add((method: method, params: Map.of(params)));
-    switch (method) {
-      case 'projects.list':
-        await listGate?.future;
-        if (unsupported) {
-          throw JsonRpcError(method, 'Method not found', code: -32601);
-        }
-        return {
-          'projects': [
-            if (!empty) project,
-            if (includeFolderless)
-              {
-                'id': 'p2',
-                'slug': 'no-folder',
-                'name': 'No folder',
-                'folders': [],
-              },
-          ],
-        };
-      case 'projects.tree':
-        final snapshot = count;
-        await treeGate?.future;
-        return {
-          'projects': [
-            {'id': 'p1', 'label': project['name'], 'sessionCount': snapshot},
-          ],
-        };
-      case 'projects.project_sessions':
-        await detailGate?.future;
-        return {
-          'project': {
-            'id': 'p1',
-            'label': project['name'],
-            'sessionCount': count,
-            'repos': [
-              {
-                'id': 'repo',
-                'label': 'repo',
-                'groups': [
-                  {
-                    'id': 'main',
-                    'label': 'main',
-                    'isMain': true,
-                    'sessions': [
-                      {
-                        'id': 'stored-project-chat',
-                        'title': 'Existing project conversation',
-                        'source': 'cli',
-                        'message_count': 2,
-                        'started_at': 1750000000,
-                      },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        };
-      case 'session.resume':
-        return {'session_id': 'runtime-existing', 'running': false};
-      case 'session.create':
-        if (!created.isCompleted) created.complete();
-        await createGate?.future;
-        if (createError != null) throw createError!;
-        return {
-          'session_id': 'runtime-new',
-          'stored_session_id': 'stored-new',
-          if (actualCwd != null) 'info': {'cwd': actualCwd},
-        };
-      case 'prompt.submit':
-        return {'status': 'started'};
-      default:
-        return {};
-    }
-  }
-
-  int reads(String method) => calls.where((c) => c.method == method).length;
+  expect(predicate(), true, reason: 'physical protocol condition');
 }
 
 Future<void> _frames(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
@@ -219,6 +158,7 @@ Future<void> _app(
   Locale locale = const Locale('en'),
   double textScale = 1,
 }) async {
+  await tester.runAsync(selected.value.connected);
   final prefs = await SharedPreferences.getInstance();
   final manager = ConnectionManager(prefs);
   await tester.pumpWidget(
@@ -288,22 +228,30 @@ Future<void> _detail(WidgetTester tester, NextGenGateway gateway) async {
 Future<void> _close(WidgetTester tester, List<_Gateway> gateways) async {
   await tester.pumpWidget(const SizedBox());
   for (final gateway in gateways) {
-    gateway.dispose();
+    await tester.runAsync(gateway.close);
   }
   await _frames(tester);
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides? previousHttp;
   setUp(() {
+    previousHttp = HttpOverrides.current;
+    HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues({});
     nextGenOpenRequest.value = null;
     nextGenNotificationAnswer.value = null;
   });
 
-  testWidgets(
+  tearDown(() {
+    HttpOverrides.global = previousHttp;
+  });
+
+  _projectWidgets(
     'new chat greeting offers a project picker without replacing its draft',
     (tester) async {
-      final gateway = _Gateway(_connection());
+      final gateway = await _Gateway.launch(_connection());
       await _app(tester, ValueNotifier(gateway), main: true);
       expect(find.byKey(const Key('nextgen-project-picker')), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, 'Keep this draft');
@@ -325,10 +273,11 @@ void main() {
     },
   );
 
-  testWidgets(
+  _projectWidgets(
     'picker send is explicit, hides after create and excludes folderless projects',
     (tester) async {
-      final gateway = _Gateway(_connection())..includeFolderless = true;
+      final gateway = (await _Gateway.launch(_connection()))
+        ..includeFolderless = true;
       await _app(tester, ValueNotifier(gateway), main: true);
       await tester.tap(find.byKey(const Key('nextgen-project-picker')));
       await _frames(tester);
@@ -338,11 +287,11 @@ void main() {
       );
       await _frames(tester);
       final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
-      expect(await chat.send('Run pwd'), isTrue);
+      expect(await tester.runAsync(() => chat.send('Run pwd')), isTrue);
       await _frames(tester);
       expect(find.byKey(const Key('nextgen-project-picker')), findsNothing);
       expect(chat.startIn('/wrong'), isFalse);
-      final params = gateway.calls
+      final params = gateway.wireCalls
           .singleWhere((c) => c.method == 'session.create')
           .params;
       expect(params['cwd'], '/srv/work/project');
@@ -351,10 +300,10 @@ void main() {
     },
   );
 
-  testWidgets('Home clears a pending cwd and sends neither cwd field', (
+  _projectWidgets('Home clears a pending cwd and sends neither cwd field', (
     tester,
   ) async {
-    final gateway = _Gateway(_connection());
+    final gateway = await _Gateway.launch(_connection());
     await _app(tester, ValueNotifier(gateway), main: true);
     final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
     expect(chat.startIn('/srv/work/project/'), true);
@@ -369,8 +318,8 @@ void main() {
     await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Home'));
     await _frames(tester);
     expect(chat.workingDirectory, isNull);
-    await chat.send('Home prompt');
-    final params = gateway.calls
+    await tester.runAsync(() => chat.send('Home prompt'));
+    final params = gateway.wireCalls
         .singleWhere((c) => c.method == 'session.create')
         .params;
     expect(params.containsKey('cwd'), false);
@@ -378,10 +327,11 @@ void main() {
     await _close(tester, [gateway]);
   });
 
-  testWidgets(
+  _projectWidgets(
     'held Projects never blocks typing and chosen cwd stays visible',
     (tester) async {
-      final gateway = _Gateway(_connection())..listGate = Completer<void>();
+      final gateway = (await _Gateway.launch(_connection()))
+        ..listGate = Completer<void>();
       await _app(tester, ValueNotifier(gateway), main: true);
       expect(find.byKey(const Key('nextgen-project-picker')), findsNothing);
       await tester.enterText(
@@ -401,10 +351,10 @@ void main() {
   );
 
   for (final empty in [false, true]) {
-    testWidgets(
+    _projectWidgets(
       'picker hidden with ${empty ? 'no projects' : 'only folderless projects'}',
       (tester) async {
-        final gateway = _Gateway(_connection())
+        final gateway = (await _Gateway.launch(_connection()))
           ..empty = empty
           ..folderless = !empty;
         await _app(tester, ValueNotifier(gateway), main: true);
@@ -415,11 +365,11 @@ void main() {
   }
 
   for (final newConnection in [false, true]) {
-    testWidgets(
+    _projectWidgets(
       'pending pick resets on ${newConnection ? 'connection' : 'profile'} replacement',
       (tester) async {
-        final old = _Gateway(_connection(profile: 'old'));
-        final next = _Gateway(
+        final old = await _Gateway.launch(_connection(profile: 'old'));
+        final next = await _Gateway.launch(
           _connection(id: newConnection ? 'c2' : 'c1', profile: 'next'),
         );
         final selected = ValueNotifier<NextGenGateway>(old);
@@ -459,25 +409,20 @@ void main() {
     test(
       'explicit cwd survives first create (${authority ? 'canonical' : 'legacy'})',
       () async {
-        final gateway = _Gateway(_connection());
-        if (authority) {
-          gateway.readyFrame = {
-            'params': {
-              'type': 'gateway.ready',
-              'payload': {'session_authority': true},
-            },
-          };
-        }
+        final gateway = await _Gateway.launch(
+          _connection(),
+          authority: authority,
+        );
         final chat = NgChatController(
           gateway,
           workingDirectory: '/srv/work/project',
         );
-        addTearDown(() {
+        addTearDown(() async {
           chat.dispose();
-          gateway.dispose();
+          await gateway.close();
         });
         expect(await chat.send('pwd'), true);
-        final params = gateway.calls
+        final params = gateway.wireCalls
             .singleWhere((c) => c.method == 'session.create')
             .params;
         expect(params['cwd'], '/srv/work/project');
@@ -489,16 +434,17 @@ void main() {
   test(
     'creation locks picks before connection wait and throughout held create',
     () async {
-      final gateway = _Gateway(_connection())
+      final gateway = (await _Gateway.launch(_connection()))
         ..connectionGate = Completer<void>()
         ..createGate = Completer<void>();
       final chat = NgChatController(gateway);
-      addTearDown(() {
+      addTearDown(() async {
         chat.dispose();
-        gateway.dispose();
+        await gateway.close();
       });
       expect(chat.startIn('/srv/work/project'), true);
       final send = chat.send('pwd');
+      send.ignore(); // Cleanup may revoke the owner after the first-tick RED.
       expect(chat.startIn('/wrong'), false);
       gateway.connectionGate!.complete();
       await gateway.created.future;
@@ -513,7 +459,7 @@ void main() {
   test(
     'older closed contract refuses explicit cwd without an unsafe create retry',
     () async {
-      final gateway = _Gateway(_connection())
+      final gateway = (await _Gateway.launch(_connection()))
         ..createError = JsonRpcError(
           'session.create',
           'invalid params for session.create: cwd_explicit: Extra inputs are not permitted — run hermes update',
@@ -523,9 +469,9 @@ void main() {
         gateway,
         workingDirectory: '/srv/work/project',
       );
-      addTearDown(() {
+      addTearDown(() async {
         chat.dispose();
-        gateway.dispose();
+        await gateway.close();
       });
       expect(await chat.send('pwd'), false);
       expect(gateway.reads('session.create'), 1);
@@ -538,33 +484,38 @@ void main() {
     },
   );
 
-  test('ambiguous create never retries or unlocks the pending cwd', () async {
-    final gateway = _Gateway(_connection())
-      ..createError = TimeoutException('lost create acknowledgement');
-    final chat = NgChatController(
-      gateway,
-      workingDirectory: '/srv/work/project',
-    );
-    addTearDown(() {
-      chat.dispose();
-      gateway.dispose();
-    });
-    expect(await chat.send('pwd'), false);
-    expect(chat.startIn(null), false);
-    expect(await chat.send('try again'), false);
-    await chat.retryLast();
-    expect(gateway.reads('session.create'), 1);
-    expect(gateway.reads('prompt.submit'), 0);
-  });
+  test(
+    'ambiguous create never retries or unlocks the pending cwd',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..createError = TimeoutException('lost create acknowledgement');
+      final chat = NgChatController(
+        gateway,
+        workingDirectory: '/srv/work/project',
+      );
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      expect(await chat.send('pwd'), false);
+      expect(chat.startIn(null), false);
+      expect(await chat.send('try again'), false);
+      await chat.retryLast();
+      expect(gateway.reads('session.create'), 1);
+      expect(gateway.reads('prompt.submit'), 0);
+    },
+    timeout: const Timeout(Duration(seconds: 65)),
+  );
 
   test(
     'gateway cwd mismatch is visible but equivalent trailing slash is not',
     () async {
-      final gateway = _Gateway(_connection())..actualCwd = '/fallback';
+      final gateway = (await _Gateway.launch(_connection()))
+        ..actualCwd = '/fallback';
       final chat = NgChatController(gateway, workingDirectory: '/missing');
-      addTearDown(() {
+      addTearDown(() async {
         chat.dispose();
-        gateway.dispose();
+        await gateway.close();
       });
       expect(await chat.send('pwd'), true);
       expect(chat.error, contains('/fallback'));
@@ -578,7 +529,7 @@ void main() {
   test(
     'internal create error is also ambiguous and cannot mint another session',
     () async {
-      final gateway = _Gateway(_connection())
+      final gateway = (await _Gateway.launch(_connection()))
         ..createError = JsonRpcError(
           'session.create',
           'handler error after mint',
@@ -588,9 +539,9 @@ void main() {
         gateway,
         workingDirectory: '/srv/work/project',
       );
-      addTearDown(() {
+      addTearDown(() async {
         chat.dispose();
-        gateway.dispose();
+        await gateway.close();
       });
       expect(await chat.send('pwd'), false);
       await chat.retryLast();
@@ -599,10 +550,10 @@ void main() {
     },
   );
 
-  testWidgets('greeting stays hidden on an existing empty stored chat', (
+  _projectWidgets('greeting stays hidden on an existing empty stored chat', (
     tester,
   ) async {
-    final gateway = _Gateway(_connection());
+    final gateway = await _Gateway.launch(_connection());
     await _app(tester, ValueNotifier(gateway), main: true);
     await _browse(tester, main: true);
     await _detail(tester, gateway);
@@ -616,25 +567,27 @@ void main() {
     await _close(tester, [gateway]);
   });
 
-  testWidgets('browser and greeting reuse the exact same Projects repository', (
-    tester,
-  ) async {
-    final gateway = _Gateway(_connection());
-    final prefs = await SharedPreferences.getInstance();
-    await _app(tester, ValueNotifier(gateway), main: true);
-    final projects = gateway.projects(prefs);
-    await _browse(tester, main: true);
-    expect(
-      tester.widget<ProjectsPane>(find.byType(ProjectsPane)).repository,
-      same(projects.repository),
-    );
-    await _close(tester, [gateway]);
-  });
+  _projectWidgets(
+    'browser and greeting reuse the exact same Projects repository',
+    (tester) async {
+      final gateway = await _Gateway.launch(_connection());
+      final prefs = await SharedPreferences.getInstance();
+      await _app(tester, ValueNotifier(gateway), main: true);
+      final projects = gateway.projects(prefs);
+      await _browse(tester, main: true);
+      expect(
+        tester.widget<ProjectsPane>(find.byType(ProjectsPane)).repository,
+        same(projects.repository),
+      );
+      await _close(tester, [gateway]);
+    },
+  );
 
   test(
     'disposing an owner during held create cannot publish or submit',
     () async {
-      final gateway = _Gateway(_connection())..createGate = Completer<void>();
+      final gateway = (await _Gateway.launch(_connection()))
+        ..createGate = Completer<void>();
       var published = 0;
       final chat = NgChatController(
         gateway,
@@ -649,47 +602,50 @@ void main() {
       expect(published, 0);
       expect(gateway.reads('session.create'), 1);
       expect(gateway.reads('prompt.submit'), 0);
-      gateway.dispose();
+      await gateway.close();
     },
   );
 
-  testWidgets('late greeting list cannot restore an old scope cwd or choices', (
-    tester,
-  ) async {
-    final old = _Gateway(_connection(profile: 'old'))
-      ..listGate = Completer<void>();
-    final next = _Gateway(_connection(profile: 'next'));
-    final selected = ValueNotifier<NextGenGateway>(old);
-    await _app(tester, selected, main: true);
-    final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
-    chat.startIn('/srv/old/project');
-    selected.value = next;
-    await _frames(tester);
-    old.listGate!.complete();
-    await _frames(tester);
-    final current = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
-    expect(current.workingDirectory, isNull);
-    await tester.tap(find.byKey(const Key('nextgen-project-picker')));
-    await _frames(tester);
-    expect(find.text('old project'), findsNothing);
-    expect(find.text('next project'), findsOneWidget);
-    expect(next.reads('session.create'), 0);
-    await _close(tester, [old, next]);
-  });
+  _projectWidgets(
+    'late greeting list cannot restore an old scope cwd or choices',
+    (tester) async {
+      final old = (await _Gateway.launch(_connection(profile: 'old')))
+        ..listGate = Completer<void>();
+      final next = await _Gateway.launch(_connection(profile: 'next'));
+      final selected = ValueNotifier<NextGenGateway>(old);
+      await _app(tester, selected, main: true);
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      chat.startIn('/srv/old/project');
+      selected.value = next;
+      await _frames(tester);
+      old.listGate!.complete();
+      await _frames(tester);
+      final current = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      expect(current.workingDirectory, isNull);
+      await tester.tap(find.byKey(const Key('nextgen-project-picker')));
+      await _frames(tester);
+      expect(find.text('old project'), findsNothing);
+      expect(find.text('next project'), findsOneWidget);
+      expect(next.reads('session.create'), 0);
+      await _close(tester, [old, next]);
+    },
+  );
 
-  testWidgets('root cwd keeps a nonempty greeting label while projects load', (
-    tester,
-  ) async {
-    final gateway = _Gateway(_connection())..listGate = Completer<void>();
-    await _app(tester, ValueNotifier(gateway), main: true);
-    final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
-    chat.startIn('/');
-    await _frames(tester);
-    expect(find.text('/'), findsOneWidget);
-    gateway.listGate!.complete();
-    await _frames(tester);
-    await _close(tester, [gateway]);
-  });
+  _projectWidgets(
+    'root cwd keeps a nonempty greeting label while projects load',
+    (tester) async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..listGate = Completer<void>();
+      await _app(tester, ValueNotifier(gateway), main: true);
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      chat.startIn('/');
+      await _frames(tester);
+      expect(find.text('/'), findsOneWidget);
+      gateway.listGate!.complete();
+      await _frames(tester);
+      await _close(tester, [gateway]);
+    },
+  );
 
   for (final locale in [
     const Locale('en'),
@@ -697,39 +653,42 @@ void main() {
     const Locale('ja'),
     const Locale('ru'),
   ]) {
-    testWidgets('project picker fits narrow phone at large text in $locale', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(320, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final gateway = _Gateway(
-        _connection(profile: 'A very long project name for testing ellipsis'),
-      );
-      final selected = ValueNotifier<NextGenGateway>(gateway);
-      await _app(tester, selected, main: true, locale: locale, textScale: 2);
-      expect(find.byKey(const Key('nextgen-project-picker')), findsOneWidget);
-      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
-      chat.startIn(
-        '/srv/A very long project name for testing ellipsis/project',
-      );
-      await _frames(tester);
-      await tester.tap(find.byKey(const Key('nextgen-project-picker')));
-      await _frames(tester);
-      final home = lookupAppLocalizations(locale).ng_project_home;
-      expect(
-        find.widgetWithText(CheckedPopupMenuItem<String>, home),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, home));
-      await _frames(tester);
-      expect(chat.workingDirectory, isNull);
-      expect(tester.takeException(), isNull);
-      // Reset the process-wide NextGen strings for following tests.
-      await _app(tester, selected, main: true);
-      await _close(tester, [gateway]);
-    });
+    _projectWidgets(
+      'project picker fits narrow phone at large text in $locale',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final gateway = await _Gateway.launch(
+          _connection(profile: 'A very long project name for testing ellipsis'),
+        );
+        final selected = ValueNotifier<NextGenGateway>(gateway);
+        await _app(tester, selected, main: true, locale: locale, textScale: 2);
+        expect(find.byKey(const Key('nextgen-project-picker')), findsOneWidget);
+        final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+        chat.startIn(
+          '/srv/A very long project name for testing ellipsis/project',
+        );
+        await _frames(tester);
+        await tester.tap(find.byKey(const Key('nextgen-project-picker')));
+        await _frames(tester);
+        final home = lookupAppLocalizations(locale).ng_project_home;
+        expect(
+          find.widgetWithText(CheckedPopupMenuItem<String>, home),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.tap(
+          find.widgetWithText(CheckedPopupMenuItem<String>, home),
+        );
+        await _frames(tester);
+        expect(chat.workingDirectory, isNull);
+        expect(tester.takeException(), isNull);
+        // Reset the process-wide NextGen strings for following tests.
+        await _app(tester, selected, main: true);
+        await _close(tester, [gateway]);
+      },
+    );
   }
 
   for (final entry in [
@@ -738,14 +697,14 @@ void main() {
     'project folder',
     'chat attachment',
   ]) {
-    testWidgets(
+    _projectWidgets(
       'NextGen $entry opens the same rich Markdown fixture',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = markdownViewport;
         addTearDown(tester.view.reset);
         final backend = MarkdownDashboardFixture();
-        final gateway = _Gateway(_connection(), markdown: backend);
+        final gateway = await _Gateway.launch(_connection(), markdown: backend);
         final chat = entry == 'chat attachment';
         final folder = entry == 'project folder';
         await _app(tester, ValueNotifier(gateway), main: true);
@@ -800,62 +759,64 @@ void main() {
     );
   }
 
-  testWidgets('More browses Classic projects and refreshes counts on return', (
-    tester,
-  ) async {
-    final gateway = _Gateway(_connection());
-    await _app(tester, ValueNotifier(gateway));
-    await _browse(tester);
-    expect(find.text('work project'), findsOneWidget);
-    expect(find.text('2 chats'), findsOneWidget);
-    expect(gateway.reads('session.create'), 0);
-    expect(gateway.reads('session.resume'), 0);
-    await _detail(tester, gateway);
-    gateway.count = 7;
-    await tester.pageBack();
-    await _frames(tester);
-    expect(find.text('7 chats'), findsOneWidget);
-    expect(gateway.reads('projects.tree'), 2);
-    await tester.pageBack();
-    await _frames(tester);
-    await tester.tap(find.text('Projects folder on the server'));
-    await _frames(tester);
-    expect(find.byType(ProjectsRootScreen), findsOneWidget);
-    await _close(tester, [gateway]);
-  });
+  _projectWidgets(
+    'More browses Classic projects and refreshes counts on return',
+    (tester) async {
+      final gateway = await _Gateway.launch(_connection());
+      await _app(tester, ValueNotifier(gateway));
+      await _browse(tester);
+      expect(find.text('work project'), findsOneWidget);
+      expect(find.text('2 chats'), findsOneWidget);
+      expect(gateway.reads('session.create'), 0);
+      expect(gateway.reads('session.resume'), 0);
+      await _detail(tester, gateway);
+      gateway.count = 7;
+      await tester.pageBack();
+      await _frames(tester);
+      expect(find.text('7 chats'), findsOneWidget);
+      expect(gateway.reads('projects.tree'), 2);
+      await tester.pageBack();
+      await _frames(tester);
+      await tester.tap(find.text('Projects folder on the server'));
+      await _frames(tester);
+      expect(find.byType(ProjectsRootScreen), findsOneWidget);
+      await _close(tester, [gateway]);
+    },
+  );
 
-  testWidgets('existing project chat uses the normal NextGen owner and route', (
-    tester,
-  ) async {
-    final gateway = _Gateway(_connection());
-    await _app(tester, ValueNotifier(gateway), main: true);
-    await _browse(tester, main: true);
-    await _detail(tester, gateway);
-    await tester.tap(find.text('Existing project conversation'));
-    await _frames(tester);
-    expect(find.byType(ProjectDetailScreen), findsNothing);
-    final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
-    expect(chat.storedId, 'stored-project-chat');
-    expect(chat.gateway, same(gateway));
-    expect(gateway.reads('session.create'), 0);
-    final resume = gateway.calls.singleWhere(
-      (c) => c.method == 'session.resume',
-    );
-    expect(resume.params['session_id'], 'stored-project-chat');
-    expect(
-      NextGenPreferences.lastSession(
-        await SharedPreferences.getInstance(),
-        'c1',
-      ),
-      'stored-project-chat',
-    );
-    await _close(tester, [gateway]);
-  });
+  _projectWidgets(
+    'existing project chat uses the normal NextGen owner and route',
+    (tester) async {
+      final gateway = await _Gateway.launch(_connection());
+      await _app(tester, ValueNotifier(gateway), main: true);
+      await _browse(tester, main: true);
+      await _detail(tester, gateway);
+      await tester.tap(find.text('Existing project conversation'));
+      await _frames(tester);
+      expect(find.byType(ProjectDetailScreen), findsNothing);
+      final chat = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      expect(chat.storedId, 'stored-project-chat');
+      expect(chat.gateway, same(gateway));
+      expect(gateway.reads('session.create'), 0);
+      final resume = gateway.wireCalls.singleWhere(
+        (c) => c.method == 'session.resume',
+      );
+      expect(resume.params['session_id'], 'stored-project-chat');
+      expect(
+        NextGenPreferences.lastSession(
+          await SharedPreferences.getInstance(),
+          'c1',
+        ),
+        'stored-project-chat',
+      );
+      await _close(tester, [gateway]);
+    },
+  );
 
-  testWidgets('new project chat binds cwd on its first actual create', (
+  _projectWidgets('new project chat binds cwd on its first actual create', (
     tester,
   ) async {
-    final gateway = _Gateway(_connection());
+    final gateway = await _Gateway.launch(_connection());
     await _app(tester, ValueNotifier(gateway), main: true);
     await _browse(tester, main: true);
     await _detail(tester, gateway);
@@ -866,9 +827,9 @@ void main() {
     expect(chat.gateway, same(gateway));
     expect(chat.workingDirectory, '/srv/work/project');
     expect(gateway.reads('session.create'), 0);
-    await chat.send('Project prompt');
+    await tester.runAsync(() => chat.send('Project prompt'));
     await _frames(tester);
-    final create = gateway.calls.singleWhere(
+    final create = gateway.wireCalls.singleWhere(
       (c) => c.method == 'session.create',
     );
     expect(create.params['cwd'], '/srv/work/project');
@@ -878,10 +839,10 @@ void main() {
     await _close(tester, [gateway]);
   });
 
-  testWidgets('folderless project cannot replace the open draft', (
+  _projectWidgets('folderless project cannot replace the open draft', (
     tester,
   ) async {
-    final gateway = _Gateway(_connection())..folderless = true;
+    final gateway = (await _Gateway.launch(_connection()))..folderless = true;
     await _app(tester, ValueNotifier(gateway), main: true);
     final original = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
     await tester.enterText(find.byType(TextField).last, 'Unsent draft');
@@ -905,29 +866,31 @@ void main() {
     await _close(tester, [gateway]);
   });
 
-  testWidgets('normal New chat clears Project cwd without creating a session', (
-    tester,
-  ) async {
-    final gateway = _Gateway(_connection());
-    await _app(tester, ValueNotifier(gateway), main: true);
-    await _browse(tester, main: true);
-    await _detail(tester, gateway);
-    await tester.tap(find.byKey(kProjectNewChatButtonKey));
-    await _frames(tester);
-    var view = tester.widget<NgChatView>(find.byType(NgChatView));
-    expect(view.chat.workingDirectory, '/srv/work/project');
-    view.onNewChat!();
-    await _frames(tester);
-    view = tester.widget<NgChatView>(find.byType(NgChatView));
-    expect(view.chat.workingDirectory, isNull);
-    expect(gateway.reads('session.create'), 0);
-    await _close(tester, [gateway]);
-  });
+  _projectWidgets(
+    'normal New chat clears Project cwd without creating a session',
+    (tester) async {
+      final gateway = await _Gateway.launch(_connection());
+      await _app(tester, ValueNotifier(gateway), main: true);
+      await _browse(tester, main: true);
+      await _detail(tester, gateway);
+      await tester.tap(find.byKey(kProjectNewChatButtonKey));
+      await _frames(tester);
+      var view = tester.widget<NgChatView>(find.byType(NgChatView));
+      expect(view.chat.workingDirectory, '/srv/work/project');
+      view.onNewChat!();
+      await _frames(tester);
+      view = tester.widget<NgChatView>(find.byType(NgChatView));
+      expect(view.chat.workingDirectory, isNull);
+      expect(gateway.reads('session.create'), 0);
+      await _close(tester, [gateway]);
+    },
+  );
 
-  testWidgets(
+  _projectWidgets(
     'leaving Projects during a held read cannot publish after disposal',
     (tester) async {
-      final gateway = _Gateway(_connection())..detailGate = Completer<void>();
+      final gateway = (await _Gateway.launch(_connection()))
+        ..detailGate = Completer<void>();
       await _app(tester, ValueNotifier(gateway));
       await _browse(tester);
       await _detail(tester, gateway);
@@ -945,11 +908,11 @@ void main() {
     },
   );
 
-  testWidgets('profile cache is hidden while the replacement list waits', (
+  _projectWidgets('profile cache is hidden while the replacement list waits', (
     tester,
   ) async {
-    final old = _Gateway(_connection(profile: 'old'));
-    final next = _Gateway(_connection(profile: 'next'))
+    final old = await _Gateway.launch(_connection(profile: 'old'));
+    final next = (await _Gateway.launch(_connection(profile: 'next')))
       ..listGate = Completer<void>();
     final selected = ValueNotifier<NextGenGateway>(old);
     await _app(tester, selected);
@@ -971,12 +934,12 @@ void main() {
     'projects.project_sessions',
   ]) {
     for (final differentConnection in [false, true]) {
-      testWidgets(
+      _projectWidgets(
         'scope switch fences held $held (${differentConnection ? 'connection' : 'profile'})',
         (tester) async {
           final gate = Completer<void>();
-          final old = _Gateway(_connection(profile: 'old'));
-          final next = _Gateway(
+          final old = await _Gateway.launch(_connection(profile: 'old'));
+          final next = await _Gateway.launch(
             _connection(id: differentConnection ? 'c2' : 'c1', profile: 'next'),
           );
           if (held == 'projects.list') old.listGate = gate;
@@ -1011,12 +974,13 @@ void main() {
     }
   }
 
-  testWidgets(
+  _projectWidgets(
     'Projects reuses selected authenticated prefix/profile/mTLS socket',
     (tester) async {
       final fixture = MutualTlsFixture();
       var logins = 0;
       var tickets = 0;
+      var ticketUnused = false;
       await tester.runAsync(() async {
         await fixture.start((request) async {
           final path = request.uri.path;
@@ -1033,6 +997,9 @@ void main() {
               request.headers.value('sec-websocket-protocol'),
               contains('fixture-ticket'),
             );
+            expect(request.uri.hasQuery, false);
+            expect(ticketUnused, true, reason: 'single-use mTLS ticket');
+            ticketUnused = false;
             final socket = await WebSocketTransformer.upgrade(request);
             fixture.sockets.add(socket);
             socket.add(
@@ -1045,6 +1012,11 @@ void main() {
             socket.listen((raw) {
               final frame = jsonDecode(raw as String) as Map<String, dynamic>;
               fixture.rpcRequests.add(frame);
+              final refusal = strictAuthorityFrame(frame);
+              if (refusal != null) {
+                socket.add(refusal);
+                return;
+              }
               final result = switch (frame['method']) {
                 'projects.list' => {
                   'projects': [
@@ -1070,7 +1042,11 @@ void main() {
                     'repos': [],
                   },
                 },
-                _ => <String, dynamic>{},
+                'gateway.ping' => {'pong': true},
+                'client.capabilities' => {'client_activity': false},
+                _ => throw StateError(
+                  'Unexpected project mTLS RPC ${frame['method']}',
+                ),
               };
               socket.add(
                 jsonEncode({
@@ -1081,6 +1057,9 @@ void main() {
               );
             });
             return;
+          } else if (request.method == 'GET' &&
+              path == '/hermes/api/model/options') {
+            fixture.json(request, {'models': [], 'providers': []});
           } else {
             expect(path, '/hermes/api/auth/ws-ticket');
             expect(
@@ -1088,6 +1067,7 @@ void main() {
               contains('hermes_session_at=fixture-cookie'),
             );
             tickets++;
+            ticketUnused = true;
             expect(request.method, 'POST');
             fixture.json(request, {'ticket': 'fixture-ticket'});
           }
@@ -1097,6 +1077,7 @@ void main() {
       final connection = _connection().copyWith(
         host: '127.0.0.1',
         port: fixture.server.port,
+        dashboardPortOverride: fixture.server.port,
         desktopGatewayUrl: '${fixture.origin}/hermes',
         dashboardProxied: false,
         dashboardUsername: 'fixture-user',
@@ -1172,10 +1153,11 @@ void main() {
     },
   );
 
-  testWidgets(
+  _projectWidgets(
     'unsupported Projects stays separate from server folder settings',
     (tester) async {
-      final gateway = _Gateway(_connection())..unsupported = true;
+      final gateway = (await _Gateway.launch(_connection()))
+        ..unsupported = true;
       await _app(tester, ValueNotifier(gateway));
       await _browse(tester);
       expect(
@@ -1184,6 +1166,329 @@ void main() {
       );
       expect(find.byType(ProjectsRootScreen), findsNothing);
       await _close(tester, [gateway]);
+    },
+  );
+  test(
+    'physical connection/create holds preserve initial cwd and route once',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..connectionGate = Completer<void>()
+        ..createGate = Completer<void>();
+      final chat = NgChatController(
+        gateway,
+        workingDirectory: '/srv/work/project',
+      );
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      final send = chat.send('held allocation');
+      send.ignore();
+      await _until(() => gateway.peer.sockets.isNotEmpty);
+      expect(
+        gateway.reads('session.create'),
+        0,
+        reason: 'ready ACK is physically held',
+      );
+      expect(chat.workingDirectory, '/srv/work/project');
+      expect(chat.startIn('/different'), false);
+      gateway.connectionGate!.complete();
+      await gateway.created.future.timeout(const Duration(seconds: 5));
+      final create = gateway.wireCalls.singleWhere(
+        (c) => c.method == 'session.create',
+      );
+      expect(create.params['cwd'], '/srv/work/project');
+      expect(create.params['cwd_explicit'], true);
+      expect(create.params['profile'], 'work');
+      expect(chat.startIn(null), false);
+      expect(gateway.reads('prompt.submit'), 0);
+      gateway.createGate!.complete();
+      expect(await send, true);
+      final prompt = gateway.wireCalls.singleWhere(
+        (c) => c.method == 'prompt.submit',
+      );
+      expect(prompt.params['session_id'], 'runtime-new-0');
+      expect(prompt.params['submission_id'], isNotEmpty);
+      expect(prompt.params['profile'], 'work');
+      expect(chat.storedId, 'stored-new-0');
+      expect(chat.runtimeId, 'runtime-new-0');
+      expect(gateway.reads('session.create'), 1);
+      expect(gateway.peer.refusals, isEmpty);
+      expect(chat.workingDirectory, '/srv/work/project');
+    },
+  );
+
+  test(
+    'equivalent actual cwd trailing slash has no warning after real allocation',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..actualCwd = '/srv/work/project';
+      final chat = NgChatController(
+        gateway,
+        workingDirectory: '/srv/work/project/',
+      );
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      expect(await chat.send('pwd'), true);
+      expect(chat.error, isNull);
+      expect(
+        gateway.wireCalls
+            .singleWhere((c) => c.method == 'session.create')
+            .params['cwd'],
+        '/srv/work/project/',
+      );
+      expect(gateway.reads('prompt.submit'), 1);
+    },
+  );
+
+  test(
+    'only a proven pre-handler create refusal permits an explicit retry',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..createError = JsonRpcError(
+          'session.create',
+          'cwd_explicit is unsupported before handler',
+          code: -32602,
+        );
+      final chat = NgChatController(
+        gateway,
+        workingDirectory: '/srv/work/project',
+      );
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      expect(await chat.send('pwd'), false);
+      expect(gateway.reads('session.create'), 1);
+      expect(gateway.reads('prompt.submit'), 0);
+      gateway.createError = null;
+      await chat.retryLast();
+      await _until(() => gateway.reads('prompt.submit') == 1);
+      expect(gateway.reads('session.create'), 2);
+      for (final create in gateway.wireCalls.where(
+        (c) => c.method == 'session.create',
+      )) {
+        expect(create.params['cwd'], '/srv/work/project');
+        expect(create.params['cwd_explicit'], true);
+      }
+    },
+  );
+
+  test(
+    'project raw prompt retains native guidance and local text remains plain',
+    () async {
+      final gateway = await _Gateway.launch(_connection());
+      final chat = NgChatController(
+        gateway,
+        workingDirectory: '/srv/work/project',
+      );
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      expect(await chat.send('project delivery'), true);
+      final raw = gateway.peer.frames.singleWhere(
+        (f) => f['method'] == 'prompt.submit',
+      );
+      expect(
+        (raw['params'] as Map)['text'],
+        AndroidPromptContext.forModel('project delivery'),
+      );
+      expect(
+        chat.items.whereType<NgUserItem>().single.text,
+        'project delivery',
+      );
+    },
+  );
+
+  _projectWidgets(
+    'retained project callbacks stay revoked through A to B to A',
+    (tester) async {
+      final old = await _Gateway.launch(_connection(profile: 'old'));
+      final next = await _Gateway.launch(_connection(profile: 'next'));
+      final selected = ValueNotifier<NextGenGateway>(old);
+      await _app(tester, selected, main: true);
+      await _browse(tester, main: true);
+      await _detail(tester, old);
+      final detail = tester.widget<ProjectDetailScreen>(
+        find.byType(ProjectDetailScreen),
+      );
+      selected.value = next;
+      await _frames(tester);
+      selected.value = old;
+      await _frames(tester);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .popUntil((route) => route.isFirst);
+      await _app(tester, selected, main: true);
+      final current = tester.widget<NgChatView>(find.byType(NgChatView)).chat;
+      await detail.onNewChat!();
+      detail.onOpenSession!(
+        Session.fromJson({'id': 'stored-project-chat', 'title': 'stale'}),
+      );
+      await _frames(tester);
+      expect(
+        tester.widget<NgChatView>(find.byType(NgChatView)).chat,
+        same(current),
+      );
+      expect(current.workingDirectory, isNull);
+      expect(old.reads('session.create'), 0);
+      expect(old.reads('session.resume'), 0);
+      expect(next.reads('session.create'), 0);
+      expect(next.reads('session.resume'), 0);
+    },
+  );
+
+  test(
+    'project peer enforces single-use ticket subprotocol and closed canonical fields',
+    () async {
+      final peer = await ProjectWirePeer.start(_connection());
+      addTearDown(peer.close);
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final request = await client.postUrl(
+        Uri.parse(
+          'http://127.0.0.1:${peer.server.port}/hermes/api/auth/ws-ticket',
+        ),
+      );
+      final response = await request.close();
+      final ticket =
+          (jsonDecode(await utf8.decoder.bind(response).join())
+                  as Map)['ticket']
+              as String;
+      final url = 'ws://127.0.0.1:${peer.server.port}/hermes/api/ws';
+      final protocols = ['hermes-gateway-v1', 'hermes-gateway-ticket.$ticket'];
+      final socket = await WebSocket.connect(url, protocols: protocols);
+      final messages = StreamIterator<dynamic>(socket);
+      await messages
+          .moveNext(); // Actual gateway.ready, not synthetic connectivity.
+      expect(
+        (jsonDecode(messages.current as String) as Map)['method'],
+        'event',
+      );
+      await expectLater(
+        WebSocket.connect(url, protocols: protocols),
+        throwsA(isA<WebSocketException>()),
+      );
+      await expectLater(
+        WebSocket.connect(url, protocols: ['hermes-gateway-v1']),
+        throwsA(isA<WebSocketException>()),
+      );
+      socket.add(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'id': 90,
+          'method': 'session.create',
+          'params': {
+            'source': 'gui',
+            'cwd': '/srv/work/project',
+            'cwd_explicit': true,
+            'unexpected_field': true,
+          },
+        }),
+      );
+      await messages.moveNext();
+      final refusal = jsonDecode(messages.current as String) as Map;
+      expect(refusal['id'], 90);
+      expect((refusal['error'] as Map)['code'], 4001);
+      expect(peer.acknowledgedCreates, isEmpty);
+      expect(peer.reads('prompt.submit'), 0);
+      expect(peer.rejectedAuth, 2);
+      expect(
+        peer.requests.every((r) => !r.contains(ticket)),
+        true,
+        reason: 'ticket never occurs in URL',
+      );
+      await messages.cancel();
+      await socket.close();
+    },
+  );
+  test(
+    'physical create records first-tick cwd theft while connection ACK is held',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..connectionGate = Completer<void>()
+        ..createGate = Completer<void>();
+      final chat = NgChatController(
+        gateway,
+        workingDirectory: '/srv/work/project',
+      );
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      final send = chat.send('first-tick project');
+      send.ignore();
+      // Measure synchronously, before yielding; no prelock, pump or fake busy bit.
+      final changedInFirstTick = chat.startIn('/wrong');
+      await _until(() => gateway.peer.sockets.isNotEmpty);
+      expect(gateway.reads('session.create'), 0);
+      gateway.connectionGate!.complete();
+      await gateway.created.future.timeout(const Duration(seconds: 5));
+      final rawCreate = gateway.wireCalls.singleWhere(
+        (c) => c.method == 'session.create',
+      );
+      expect(chat.startIn(null), false);
+      gateway.createGate!.complete();
+      expect(await send, true);
+      expect(gateway.reads('session.create'), 1);
+      expect(gateway.reads('prompt.submit'), 1);
+      expect(
+        changedInFirstTick,
+        false,
+        reason:
+            'first-tick capture; actual physical create cwd=${rawCreate.params['cwd']}',
+      );
+      expect(rawCreate.params['cwd'], '/srv/work/project');
+    },
+  );
+
+  test(
+    'named-profile create denial never retries on default or submits',
+    () async {
+      final gateway =
+          (await _Gateway.launch(_connection(profile: 'restricted')))
+            ..createError = JsonRpcError(
+              'session.create',
+              'profile restricted is not authorised',
+              code: -32001,
+            );
+      final chat = NgChatController(
+        gateway,
+        workingDirectory: '/srv/restricted/project',
+      );
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      expect(await chat.send('pwd'), false);
+      expect(
+        chat.items.whereType<NgUserItem>().single.failure,
+        contains('not authorised'),
+      );
+      await chat.retryLast();
+      expect(await chat.send('do not reallocate'), false);
+      expect(chat.startIn(null), false);
+      expect(gateway.reads('session.create'), 1);
+      expect(gateway.reads('prompt.submit'), 0);
+      expect(
+        gateway.wireCalls
+            .singleWhere((c) => c.method == 'session.create')
+            .params['profile'],
+        'restricted',
+      );
+      expect(
+        gateway.wireCalls
+            .where(
+              (c) =>
+                  c.method.startsWith('session.') ||
+                  c.method == 'prompt.submit',
+            )
+            .every((c) => c.params['profile'] == 'restricted'),
+        true,
+      );
     },
   );
 }
