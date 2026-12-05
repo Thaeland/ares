@@ -16187,4 +16187,154 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get ng_local_unsupported_message =>
       'Hermes local no está disponible en esta compilación o dispositivo.';
+
+  @override
+  String get ng_local_badge_on_device => 'En el dispositivo';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'Ejecuta Hermes en este teléfono. Chatea sin conexión con el modelo del dispositivo o conecta un proveedor en la nube para usar herramientas.';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes se ejecuta en este dispositivo con sus herramientas. El modelo del dispositivo solo admite texto y solo funciona mientras Ares está abierto; los modelos en la nube pueden usar herramientas y seguir trabajando en segundo plano.';
+
+  @override
+  String get ng_local_greeting_checking =>
+      'Hermes se está ejecutando en este dispositivo.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'Este chat usa el modelo del dispositivo: solo texto, sin herramientas, y solo funciona mientras Ares está abierto. Elige un modelo en la nube para usar herramientas.';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model puede usar herramientas aquí: $toolsets.';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model no tiene herramientas activadas aquí, así que solo responde con texto.';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens tokens';
+  }
+
+  @override
+  String get ng_model_badge_on_device =>
+      'En el dispositivo · solo texto · solo en primer plano';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'Herramientas: $toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'Sin herramientas';
+
+  @override
+  String get ng_cloud_providers => 'Proveedores en la nube';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'Claves de API e inicio de sesión de proveedores para Hermes en este dispositivo';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'Añade una clave o inicia sesión para que Hermes en este dispositivo pueda usar modelos en la nube. Lo que escribas va directamente a Hermes en este dispositivo; Ares no guarda ninguna copia.';
+
+  @override
+  String get ng_cloud_api_keys => 'Claves de API';
+
+  @override
+  String get ng_cloud_key_saved => 'Guardada';
+
+  @override
+  String get ng_cloud_key_not_set => 'Sin configurar';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return 'Clave de API de $provider';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'Clave de API';
+
+  @override
+  String get ng_cloud_key_save => 'Comprobar y guardar';
+
+  @override
+  String get ng_cloud_key_remove => 'Quitar clave';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return 'Clave de $provider guardada';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return 'Clave de $provider quitada';
+  }
+
+  @override
+  String get ng_cloud_key_rejected =>
+      'Esa clave fue rechazada. Revísala e inténtalo de nuevo.';
+
+  @override
+  String get ng_cloud_key_save_failed =>
+      'No se pudo guardar la clave. No se cambió nada.';
+
+  @override
+  String get ng_cloud_keys_unavailable =>
+      'No se pudieron cargar las claves de proveedores desde Hermes en este dispositivo.';
+
+  @override
+  String get ng_cloud_no_keys =>
+      'Este Hermes no muestra ninguna clave de proveedor.';
+
+  @override
+  String get ng_cloud_more => 'Más';
+
+  @override
+  String get ng_cloud_default_model => 'Modelo predeterminado';
+
+  @override
+  String get ng_cloud_default_model_subtitle =>
+      'Elige el modelo de los chats nuevos, local o en la nube';
+
+  @override
+  String get ng_onboarding_cloud_title =>
+      'Conecta un proveedor en la nube (opcional)';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      'El modelo del dispositivo chatea sin conexión y solo con texto. Conecta un proveedor en la nube para que Hermes use herramientas y siga trabajando en segundo plano. Puedes hacerlo más tarde en Ajustes → Hermes local.';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'Conectar un proveedor en la nube';
+
+  @override
+  String get ng_onboarding_cloud_skip => 'Omitir por ahora';
+
+  @override
+  String get ng_local_background_title =>
+      'Seguir trabajando en segundo plano con modelos en la nube';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'Los chats con modelos en la nube siguen funcionando con una notificación al salir de Ares. El modelo del dispositivo solo funciona mientras Ares está abierto.';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'Permite las notificaciones de Ares para que siga trabajando en segundo plano.';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'Esta versión aún no puede mantener Hermes en segundo plano.';
+
+  @override
+  String get ng_local_background_failed =>
+      'No se pudo cambiar el funcionamiento en segundo plano. Inténtalo de nuevo.';
 }

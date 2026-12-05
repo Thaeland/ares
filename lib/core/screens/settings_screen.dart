@@ -477,9 +477,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
-        if (!widget.connection.isLocalDevice)
-          SettingsItem(
-            id: 'provider.oauth',
+        SettingsItem(
+          id: 'provider.oauth',
             category: SettingsCategory.connections,
             title: (l) => l.provider_oauth_title,
             builder: (context) => Card(

@@ -194,30 +194,53 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                 key: const ValueKey('ng-local-runtime-list'),
                 padding: EdgeInsetsDirectional.fromSTEB(side, 8, side, 32),
                 children: [
-                  NgCard(
-                    color: c.warningSoft,
-                    borderColor: c.warning.withValues(alpha: 0.4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        NgPill(
-                          ngL.ng_local_experimental_badge,
-                          icon: Icons.science_outlined,
-                          tone: NgTone.warning,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          ngL.ng_local_experimental_notice,
-                          style: NgType.bodySmall.copyWith(color: c.text),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          ngL.ng_local_single_model_notice,
-                          style: NgType.caption.copyWith(color: c.text2),
-                        ),
-                      ],
+                  // Native capability-driven: a text-only runtime keeps its
+                  // honest restriction; the full profile states what the
+                  // on-device model and cloud models can each do.
+                  if (caps.basicChatTextOnly)
+                    NgCard(
+                      color: c.warningSoft,
+                      borderColor: c.warning.withValues(alpha: 0.4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          NgPill(
+                            ngL.ng_local_experimental_badge,
+                            icon: Icons.science_outlined,
+                            tone: NgTone.warning,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            ngL.ng_local_experimental_notice,
+                            style: NgType.bodySmall.copyWith(color: c.text),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            ngL.ng_local_single_model_notice,
+                            style: NgType.caption.copyWith(color: c.text2),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    NgCard(
+                      key: const ValueKey('ng-local-full-notice'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          NgPill(
+                            ngL.ng_local_badge_on_device,
+                            icon: Icons.phone_android_rounded,
+                            tone: NgTone.accent,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            ngL.ng_local_full_notice,
+                            style: NgType.bodySmall.copyWith(color: c.text),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                   NgSectionLabel(ngL.ng_local_runtime_section),
                   NgCard(
                     child: Column(
@@ -265,7 +288,11 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                         _kv(
                           c,
                           ngL.ng_local_context_window,
-                          '${status.nCtx > 0 ? status.nCtx : caps.recommendedContextLength} tokens (no tools, non-thinking)',
+                          caps.basicChatTextOnly
+                              ? '${status.nCtx > 0 ? status.nCtx : caps.recommendedContextLength} tokens (no tools, non-thinking)'
+                              : ngL.ng_local_context_tokens(
+                                  '${status.nCtx > 0 ? status.nCtx : caps.recommendedContextLength}',
+                                ),
                         ),
                       ],
                     ),

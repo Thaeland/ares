@@ -103,6 +103,7 @@ import '../data/slash_catalog.dart';
 import '../data/slash_exec.dart';
 import '../theme/nextgen_theme.dart';
 import 'model_sheet.dart';
+import '../data/model_capabilities.dart';
 import 'nextgen_scope.dart';
 import 'project_greeting.dart';
 import 'session_dock.dart';
@@ -3437,18 +3438,28 @@ class _NgChatViewState extends State<NgChatView>
                     textScale: MediaQuery.textScalerOf(context).scale(1),
                   )
                 : null;
-            return NgEmpty(
+            NgEmpty empty(String? body) => NgEmpty(
               header: header,
               icon: Icons.auto_awesome,
               title: chat.historyError ?? ngL.ng_what_should_we_work_on,
               titleWidget: chat.canPickProject && chat.historyError == null
                   ? NgProjectGreeting(chat: chat)
                   : null,
-              body: chat.historyError == null
-                  ? (NgScope.of(context).connection.isLocalDevice
-                        ? ngL.ng_local_experimental_notice
-                        : ngL.ng_ask_hermes_anything_it_can_run)
-                  : null,
+              body: body,
+            );
+            if (chat.historyError != null) return empty(null);
+            final scope = NgScope.of(context);
+            if (!scope.connection.isLocalDevice) {
+              return empty(ngL.ng_ask_hermes_anything_it_can_run);
+            }
+            // The device account says what the current model can really
+            // do, from the server's tool sets and model routes.
+            final caps = NgModelCapabilities.of(scope.gateway.dashboard);
+            unawaited(caps.load());
+            return ListenableBuilder(
+              listenable: caps,
+              builder: (context, _) =>
+                  empty(ngLocalGreeting(caps, chat.provider, chat.model)),
             );
           },
         ),
