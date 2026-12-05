@@ -68,20 +68,31 @@ Widget _app({required double width, double scale = 1, bool rtl = false}) =>
 void main() {
   for (final width in [320.0, 393.0, 800.0]) {
     for (final rtl in [false, true]) {
-      testWidgets('context track spans pane at $width rtl=$rtl', (
-        tester,
-      ) async {
-        await tester.pumpWidget(_app(width: width, scale: 2, rtl: rtl));
-        final meter = tester.getRect(
-          find.byKey(const ValueKey('composer-context-meter')),
-        );
-        final track = tester.getRect(find.byType(ContextUsageBar));
-        final heading = tester.getRect(find.text('Context'));
-        expect(track.left, closeTo(meter.left + 16, 0.1));
-        expect(track.right, closeTo(meter.right - 16, 0.1));
-        expect(track.top, greaterThanOrEqualTo(heading.bottom));
-        expect(tester.takeException(), isNull);
-      });
+      testWidgets(
+        'context track runs from the start inset to the tok/s readout at '
+        '$width rtl=$rtl',
+        (tester) async {
+          await tester.pumpWidget(_app(width: width, scale: 2, rtl: rtl));
+          final meter = tester.getRect(
+            find.byKey(const ValueKey('composer-context-meter')),
+          );
+          final track = tester.getRect(find.byType(ContextUsageBar));
+          final speed = tester.getRect(
+            find.byKey(const ValueKey('composer-generation-speed')),
+          );
+          final heading = tester.getRect(find.text('Context'));
+          if (rtl) {
+            expect(track.right, closeTo(meter.right - 16, 0.1));
+            expect(track.left, greaterThanOrEqualTo(speed.right + 8));
+          } else {
+            expect(track.left, closeTo(meter.left + 16, 0.1));
+            expect(track.right, lessThanOrEqualTo(speed.left - 8));
+          }
+          expect(track.width, greaterThanOrEqualTo(96));
+          expect(track.top, greaterThanOrEqualTo(heading.bottom));
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   }
 
