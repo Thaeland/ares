@@ -9,9 +9,11 @@ only after explicit user confirmation.
 
 1. **Hermes Agent (local Android portability fork)**
    - Upstream base: `NousResearch/hermes-agent` commit `13bed071c448c7b2d63a89cc1db1eae2005aaf35`
-   - Tested local fork branch/commit: `feat/ares-generation-speed` @ `aade03df06f1d2310f51ef0c2e03d797e0d92ff1`
-     (directly atop `mobile-runtime/android-portability` @ `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`;
-     adds measured completed-response generation rates and the display-only live native counter bridge)
+   - Tested local fork branch/commit: `feat/ares-generation-speed` @ `de9a4a4936e3b32d5c32757630347ad2d8db3359`
+     (atop `mobile-runtime/android-portability` @ `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`;
+     adds measured completed-response generation rates, the display-only live native counter bridge and
+     connection-scoped `session.stats` on the standalone dashboard; the archive also ships Hermes's own
+     MIT core locale catalogs `locales/<lang>.yaml`)
    - Licence: MIT (`third_party/licenses/hermes-agent-MIT.txt`)
    - Note: Not yet published upstream; commit is the verified local portability fork, not upstream `main`.
 
