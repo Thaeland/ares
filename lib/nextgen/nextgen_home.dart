@@ -105,6 +105,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   String? _localResumeError;
   bool _foreground = true;
   int _lifecycleTurn = 0;
+  final LocalBackgroundWorkMonitor _localBackgroundWorkMonitor =
+      LocalBackgroundWorkMonitor(sync: LocalBackgroundWorkSync.instance);
 
   LocalRuntimeController get _localRuntime =>
       widget.localRuntime ?? LocalRuntimeController.instance;
@@ -142,6 +144,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     LocalCloudBackgroundController.instance.addListener(
       _syncLocalBackgroundWork,
     );
+    _localRuntime.addListener(_onLocalRuntimeState);
     // Re-assert the saved "keep working in background" choice to the native
     // runtime (it may have restarted) so cloud turns can hold its service.
     if (isLocalRuntimeBuild) {
@@ -279,21 +282,64 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     _syncLocalBackgroundWork();
   }
 
-  /// Cloud-model turns on the on-device account hold the native background
-  /// service while the user allows background work (see
-  /// [LocalBackgroundWorkSync]); on-device-model turns never do.
+  void _onLocalRuntimeState() {
+    if (!mounted) return;
+    if (!_localRuntime.status.running) {
+      // Native already drops its IDs on stop. Drop Dart's desired/confirmed
+      // state too, so a stopped incarnation cannot be resurrected by a later
+      // chat callback and a replacement runtime starts from a clean ledger.
+      _localBackgroundWorkMonitor.bind(null);
+      LocalBackgroundWorkSync.instance.clear();
+      return;
+    }
+    _syncLocalBackgroundWork();
+  }
+
+  /// Cloud-model turns and server-reported non-local autonomous jobs on the
+  /// on-device account hold the native background service while allowed.
+  /// On-device-model work never does.
   void _syncLocalBackgroundWork() {
     final gateways = <NextGenGateway>[
       ?_gateway,
       for (final entry in _retained.values) entry.gateway,
     ];
+    final localGateways = isLocalRuntimeBuild && _localRuntime.status.running
+        ? gateways
+              .where((gw) => !gw.isDisposed && gw.connection.isLocalDevice)
+              .toList()
+        : const <NextGenGateway>[];
+    // During a same-account profile handoff, keep reading the connected
+    // retained profile until its replacement has a live socket.
+    final localGateway =
+        localGateways
+            .where((gw) => gw.socket?.isConnected == true)
+            .firstOrNull ??
+        localGateways.firstOrNull;
+    _localBackgroundWorkMonitor.bind(
+      localGateway == null
+          ? null
+          : LocalBackgroundWorkBinding(
+              owner: localGateway,
+              scope: connectionProfileScopeKey(
+                localGateway.connection.id,
+                localGateway.profile,
+              ),
+              socket: () => localGateway.socket,
+              isValid: () =>
+                  mounted &&
+                  !localGateway.isDisposed &&
+                  localGateway.socket?.isConnected == true,
+              read: () => readLocalHermesBackgroundWork(localGateway),
+            ),
+    );
     LocalBackgroundWorkSync.instance.sync(
       localCloudWorkItems([
         for (final gw in gateways)
           if (!gw.isDisposed)
             LocalWorkAccount(
               connectionId: gw.connection.id,
-              isLocalDevice: gw.connection.isLocalDevice,
+              isLocalDevice:
+                  gw.connection.isLocalDevice && _localRuntime.status.running,
               chats: gw.trackedChats,
             ),
       ], providerOf: (chat) => chat is NgChatController ? chat.provider : null),
@@ -555,6 +601,9 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     LocalCloudBackgroundController.instance.removeListener(
       _syncLocalBackgroundWork,
     );
+    _localRuntime.removeListener(_onLocalRuntimeState);
+    _localBackgroundWorkMonitor.dispose();
+    LocalBackgroundWorkSync.instance.clear();
     _gateway?.removeActivityListener(_syncNextGenTurnActive);
     _gateway?.dispose();
     _gateway = null;

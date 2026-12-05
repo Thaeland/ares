@@ -18,6 +18,7 @@ Security invariants enforced at the mobile loopback boundary:
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import secrets
@@ -129,6 +130,7 @@ class MobileHermesAsgiApp:
         *,
         session_token: str,
         model_ready_fn: Callable[[], bool] | None = None,
+        active_work_fn: Callable[..., dict[str, Any]] | None = None,
         ticket_ttl_seconds: float = 30.0,
     ) -> None:
         if not session_token:
@@ -136,6 +138,7 @@ class MobileHermesAsgiApp:
         self._inner = inner
         self._session_token = session_token
         self._model_ready_fn = model_ready_fn
+        self._active_work_fn = active_work_fn
         self._tickets = SingleUseTicketStore(ttl_seconds=ticket_ttl_seconds)
 
     def _has_valid_http_auth(self, scope: Scope) -> bool:
@@ -180,6 +183,27 @@ class MobileHermesAsgiApp:
             if normalized_path == "/api/local-runtime/ready" and method == "GET":
                 ready = self._model_ready_fn is not None and bool(self._model_ready_fn())
                 await _send_json_response(send, 200, {"status": "ok" if ready else "starting", "model_ready": ready})
+                return
+
+            if normalized_path == "/api/local-runtime/background-work" and method == "GET":
+                # A probe failure is NOT an idle snapshot.  Dart clears its last
+                # autonomous observation on non-200, avoiding a stuck-true FGS.
+                probe = self._active_work_fn
+                if probe is None:
+                    await _send_json_response(send, 503, {"detail": "Background work probe unavailable"})
+                    return
+                query = urllib.parse.parse_qs(
+                    (scope.get("query_string") or b"").decode("latin-1"), keep_blank_values=True
+                )
+                profile = (query.get("profile") or [None])[0]
+                try:
+                    payload = await asyncio.to_thread(probe, profile=profile)
+                    if not isinstance(payload, dict) or not isinstance(payload.get("work"), list):
+                        raise TypeError("invalid active-work payload")
+                except Exception:
+                    await _send_json_response(send, 503, {"detail": "Background work probe unavailable"})
+                    return
+                await _send_json_response(send, 200, payload)
                 return
 
             if normalized_path == "/api/auth/ws-ticket" and method == "POST":

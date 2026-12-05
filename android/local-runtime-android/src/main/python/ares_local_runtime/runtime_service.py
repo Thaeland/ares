@@ -27,6 +27,11 @@ import traceback
 from pathlib import Path
 from typing import Any
 
+from ares_local_runtime.active_work import (
+    active_background_work,
+    clear_side_agent_work,
+    install_side_agent_tracking,
+)
 from ares_local_runtime.local_llama_server import JniLlamaBackend, LocalLlamaHttpServer
 from ares_local_runtime.mobile_asgi import MobileHermesAsgiApp
 
@@ -367,6 +372,12 @@ def start_local_hermes(
             import uvicorn
             import hermes_cli.web_server as web_server
 
+            # Ares-owned instrumentation of the standalone /bg worker body.
+            # It reads the route already captured on the parent session and
+            # settles in finally; the parent-owned Hermes fork is not modified.
+            clear_side_agent_work()
+            install_side_agent_tracking()
+
             # Always rotate the session token per start so prior clients are revoked.
             web_server._SESSION_TOKEN = hermes_token
             web_server.app.state.bound_host = "127.0.0.1"
@@ -383,6 +394,7 @@ def start_local_hermes(
                 web_server.app,
                 session_token=hermes_token,
                 model_ready_fn=_is_model_ready,
+                active_work_fn=active_background_work,
             )
 
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -498,6 +510,9 @@ def start_local_hermes(
 
 
 def _stop_locked() -> dict[str, Any]:
+    # A runtime incarnation must not leave its Ares-owned side-agent ledger
+    # behind for the next token/port incarnation, even after an unclean stop.
+    clear_side_agent_work()
     server = _RUNTIME_STATE.get("server")
     thread = _RUNTIME_STATE.get("thread")
     llama_srv = _RUNTIME_STATE.get("llama_srv")
