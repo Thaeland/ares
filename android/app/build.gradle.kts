@@ -151,7 +151,9 @@ android {
    }
 
    packaging {
-      jniLibs.useLegacyPackaging = false
+      // Local-runtime builds must extract native libraries to nativeLibraryDir on install: Android's
+      // W^X policy only lets the app execve files there (libhermes_python.so, the python3 launcher).
+      jniLibs.useLegacyPackaging = localRuntime
       if (localRuntime) {
           // Flutter's plugin can widen the NDK ABI filter for transitive AARs.
           // This opt-in runtime ships only ARM64; never advertise partial

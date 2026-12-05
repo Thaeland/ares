@@ -135,11 +135,15 @@ def main() -> int:
     llama = LocalLlamaHttpServer(backend, model_id=MODEL, default_max_tokens=256, max_tokens_cap=512,
                                  min_output_reserve=64, default_enable_thinking=False)
     base_url = f"http://127.0.0.1:{llama.start()}/v1"
-    os.environ.update(OPENAI_BASE_URL=base_url, OPENAI_API_KEY=llama.token)
-    (home / "config.yaml").write_text("\n".join([
-        "model:", "  provider: custom", f"  default: {MODEL}", f"  base_url: {base_url}",
-        "platform_toolsets:", "  cli: []", "terminal:", f"  cwd: {home / 'workspace'}",
-        "dashboard:", "  turn_isolation: false", "local_runtime:", "  enabled: false", ""]), encoding="utf-8")
+    # Production path (runtime_service.start_local_hermes): env contract, then merged config with the
+    # named providers.ares-local entry. No OPENAI_* loopback pairing (V1) is exported any more.
+    from ares_local_runtime.mobile_config import write_runtime_config
+    from ares_local_runtime.runtime_service import prepare_mobile_environment
+
+    prepare_mobile_environment(str(home), args.source, "", "", str(home / "tmp"), llama_token=llama.token)
+    # 65536: the desktop host has no embedded-mobile context floor relaxation (the phone uses 2048).
+    write_runtime_config(home, local_base_url=base_url, local_api_key=llama.token, model_id=MODEL,
+                         context_length=65536, workspace=home / "workspace")
 
     import hermes_cli.web_server as web_server
     from starlette.testclient import TestClient
@@ -151,8 +155,13 @@ def main() -> int:
     web_server.app.state.auth_required = False
     web_server.app.state.initial_profile = ""
     guarded = MobileHermesAsgiApp(web_server.app, session_token=token, model_ready_fn=lambda: True)
+    from ruamel.yaml import YAML
+
+    written = YAML(typ="safe").load((home / "config.yaml").read_text(encoding="utf-8"))
     out: dict = {"source_file": server.__file__,
-                 "authority": getattr(web_server.app.state, "session_authority", None) is not None}
+                 "authority": getattr(web_server.app.state, "session_authority", None) is not None,
+                 "config_model": written.get("model"), "config_keys": sorted(written),
+                 "openai_env": sorted(k for k in os.environ if k.startswith("OPENAI_"))}
     try:
         with TestClient(guarded, base_url="http://127.0.0.1") as client:
             peer = Peer(client, token)
@@ -169,6 +178,8 @@ def main() -> int:
             backend.release.set()
             done = peer.wait_event(lambda e: e["type"] == "message.complete" and e.get("session_id") == sid)
             out["complete_speed"] = _speed(done)
+            out["turn_provider"] = ((out["complete_speed"].get("latest") or {}).get("provider")
+                                    or next((m.get("provider") for m in out["complete_speed"].get("models") or []), None))
             breakdown = peer.call("session.context_breakdown", session_id=sid)
             out["categories"] = [(c.get("id"), c.get("label")) for c in
                                  (breakdown.get("result") or {}).get("categories") or []]

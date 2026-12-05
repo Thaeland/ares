@@ -47,6 +47,8 @@ val prepareLocalRuntimeInputs = tasks.register<Exec>("prepareLocalRuntimeInputs"
     inputs.file(repoRoot.resolve("android/local-runtime/runtime-artifacts.lock.json"))
     inputs.file(repoRoot.resolve("android/local-runtime/requirements-hermes-mobile-android-314.lock"))
     inputs.file(repoRoot.resolve("third_party/local-runtime-notice.md"))
+    inputs.file(repoRoot.resolve("tools/local_runtime/python-launcher/hermes_python_launcher.c"))
+    inputs.file(repoRoot.resolve("tools/local_runtime/android_python_launcher.py"))
     outputs.dir(stagedDir)
     outputs.upToDateWhen { false }
 }
@@ -66,7 +68,12 @@ android {
     sourceSets {
         getByName("main") {
             assets.srcDirs("src/main/assets", stagedDir.resolve("assets").absolutePath)
-            jniLibs.srcDirs("src/main/jniLibs", stagedDir.resolve("llama-jni").absolutePath)
+            jniLibs.srcDirs(
+                "src/main/jniLibs",
+                stagedDir.resolve("llama-jni").absolutePath,
+                // Executable python3 launcher (libhermes_python.so); see android_python_launcher.py.
+                stagedDir.resolve("python-launcher").absolutePath,
+            )
         }
     }
 

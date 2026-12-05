@@ -90,10 +90,21 @@ class StandaloneRuntimeWireTest(unittest.TestCase):
 
     def test_session_stats_returns_persisted_totals_after_restart(self) -> None:
         speed = self.result["restart_stats"]["result"]["generation_speed"]
-        self.assertEqual([(m["provider"], m["model"], m["output_tokens"], m["calls"]) for m in speed["models"]],
-                         [("custom", "qwen3-0.6b-q8_0", 12, 1)])
+        self.assertEqual([(m["model"], m["output_tokens"], m["calls"]) for m in speed["models"]],
+                         [("qwen3-0.6b-q8_0", 12, 1)])
         self.assertTrue(speed["live"]["closed"])
         self.assertIsNone(speed["live"]["sample"])
+
+    def test_full_profile_turn_uses_named_ares_local_provider_without_openai_env(self) -> None:
+        # The phone now writes config through the production merge (mobile_config) and no longer
+        # exports the V1 OPENAI_BASE_URL/OPENAI_API_KEY loopback pairing: the completed AIAgent turn
+        # (12 native tokens) proves the providers.ares-local bearer reached the llama server.
+        self.assertEqual(self.result["config_model"], {"provider": "ares-local", "default": "qwen3-0.6b-q8_0"})
+        self.assertNotIn("platform_toolsets", self.result["config_keys"])
+        self.assertEqual(self.result["openai_env"], [])
+        self.assertEqual(self.result["complete_speed"]["latest"]["output_tokens"], 12)
+        # Hermes records named custom endpoints under the canonical runtime provider id "custom".
+        self.assertEqual(self.result["turn_provider"], "custom")
 
     def test_session_stats_refuses_a_foreign_connection(self) -> None:
         foreign = self.result["foreign_stats"]
