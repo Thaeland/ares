@@ -67,6 +67,9 @@ class LocalRuntimeService : Service() {
          */
         internal fun isAuthorizedCaller(sendingUid: Int, myUid: Int): Boolean =
             sendingUid >= 0 && sendingUid == myUid
+
+        internal fun modelPathForStart(installed: Boolean, path: String): String =
+            if (installed) path else ""
     }
 
     private lateinit var workerThread: HandlerThread
@@ -120,13 +123,7 @@ class LocalRuntimeService : Service() {
                         .toString()
 
                 val downloader = LocalModelDownloader(paths)
-                if (!downloader.verifyInstalledModel(model)) {
-                    return JSONObject()
-                        .put("ok", false)
-                        .put("error_code", "model_not_installed")
-                        .put("error", "Pinned local model is missing or failed integrity verification.")
-                        .toString()
-                }
+                val modelInstalled = downloader.verifyInstalledModel(model)
 
                 val preflight = DevicePreflightProbe.probe(applicationContext)
                 val requestedCtx = msg.data?.getInt(KEY_N_CTX, preflight.recommendedContextLength)
@@ -147,7 +144,7 @@ class LocalRuntimeService : Service() {
                     "start_local_hermes",
                     paths.hermesHomeDir.absolutePath,
                     sourceDir,
-                    paths.modelFile(model).absolutePath,
+                    modelPathForStart(modelInstalled, paths.modelFile(model).absolutePath),
                     model.id,
                     safeCtx,
                     safeThreads,
@@ -188,8 +185,13 @@ class LocalRuntimeService : Service() {
                 if (!Python.isStarted()) {
                     JSONObject().put("ok", false).put("error_code", "not_running").toString()
                 } else {
+                    val model = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
+                    val installed = LocalModelDownloader(paths).verifyInstalledModel(model)
                     Python.getInstance().getModule("ares_local_runtime.runtime_service")
-                        .callAttr("ensure_local_model_loaded").toString()
+                        .callAttr(
+                            "ensure_local_model_loaded",
+                            modelPathForStart(installed, paths.modelFile(model).absolutePath),
+                        ).toString()
                 }
             }
 

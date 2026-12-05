@@ -358,10 +358,100 @@ def _running_reply_locked() -> dict[str, Any]:
     }
 
 
+def _ensure_local_model_loaded_locked() -> dict[str, Any]:
+    """Load/register Qwen on demand without interrupting the Hermes dashboard."""
+    if _RUNTIME_STATE.get("server") is None:
+        return {"ok": False, "error_code": "not_running", "error": "Local Hermes is not running."}
+    if not _RUNTIME_STATE.get("model_path"):
+        return {
+            "ok": False,
+            "error_code": "model_not_installed",
+            "error": "No on-device GGUF model is installed. Download or import one first.",
+        }
+    backend = _RUNTIME_STATE.get("backend")
+    if backend is not None and backend.model_info().get("loaded"):
+        return {"ok": True, "already_loaded": True}
+
+    t0 = time.monotonic()
+    created_backend = False
+    created_llama = False
+    llama_srv = _RUNTIME_STATE.get("llama_srv")
+    try:
+        if backend is None:
+            backend = JniLlamaBackend()
+            backend.init()
+            created_backend = True
+        info = _load_model_locked(backend)
+        if not info.get("ok") or not info.get("loaded"):
+            if created_backend and backend is not None:
+                try:
+                    backend.unload()
+                except Exception:
+                    pass
+            return {
+                "ok": False,
+                "already_loaded": False,
+                "load_ms": int((time.monotonic() - t0) * 1000),
+                "error_code": str(info.get("error_code") or "model_load_failed"),
+                "error": str(info.get("error") or "Failed to load local GGUF model"),
+            }
+        if llama_srv is None:
+            llama_srv = LocalLlamaHttpServer(
+                backend,
+                model_id=str(_RUNTIME_STATE["model_id"]),
+                default_max_tokens=256,
+                max_tokens_cap=512,
+                min_output_reserve=64,
+                default_enable_thinking=False,
+            )
+            llama_port = llama_srv.start()
+            created_llama = True
+            # A cloud-only start deliberately omitted this provider. Register it
+            # only now that its authenticated loopback listener really exists.
+            from ares_local_runtime.mobile_config import write_runtime_config
+
+            home = Path(str(_RUNTIME_STATE["home_dir"]))
+            write_runtime_config(
+                home,
+                local_base_url=f"http://127.0.0.1:{llama_port}/v1",
+                local_api_key=llama_srv.token,
+                model_id=str(_RUNTIME_STATE["model_id"]),
+                context_length=int(info.get("n_ctx", _RUNTIME_STATE["n_ctx"])),
+                workspace=home / "workspace",
+                bundled_plugins_root=Path(str(_RUNTIME_STATE["source_dir"])) / "ares_plugins",
+                local_model_available=True,
+            )
+        _RUNTIME_STATE.update(
+            {
+                "backend": backend,
+                "llama_srv": llama_srv,
+                "n_ctx": int(info.get("n_ctx", _RUNTIME_STATE["n_ctx"])),
+                "n_threads": int(info.get("n_threads", _RUNTIME_STATE["n_threads"])),
+            }
+        )
+        return {
+            "ok": True,
+            "already_loaded": False,
+            "load_ms": int((time.monotonic() - t0) * 1000),
+        }
+    except Exception as exc:
+        if created_llama and llama_srv is not None:
+            try:
+                llama_srv.stop()
+            except Exception:
+                pass
+        if created_backend and backend is not None:
+            try:
+                backend.unload()
+            except Exception:
+                pass
+        return {"ok": False, "error_code": type(exc).__name__, "error": str(exc)}
+
+
 def start_local_hermes(
     home_dir: str,
     source_dir: str,
-    model_path: str,
+    model_path: str = "",
     model_id: str = "qwen3-0.6b-q8_0",
     n_ctx: int = 2048,
     n_threads: int = 2,
@@ -376,11 +466,11 @@ def start_local_hermes(
     """
     with _RUNTIME_LOCK:
         if _RUNTIME_STATE.get("server") is not None:
-            backend = _RUNTIME_STATE.get("backend")
-            info = backend.model_info() if backend is not None else {"loaded": False}
-            if not info.get("loaded") and backend is not None and _RUNTIME_STATE.get("model_path"):
-                loaded = _load_model_locked(backend)
-                if not loaded.get("ok") or not loaded.get("loaded"):
+            if model_path and not _RUNTIME_STATE.get("model_path"):
+                _RUNTIME_STATE["model_path"] = model_path
+            if _RUNTIME_STATE.get("model_path"):
+                loaded = _ensure_local_model_loaded_locked()
+                if not loaded.get("ok"):
                     reply = _running_reply_locked()
                     reply.update(
                         {
@@ -399,32 +489,35 @@ def start_local_hermes(
             safe_ctx = 4096 if int(n_ctx) >= 4096 else 2048
             safe_threads = max(1, min(int(n_threads), 4))
 
-            backend = JniLlamaBackend()
-            backend.init()
-            model_info = backend.load_model(
-                model_path,
-                n_ctx=safe_ctx,
-                n_batch=256,
-                n_threads=safe_threads,
-            )
-            if not model_info.get("ok") or not model_info.get("loaded"):
-                return json.dumps(
-                    {
-                        "ok": False,
-                        "error_code": str(model_info.get("error_code") or "model_load_failed"),
-                        "error": str(model_info.get("error") or "Failed to load local GGUF model"),
-                    }
+            model_info: dict[str, Any] = {"loaded": False, "n_ctx": safe_ctx, "n_threads": safe_threads}
+            llama_port = 0
+            if model_path:
+                backend = JniLlamaBackend()
+                backend.init()
+                model_info = backend.load_model(
+                    model_path,
+                    n_ctx=safe_ctx,
+                    n_batch=256,
+                    n_threads=safe_threads,
                 )
+                if not model_info.get("ok") or not model_info.get("loaded"):
+                    return json.dumps(
+                        {
+                            "ok": False,
+                            "error_code": str(model_info.get("error_code") or "model_load_failed"),
+                            "error": str(model_info.get("error") or "Failed to load local GGUF model"),
+                        }
+                    )
 
-            llama_srv = LocalLlamaHttpServer(
-                backend,
-                model_id=model_id,
-                default_max_tokens=256,
-                max_tokens_cap=512,
-                min_output_reserve=64,
-                default_enable_thinking=False,
-            )
-            llama_port = llama_srv.start()
+                llama_srv = LocalLlamaHttpServer(
+                    backend,
+                    model_id=model_id,
+                    default_max_tokens=256,
+                    max_tokens_cap=512,
+                    min_output_reserve=64,
+                    default_enable_thinking=False,
+                )
+                llama_port = llama_srv.start()
 
             home = Path(home_dir)
             home.mkdir(parents=True, exist_ok=True)
@@ -433,11 +526,12 @@ def start_local_hermes(
 
             # Env contract BEFORE importing Hermes (it reads HERMES_HOME etc. at import time).
             env_info = prepare_mobile_environment(
-                str(home), source_dir, native_lib_dir, apk_path, tmp_dir, llama_token=llama_srv.token
+                str(home), source_dir, native_lib_dir, apk_path, tmp_dir,
+                llama_token=llama_srv.token if llama_srv is not None else None,
             )
 
             hermes_token = secrets.token_urlsafe(32)
-            local_base_url = f"http://127.0.0.1:{llama_port}/v1"
+            local_base_url = f"http://127.0.0.1:{llama_port}/v1" if llama_srv is not None else ""
             os.environ["HERMES_DASHBOARD_SESSION_TOKEN"] = hermes_token
 
             # Create on first run, then merge only Ares-managed keys; the user's model/provider,
@@ -449,11 +543,12 @@ def start_local_hermes(
             config_info = write_runtime_config(
                 home,
                 local_base_url=local_base_url,
-                local_api_key=llama_srv.token,
+                local_api_key=llama_srv.token if llama_srv is not None else "",
                 model_id=model_id,
                 context_length=int(model_info.get("n_ctx", safe_ctx)),
                 workspace=workspace,
                 bundled_plugins_root=Path(source_dir) / "ares_plugins",
+                local_model_available=llama_srv is not None,
             )
 
             import uvicorn
@@ -473,13 +568,15 @@ def start_local_hermes(
 
             def _is_model_ready() -> bool:
                 try:
-                    return bool(backend is not None and backend.model_info().get("loaded"))
+                    current_backend = _RUNTIME_STATE.get("backend")
+                    return bool(current_backend is not None and current_backend.model_info().get("loaded"))
                 except Exception:
                     return False
 
             guarded_app = MobileHermesAsgiApp(
                 web_server.app,
                 session_token=hermes_token,
+                runtime_ready_fn=lambda: True,
                 model_ready_fn=_is_model_ready,
                 active_work_fn=active_background_work,
             )
@@ -529,14 +626,18 @@ def start_local_hermes(
             thread = threading.Thread(target=_runner, name="ares-local-hermes-uvicorn", daemon=True)
             thread.start()
             if not started_evt.wait(timeout=45.0):
-                llama_srv.stop()
-                backend.unload()
+                if llama_srv is not None:
+                    llama_srv.stop()
+                if backend is not None:
+                    backend.unload()
                 return json.dumps(
                     {"ok": False, "error_code": "startup_timeout", "error": "Local Hermes startup timed out"}
                 )
             if err_box:
-                llama_srv.stop()
-                backend.unload()
+                if llama_srv is not None:
+                    llama_srv.stop()
+                if backend is not None:
+                    backend.unload()
                 return json.dumps({"ok": False, "error_code": "startup_failed", "error": err_box[0]})
 
             if env_info.get("python_cli_ready"):
@@ -553,6 +654,8 @@ def start_local_hermes(
                     "token": hermes_token,
                     "model_id": model_id,
                     "model_path": model_path,
+                    "home_dir": str(home),
+                    "source_dir": source_dir,
                     "n_ctx": int(model_info.get("n_ctx", safe_ctx)),
                     "n_threads": int(model_info.get("n_threads", safe_threads)),
                 }
@@ -564,7 +667,7 @@ def start_local_hermes(
                     "port": hermes_port,
                     "token": hermes_token,
                     "model_id": model_id,
-                    "model_loaded": True,
+                    "model_loaded": bool(model_info.get("loaded")),
                     "n_ctx": int(model_info.get("n_ctx", safe_ctx)),
                     "n_threads": int(model_info.get("n_threads", safe_threads)),
                     "python_cli_ready": env_info.get("python_cli_ready", False),
@@ -675,22 +778,12 @@ def unload_local_model(reason: str = "background") -> str:
         )
 
 
-def ensure_local_model_loaded() -> str:
-    """Reload the pinned local model (app returned to the foreground). No-op if already loaded."""
+def ensure_local_model_loaded(model_path: str = "") -> str:
+    """Load the pinned local model on demand. No-op if already loaded."""
     with _RUNTIME_LOCK:
-        backend = _RUNTIME_STATE.get("backend")
-        if backend is None or not _RUNTIME_STATE.get("model_path"):
-            return json.dumps({"ok": False, "error_code": "not_running", "error": "Local Hermes is not running."})
-        if backend.model_info().get("loaded"):
-            return json.dumps({"ok": True, "already_loaded": True})
-        t0 = time.monotonic()
-        info = _load_model_locked(backend)
-        ok = bool(info.get("ok") and info.get("loaded"))
-        reply: dict[str, Any] = {"ok": ok, "already_loaded": False, "load_ms": int((time.monotonic() - t0) * 1000)}
-        if not ok:
-            reply["error_code"] = str(info.get("error_code") or "model_load_failed")
-            reply["error"] = str(info.get("error") or "Failed to reload local GGUF model")
-        return json.dumps(reply)
+        if model_path and not _RUNTIME_STATE.get("model_path"):
+            _RUNTIME_STATE["model_path"] = model_path
+        return json.dumps(_ensure_local_model_loaded_locked())
 
 
 def unload_model_for_memory_pressure() -> str:

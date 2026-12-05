@@ -15098,6 +15098,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_local_download_model => '下载模型 (~639 MB)';
 
   @override
+  String get ng_local_start_without_model => 'Start without a local model';
+
+  @override
+  String get ng_local_download_offline => 'Download for offline use ~640 MB';
+
+  @override
+  String get ng_local_no_model_installed => 'No on-device model installed';
+
+  @override
+  String get ng_local_import_model => 'Import GGUF';
+
+  @override
+  String get ng_local_load_model => 'Load on-device model';
+
+  @override
   String get ng_local_resume_download => '继续下载';
 
   @override
@@ -15176,6 +15191,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_local_greeting_checking => 'Hermes 正在此设备上运行。';
+
+  @override
+  String get ng_local_greeting_provider_required =>
+      'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.';
 
   @override
   String get ng_local_greeting_on_device =>
@@ -30396,6 +30415,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_local_download_model => '下载模型 (~639 MB)';
 
   @override
+  String get ng_local_start_without_model => 'Start without a local model';
+
+  @override
+  String get ng_local_download_offline => 'Download for offline use ~640 MB';
+
+  @override
+  String get ng_local_no_model_installed => 'No on-device model installed';
+
+  @override
+  String get ng_local_import_model => 'Import GGUF';
+
+  @override
+  String get ng_local_load_model => 'Load on-device model';
+
+  @override
   String get ng_local_resume_download => '继续下载';
 
   @override
@@ -30474,6 +30508,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_greeting_checking => 'Hermes 正在此设备上运行。';
+
+  @override
+  String get ng_local_greeting_provider_required =>
+      'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.';
 
   @override
   String get ng_local_greeting_on_device =>
@@ -45702,6 +45740,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_local_download_model => '下載模型 (~639 MB)';
 
   @override
+  String get ng_local_start_without_model => 'Start without a local model';
+
+  @override
+  String get ng_local_download_offline => 'Download for offline use ~640 MB';
+
+  @override
+  String get ng_local_no_model_installed => 'No on-device model installed';
+
+  @override
+  String get ng_local_import_model => 'Import GGUF';
+
+  @override
+  String get ng_local_load_model => 'Load on-device model';
+
+  @override
   String get ng_local_resume_download => '繼續下載';
 
   @override
@@ -45780,6 +45833,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_greeting_checking => 'Hermes 正在此裝置上執行。';
+
+  @override
+  String get ng_local_greeting_provider_required =>
+      'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.';
 
   @override
   String get ng_local_greeting_on_device =>

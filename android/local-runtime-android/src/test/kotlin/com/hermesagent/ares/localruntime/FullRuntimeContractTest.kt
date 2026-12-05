@@ -35,4 +35,10 @@ class FullRuntimeContractTest {
         assertFalse(off["enabled"] as Boolean)
         assertTrue(off.containsKey("backgroundWorkCount"))
     }
+
+    @Test
+    fun startModelPathIsEmptyUntilTheVerifiedGgufExists() {
+        assertEquals("", LocalRuntimeService.modelPathForStart(false, "/private/model.gguf"))
+        assertEquals("/private/model.gguf", LocalRuntimeService.modelPathForStart(true, "/private/model.gguf"))
+    }
 }

@@ -166,6 +166,7 @@ class LocalRuntimeStatus {
     this.runtimeErrorMessage,
     this.modelId = 'qwen3-0.6b-q8_0',
     this.modelInstalled = false,
+    this.localModelLoaded = false,
     this.downloadState = 'idle',
     this.downloadedBytes = 0,
     this.totalBytes = 0,
@@ -189,6 +190,7 @@ class LocalRuntimeStatus {
   final String? runtimeErrorMessage;
   final String modelId;
   final bool modelInstalled;
+  final bool localModelLoaded;
   final String
   downloadState; // idle | downloading | verifying | paused | ready | error
   final int downloadedBytes;
@@ -219,6 +221,7 @@ class LocalRuntimeStatus {
       runtimeErrorMessage: map['runtimeErrorMessage'] as String?,
       modelId: (map['modelId'] as String?) ?? 'qwen3-0.6b-q8_0',
       modelInstalled: map['modelInstalled'] == true,
+      localModelLoaded: map['localModelLoaded'] == true,
       downloadState: (map['downloadState'] as String?) ?? 'idle',
       downloadedBytes: (map['downloadedBytes'] as num?)?.toInt() ?? 0,
       totalBytes: (map['totalBytes'] as num?)?.toInt() ?? 0,
@@ -283,7 +286,12 @@ abstract interface class LocalRuntimePlatform {
   Future<void> stopRuntime();
 }
 
-class MethodChannelLocalRuntimePlatform implements LocalRuntimePlatform {
+abstract interface class LocalRuntimeModelControlPlatform {
+  Future<Map<String, Object?>> loadLocalModel();
+}
+
+class MethodChannelLocalRuntimePlatform
+    implements LocalRuntimePlatform, LocalRuntimeModelControlPlatform {
   MethodChannelLocalRuntimePlatform({
     this.buildEnabled = isLocalRuntimeBuild,
     MethodChannel? methodChannel,
@@ -429,6 +437,19 @@ class MethodChannelLocalRuntimePlatform implements LocalRuntimePlatform {
       );
     }
     return LocalRuntimeStartResult.fromMap(raw);
+  }
+
+  @override
+  Future<Map<String, Object?>> loadLocalModel() async {
+    if (!buildEnabled) {
+      return const {'ok': false, 'errorCode': 'build_disabled'};
+    }
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'loadLocalModel',
+    );
+    return raw == null
+        ? const {'ok': false, 'errorCode': 'no_reply'}
+        : raw.map((k, v) => MapEntry(k.toString(), v));
   }
 
   @override
@@ -583,7 +604,10 @@ Future<bool> defaultLocalHealthProbe(int port, String sessionToken) async {
     if (res.statusCode != 200) return false;
     final decoded = jsonDecode(res.body);
     if (decoded is! Map) return false;
-    return decoded['status'] == 'ok' && decoded['model_ready'] == true;
+    return decoded['status'] == 'ok' &&
+        (decoded['runtime_ready'] == true ||
+            (decoded['runtime_ready'] == null &&
+                decoded['model_ready'] == true));
   } catch (_) {
     return false;
   } finally {
@@ -845,7 +869,7 @@ class LocalRuntimeController extends ChangeNotifier {
         generation: myGen,
         errorCode: 'health_check_failed',
         errorMessage:
-            'Local Hermes started but failed model readiness health check.',
+            'Local Hermes started but failed its runtime readiness health check.',
       );
     }
 
@@ -876,7 +900,20 @@ class LocalRuntimeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ensures the local backend is genuinely running & model-ready, then saves
+  Future<Map<String, Object?>> loadLocalModel() async {
+    final platform = _platform;
+    if (platform is! LocalRuntimeModelControlPlatform) {
+      final result = await startRuntime();
+      return {'ok': result.ok, 'error': result.errorMessage};
+    }
+    final result = await (platform as LocalRuntimeModelControlPlatform)
+        .loadLocalModel();
+    _onStatusEvent(await _platform.getStatus());
+    notifyListeners();
+    return result;
+  }
+
+  /// Ensures the local backend is genuinely running & ready, then saves
   /// or updates the single stable local-device account in [connManager].
   /// Returns null if cancelled/superseded by a newer operation.
   Future<SavedConnection?> ensureRunningAndBind(
