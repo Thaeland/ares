@@ -4,8 +4,9 @@ Serves ``/v1/models`` and ``/v1/chat/completions`` (stream and non-stream) on th
 reaches it at ``http://10.0.2.2:<port>/v1``. Keyword-driven on the typed first line of the latest user
 message, emitting real ``tool_calls`` so a real on-device Hermes AIAgent turn dispatches them:
 
-  "terminal demo"  -> terminal {"command": "echo $((6*7)); uname -a"}
+  "terminal demo"  -> terminal {"command": "sh -c 'echo $((6*7)); uname -a'"} (flags trigger approval)
   "python demo"    -> terminal {"command": "python3 -c 'print(2**10)'"}
+  "phone demo"     -> phone_status -> approved phone_open_app Clock -> phone_screen_read Clock
   "phone status"   -> phone_status
   "open clock"     -> phone_open_app {"app": "Clock"}
   "read screen"    -> phone_screen_read {"max_elements": 40}
@@ -51,13 +52,30 @@ def decide(body: dict):
     offered = {t.get("function", {}).get("name") for t in body.get("tools") or []}
     last = msgs[-1] if msgs else {}
     user = next((_text(m.get("content")) for m in reversed(msgs) if m.get("role") == "user"), "")
+    if not offered:
+        return None, 'Full Hermes proof', False  # auxiliary title/model metadata call
+    user = user.split('[Hermes Android client context v1]', 1)[0]
+    import re
+    user = re.sub(r'^\[System:.*?\]\s*', '', user, flags=re.S)
     user = user.strip().split("\n", 1)[0].lower()
+    if 'phone demo' in user:
+        last_user = max(i for i, m in enumerate(msgs) if m.get('role') == 'user')
+        results = [m for m in msgs[last_user + 1:] if m.get('role') == 'tool']
+        step = len(results)
+        if step == 0:
+            return _call('phone_status', {}), '', False
+        if step == 1:
+            return _call('phone_open_app', {'app': 'Clock'}), '', False
+        if step == 2:
+            time.sleep(3)  # Let Clock finish opening before reading its tree.
+            return _call('phone_screen_read', {'max_elements': 40}), '', False
+        return None, 'Clock screen result: ' + _text(results[-1].get('content'))[:1200], False
     if last.get("role") == "tool":
         return None, "Tool result: " + _text(last.get("content"))[:700], False
     if "slow demo" in user:
         return None, "", True
     table = (
-        ("terminal demo", "terminal", {"command": "echo $((6*7)); uname -a"}),
+        ("terminal demo", "terminal", {"command": "sh -c 'echo $((6*7)); uname -a'"}),
         ("python demo", "terminal", {"command": "python3 -c 'print(2**10)'"}),
         ("phone status", "phone_status", {}),
         ("open clock", "phone_open_app", {"app": "Clock"}),

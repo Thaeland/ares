@@ -1,0 +1,307 @@
+# Integrated on-phone Hermes candidate (emulator only)
+
+**Working integrated APK, not an all-provider/full-background release.** The real embedded Hermes
+core runs local Qwen or cloud models per chat, dispatches terminal/Python tools, executes approved
+phone tools, and finishes cloud turns in the background with its foreground service. Vertex/Azure
+identity dependency closure, cron-specific background registration, and transcript settlement defects
+remain open (see **Limits**). No physical-phone, real-cloud-key, OAuth-success or release claim.
+Nothing pushed, tagged or published; no installed/global Hermes configuration changed.
+
+## Source and artifact identities
+
+| Component | Exact identity |
+|---|---|
+| Hermes fork A input | `6f5913df86eb6eebda60e1628d9be2261a0f65cb` |
+| Integrated Hermes fork | **`8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b`**, branch `feat/ares-mobile-full` |
+| Fork upstream base | `13bed071c448c7b2d63a89cc1db1eae2005aaf35` (not latest upstream main) |
+| Ares UI + meter starting point | `cb1c8654a25cc9ec8beef737cf10064793cbcff9` |
+| B runtime input | `1b81bf54cd5e7ceeb95ed11fdf89db79c96a1c3d` |
+| D phone-use input | `316a731205f9af503696c38a57388bff0aa303f2` (includes `4b7bcb2e`) |
+| B merge | `2fccd291` |
+| D merge | `ca71ae7e` |
+| **APK compiled source commit** | **`0e2e017f98b32499a9b87e95acd9eee50a6a812b`** |
+| Candidate APK | `build/apk-candidate/ares-0e2e017f-localdebug.apk` |
+| APK bytes | **181147052** |
+| APK SHA-256 | **`8334a45a785e7ac928ce746e13f9fdf3aed8265310f95b62d53281c93c03a6bd`** |
+
+This document and proof-stub adjustments follow the compiled commit; they do not change packaged
+runtime/app sources. The final documentation commit is obtainable with `git rev-parse HEAD`.
+
+## Integration changes
+
+### Fork
+
+Applied `docs/patches/hermes-client-toolsets.patch` to A's mobile-v2 fork in one commit. Generic
+`agent.client_tools` declares client toolsets per transport, withholds them from non-declaring sessions,
+folds them into the standalone session agent, and sends `client.tool` server requests. Contracts are
+regenerated and `scripts/gen_gateway_contracts.py --check` exited 0. Local-viewer callbacks are wired
+on the session-authority path, but its frozen launch-policy toolset fold-in remains absent (documented
+in the fork's `website/docs/developer-guide/mobile-runtime.md`). The embedded runtime uses the working
+standalone/legacy path.
+
+### Ares
+
+Merged B and D without dropping C or the meter changes. The only Git conflict was the runtime-module
+manifest: retained both FGS specialUse/network declarations and phone-use permissions/services.
+Settings keeps the Local Hermes card, Cloud providers/background toggle, and a separate Phone use
+section with the remote setup guide.
+
+Cross-worker gaps closed:
+
+- `mobile_config` writes `model_overrides.ares-local.qwen3-0.6b-q8_0` with `supports_tools: false` and
+  the actual `context_window` (2048/4096). It pins `model.context_length` while the default is that
+  local route, refreshes the managed window, and removes a stale managed-sized pin after a cloud
+  default switch. Unrelated provider/model overrides and the user's other cloud window are preserved.
+  Toolsets remain globally available; model-specific gating happens inside Hermes.
+- The archive carries `hermes_plugins/ares_phone` as `ares_plugins/ares_phone`. Runtime start installs
+  real files at `$HERMES_HOME/plugins/ares_phone`, replaces stale bundled copies, and appends
+  `ares_phone` to `plugins.enabled` without deleting other plugins. Explicit `plugins.disabled`
+  wins. No toolset is enabled from environment or globally via `platform_toolsets`.
+- Root NextGen activity reconciliation registers running **cloud-model chats on device accounts**
+  through native `setBackgroundWork`; unregisters on settlement; excludes local/unknown-model and
+  remote-account chats. It reasserts the saved background switch at startup and reacts to policy
+  changes. Notification label is generic, not a chat title/command. B's native policy prevents its
+  trim/finish stops while registered work exists and unloads local weights instead. Inspection found
+  no independent Dart stop-on-background call in this integrated tree; actual background turns were
+  verified below. Cron-specific registration is not implemented.
+- Native full-profile capabilities report `basicChatTextOnly: false`; Dart explicitly reads
+  `runtimeCapabilities` (with old-native fallback). `setBackgroundEnabled` now returns `{ok, enabled}`
+  plus status, and Dart also accepts the `backgroundEnabled` alias. Before this fix, C's switch could
+  not recognize B's status-only reply.
+- Formatted all changed Dart files. Repaired two lint suppressions/braces exposed by formatting D's
+  files; whole-project analyzer is clean.
+
+## Runtime archive
+
+Production builder, exact committed fork plus the Ares-owned plugin source:
+
+```sh
+env -u PYTHONPATH python3.14 -m tools.local_runtime.runtime_archive \
+  --fork-repo /Volumes/Storage/Hermes/workspace/hermes-ares-mobile-full \
+  --commit 8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b \
+  --branch feat/ares-mobile-full --output-dir build/runtime-refresh/8f4fe1c4 --update-pins
+```
+
+Two independent builds were byte-identical (gzip MTIME 0).
+
+- Archive: **17565410 bytes**, **3399 files**.
+- SHA-256: **`de3ba209cd2f9f0bd8af5c7ee26bb9aa2e32f9b199d57422edd013b65084f782`**.
+- Bundled `ares_phone` source-tree digest:
+  `5559b8691c1de1b478db7f75d26cd72ab526d80a4424131a46df463de6daeac9`.
+- Lock, Kotlin catalog, third-party notice and runtime fixture tests updated. Plugin digest is in the
+  lock/build manifest; the APK's manifest records the combined archive's hash, commit and file count.
+- Verified archive contains `agent/client_tools.py`, `agent/model_tool_gate.py`, mobile-v2 seam, all
+  three plugin files and core locale catalogs; no plugin `__pycache__` is shipped.
+
+## RED → GREEN and tests
+
+Machine-readable counts and exact failed names: [`ng-mobile-full-integration-evidence.json`](ng-mobile-full-integration-evidence.json).
+Raw logs/JSON/XML are ignored under **`build/integration-evidence/`**.
+
+### New integration tests
+
+- Python `test_mobile_full_integration`: genuine RED on B's original implementation: **11 run,
+  1 failure + 10 errors** (missing declarations, plugin bundle/install arguments, archive contents).
+  After implementation and archive repin all pass. Preserved real config readback and plugin-file
+  byte equality, not source-text assertions.
+- Real-Hermes `test_mobile_full_integration_wire`: RED against original runtime config (5 failures),
+  then **5/5 GREEN**. Production config merge + real standalone dashboard/WS + actual AIAgent,
+  scripted loopback endpoints, local 2048-token route → cloud → local in the same session. Observed
+  zero tools → **39 tools including terminal/execute_code/phone** → zero tools. A separate no-gate
+  control reproduced the **2048 < 64000 context refusal**, proving the managed declaration fixes B's
+  blocker. This is wire/policy proof with synthetic model replies, not local inference proof.
+- Flutter `local_full_integration_test`: compiling skeleton RED: **9 visible, 7 failed, 2 guard
+  controls passed, 1 hidden, 7 errors**, terminal done=false/exit 1; GREEN: **9/9**, terminal
+  success/exit 0, 1 hidden, 0 skipped/error/unfinished. Settings finder correction was re-proved RED
+  against pre-change settings and GREEN afterward.
+- Kotlin `FullRuntimeContractTest`: genuine **2/2 assertion failures** against the old/skeleton flags
+  and status reply, then GREEN in the full runtime JVM suite.
+
+### Final verification
+
+| Gate | Real result |
+|---|---|
+| Fork A + client-tool tests (6 files) | **62 passed**, exit 0 |
+| Fork targeted contracts/server-request/factory/deferral/local-viewer tests | **114 passed**, exit 0 for those paths |
+| Fork `tests/tui_gateway` + client tools + deferral | **3496 passed, 12 failed, 14 skipped**, exit 1; same exact 12 on clean A base, **0 new** |
+| Fork prompt-surface gate | 2 passed, 2 failed, 1 skipped on both head/base (`_sysconfigdata__linux_darwin` import), not relabelled green |
+| Ares full `python_tests` | **96/96 OK, 0 skipped**, exit 0 |
+| `:local-runtime-android:testDebugUnitTest` | **51/51**, 0 skipped/failure/error, exit 0 |
+| `:app:testDebugUnitTest`, runtime enabled | **115/115**, exit 0 |
+| `:app:testDebugUnitTest`, remote-only | **115/115**, exit 0 |
+| Flutter requested selection, 21 files | **238 visible: 227 pass / 11 fail**, 25 hidden, 0 skip/unfinished, 11 error events, terminal done success=false, exit 1 |
+| Same selection's existing files at `420632af`, 14 files | **175 visible: 164 pass / same 11 fail**, 16 hidden, 0 skip/unfinished, terminal done=false, exit 1 |
+| Extra keyboard/model regression selection, 6 files | **233 visible: 230 pass / 3 fail**, 6 hidden, 0 skip/unfinished, 3 error events, exit 1; identical on base |
+| Unique combined Flutter selection, 27 files | **471 visible: 457 pass / 14 fail**, 31 hidden; **0 new failed names versus base** |
+| Final small post-lint check (overlaps above, not added to totals) | **29/29**, 3 hidden, 0 skip/error/unfinished, terminal done success=true, exit 0 |
+| Whole `flutter analyze --no-pub --fatal-infos` | **exit 0, No issues found** |
+
+The 14 pre-existing Flutter names are preserved in the JSON: composer review ×7, context meter ×2,
+attachment keyboard reorder, tiny IME viewport, named endpoint protection, api_url/user-defined rows,
+and missing mTLS identity. No disabled tests or weakened semantic assertions. This was a targeted
+integrated sweep, **not the entire Flutter repository suite**.
+
+Python prerequisites: `ARES_HERMES_SOURCE=/tmp/integ-fork-src` was an exact `git archive` of the new
+fork, `ARES_HERMES_PYTHON` was an isolated Hermes dependency venv under `/private/tmp/integ-hh/`.
+It was used for `-m unittest discover -s python_tests -t . -v`; no test skipped due to missing env.
+The pure plugin no-core test was made deterministic by explicitly masking `agent.client_tools`
+(rather than assuming no earlier test had made Hermes importable).
+
+All Flutter/Gradle invocations used:
+
+```sh
+env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- <command>
+# Tests: flutter test --no-pub -j1 --reporter json <explicit validated file list>
+# JVM from android/:
+./gradlew --max-workers=4 -Pdart-defines=QVJFU19MT0NBTF9SVU5USU1FPXRydWU= \
+  :local-runtime-android:testDebugUnitTest
+# :app:testDebugUnitTest run both with that local flag and with ARES_LOCAL_RUNTIME=false/-Pdart-defines=
+```
+
+Exit codes were recorded before log inspection; Flutter results count testDone visible/hidden/skips,
+error events, unfinished tests and terminal done. Base/head failed names were compared in Python.
+
+## APK build and verification
+
+Build procedure follows `docs/local-runtime/debug-integration.md`, `docs/ng-runtime-refresh-apk.md`
+and worker B's `docs/ng-mobile-full-runtime.md`.
+
+```sh
+export JAVA_HOME=/Volumes/Storage/Hermes/gradle-home/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.3+9/Contents/Home
+export GRADLE_USER_HOME=/Volumes/Storage/Hermes/gradle-home
+export ARES_LOCAL_RUNTIME=true ARES_LOCAL_RUNTIME_CACHE=$PWD/build/runtime-cache
+export GRADLE_OPTS='-Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx2048m'
+export JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2 CMAKE_BUILD_PARALLEL_LEVEL=2
+env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- \
+  flutter build apk --debug --no-pub --target-platform android-arm64 --dart-define=ARES_LOCAL_RUNTIME=true
+```
+
+The staged old archive failed closed on size mismatch after repin (expected 17565410, old 17551102).
+Removed only ignored `build/local-runtime/staged` and stale asset intermediates; the production
+preparer then reverified the new cache. Before packaging removed ignored APK outputs and incremental
+`packageDebug` to avoid retaining dead ZIP entries. Build **exit 0**, assembleDebug 39.2 s.
+
+Verified using build-tools 36.0.0:
+
+- Package **`com.hermesagent.ares.localdebug`**, label **Ares Local Test**, code **5005** /
+  **5.0.5-local-debug**, arm64-v8a only. Installs beside production Ares; do not uninstall store Ares.
+- `apksigner verify --verbose --print-certs`: **exit 0**; Android Debug SHA-256
+  `2e1c94446d3c1d33f843ca3b5425c6dfd1383bbd5fc3408d0c3039278715eff7`.
+- `zipalign -c -P 16 -v 4`: **exit 0**.
+- ELF audit including nested Chaquopy `.imy`: **88 ELF objects, 0 below 16 KB PT_LOAD alignment**.
+- Runtime archive is Stored and SHA matches lock exactly; packaged fork commit = `8f4fe1c4…`.
+- **0 GGUF ZIP entries**. Existing app-private Qwen weights reused, no model pushed/downloaded.
+- `adb install -r` succeeded; installed `base.apk` SHA-256 readback **matches candidate** exactly.
+
+## Emulator E2E observations
+
+Device **`emulator-5580`**, API 35 shared AVD. Another session's MedScript was top-resumed before
+launch. Every tap/text/key/swipe re-read `dumpsys activity activities` immediately before input and
+refused unless `com.hermesagent.ares.localdebug` was top-resumed. Only own activity launches and a
+harmless Clock launch by the approved phone tool; no input into MedScript/other apps. No reset.
+
+### Local inference and per-chat switch
+
+New device-account chat used `ares-local/qwen3-0.6b-q8_0` at **2048 context**, globally enabled
+Hermes tools but model-gated zero schemas. Prompt: “Name five fruits in one short sentence.” Real
+JNI model completed; output was poor (a `fruits.md` reference plus echoed Android delivery guidance),
+not a valid fruit answer and not a tool execution. Captured **Current 0.2 → 0.6 → 1.0 → 1.4 → 1.7
+tok/s**, then **Last 2.2 tok/s**. Vision confirmed the right-justified speed slot and context bar /
+percentage spanning toward it without clipping. Rates include prefill, not phone performance.
+
+Same chat's picker showed local “On device · text only · foreground only” and cloud “Tools: …” badges.
+Selected **host-stub / stub-cloud** without changing the profile default.
+
+### Provider setup
+
+Used **Settings → Connections & models → Local Hermes → Cloud providers → Providers and routes →
+Custom endpoints**. Name `host-stub`, model `stub-cloud`, dummy key (not a real credential).
+The UI correctly rejected plain HTTP `http://10.0.2.2:18799/v1` with its existing HTTPS rule. Did not
+weaken that rule: `adb reverse tcp:18799 tcp:18799`, then saved **`http://127.0.0.1:18799/v1`** through
+the same UI; **“Reachable · chat_completions · 1 models”** and **“Endpoint saved.”** observed. Thus the
+host stub was used through emulator reverse-loopback rather than the originally requested 10.0.2.2
+URL. It is a scripted OpenAI-compatible endpoint, not real cloud inference/account validation.
+
+### Real tool calls and approvals
+
+`tools/mobile_full_proof/stub_cloud_model.py` issues actual tool_calls; runtime AIAgent dispatches
+real tools, and the next model HTTP request contains their results. It returns ESCALATE to the smart
+reviewer so flagged commands reach the user card.
+
+| Turn | Actual observation |
+|---|---|
+| Terminal | `sh -c 'echo $((6*7)); uname -a'` → **Allow this command?** (shell `-c` flag), **Allow once** → `42` + `Linux localhost 6.6.30-android15… aarch64 Toybox`, **exit_code 0**; result received by model |
+| Python | `python3 -c 'print(2**10)'` → approval for script `-c`, **Allow once** → **1024**, **exit_code 0**; result received by model |
+| Phone | One turn `phone_status` → `master_enabled:true`, accessibility connected; `phone_open_app {app: Clock}` → **Allow this phone action?**, Allow once → `com.google.android.deskclock`; then `phone_screen_read` returned Clock's UI tree (Clock label, more-options node, bounds/action ids) to the model while Clock was foreground; own activity launch returned to Ares |
+
+The echo command is wrapped in `sh -c` to exercise the normal approval detector: bare echo/uname is
+not dangerous and correctly does not require approval. The Python launcher self-test independently
+reported **CPython 3.14.8**, platform **android**, executable **libhermes_python.so**, OpenSSL 3.5.9,
+SQLite 3.53.4, **returncode 0**, parent pid = runtime worker.
+
+### Background cloud work (twice)
+
+Granted **only this package's POST_NOTIFICATIONS** permission after the UI honestly reported denial;
+returned to foreground so permission refresh ran, then enabled the background toggle (switch true).
+Started a **60-second slowly streamed** stub-cloud turn while visible, then guarded Home.
+
+- Android service dump while visible and after Home: runtime **isForeground=true**, id **18501**,
+  type **specialUse / 0x40000000**, channel **hermes_runtime_work**, ongoing/no-clear flags.
+- NotificationManager dump after Home contains title/body **“Hermes is working”** (no chat title or
+  command). The separate existing connection keepalive service is not mistaken for this runtime FGS.
+- While launcher was top-resumed, forwarded public loopback `/api/health` returned
+  **`model_ready:false`**; Hermes server remained responsive. Local model had unloaded.
+- **Before returning to Ares**, copied the app's SQLite DB/WAL and read the persisted assistant row:
+  `Working slowly: part0 … part29 SLOW-DONE`. This proves completion while backgrounded rather than
+  merely a later resumed stream. Runtime FGS was gone after settlement.
+- Return to Ares showed **SLOW-DONE**, **Last 1.4 tok/s**; health returned **`model_ready:true`**.
+  A second 60-second turn repeated background completion and local unload/reload.
+
+### Settings and presentation limits observed
+
+Cloud provider page (full key catalogue loaded), Phone use page and its actual bundled remote guide
+all rendered. Guide contains client-toolsets prerequisite, patch path and plugin installation steps.
+Vision inspected the key frames, including local meter, picker, approvals, Python result, Clock,
+returned slow reply and guide.
+
+**Not a clean transcript pass:** after successful tools the UI displayed **“The turn’s outcome could
+not be confirmed”**; duplicate user/received-history material and a stale previous response remained.
+The actual successful tool result is confirmed by model requests and durable DB, but those do not
+prove the client receipt settled. The stub's first auxiliary title response also produced a misleading
+chat title (“The terminal tool is not offered…”); the fixture was corrected and this is not a gateway
+capability verdict. Neither presentation issue was hidden or relabelled success.
+
+Logcat for package UID: **0 FATAL EXCEPTION / 0 Fatal signal**.
+
+## Cleanup and handoff state
+
+- Ares force-stopped (only this package); host proof server stopped; adb forward/reverse removed.
+- **Phone use master off**, **Ares accessibility service disabled**. Removed only its own component
+  from enabled services; no other accessibility service was present. Categories retain their old
+  choices but cannot act while master is off. Re-enable explicitly for later phone-use tests.
+- Background user preference remains enabled; notification permission remains granted for this
+  experimental package. No FGS remains after force-stop.
+- Dummy `host-stub` endpoint remains saved for reproducibility but its host server is stopped. Local
+  Qwen remains the default. The permitted dead proof gateway `10.0.2.2:9339` was left untouched.
+- Ignored evidence root: `build/integration-evidence/`; selected downscaled screenshots committed in
+  [`mobile-full-integration-images/`](mobile-full-integration-images/).
+
+## Limits / remaining gates
+
+1. **ALL cloud providers requirement is not met by this package closure.** B bundles OpenAI,
+   Anthropic, Mistral and boto3/Bedrock SDKs; Vertex/google-auth and Azure identity/msal remain
+   unavailable without Android CPython 3.14 cryptography/cffi/OpenSSL wheel closure. Missing core /
+   optional packages include the previously documented Pillow/resvg/browser-harness/etc. inventory.
+   A provider appearing in the UI is not proof its SDK imports or auth flow work. Real provider keys,
+   OAuth and all-provider imports were not exercised.
+2. **Cron:** fork starts the in-process cron ticker, but this integration's Dart registration observes
+   running chat owners, not cron jobs. No autonomous scheduled wake/FGS start/cron completion while
+   suspended is proven. Do not advertise general always-on background automation.
+3. **Session authority:** client-toolset policy fold-in stays absent; phone tools work on the embedded
+   and remote standalone dashboard topology. Authority-based remote servers still withhold them.
+4. **Transcript receipt/presentation:** actual emulator duplicate/uncertain states remain; targeted
+   base comparison is not evidence that the new real-device transcript path is defect-free.
+5. Local 0.6B model is text-only and low quality, foreground-only; no physical-device RAM, thermal,
+   LMK, battery or Play specialUse-policy validation. Runtime packaging is debug/arm64 only. No
+   remote-server live phone-use test (real standalone loopback contract test only), no unrestricted
+   shell/root/system-app promise; Android sandbox and available toybox commands still apply.
