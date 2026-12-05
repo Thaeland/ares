@@ -1,4 +1,4 @@
-"""Capture a real legacy local-text -> cloud-tool turn without asserting outcomes.
+"""Capture real legacy local-text -> cloud-tool -> long-cloud-text turns.
 
 Runs with the isolated Hermes interpreter. All model endpoints are loopback stubs;
 no real credentials, inference account, or remote server is used.
@@ -31,12 +31,18 @@ class Model:
         self.tool = tool
         self.requests: list[dict] = []
 
-    def reply(self, body: dict) -> tuple[str, list[dict] | None, str]:
+    def reply(self, body: dict) -> tuple[str, list[dict] | None, str, list[str] | None]:
         self.requests.append(body)
         messages = body.get("messages") or []
-        is_main = any("MIXED-" in str(m.get("content")) for m in messages)
+        latest_user = next(
+            (str(m.get("content") or "") for m in reversed(messages) if m.get("role") == "user"),
+            "",
+        )
         has_tool_result = any(m.get("role") == "tool" for m in messages)
-        if self.tool and is_main and not has_tool_result:
+        if self.tool and "MIXED-long" in latest_user:
+            parts = ["Working slowly: ", *(f"part{i} " for i in range(30)), "SLOW-DONE"]
+            return "".join(parts), None, "stop", parts
+        if self.tool and "MIXED-cloud" in latest_user and not has_tool_result:
             return "", [{
                 "index": 0,
                 "id": "call_terminal_python",
@@ -45,10 +51,10 @@ class Model:
                     "name": "terminal",
                     "arguments": json.dumps({"command": "python3 -c 'print(2**10)'"}),
                 },
-            }], "tool_calls"
-        if self.tool and is_main and has_tool_result:
-            return "\n\nTool result: 1024", None, "stop"
-        return f"{self.name} text response", None, "stop"
+            }], "tool_calls", None
+        if self.tool and "MIXED-cloud" in latest_user and has_tool_result:
+            return "\n\nTool result: 1024", None, "stop", None
+        return f"{self.name} text response", None, "stop", None
 
 
 def serve(model: Model) -> tuple[ThreadingHTTPServer, str]:
@@ -73,7 +79,7 @@ def serve(model: Model) -> tuple[ThreadingHTTPServer, str]:
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
-            text, calls, finish = model.reply(body)
+            text, calls, finish, parts = model.reply(body)
             message = {"role": "assistant", "content": text or None}
             if calls:
                 message["tool_calls"] = [{k: v for k, v in call.items() if k != "index"} for call in calls]
@@ -86,16 +92,20 @@ def serve(model: Model) -> tuple[ThreadingHTTPServer, str]:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
-            delta = {"role": "assistant"}
-            if calls:
-                delta["tool_calls"] = calls
-            else:
-                delta["content"] = text
-            chunks = [
-                {"choices": [{"index": 0, "delta": delta, "finish_reason": None}]},
+            chunks = []
+            for index, part in enumerate(parts or [text]):
+                delta = {"role": "assistant"} if index == 0 else {}
+                if calls:
+                    delta["tool_calls"] = calls
+                else:
+                    delta["content"] = part
+                chunks.append({"choices": [{"index": 0, "delta": delta, "finish_reason": None}]})
+                if parts is not None:
+                    time.sleep(0.005)
+            chunks.append(
                 {"choices": [{"index": 0, "delta": {}, "finish_reason": finish}],
                  "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}},
-            ]
+            )
             for chunk in chunks:
                 chunk.update({"id": "mixed", "object": "chat.completion.chunk", "created": 0, "model": model.name})
                 self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
@@ -214,6 +224,11 @@ def main() -> int:
                 } for row in history],
                 "message_count": len(messages) if isinstance(messages, list) else None,
                 "prefix_ids": [committed(row) for row in messages[:start]] if isinstance(start, int) else None,
+                "prefix_rows": [{
+                    "role": row.get("role"), "id": committed(row),
+                    "display_kind": row.get("display_kind"),
+                    "content": str(row.get("content") or "")[:100],
+                } for row in messages[:start]] if isinstance(start, int) else None,
                 "tail": [{
                     "role": row.get("role"), "id": committed(row),
                     "keys": sorted(key for key in row if key in ("_row_id", "_db_persisted")),
@@ -225,6 +240,20 @@ def main() -> int:
 
         receipt_module.persisted_turn_receipt = capture_receipt
         out["receipt_diagnostics"] = receipt_diagnostics
+        original_server_receipt = server._persisted_turn_receipt
+        raw_histories = []
+
+        def capture_raw_history(st, raw, status):
+            raw_histories.append([{
+                "role": row.get("role"),
+                "id": receipt_module.committed_row_id(row),
+                "display_kind": row.get("display_kind"),
+                "content": str(row.get("content") or "")[:100],
+            } for row in st.history])
+            return original_server_receipt(st, raw, status)
+
+        server._persisted_turn_receipt = capture_raw_history
+        out["raw_receipt_histories"] = raw_histories
 
         token = "mixed-transcript-token"
         web_server._SESSION_TOKEN = token
@@ -278,6 +307,18 @@ def main() -> int:
             out["cloud_history_status"] = cloud_status
             out["cloud_history_envelope"] = {k: v for k, v in cloud_history.items() if k not in ("messages", "data")}
             out["cloud_history"] = [row_view(r) for r in cloud_history.get("messages", cloud_history.get("data", []))]
+
+            # Same mixed chat, immediately after the approved tool turn: this is
+            # the emulator stub's 32-part non-tool response, with delay shortened.
+            start = len(peer.events)
+            long_done = peer.turn(sid, "MIXED-long slow demo")
+            out["long_events"] = [event_view(e) for e in peer.events[start:]]
+            out["long_complete"] = event_view(long_done)
+            long_status, long_history = history()
+            out["long_history_status"] = long_status
+            out["long_history_envelope"] = {k: v for k, v in long_history.items() if k not in ("messages", "data")}
+            out["long_history"] = [row_view(r) for r in long_history.get("messages", long_history.get("data", []))]
+
             resumed = peer.call("session.resume", session_id=stored, source="desktop", omit_messages=True, defer_history=True)
             resumed_result = resumed.get("result") or {}
             out["resume"] = {
