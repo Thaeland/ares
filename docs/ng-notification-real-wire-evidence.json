@@ -1,0 +1,1090 @@
+{
+  "dependency_base": "6d36ff478d462cdcef1c3037796d462e9bc70148",
+  "proofs": {
+    "original-ready": {
+      "stdout_sha256": "a444676729236dfe0e6e6044abed67bd1c5945aa1021affb8acb025a79d3c92f",
+      "stderr_sha256": "09fbf0fea68757541a7396ad36a5ea5ad0dad60aeeeb2aec7f928af03d3a335c",
+      "exit": 1,
+      "source_commit": "8e87f482999e405fc0ae77a79fa2262d4261ece3",
+      "source_custody": "git restore of the original test; tracked lib/test unchanged during run; no full before/after manifest captured for this initial direct command",
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "test/chat_turn_notification_wiring_test.dart",
+        "--reporter",
+        "json",
+        "--no-pub",
+        "-j1"
+      ],
+      "original_test_sha256": "b6fe4cecf67dd459ad10eec263ac46448284d64fe6a25ab1e60277cba44b2e70",
+      "starts": 23,
+      "done": 23,
+      "counts": {
+        "hidden_success": 1,
+        "error": 22
+      },
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 14969
+        }
+      ],
+      "suites": 1,
+      "suite_counts": {
+        "test/chat_turn_notification_wiring_test.dart": {
+          "hidden_success": 1,
+          "error": 22
+        }
+      },
+      "failed_keys": [
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a NextGen turn settling in the background posts a notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a NextGen turn settling in the foreground posts nothing"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "returning preserves the posted completion without cancelAll"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a failed NextGen turn posts the failure notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "an interrupted NextGen turn never claims response ready"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "background approval redacts command and retains actions"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "clarify request redacts private input in background"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "sudo request redacts private input in background"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "secret request redacts private input in background"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a request withdrawn before notification is never posted"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "an answered request never leaves a stale NextGen approval card"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a notification answer queued before mount is delivered once"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "mounted NextGen answers an exact notification approval once"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "several queued notification approvals are all answered once"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a refused notification response remains pending for retry"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "held stale answer true cannot acknowledge reused authority"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "held stale answer false cannot acknowledge reused authority"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a throw while answering keeps the approval pending"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "notification approval for another session is left untouched"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "same endpoint sibling profile cannot consume approval"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "disposed NextGen page removes request and settlement listeners"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "cached NextGen settlement listeners remain session scoped"
+        ]
+      ],
+      "error_events": 22
+    },
+    "native-base-notification-exact": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "test/chat_turn_notification_wiring_test.dart",
+        "--reporter",
+        "json",
+        "--no-pub",
+        "-j1",
+        "--timeout",
+        "25s"
+      ],
+      "exit": 1,
+      "source_frozen": true,
+      "stdout_sha256": "cef727f36d5492b2f42c5419d001fc9dc9383bc2a550ca220130a74962b8acf4",
+      "stderr_sha256": "879fe3fb8fc77b883ba1b2570c6b51fcd1f782de0199fdc653fd4676b331c35d",
+      "full_manifest_summary_sha256": "e4c3e539298ab7277b6ac66e0134093b13713764f628216e7f79c1ddf4d26c77",
+      "current_source_drift": [
+        "lib/nextgen/ui/main_page.dart"
+      ],
+      "source_manifest": {
+        "lib/core/services/ws_client.dart": "26028f747510b70adf882d2f69ba5a0b0a4ef0f5bc521c4c1c21134775b10701",
+        "lib/nextgen/data/chat_controller.dart": "d4fce7d9640c84202054591cb06434120de3025559fc3155cb19478b19515af0",
+        "lib/nextgen/ui/main_page.dart": "c334a532c95acbeca7e76147d997d8edd0858cb232d4d1da30bf519d2d1105ba",
+        "pubspec.lock": "8b41e8331210b1afa1c921b3ebdd81055bcf674af05a81aa299b931ddcb3d82d",
+        "pubspec.yaml": "7a9d9868aceb1dc731b183905d3d0d1aba6aae864f18229abec023659b8c4591",
+        "test/chat_turn_notification_wiring_test.dart": "b26cd6413212da7f36ab66f8c6d5571d1bd422b6e7c5a1906d98cedd9e25840b",
+        "test/support/live_transcript_wire_peer.dart": "87423a6243e0dd7ac0f88cff5c28c25d887ba62926a9df1ed95ca63d5e677e8d",
+        "test/support/notification_fault_gateway.dart": "d9996416947cf0e01fd07b5a3dea8dc7027812dbda1747ba2ba3e07f19784582",
+        "test/support/notification_wire_peer.dart": "f2710374268d3ac658ba558b79bd3a012fa909dfdd163d03f8988f0a1cbe3546"
+      },
+      "starts": 28,
+      "done": 28,
+      "counts": {
+        "hidden_success": 1,
+        "error": 6,
+        "success": 21
+      },
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 17338
+        }
+      ],
+      "suites": 1,
+      "suite_counts": {
+        "test/chat_turn_notification_wiring_test.dart": {
+          "hidden_success": 1,
+          "error": 6,
+          "success": 21
+        }
+      },
+      "failed_keys": [
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a NextGen turn settling in the background posts a notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a failed NextGen turn posts the failure notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "background approval redacts command and retains actions"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "secret request redacts private input in background"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a request withdrawn before notification is never posted"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "cached NextGen settlement listeners remain session scoped"
+        ]
+      ],
+      "error_events": 6
+    },
+    "native-final-notification": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "test/chat_turn_notification_wiring_test.dart",
+        "--reporter",
+        "json",
+        "--no-pub",
+        "-j1",
+        "--timeout",
+        "25s"
+      ],
+      "exit": 1,
+      "source_frozen": true,
+      "stdout_sha256": "d4da048d1cca5ef78005f1d8642c9336a5914c8ffbc4c1ba098c22d7af205999",
+      "stderr_sha256": "d80a89aafc755a84b1a21ac715f3f202ba852264b8a8bb202a76fd6cb5d3d97b",
+      "full_manifest_summary_sha256": "3cecfa8e2b7b4ab2723fa3f853421bdd759d9d24484d49d96cbe9484cac15a0d",
+      "current_source_drift": [],
+      "source_manifest": {
+        "lib/core/services/ws_client.dart": "26028f747510b70adf882d2f69ba5a0b0a4ef0f5bc521c4c1c21134775b10701",
+        "lib/nextgen/data/chat_controller.dart": "d4fce7d9640c84202054591cb06434120de3025559fc3155cb19478b19515af0",
+        "lib/nextgen/ui/main_page.dart": "0f581fb26be1230d4f45a63652c7aefd2efb5095d044a8b0cd4fdbb9ca40437f",
+        "pubspec.lock": "8b41e8331210b1afa1c921b3ebdd81055bcf674af05a81aa299b931ddcb3d82d",
+        "pubspec.yaml": "7a9d9868aceb1dc731b183905d3d0d1aba6aae864f18229abec023659b8c4591",
+        "test/chat_turn_notification_wiring_test.dart": "b26cd6413212da7f36ab66f8c6d5571d1bd422b6e7c5a1906d98cedd9e25840b",
+        "test/support/live_transcript_wire_peer.dart": "87423a6243e0dd7ac0f88cff5c28c25d887ba62926a9df1ed95ca63d5e677e8d",
+        "test/support/notification_fault_gateway.dart": "d9996416947cf0e01fd07b5a3dea8dc7027812dbda1747ba2ba3e07f19784582",
+        "test/support/notification_wire_peer.dart": "f2710374268d3ac658ba558b79bd3a012fa909dfdd163d03f8988f0a1cbe3546"
+      },
+      "starts": 28,
+      "done": 28,
+      "counts": {
+        "hidden_success": 1,
+        "error": 3,
+        "success": 24
+      },
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 19577
+        }
+      ],
+      "suites": 1,
+      "suite_counts": {
+        "test/chat_turn_notification_wiring_test.dart": {
+          "hidden_success": 1,
+          "error": 3,
+          "success": 24
+        }
+      },
+      "failed_keys": [
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a NextGen turn settling in the background posts a notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a failed NextGen turn posts the failure notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "cached NextGen settlement listeners remain session scoped"
+        ]
+      ],
+      "error_events": 3
+    },
+    "native-base-regression": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "test/turn_notification_service_test.dart",
+        "test/nextgen_notifications_test.dart",
+        "test/nextgen_notification_approval_queue_test.dart",
+        "test/nextgen_notification_approval_root_test.dart",
+        "test/notification_approval_authority_test.dart",
+        "test/notification_approval_authority_root_test.dart",
+        "test/ng_notification_navigation_regression_test.dart",
+        "test/server_profile_notification_routing_regression_test.dart",
+        "test/notification_session_page_cancellation_test.dart",
+        "test/notification_tap_routing_test.dart",
+        "test/ng_stock_controller_integration_test.dart",
+        "test/ng_stock_owner_adapter_test.dart",
+        "test/normal_gateway_stock_idle_settlement_test.dart",
+        "test/local_runtime_integration_test.dart",
+        "test/deployment_token_transport_test.dart",
+        "test/ng_rest_pane_isolation_test.dart",
+        "test/normal_gateway_alias_authority_wire_test.dart",
+        "test/application_root_navigation_authority_test.dart",
+        "test/normal_gateway_application_session_test.dart",
+        "test/ng_native_client_context_test.dart",
+        "--reporter",
+        "json",
+        "--no-pub",
+        "-j1",
+        "--timeout",
+        "45s"
+      ],
+      "exit": 1,
+      "source_frozen": true,
+      "stdout_sha256": "f9cee7fca68697cc00244b4b9a3a4a969fa8607853be011f372d75fb7a32d063",
+      "stderr_sha256": "09fbf0fea68757541a7396ad36a5ea5ad0dad60aeeeb2aec7f928af03d3a335c",
+      "full_manifest_summary_sha256": "ec5232d2fe57636c592556fbe91f6c2c1a0602afdafc5f094e4abd5647fa8e74",
+      "current_source_drift": [
+        "lib/nextgen/ui/main_page.dart",
+        "test/support/notification_wire_peer.dart"
+      ],
+      "source_manifest": {
+        "lib/core/services/ws_client.dart": "26028f747510b70adf882d2f69ba5a0b0a4ef0f5bc521c4c1c21134775b10701",
+        "lib/nextgen/data/chat_controller.dart": "d4fce7d9640c84202054591cb06434120de3025559fc3155cb19478b19515af0",
+        "lib/nextgen/ui/main_page.dart": "c334a532c95acbeca7e76147d997d8edd0858cb232d4d1da30bf519d2d1105ba",
+        "pubspec.lock": "8b41e8331210b1afa1c921b3ebdd81055bcf674af05a81aa299b931ddcb3d82d",
+        "pubspec.yaml": "7a9d9868aceb1dc731b183905d3d0d1aba6aae864f18229abec023659b8c4591",
+        "test/chat_turn_notification_wiring_test.dart": "b26cd6413212da7f36ab66f8c6d5571d1bd422b6e7c5a1906d98cedd9e25840b",
+        "test/support/live_transcript_wire_peer.dart": "87423a6243e0dd7ac0f88cff5c28c25d887ba62926a9df1ed95ca63d5e677e8d",
+        "test/support/notification_fault_gateway.dart": "d9996416947cf0e01fd07b5a3dea8dc7027812dbda1747ba2ba3e07f19784582",
+        "test/support/notification_wire_peer.dart": "129c85070eee93f9181cea5c45fd397bd3d3d5755c404f77af49265059632415"
+      },
+      "starts": 285,
+      "done": 285,
+      "counts": {
+        "hidden_success": 22,
+        "success": 233,
+        "error": 30
+      },
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 47124
+        }
+      ],
+      "suites": 20,
+      "suite_counts": {
+        "test/turn_notification_service_test.dart": {
+          "hidden_success": 1,
+          "success": 36
+        },
+        "test/nextgen_notifications_test.dart": {
+          "hidden_success": 1,
+          "error": 3
+        },
+        "test/nextgen_notification_approval_queue_test.dart": {
+          "hidden_success": 1,
+          "success": 13
+        },
+        "test/nextgen_notification_approval_root_test.dart": {
+          "hidden_success": 1,
+          "success": 1
+        },
+        "test/notification_approval_authority_test.dart": {
+          "hidden_success": 1,
+          "success": 12
+        },
+        "test/notification_approval_authority_root_test.dart": {
+          "hidden_success": 3,
+          "error": 19,
+          "success": 4
+        },
+        "test/ng_notification_navigation_regression_test.dart": {
+          "hidden_success": 1,
+          "success": 8
+        },
+        "test/server_profile_notification_routing_regression_test.dart": {
+          "hidden_success": 1,
+          "success": 3,
+          "error": 3
+        },
+        "test/notification_session_page_cancellation_test.dart": {
+          "hidden_success": 1,
+          "success": 13
+        },
+        "test/notification_tap_routing_test.dart": {
+          "hidden_success": 1,
+          "success": 9,
+          "error": 5
+        },
+        "test/ng_stock_controller_integration_test.dart": {
+          "hidden_success": 1,
+          "success": 7
+        },
+        "test/ng_stock_owner_adapter_test.dart": {
+          "hidden_success": 1,
+          "success": 18
+        },
+        "test/normal_gateway_stock_idle_settlement_test.dart": {
+          "hidden_success": 1,
+          "success": 1
+        },
+        "test/local_runtime_integration_test.dart": {
+          "hidden_success": 1,
+          "success": 13
+        },
+        "test/deployment_token_transport_test.dart": {
+          "hidden_success": 1,
+          "success": 5
+        },
+        "test/ng_rest_pane_isolation_test.dart": {
+          "hidden_success": 1,
+          "success": 4
+        },
+        "test/normal_gateway_alias_authority_wire_test.dart": {
+          "hidden_success": 1,
+          "success": 9
+        },
+        "test/application_root_navigation_authority_test.dart": {
+          "hidden_success": 1,
+          "success": 14
+        },
+        "test/normal_gateway_application_session_test.dart": {
+          "hidden_success": 1,
+          "success": 47
+        },
+        "test/ng_native_client_context_test.dart": {
+          "hidden_success": 1,
+          "success": 16
+        }
+      },
+      "failed_keys": [
+        [
+          "test/nextgen_notifications_test.dart",
+          "a reply that lands out of sight notifies; back in sight takes it down"
+        ],
+        [
+          "test/nextgen_notifications_test.dart",
+          "a reply in sight, or a stopped turn, does not notify"
+        ],
+        [
+          "test/nextgen_notifications_test.dart",
+          "a failed turn out of sight notifies as a failure"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY real root scoped wire approval and stale raw deferral never answer replacement profile"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real credential mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real profile mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real aba mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real remove-recreate mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY multiple deferred sessions and unrelated account survive targeted revocation=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY cold origin cannot borrow a different real managers stale credential cache"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY pending secure write revokes queue and denies gestures before commit"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct success cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct false cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct throw cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY same-root real manager replacement cannot lend old in-flight authority to a fresh same-ID action"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY root disposal revokes a held direct answer before late unresolved completion"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "root routes tapped work notification back to work after switching saved connection to home"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "process relaunch routes prior-process work notification to work after profile switch to home, and rejects after credential change"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "Windows toast posted in work safely routes to work in NextGen after switching to home and rejects after credential mutation (variant: TargetPlatform.windows)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "android cold start opens the launch notification chat on its own gateway (variant: TargetPlatform.android)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "android warm tap opens the chat instead of the last-open one (variant: TargetPlatform.android)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "iOS cold start opens the launch notification chat on its own gateway (variant: TargetPlatform.iOS)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "iOS warm tap opens the chat instead of the last-open one (variant: TargetPlatform.iOS)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "Android conversation tap claimed before the first frame opens its chat (variant: TargetPlatform.android)"
+        ]
+      ],
+      "error_events": 30
+    },
+    "native-final-regression": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "test/turn_notification_service_test.dart",
+        "test/nextgen_notifications_test.dart",
+        "test/nextgen_notification_approval_queue_test.dart",
+        "test/nextgen_notification_approval_root_test.dart",
+        "test/notification_approval_authority_test.dart",
+        "test/notification_approval_authority_root_test.dart",
+        "test/ng_notification_navigation_regression_test.dart",
+        "test/server_profile_notification_routing_regression_test.dart",
+        "test/notification_session_page_cancellation_test.dart",
+        "test/notification_tap_routing_test.dart",
+        "test/ng_stock_controller_integration_test.dart",
+        "test/ng_stock_owner_adapter_test.dart",
+        "test/normal_gateway_stock_idle_settlement_test.dart",
+        "test/local_runtime_integration_test.dart",
+        "test/deployment_token_transport_test.dart",
+        "test/ng_rest_pane_isolation_test.dart",
+        "test/normal_gateway_alias_authority_wire_test.dart",
+        "test/application_root_navigation_authority_test.dart",
+        "test/normal_gateway_application_session_test.dart",
+        "test/ng_native_client_context_test.dart",
+        "--reporter",
+        "json",
+        "--no-pub",
+        "-j1",
+        "--timeout",
+        "45s"
+      ],
+      "exit": 1,
+      "source_frozen": true,
+      "stdout_sha256": "e8dccfeeb8d232f52edf5cd0e21351ce439352b52ffe4e07a9af92867c8de2bf",
+      "stderr_sha256": "9a3a886f5575d37c858537b7ec7505b5691fbe6deb11fef3336c79127151f48d",
+      "full_manifest_summary_sha256": "d9e899147485fd9788393f665ddb590418ad888eaaf042c000221b5b73ce2369",
+      "current_source_drift": [],
+      "source_manifest": {
+        "lib/core/services/ws_client.dart": "26028f747510b70adf882d2f69ba5a0b0a4ef0f5bc521c4c1c21134775b10701",
+        "lib/nextgen/data/chat_controller.dart": "d4fce7d9640c84202054591cb06434120de3025559fc3155cb19478b19515af0",
+        "lib/nextgen/ui/main_page.dart": "0f581fb26be1230d4f45a63652c7aefd2efb5095d044a8b0cd4fdbb9ca40437f",
+        "pubspec.lock": "8b41e8331210b1afa1c921b3ebdd81055bcf674af05a81aa299b931ddcb3d82d",
+        "pubspec.yaml": "7a9d9868aceb1dc731b183905d3d0d1aba6aae864f18229abec023659b8c4591",
+        "test/chat_turn_notification_wiring_test.dart": "b26cd6413212da7f36ab66f8c6d5571d1bd422b6e7c5a1906d98cedd9e25840b",
+        "test/support/live_transcript_wire_peer.dart": "87423a6243e0dd7ac0f88cff5c28c25d887ba62926a9df1ed95ca63d5e677e8d",
+        "test/support/notification_fault_gateway.dart": "d9996416947cf0e01fd07b5a3dea8dc7027812dbda1747ba2ba3e07f19784582",
+        "test/support/notification_wire_peer.dart": "f2710374268d3ac658ba558b79bd3a012fa909dfdd163d03f8988f0a1cbe3546"
+      },
+      "starts": 285,
+      "done": 285,
+      "counts": {
+        "hidden_success": 22,
+        "success": 233,
+        "error": 30
+      },
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 40416
+        }
+      ],
+      "suites": 20,
+      "suite_counts": {
+        "test/turn_notification_service_test.dart": {
+          "hidden_success": 1,
+          "success": 36
+        },
+        "test/nextgen_notifications_test.dart": {
+          "hidden_success": 1,
+          "error": 3
+        },
+        "test/nextgen_notification_approval_queue_test.dart": {
+          "hidden_success": 1,
+          "success": 13
+        },
+        "test/nextgen_notification_approval_root_test.dart": {
+          "hidden_success": 1,
+          "success": 1
+        },
+        "test/notification_approval_authority_test.dart": {
+          "hidden_success": 1,
+          "success": 12
+        },
+        "test/notification_approval_authority_root_test.dart": {
+          "hidden_success": 3,
+          "error": 19,
+          "success": 4
+        },
+        "test/ng_notification_navigation_regression_test.dart": {
+          "hidden_success": 1,
+          "success": 8
+        },
+        "test/server_profile_notification_routing_regression_test.dart": {
+          "hidden_success": 1,
+          "success": 3,
+          "error": 3
+        },
+        "test/notification_session_page_cancellation_test.dart": {
+          "hidden_success": 1,
+          "success": 13
+        },
+        "test/notification_tap_routing_test.dart": {
+          "hidden_success": 1,
+          "success": 9,
+          "error": 5
+        },
+        "test/ng_stock_controller_integration_test.dart": {
+          "hidden_success": 1,
+          "success": 7
+        },
+        "test/ng_stock_owner_adapter_test.dart": {
+          "hidden_success": 1,
+          "success": 18
+        },
+        "test/normal_gateway_stock_idle_settlement_test.dart": {
+          "hidden_success": 1,
+          "success": 1
+        },
+        "test/local_runtime_integration_test.dart": {
+          "hidden_success": 1,
+          "success": 13
+        },
+        "test/deployment_token_transport_test.dart": {
+          "hidden_success": 1,
+          "success": 5
+        },
+        "test/ng_rest_pane_isolation_test.dart": {
+          "hidden_success": 1,
+          "success": 4
+        },
+        "test/normal_gateway_alias_authority_wire_test.dart": {
+          "hidden_success": 1,
+          "success": 9
+        },
+        "test/application_root_navigation_authority_test.dart": {
+          "hidden_success": 1,
+          "success": 14
+        },
+        "test/normal_gateway_application_session_test.dart": {
+          "hidden_success": 1,
+          "success": 47
+        },
+        "test/ng_native_client_context_test.dart": {
+          "hidden_success": 1,
+          "success": 16
+        }
+      },
+      "failed_keys": [
+        [
+          "test/nextgen_notifications_test.dart",
+          "a reply that lands out of sight notifies; back in sight takes it down"
+        ],
+        [
+          "test/nextgen_notifications_test.dart",
+          "a reply in sight, or a stopped turn, does not notify"
+        ],
+        [
+          "test/nextgen_notifications_test.dart",
+          "a failed turn out of sight notifies as a failure"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY real root scoped wire approval and stale raw deferral never answer replacement profile"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real credential mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real profile mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real aba mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real remove-recreate mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY multiple deferred sessions and unrelated account survive targeted revocation=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY cold origin cannot borrow a different real managers stale credential cache"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY pending secure write revokes queue and denies gestures before commit"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct success cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct false cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct throw cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY same-root real manager replacement cannot lend old in-flight authority to a fresh same-ID action"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY root disposal revokes a held direct answer before late unresolved completion"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "root routes tapped work notification back to work after switching saved connection to home"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "process relaunch routes prior-process work notification to work after profile switch to home, and rejects after credential change"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "Windows toast posted in work safely routes to work in NextGen after switching to home and rejects after credential mutation (variant: TargetPlatform.windows)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "android cold start opens the launch notification chat on its own gateway (variant: TargetPlatform.android)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "android warm tap opens the chat instead of the last-open one (variant: TargetPlatform.android)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "iOS cold start opens the launch notification chat on its own gateway (variant: TargetPlatform.iOS)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "iOS warm tap opens the chat instead of the last-open one (variant: TargetPlatform.iOS)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "Android conversation tap claimed before the first frame opens its chat (variant: TargetPlatform.android)"
+        ]
+      ],
+      "error_events": 30
+    },
+    "native-final-analyze": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "analyze",
+        "--no-pub",
+        "--fatal-infos"
+      ],
+      "exit": 0,
+      "source_frozen": true,
+      "stdout_sha256": "b7c228456774945ac104de4e712012cfb585c811bf28098fb752168a3f63bb05",
+      "stderr_sha256": "879fe3fb8fc77b883ba1b2570c6b51fcd1f782de0199fdc653fd4676b331c35d",
+      "full_manifest_summary_sha256": "8d8e2171830ba8146ccfac323e059d3d81f4cefae4b4c867fbc3ed82a39eec47",
+      "current_source_drift": [],
+      "source_manifest": {
+        "lib/core/services/ws_client.dart": "26028f747510b70adf882d2f69ba5a0b0a4ef0f5bc521c4c1c21134775b10701",
+        "lib/nextgen/data/chat_controller.dart": "d4fce7d9640c84202054591cb06434120de3025559fc3155cb19478b19515af0",
+        "lib/nextgen/ui/main_page.dart": "0f581fb26be1230d4f45a63652c7aefd2efb5095d044a8b0cd4fdbb9ca40437f",
+        "pubspec.lock": "8b41e8331210b1afa1c921b3ebdd81055bcf674af05a81aa299b931ddcb3d82d",
+        "pubspec.yaml": "7a9d9868aceb1dc731b183905d3d0d1aba6aae864f18229abec023659b8c4591",
+        "test/chat_turn_notification_wiring_test.dart": "b26cd6413212da7f36ab66f8c6d5571d1bd422b6e7c5a1906d98cedd9e25840b",
+        "test/support/live_transcript_wire_peer.dart": "87423a6243e0dd7ac0f88cff5c28c25d887ba62926a9df1ed95ca63d5e677e8d",
+        "test/support/notification_fault_gateway.dart": "d9996416947cf0e01fd07b5a3dea8dc7027812dbda1747ba2ba3e07f19784582",
+        "test/support/notification_wire_peer.dart": "f2710374268d3ac658ba558b79bd3a012fa909dfdd163d03f8988f0a1cbe3546"
+      }
+    },
+    "native-final-bundle": {
+      "command": [
+        "env",
+        "-u",
+        "PYTHONPATH",
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "build",
+        "bundle",
+        "--debug",
+        "--no-pub"
+      ],
+      "exit": 0,
+      "source_frozen": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "cb2710c9f0cefbd6aa84ba8214ff506220853b1e8582452e0d191fa9459f2a49",
+      "full_manifest_summary_sha256": "29509d27a18a8edbd5cef718653025282b4b4f473cdc3bd8792cb5c5b5be34ae",
+      "current_source_drift": [],
+      "source_manifest": {
+        "lib/core/services/ws_client.dart": "26028f747510b70adf882d2f69ba5a0b0a4ef0f5bc521c4c1c21134775b10701",
+        "lib/nextgen/data/chat_controller.dart": "d4fce7d9640c84202054591cb06434120de3025559fc3155cb19478b19515af0",
+        "lib/nextgen/ui/main_page.dart": "0f581fb26be1230d4f45a63652c7aefd2efb5095d044a8b0cd4fdbb9ca40437f",
+        "pubspec.lock": "8b41e8331210b1afa1c921b3ebdd81055bcf674af05a81aa299b931ddcb3d82d",
+        "pubspec.yaml": "7a9d9868aceb1dc731b183905d3d0d1aba6aae864f18229abec023659b8c4591",
+        "test/chat_turn_notification_wiring_test.dart": "b26cd6413212da7f36ab66f8c6d5571d1bd422b6e7c5a1906d98cedd9e25840b",
+        "test/support/live_transcript_wire_peer.dart": "87423a6243e0dd7ac0f88cff5c28c25d887ba62926a9df1ed95ca63d5e677e8d",
+        "test/support/notification_fault_gateway.dart": "d9996416947cf0e01fd07b5a3dea8dc7027812dbda1747ba2ba3e07f19784582",
+        "test/support/notification_wire_peer.dart": "f2710374268d3ac658ba558b79bd3a012fa909dfdd163d03f8988f0a1cbe3546"
+      }
+    }
+  },
+  "comparisons": {
+    "notification": {
+      "introduced": [],
+      "repaired": [
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a request withdrawn before notification is never posted"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "background approval redacts command and retains actions"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "secret request redacts private input in background"
+        ]
+      ],
+      "remaining": [
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a NextGen turn settling in the background posts a notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "a failed NextGen turn posts the failure notification"
+        ],
+        [
+          "test/chat_turn_notification_wiring_test.dart",
+          "cached NextGen settlement listeners remain session scoped"
+        ]
+      ]
+    },
+    "regression": {
+      "introduced": [],
+      "repaired": [],
+      "remaining": [
+        [
+          "test/nextgen_notifications_test.dart",
+          "a failed turn out of sight notifies as a failure"
+        ],
+        [
+          "test/nextgen_notifications_test.dart",
+          "a reply in sight, or a stopped turn, does not notify"
+        ],
+        [
+          "test/nextgen_notifications_test.dart",
+          "a reply that lands out of sight notifies; back in sight takes it down"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY cold origin cannot borrow a different real managers stale credential cache"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct false cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct success cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct throw cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY multiple deferred sessions and unrelated account survive targeted revocation=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY pending secure write revokes queue and denies gestures before commit"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real aba mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real credential mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real profile mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real remove-recreate mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY real root scoped wire approval and stale raw deferral never answer replacement profile"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY root disposal revokes a held direct answer before late unresolved completion"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY same-root real manager replacement cannot lend old in-flight authority to a fresh same-ID action"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=true"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "Android conversation tap claimed before the first frame opens its chat (variant: TargetPlatform.android)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "android cold start opens the launch notification chat on its own gateway (variant: TargetPlatform.android)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "android warm tap opens the chat instead of the last-open one (variant: TargetPlatform.android)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "iOS cold start opens the launch notification chat on its own gateway (variant: TargetPlatform.iOS)"
+        ],
+        [
+          "test/notification_tap_routing_test.dart",
+          "iOS warm tap opens the chat instead of the last-open one (variant: TargetPlatform.iOS)"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "Windows toast posted in work safely routes to work in NextGen after switching to home and rejects after credential mutation (variant: TargetPlatform.windows)"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "process relaunch routes prior-process work notification to work after profile switch to home, and rejects after credential change"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "root routes tapped work notification back to work after switching saved connection to home"
+        ]
+      ]
+    }
+  },
+  "bundle": {
+    "path": "build/flutter_assets/kernel_blob.bin",
+    "bytes": 127611384,
+    "sha256": "9888bb78e7dc897803ee5f9ad4086de23c13fdb33105f01f318e94d02a247598"
+  }
+}

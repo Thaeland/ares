@@ -586,6 +586,23 @@ class _NgMainPageState extends State<_NgMainContent>
     if (scope.gateway.notifiedRequestIds.contains(raw.id)) return;
     // Answered elsewhere or withdrawn already: nothing to ask about.
     if (!scope.gateway.openRequests.containsKey(raw.id)) return;
+    // Coalesce socket deliveries before choosing an immutable notification
+    // target. A withdrawal or same-ID replacement in that batch must not post
+    // the old request, even when no widget frame has rendered yet.
+    final turn = _lifecycleTurn;
+    final mutation = _notificationMutation;
+    bool stillNeeded() =>
+        mounted &&
+        !_foreground &&
+        turn == _lifecycleTurn &&
+        !scope.gateway.retainedInBackground &&
+        identical(_watchedGateway, scope.gateway) &&
+        ConnectionMutationBarrier.isCurrent(scope.connection.id, mutation) &&
+        identical(scope.gateway.openRequests[raw.id]?.raw, raw.raw) &&
+        scope.gateway.awaitsAnswer(raw.id);
+    if (!stillNeeded()) return;
+    await Future<void>.delayed(Duration.zero);
+    if (!stillNeeded()) return;
     final input = NgInputRequest.parse(raw);
     if (input == null) return;
     if (!scope.gateway.rememberNotifiedRequest(raw.id)) return;
@@ -595,19 +612,6 @@ class _NgMainPageState extends State<_NgMainContent>
     final stored = isWindowsPlatform
         ? (runtime == null ? null : scope.gateway.storedIdFor(runtime))
         : _storedFor(scope, runtime);
-    final turn = _lifecycleTurn;
-    bool stillNeeded() =>
-        mounted &&
-        !_foreground &&
-        turn == _lifecycleTurn &&
-        !scope.gateway.retainedInBackground &&
-        identical(_watchedGateway, scope.gateway) &&
-        (!isWindowsPlatform ||
-            ConnectionMutationBarrier.isCurrent(
-              scope.connection.id,
-              _notificationMutation,
-            )) &&
-        scope.gateway.awaitsAnswer(raw.id);
     final approval = input.kind == NgRequestKind.approval;
     final kind = approval
         ? HermesNotificationKind.approval
@@ -615,10 +619,12 @@ class _NgMainPageState extends State<_NgMainContent>
     final posted = await TurnNotificationService.shared.showKind(
       origin: scope.connection,
       kind: kind,
-      title: input.title,
-      body: input.body.isNotEmpty
-          ? input.body
-          : (input.command ?? ngL.ng_hermes_is_waiting_for_you),
+      // Lock-screen attention never carries private command/question/secret
+      // fields. The in-app request card retains the complete raw request.
+      title: ngL.ng_hermes_is_waiting_for_you,
+      body: approval
+          ? ngL.release_chat_notification_review_action
+          : ngL.release_chat_notification_respond,
       eventId: raw.id,
       windowsStillNeeded: isWindowsPlatform ? stillNeeded : null,
       sessionId: stored,
