@@ -305,6 +305,7 @@ void main() {
     await _teardown(tester, h);
   });
 
+
   testWidgets(
     'foreground return after Android stopped the local runtime restarts it '
     'and rebinds the chat to the new verified endpoint',
