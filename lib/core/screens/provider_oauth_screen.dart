@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/provider_oauth.dart';
 import '../l10n/l10n.dart';
@@ -18,6 +19,7 @@ enum _OAuthNotice {
   startFailed,
   checkingAccount,
   verificationUnavailable,
+  connected,
   denied,
   cancelled,
   hostFailed,
@@ -29,10 +31,12 @@ class ProviderOAuthScreen extends StatefulWidget {
   final SavedConnection connection;
   final DashboardClient? dashboardClient;
   final Future<bool> Function(Uri)? openBrowser;
+  final VoidCallback? onProviderChanged;
   const ProviderOAuthScreen({
     required this.connection,
     this.dashboardClient,
     this.openBrowser,
+    this.onProviderChanged,
     super.key,
   });
   @override
@@ -56,6 +60,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
   _OAuthNotice? _unavailable;
   _OAuthNotice? _message;
   bool _cancellationUnconfirmed = false;
+  bool _copied = false;
 
   @override
   void initState() {
@@ -151,8 +156,12 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     _foreground = state == AppLifecycleState.resumed;
     if (!_foreground) _pollTimer?.cancel();
     // Opening the external browser pauses the app: retain the bounded session,
-    // but never poll in background or restart authorization on resume.
-    if (_foreground && _session != null) _schedulePoll(_generation);
+    // but never poll in background or restart authorization on resume. Read the
+    // status immediately on return; otherwise a long provider interval makes an
+    // already-approved phone sign-in look stalled after every browser round trip.
+    if (_foreground && _session != null && !identical(_polling, _session)) {
+      unawaited(_poll(_generation, _session!));
+    }
   }
 
   bool _current(int generation) => mounted && generation == _generation;
@@ -189,6 +198,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       _busy = true;
       _message = null;
       _cancellationUnconfirmed = false;
+      _copied = false;
       _provider = provider;
     });
     final generation = _generation;
@@ -311,9 +321,12 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       if (!_current(generation)) return;
       setState(() {
         _providers = providers;
-        _message = _OAuthNotice.verificationUnavailable;
+        _message = _OAuthNotice.connected;
         _busy = false;
       });
+      // The host has confirmed credentials. Do not infer an account identity,
+      // but do invalidate model discovery through the account that signed in.
+      widget.onProviderChanged?.call();
     } catch (_) {
       if (!_current(generation)) return;
       setState(() {
@@ -391,6 +404,30 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     }
   }
 
+  Future<void> _copyCode() async {
+    final session = _session;
+    if (session == null) return;
+    await Clipboard.setData(ClipboardData(text: session.userCode));
+    if (!mounted || !identical(_session, session)) return;
+    setState(() => _copied = true);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.code_copied)));
+  }
+
+  bool get _canRetry =>
+      !_busy &&
+      _session == null &&
+      _provider != null &&
+      const {
+        _OAuthNotice.startFailed,
+        _OAuthNotice.expired,
+        _OAuthNotice.denied,
+        _OAuthNotice.cancelled,
+        _OAuthNotice.hostFailed,
+        _OAuthNotice.pollFailed,
+      }.contains(_message);
+
   String _notice(_OAuthNotice notice) => switch (notice) {
     _OAuthNotice.transportInitFailed =>
       context.l10n.provider_oauth_transport_init_failed,
@@ -403,6 +440,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       context.l10n.provider_oauth_checking_account,
     _OAuthNotice.verificationUnavailable =>
       context.l10n.provider_oauth_verification_unavailable,
+    _OAuthNotice.connected => context.l10n.ng_connected,
     _OAuthNotice.denied => context.l10n.provider_oauth_denied,
     _OAuthNotice.cancelled => context.l10n.provider_oauth_cancelled,
     _OAuthNotice.hostFailed => context.l10n.provider_oauth_host_failed,
@@ -438,7 +476,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
             child: Text(context.l10n.provider_oauth_retry),
           ),
         ],
-        if (_message case final message?)
+        if (_message case final message?) ...[
           Text(
             _cancellationUnconfirmed
                 ? context.l10n.provider_oauth_cancellation_unconfirmed(
@@ -446,6 +484,13 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
                   )
                 : _notice(message),
           ),
+          if (_canRetry)
+            TextButton(
+              key: const ValueKey('provider-oauth-retry'),
+              onPressed: () => _start(_provider!),
+              child: Text(context.l10n.provider_oauth_retry),
+            ),
+        ],
         if (_busy) const LinearProgressIndicator(),
         if (_session case final session?)
           Card(
@@ -456,7 +501,27 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
                 children: [
                   Text(context.l10n.provider_oauth_complete(_provider!.name)),
                   Text(context.l10n.provider_oauth_code_instruction),
-                  Text(session.userCode),
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    session.userCode,
+                    key: const ValueKey('provider-oauth-user-code'),
+                    style: const TextStyle(
+                      fontFamily: 'GeistMono',
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('provider-oauth-copy-code'),
+                    onPressed: _copyCode,
+                    icon: Icon(_copied ? Icons.check : Icons.copy_outlined),
+                    label: Text(
+                      _copied
+                          ? context.l10n.code_copied
+                          : context.l10n.copy_code,
+                    ),
+                  ),
                   Text(session.verificationUrl.host),
                   Text(context.l10n.provider_oauth_waiting),
                   TextButton(

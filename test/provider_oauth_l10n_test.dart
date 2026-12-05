@@ -155,7 +155,7 @@ void main() {
 
     for (final providerId in ['nous', 'openai-codex']) {
       testWidgets(
-        '$code renders unverified $providerId approval in the selected locale',
+        '$code renders connected $providerId approval without an identity claim',
         (tester) async {
           tester.view.physicalSize = const Size(1000, 2400);
           tester.view.devicePixelRatio = 1;
@@ -184,10 +184,7 @@ void main() {
           client.loggedIn = true;
           await tester.pump(const Duration(seconds: 2));
           await tester.pumpAndSettle();
-          expect(
-            find.text(l10n.provider_oauth_verification_unavailable),
-            findsOneWidget,
-          );
+          expect(find.text(l10n.ng_connected), findsOneWidget);
           expect(
             find.text(l10n.provider_oauth_credentials_unverified),
             findsOneWidget,
