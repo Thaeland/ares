@@ -27,8 +27,8 @@ data class PinnedLocalModel(
 )
 
 object LocalRuntimeCatalog {
-    const val HERMES_FORK_COMMIT = "7a91fd8698d92bfe50fc0afc90603ee745f802fc"
-    const val HERMES_FORK_SHORT = "7a91fd86"
+    const val HERMES_FORK_COMMIT = "ac696a8de263828fa40047385c11de8338bd24db"
+    const val HERMES_FORK_SHORT = "ac696a8d"
     const val HERMES_UPSTREAM_BASE_COMMIT = "13bed071c448c7b2d63a89cc1db1eae2005aaf35"
     const val HERMES_UPSTREAM_BASE_SHORT = "13bed071"
     const val HERMES_FORK_BRANCH = "feat/ares-mobile-full"
