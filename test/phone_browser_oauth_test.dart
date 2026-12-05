@@ -35,6 +35,7 @@ class PhoneOAuthDashboard extends DashboardClient {
   int polls = 0;
   int models = 0;
   int cancels = 0;
+  int closes = 0;
   num expires = 30;
   bool failModels = false;
   int submitFailures = 0;
@@ -44,8 +45,13 @@ class PhoneOAuthDashboard extends DashboardClient {
   final List<bool> mobileReturns = [];
   final List<String> submissions = [];
 
+  void _checkOpen() {
+    if (closes != 0) throw StateError('fixture client is closed');
+  }
+
   @override
   Future<Map<String, dynamic>> getProviderOAuthCatalog() async {
+    _checkOpen();
     catalogs++;
     return {
       'providers': [
@@ -66,6 +72,7 @@ class PhoneOAuthDashboard extends DashboardClient {
     String providerId, {
     bool mobileBrowserReturn = false,
   }) async {
+    _checkOpen();
     starts++;
     mobileReturns.add(mobileBrowserReturn);
     return {
@@ -83,6 +90,7 @@ class PhoneOAuthDashboard extends DashboardClient {
     String sessionId,
     String codeOrCallback,
   ) async {
+    _checkOpen();
     submissions.add(codeOrCallback);
     if (submitFailures > 0) {
       submitFailures--;
@@ -100,6 +108,7 @@ class PhoneOAuthDashboard extends DashboardClient {
     String providerId,
     String sessionId,
   ) async {
+    _checkOpen();
     polls++;
     return {'session_id': sessionId, 'status': pollStatus};
   }
@@ -108,6 +117,7 @@ class PhoneOAuthDashboard extends DashboardClient {
   Future<Map<String, dynamic>> getModelOptions({
     bool explicitOnly = false,
   }) async {
+    _checkOpen();
     models++;
     if (failModels) throw StateError('fixture model failure');
     return {'providers': []};
@@ -115,7 +125,14 @@ class PhoneOAuthDashboard extends DashboardClient {
 
   @override
   Future<void> cancelProviderOAuth(String sessionId) async {
+    _checkOpen();
     cancels++;
+  }
+
+  @override
+  void close() {
+    closes++;
+    super.close();
   }
 }
 
@@ -123,6 +140,7 @@ Widget app(
   DashboardClient client, {
   Future<bool> Function(Uri)? browser,
   SavedConnection? connection,
+  DashboardClient Function(SavedConnection)? browserClientFactory,
 }) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
@@ -130,6 +148,7 @@ Widget app(
     connection: connection ?? localConnection,
     dashboardClient: client,
     openBrowser: browser,
+    browserClientFactory: browserClientFactory ?? (_) => client,
   ),
 );
 
@@ -216,6 +235,50 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     client.close();
   });
+
+  testWidgets(
+    'browser route uses a client independent of the disposed parent page',
+    (tester) async {
+      final parent = pkceClient();
+      final route = pkceClient();
+      var factories = 0;
+      await tester.pumpWidget(
+        app(
+          parent,
+          browserClientFactory: (connection) {
+            factories++;
+            expect(connection, localConnection);
+            return route;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(factories, 1);
+      expect(route.starts, 1);
+      expect(parent.starts, 0);
+
+      // NgCloudProvidersPage owns and closes this client when its route below
+      // the browser flow rebuilds. That must not close the pushed route's client.
+      parent.close();
+      HermesDeepLinkService.shared.handleRawLink(
+        'hermes://oauth/callback?session=pkce-session&code=owned-client&state=fixture',
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(route.submissions, hasLength(1));
+      expect(route.models, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      expect(route.closes, 0);
+      await tester.pumpWidget(const SizedBox());
+      expect(route.closes, 0);
+      expect(parent.closes, 1);
+      route.close();
+    },
+  );
 
   testWidgets('remote server PKCE keeps the existing host-CLI gate', (
     tester,

@@ -29,14 +29,14 @@ enum _BrowserNotice {
 
 class ProviderBrowserOAuthScreen extends StatefulWidget {
   final SavedConnection connection;
-  final DashboardClient dashboardClient;
+  final DashboardClient? dashboardClient;
   final OAuthProvider provider;
   final Future<bool> Function(Uri)? openBrowser;
   final HermesDeepLinkService? deepLinks;
 
   const ProviderBrowserOAuthScreen({
     required this.connection,
-    required this.dashboardClient,
+    this.dashboardClient,
     required this.provider,
     this.openBrowser,
     this.deepLinks,
@@ -52,6 +52,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
     with WidgetsBindingObserver {
   final _code = TextEditingController();
   late final HermesDeepLinkService _deepLinks;
+  late DashboardClient _client;
   OAuthBrowserSession? _session;
   Timer? _pollTimer;
   Timer? _expiryTimer;
@@ -67,6 +68,9 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
   @override
   void initState() {
     super.initState();
+    _client =
+        widget.dashboardClient ??
+        DashboardClient.fromConnection(widget.connection);
     _deepLinks = widget.deepLinks ?? HermesDeepLinkService.shared;
     _deepLinks.pendingOAuthReturn.addListener(_consumeReturn);
     WidgetsBinding.instance.addObserver(this);
@@ -80,6 +84,10 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
         oldWidget.connection != widget.connection ||
         oldWidget.provider.id != widget.provider.id) {
       _retire();
+      if (oldWidget.dashboardClient == null) _client.close();
+      _client =
+          widget.dashboardClient ??
+          DashboardClient.fromConnection(widget.connection);
       if (oldWidget.deepLinks != widget.deepLinks) {
         (oldWidget.deepLinks ?? HermesDeepLinkService.shared).pendingOAuthReturn
             .removeListener(_consumeReturn);
@@ -106,7 +114,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
 
   Future<void> _cancelHost(String sessionId) async {
     try {
-      await widget.dashboardClient.cancelProviderOAuth(sessionId);
+      await _client.cancelProviderOAuth(sessionId);
     } catch (_) {
       // Host expiry remains authoritative if the loopback transport is gone.
     }
@@ -117,6 +125,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
     WidgetsBinding.instance.removeObserver(this);
     _deepLinks.pendingOAuthReturn.removeListener(_consumeReturn);
     _retire();
+    if (widget.dashboardClient == null) _client.close();
     _code.dispose();
     super.dispose();
   }
@@ -135,7 +144,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
       _message = null;
     });
     try {
-      final data = await widget.dashboardClient.startProviderOAuth(
+      final data = await _client.startProviderOAuth(
         widget.provider.id,
         mobileBrowserReturn: widget.connection.isLocalDevice,
       );
@@ -183,7 +192,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
     }
     _polling = true;
     try {
-      final data = await widget.dashboardClient.pollProviderOAuth(
+      final data = await _client.pollProviderOAuth(
         widget.provider.id,
         session.id,
       );
@@ -228,7 +237,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
     if (!_current(generation)) return;
     setState(() => _busy = true);
     try {
-      final catalog = await widget.dashboardClient.getProviderOAuthCatalog();
+      final catalog = await _client.getProviderOAuthCatalog();
       if (!_current(generation)) return;
       final rows = catalog['providers'];
       if (rows is! List) throw const FormatException('Missing catalog');
@@ -246,7 +255,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
       setState(() => _connected = true);
       try {
         // Refresh through the same scoped dashboard after the credential is durable.
-        await widget.dashboardClient.getModelOptions();
+        await _client.getModelOptions();
         if (!_current(generation)) return;
         setState(() {
           _message = _BrowserNotice.connected;
@@ -302,7 +311,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
       _message = null;
     });
     try {
-      final result = await widget.dashboardClient.submitProviderOAuth(
+      final result = await _client.submitProviderOAuth(
         widget.provider.id,
         session.id,
         cleaned,

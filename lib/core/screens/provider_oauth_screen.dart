@@ -30,10 +30,12 @@ class ProviderOAuthScreen extends StatefulWidget {
   final SavedConnection connection;
   final DashboardClient? dashboardClient;
   final Future<bool> Function(Uri)? openBrowser;
+  final DashboardClient Function(SavedConnection)? browserClientFactory;
   const ProviderOAuthScreen({
     required this.connection,
     this.dashboardClient,
     this.openBrowser,
+    this.browserClientFactory,
     super.key,
   });
   @override
@@ -212,7 +214,9 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
           MaterialPageRoute(
             builder: (_) => ProviderBrowserOAuthScreen(
               connection: widget.connection,
-              dashboardClient: _client!,
+              dashboardClient: widget.browserClientFactory?.call(
+                widget.connection,
+              ),
               provider: provider,
               openBrowser: widget.openBrowser,
             ),
