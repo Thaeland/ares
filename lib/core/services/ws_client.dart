@@ -20,6 +20,7 @@ import '../models/slash_command.dart';
 import 'canonical_wire.dart';
 import 'gateway_headers.dart';
 import 'hermes_sign_in.dart';
+import 'phone_use_platform.dart';
 import 'tls_client_factory.dart';
 import '../history/canonical_rewind.dart';
 import '../history/rewind_submit.dart'
@@ -920,9 +921,26 @@ class WsClient {
             {'client_activity': true} => true,
             _ => false,
           };
+          if (reply['result'] case {'client_toolsets': true}) {
+            unawaited(_declareClientToolsets(generation));
+          }
         }
       }, onError: (_, _) {}),
     );
+  }
+
+  /// Phone use: tell a backend that supports client-executed toolsets that this
+  /// connection runs the `phone` tools (only on a supported Android device with
+  /// Phone use switched on). Its own call, so an older backend that refuses the
+  /// key keeps the server_requests advertisement above.
+  Future<void> _declareClientToolsets(int generation) async {
+    final declare = await PhoneUsePlatform.instance.shouldDeclare().catchError(
+      (_) => false,
+    );
+    if (!declare || _connectionGeneration != generation) return;
+    await send('client.capabilities', const {
+      'client_toolsets': ['phone'],
+    }, includeProfile: false).then<void>((_) {}, onError: (_, _) {});
   }
 
   /// Whether a view took the request.

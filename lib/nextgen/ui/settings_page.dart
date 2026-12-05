@@ -29,6 +29,7 @@ import '../data/local_background_controller.dart';
 import 'cloud_providers_page.dart';
 import 'local_runtime_screen.dart';
 import 'mobile_connector_card.dart';
+import 'phone_use_settings.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
 import 'widgets.dart';
@@ -351,6 +352,34 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                         controller: scope.gateway.wakeWord,
                       ),
                     ],
+                  ),
+                ),
+              ),
+            if (!isParkedAutomotive)
+              SettingsItem(
+                id: 'ng.phone_use',
+                category: SettingsCategory.device,
+                title: (_) => 'Phone use',
+                summary: (_) =>
+                    'Let Hermes (on this phone or a remote server) use this phone',
+                terms: (_) =>
+                    'phone use accessibility screen tap type calendar contacts remote server',
+                builder: (_) => NgCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: NgRow(
+                    key: const ValueKey('ng-settings-phone-use'),
+                    icon: Icons.touch_app_rounded,
+                    title: 'Phone use',
+                    subtitle:
+                        'Let Hermes (on this phone or a remote server) use this phone',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PhoneUseSettingsPage(),
+                      ),
+                    ),
                   ),
                 ),
               ),

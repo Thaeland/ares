@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ares_phone_use_accessibility_label">Ares phone use</string>
+    <string name="ares_phone_use_notifications_label">Ares phone use (notifications)</string>
+    <string name="ares_phone_use_accessibility_summary">Lets on-device Hermes read the screen and tap, type and swipe when you ask it to.</string>
+    <string name="ares_phone_use_accessibility_description">Ares phone use lets the Hermes assistant running on this phone read what is on screen and act for you (tap, type, swipe, go back/home, take screenshots) — only when you ask, and only while Phone use is switched on in Ares Settings. State-changing actions ask for your approval unless you allow them. It never reads or types in password fields, never acts inside Ares itself, and keeps an action log you can view in Ares → Settings → Phone use. Nothing leaves your phone through this service.</string>
+</resources>
