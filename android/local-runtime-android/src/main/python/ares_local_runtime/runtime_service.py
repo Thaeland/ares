@@ -200,11 +200,98 @@ def prepare_mobile_environment(
     return dict(_ENV_STATE)
 
 
-_SELFTEST_CODE = (
-    "import json,sys,ssl,sqlite3;"
-    "print(json.dumps({'version':sys.version,'executable':sys.executable,'platform':sys.platform,"
-    "'ssl':ssl.OPENSSL_VERSION,'sqlite3':sqlite3.sqlite_version}))"
+_SELFTEST_CODE = r'''
+import importlib.metadata
+import json
+import sqlite3
+import ssl
+import sys
+
+import _cffi_backend
+import cffi
+ffi = cffi.FFI()
+cffi_buf = ffi.new("uint8_t[]", b"ares")
+assert ffi.string(cffi_buf, 4) == b"ares"
+
+import cryptography
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+private_pem = private_key.private_bytes(
+    serialization.Encoding.PEM,
+    serialization.PrivateFormat.PKCS8,
+    serialization.NoEncryption(),
 )
+loaded_key = serialization.load_pem_private_key(private_pem, password=None)
+message = b"ares-android-native-crypto"
+signature = loaded_key.sign(message, padding.PKCS1v15(), hashes.SHA256())
+loaded_key.public_key().verify(signature, message, padding.PKCS1v15(), hashes.SHA256())
+fernet = Fernet(Fernet.generate_key())
+assert fernet.decrypt(fernet.encrypt(message)) == message
+
+from google.oauth2 import service_account
+google_info = {
+    "type": "service_account",
+    "project_id": "ares-import-proof",
+    "private_key_id": "local-proof",
+    "private_key": private_pem.decode("ascii"),
+    "client_email": "proof@ares-import-proof.iam.gserviceaccount.com",
+    "client_id": "1234567890",
+    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+}
+google_credentials = service_account.Credentials.from_service_account_info(
+    google_info, scopes=["https://www.googleapis.com/auth/cloud-platform"],
+)
+google_assertion = google_credentials._make_authorization_grant_assertion()
+assert isinstance(google_assertion, (str, bytes)) and google_assertion.count(b"." if isinstance(google_assertion, bytes) else ".") == 2
+
+from azure.identity import ClientSecretCredential
+import msal
+azure_credential = ClientSecretCredential("proof-tenant", "proof-client", "not-a-real-secret")
+assert azure_credential is not None
+
+import rpds
+rpds_map = rpds.HashTrieMap({"native": True}).insert("cp314", True)
+assert rpds_map["native"] is True and rpds_map["cp314"] is True
+
+hermes_provider_adapters = {}
+if sys.platform == "android":
+    from agent import azure_identity_adapter, vertex_adapter
+    assert vertex_adapter._ensure_google_auth() is True
+    assert azure_identity_adapter.has_azure_identity_installed() is True
+    assert azure_identity_adapter._install_failure(allow_install=False) is None
+    hermes_provider_adapters = {
+        "vertex_adapter_google_auth": True,
+        "azure_identity_adapter_import": True,
+    }
+
+print(json.dumps({
+    "version": sys.version,
+    "executable": sys.executable,
+    "platform": sys.platform,
+    "ssl": ssl.OPENSSL_VERSION,
+    "sqlite3": sqlite3.sqlite_version,
+    "native_dependency_proof": {
+        "cffi_version": importlib.metadata.version("cffi"),
+        "cffi_backend": getattr(_cffi_backend, "__file__", "built-in"),
+        "cffi_buffer_roundtrip": True,
+        "cryptography_version": cryptography.__version__,
+        "rsa_pkcs8_load_sign_verify": True,
+        "fernet_roundtrip": True,
+        "google_auth_version": importlib.metadata.version("google-auth"),
+        "google_service_account_jwt_assertion": True,
+        "azure_identity_version": importlib.metadata.version("azure-identity"),
+        "msal_version": importlib.metadata.version("msal"),
+        "azure_client_secret_credential_constructed": True,
+        "rpds_version": importlib.metadata.version("rpds-py"),
+        "rpds_map_operation": True,
+        "hermes_provider_adapters": hermes_provider_adapters,
+        "network_requests": 0,
+    },
+}))
+'''
 
 
 def run_python_cli_selftest(home_dir: str, *, environ: dict[str, str] | None = None, timeout: float = 120.0) -> dict[str, Any]:

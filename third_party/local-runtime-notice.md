@@ -32,10 +32,15 @@ only after explicit user confirmation.
    - Chaquopy Gradle plugin `17.2.0`: MIT (`third_party/licenses/chaquopy-MIT.txt`)
    - Embedded CPython `3.14.8`: PSF-2.0 (`https://docs.python.org/3/license.html`)
 
-4. **Cross-Compiled Android ARM64 `cp314` Native Wheels**
+4. **Cross-Compiled Android ARM64 Native Wheels**
    - `pydantic-core==2.50.1`: MIT
    - `jiter==0.17.0`: MIT
    - `psutil==8.0.0` (commit `380bd2b59c67b0e1b04bbf3a90b11744f4f96644`): BSD-3-Clause
+   - `cffi==2.1.1`: MIT-0; statically linked `libffi==3.5.2`: MIT
+   - `cryptography==50.0.2`: Apache-2.0 OR BSD-3-Clause; statically linked `OpenSSL==3.5.9`: Apache-2.0
+   - `rpds-py==2026.9.1`: MIT
+   - All six target Android API 24 `arm64-v8a` on CPython 3.14 (cryptography uses upstream `cp314-abi3`),
+     are 16 KB aligned, and have no runtime dependency on Chaquopy's renamed OpenSSL libraries.
 
 5. **Weak-Copyleft (`MPL-2.0`) Python Packages in Locked Mobile Closure**
    The locked wheel closure (`android/local-runtime/requirements-hermes-mobile-android-314.lock`)
@@ -45,11 +50,14 @@ only after explicit user confirmation.
    - `tqdm==4.70.1` (MPL-2.0 AND MIT) — https://github.com/tqdm/tqdm
    Zero GPL or AGPL packages are included (`pillow-heif` and broken `resvg-py` are explicitly excluded).
 
-6. **Cloud Provider SDKs (full runtime; unmodified pure-Python PyPI wheels)**
+6. **Cloud Provider SDKs (full runtime)**
    - `anthropic==0.125.0` (MIT), `docstring-parser==0.18.0` (MIT)
    - `mistralai==2.10.1` (Apache-2.0), `eval-type-backport==0.4.0` (MIT), `jsonpath-python==1.1.6` (MIT),
      `opentelemetry-api==1.45.2` / `opentelemetry-semantic-conventions==0.66b2` (Apache-2.0)
    - `boto3==1.43.115` / `botocore==1.43.115` / `s3transfer==0.19.3` (Apache-2.0), `jmespath==1.1.0` (MIT)
+   - `google-auth==2.62.0` (Apache-2.0), `pyasn1==0.6.5` / `pyasn1-modules==0.4.2` (BSD-2-Clause)
+   - `azure-identity==1.26.0` / `azure-core==1.41.0` / `msal==1.39.0` / `msal-extensions==1.3.1` (MIT)
+   - `pycparser==3.11` (BSD-3-Clause)
    - `python-dateutil==2.9.0.post0` (Apache-2.0 / BSD-3-Clause), `six==1.17.0` (MIT)
 
 7. **`libhermes_python.so` python3 CLI launcher**

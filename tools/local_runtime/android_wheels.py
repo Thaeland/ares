@@ -1,7 +1,7 @@
 """Reproducible Android ARM64 CPython 3.14 wheel builder and ELF/tag/RECORD auditor.
 
 Builds pinned native Android wheels (`android_24_arm64_v8a`, CPython 3.14, 16 KB page
-aligned, explicitly linked against Chaquopy `libpython3.14.so`) from official verified
+aligned, explicitly linked against the appropriate Chaquopy CPython shared library) from official verified
 source archives without mutating host toolchains or system temporary directories.
 """
 
@@ -74,6 +74,35 @@ WHEEL_SOURCES: dict[str, dict[str, Any]] = {
         "license": "BSD-3-Clause",
         "kind": "psutil-c",
     },
+    "cffi": {
+        "name": "cffi",
+        "version": "2.1.1",
+        "filename": "cffi-2.1.1.tar.gz",
+        "url": "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz",
+        "sha256": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be",
+        "license": "MIT-0",
+        "kind": "cffi-c",
+    },
+    "cryptography": {
+        "name": "cryptography",
+        "version": "50.0.2",
+        "filename": "cryptography-50.0.2.tar.gz",
+        "url": "https://files.pythonhosted.org/packages/9d/af/182eb91b0df3fe75c4d9f26fe70684569566745f6ba7e5c9c73a862c5252/cryptography-50.0.2.tar.gz",
+        "sha256": "7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5",
+        "license": "Apache-2.0 OR BSD-3-Clause",
+        "kind": "maturin",
+        "abi3": True,
+        "static_openssl": True,
+    },
+    "rpds-py": {
+        "name": "rpds_py",
+        "version": "2026.9.1",
+        "filename": "rpds_py-2026.9.1.tar.gz",
+        "url": "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz",
+        "sha256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12",
+        "license": "MIT",
+        "kind": "maturin",
+    },
 }
 
 TOOLCHAIN_SOURCES: dict[str, dict[str, str]] = {
@@ -94,6 +123,18 @@ TOOLCHAIN_SOURCES: dict[str, dict[str, str]] = {
         "url": "https://static.rust-lang.org/dist/rust-std-1.99.1-aarch64-linux-android.tar.xz",
         "sha256": "7463b06bb5f734c02d3bac967538b4de4da910fb90668398bc21b10b5620e35d",
         "license": "MIT OR Apache-2.0",
+    },
+    "openssl-3.5.9": {
+        "filename": "openssl-3.5.9.tar.gz",
+        "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
+        "sha256": "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a",
+        "license": "Apache-2.0",
+    },
+    "libffi-3.5.2": {
+        "filename": "libffi-3.5.2.tar.gz",
+        "url": "https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz",
+        "sha256": "f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc",
+        "license": "MIT",
     },
 }
 
@@ -370,6 +411,7 @@ def rewrite_wheel_tags_and_record(
     target_abi_tag: str,
     target_plat_tag: str,
     rename_so_map: Mapping[str, str] | None = None,
+    extra_dist_info_files: Mapping[str, bytes] | None = None,
 ) -> Path:
     """Repackage a freshly cross-built wheel with PEP 738 Android tag & freshly computed RECORD."""
     stem_parts = src_wheel.name[:-4].split("-")
@@ -409,6 +451,10 @@ def rewrite_wheel_tags_and_record(
             entries.append((new_name, data))
 
     record_name = f"{dist_info}/RECORD"
+    for rel_name, data in (extra_dist_info_files or {}).items():
+        if rel_name.startswith("/") or ".." in rel_name.split("/"):
+            raise ValueError(f"Unsafe extra dist-info path: {rel_name}")
+        entries.append((f"{dist_info}/{rel_name}", data))
     record_rows: list[str] = []
     with zipfile.ZipFile(dest_wheel, "w", compression=zipfile.ZIP_DEFLATED) as out_zf:
         for name, data in sorted(entries, key=lambda x: x[0]):
@@ -460,6 +506,97 @@ def _safe_extract_tar(archive_path: Path, dest_dir: Path) -> Path:
     return children[0]
 
 
+def build_static_openssl(*, build_root: Path, ndk_bin: Path) -> Path:
+    """Cross-compile pinned OpenSSL as private static archives for cryptography.
+
+    Static linking deliberately avoids any runtime dependency on Chaquopy's renamed
+    libcrypto_python.so/libssl_python.so. Only the requested Android target libraries
+    are installed; OpenSSL tests and command-line applications are not packaged.
+    """
+    spec = TOOLCHAIN_SOURCES["openssl-3.5.9"]
+    archive = _ensure_source(spec, build_root / "sources")
+    work_dir = build_root / "scratch" / "build-openssl"
+    src_dir = _safe_extract_tar(archive, work_dir / "src")
+    prefix = build_root / "openssl-android-arm64"
+    required = (prefix / "include/openssl/ssl.h", prefix / "lib/libssl.a", prefix / "lib/libcrypto.a")
+    if all(path.is_file() for path in required) and (work_dir / "src/openssl-3.5.9/LICENSE.txt").is_file():
+        return prefix
+    if prefix.exists():
+        shutil.rmtree(prefix)
+    prefix.mkdir(parents=True)
+
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    env["PATH"] = f"{ndk_bin}:{env.get('PATH', '')}"
+    ndk_root = ndk_bin.parents[4]
+    env["ANDROID_NDK_ROOT"] = str(ndk_root)
+    env["ANDROID_NDK_HOME"] = str(ndk_root)
+    env["TMPDIR"] = str(build_root / "scratch/tmp")
+    Path(env["TMPDIR"]).mkdir(parents=True, exist_ok=True)
+    configure = [
+        str(src_dir / "Configure"),
+        "android-arm64",
+        f"-D__ANDROID_API__={DEFAULT_MIN_API}",
+        "-fPIC",
+        "no-shared",
+        "no-tests",
+        "no-docs",
+        f"--prefix={prefix}",
+        f"--openssldir={prefix / 'ssl'}",
+    ]
+    subprocess.run(configure, cwd=src_dir, env=env, check=True)
+    subprocess.run(["make", "-j2"], cwd=src_dir, env=env, check=True)
+    subprocess.run(["make", "install_sw"], cwd=src_dir, env=env, check=True)
+    for required in (prefix / "include/openssl/ssl.h", prefix / "lib/libssl.a", prefix / "lib/libcrypto.a"):
+        if not required.is_file():
+            raise RuntimeError(f"Static OpenSSL build did not produce {required}")
+    return prefix
+
+
+def build_static_libffi(*, build_root: Path, ndk_bin: Path) -> Path:
+    """Cross-compile pinned libffi as a private static archive for _cffi_backend."""
+    spec = TOOLCHAIN_SOURCES["libffi-3.5.2"]
+    archive = _ensure_source(spec, build_root / "sources")
+    work_dir = build_root / "scratch" / "build-libffi"
+    src_dir = _safe_extract_tar(archive, work_dir / "src")
+    prefix = build_root / "libffi-android-arm64"
+    if (prefix / "include/ffi.h").is_file() and (prefix / "lib/libffi.a").is_file():
+        return prefix
+    if prefix.exists():
+        shutil.rmtree(prefix)
+    prefix.mkdir(parents=True)
+
+    clang = ndk_bin / f"aarch64-linux-android{DEFAULT_MIN_API}-clang"
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    env.update({
+        "PATH": f"{ndk_bin}:{env.get('PATH', '')}",
+        "CC": str(clang),
+        "AR": str(ndk_bin / "llvm-ar"),
+        "RANLIB": str(ndk_bin / "llvm-ranlib"),
+        "STRIP": str(ndk_bin / "llvm-strip"),
+        "CFLAGS": "-O2 -fPIC",
+        "TMPDIR": str(build_root / "scratch/tmp"),
+    })
+    Path(env["TMPDIR"]).mkdir(parents=True, exist_ok=True)
+    configure = [
+        str(src_dir / "configure"),
+        "--host=aarch64-linux-android",
+        "--enable-static",
+        "--disable-shared",
+        "--disable-docs",
+        f"--prefix={prefix}",
+        f"--libdir={prefix / 'lib'}",
+    ]
+    subprocess.run(configure, cwd=src_dir, env=env, check=True)
+    subprocess.run(["make", "-j2"], cwd=src_dir, env=env, check=True)
+    subprocess.run(["make", "install"], cwd=src_dir, env=env, check=True)
+    for required in (prefix / "include/ffi.h", prefix / "lib/libffi.a"):
+        if not required.is_file():
+            raise RuntimeError(f"Static libffi build did not produce {required}")
+    return prefix
+
+
 def build_maturin_wheel(
     pkg_key: str,
     *,
@@ -470,18 +607,21 @@ def build_maturin_wheel(
     rust_toolchain: Path,
     maturin_bin: Path,
 ) -> Path:
-    """Cross-compile a PyO3/maturin package (pydantic-core or jiter) for Android ARM64 cp314."""
+    """Cross-compile a PyO3/maturin package for Android ARM64 CPython 3.14."""
     spec = WHEEL_SOURCES[pkg_key]
+    abi3 = bool(spec.get("abi3", False))
     archive = _ensure_source(spec, build_root / "sources")
     work_dir = build_root / "scratch" / f"build-{pkg_key}"
     src_dir = _safe_extract_tar(archive, work_dir / "src")
     raw_out = work_dir / "raw-wheels"
+    if raw_out.exists():
+        shutil.rmtree(raw_out)
     raw_out.mkdir(parents=True, exist_ok=True)
 
     lib_dir = chaquopy_target_dir / "jniLibs/arm64-v8a"
     pyo3_cfg_path = work_dir / "pyo3-android-cp314.cfg"
     pyo3_cfg_path.write_text(
-        render_pyo3_config(python_version=DEFAULT_PYTHON, lib_dir=lib_dir, abi3=False),
+        render_pyo3_config(python_version=DEFAULT_PYTHON, lib_dir=lib_dir, abi3=abi3),
         encoding="utf-8",
     )
 
@@ -497,7 +637,10 @@ def build_maturin_wheel(
     env["RUSTC"] = str(rust_bin / "rustc")
     env["CARGO"] = str(rust_bin / "cargo")
     env["TMPDIR"] = str(build_root / "scratch/tmp")
+    Path(env["TMPDIR"]).mkdir(parents=True, exist_ok=True)
     env["CARGO_HOME"] = str(build_root / "cargo")
+    if sys.platform == "darwin":
+        env["DYLD_FALLBACK_LIBRARY_PATH"] = str(rust_toolchain / "lib")
     env["CARGO_TARGET_DIR"] = str(work_dir / "target")
     env["PYO3_CONFIG_FILE"] = str(pyo3_cfg_path)
     env["PYO3_CROSS_LIB_DIR"] = str(lib_dir)
@@ -508,22 +651,35 @@ def build_maturin_wheel(
     env["CXX_aarch64_linux_android"] = str(clangxx)
     env["AR_aarch64_linux_android"] = str(ar)
     env["RANLIB_aarch64_linux_android"] = str(ranlib)
-    env["CFLAGS_aarch64_linux_android"] = "-fPIC"
+    env["CFLAGS_aarch64_linux_android"] = f"-fPIC -I{chaquopy_target_dir / 'include/python3.14'}"
     env["ANDROID_API_LEVEL"] = str(DEFAULT_MIN_API)
-    # Explicit 16 KB page alignment + direct libpython3.14 linkage for Android Bionic dlopen.
+    # Explicit 16 KB page alignment + direct CPython linkage for Android Bionic dlopen.
+    python_link_lib = "python3" if abi3 else f"python{DEFAULT_PYTHON}"
     target_rustflags = " ".join([
         "-C", "link-arg=-Wl,-z,max-page-size=16384",
         "-C", "link-arg=-Wl,-z,common-page-size=16384",
         "-C", f"link-arg=-L{lib_dir}",
-        "-C", f"link-arg=-lpython{DEFAULT_PYTHON}",
+        "-C", "link-arg=-Wl,--no-as-needed",
+        "-C", f"link-arg=-l{python_link_lib}",
+        "-C", "link-arg=-Wl,--as-needed",
     ])
     env["CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS"] = target_rustflags
     env.pop("RUSTFLAGS", None)
+    if spec.get("static_openssl"):
+        openssl_dir = build_static_openssl(build_root=build_root, ndk_bin=ndk_bin)
+        env.update({
+            "OPENSSL_DIR": str(openssl_dir),
+            "OPENSSL_LIB_DIR": str(openssl_dir / "lib"),
+            "OPENSSL_INCLUDE_DIR": str(openssl_dir / "include"),
+            "OPENSSL_STATIC": "1",
+            "OPENSSL_NO_VENDOR": "1",
+        })
 
     cmd = [
         str(maturin_bin),
         "build",
         "--release",
+        "--locked",
         "--target",
         DEFAULT_TARGET_TRIPLE,
         "--compatibility",
@@ -552,13 +708,25 @@ def build_maturin_wheel(
                 if new_member != member:
                     rename_map[member] = new_member
 
+    extra_dist_info_files: dict[str, bytes] = {}
+    if spec.get("static_openssl"):
+        # The statically linked OpenSSL licence must travel with the native wheel.
+        openssl_license = build_root / "scratch/build-openssl/src/openssl-3.5.9/LICENSE.txt"
+        if not openssl_license.is_file():
+            raise FileNotFoundError(f"OpenSSL licence missing after static build: {openssl_license}")
+        extra_dist_info_files["licenses/LICENSE.openssl"] = openssl_license.read_bytes()
+    raw_parts = raw_whl.name[:-4].split("-")
+    raw_py_tag, raw_abi_tag = raw_parts[-3], raw_parts[-2]
+    if abi3 and "abi3" not in raw_abi_tag.split("."):
+        raise RuntimeError(f"Expected abi3 wheel for {pkg_key}, got {raw_whl.name}")
     final_whl = rewrite_wheel_tags_and_record(
         raw_whl,
         wheels_dir,
-        target_py_tag="cp314",
-        target_abi_tag="cp314",
+        target_py_tag=raw_py_tag if abi3 else "cp314",
+        target_abi_tag=raw_abi_tag if abi3 else "cp314",
         target_plat_tag=f"android_{DEFAULT_MIN_API}_{DEFAULT_ABI}",
         rename_so_map=rename_map,
+        extra_dist_info_files=extra_dist_info_files,
     )
     return final_whl
 
@@ -687,12 +855,111 @@ def build_psutil_wheel(
     return dest_wheel
 
 
+def build_cffi_wheel(
+    *,
+    build_root: Path,
+    wheels_dir: Path,
+    ndk_bin: Path,
+    chaquopy_target_dir: Path,
+) -> Path:
+    """Cross-compile cffi's C backend against static Android libffi and package cp314."""
+    spec = WHEEL_SOURCES["cffi"]
+    archive = _ensure_source(spec, build_root / "sources")
+    work_dir = build_root / "scratch" / "build-cffi"
+    src_dir = _safe_extract_tar(archive, work_dir / "src")
+    libffi_dir = build_static_libffi(build_root=build_root, ndk_bin=ndk_bin)
+
+    clang = ndk_bin / f"aarch64-linux-android{DEFAULT_MIN_API}-clang"
+    include_dir = chaquopy_target_dir / "include/python3.14"
+    python_lib_dir = chaquopy_target_dir / "jniLibs/arm64-v8a"
+    so_name = "_cffi_backend.cpython-314-aarch64-linux-android.so"
+    out_so = work_dir / so_name
+    compile_cmd = [
+        str(clang),
+        "-shared",
+        "-fPIC",
+        "-O2",
+        "-DFFI_BUILDING=1",
+        "-DUSE__THREAD",
+        "-DHAVE_SYNC_SYNCHRONIZE",
+        f"-I{include_dir}",
+        f"-I{libffi_dir / 'include'}",
+        f"-I{src_dir / 'src/c'}",
+        str(src_dir / "src/c/_cffi_backend.c"),
+        str(libffi_dir / "lib/libffi.a"),
+        f"-L{python_lib_dir}",
+        f"-lpython{DEFAULT_PYTHON}",
+        "-Wl,-z,max-page-size=16384",
+        "-Wl,-z,common-page-size=16384",
+        "-Wl,--exclude-libs,ALL",
+        f"-Wl,-soname,{so_name}",
+        "-o",
+        str(out_so),
+    ]
+    subprocess.run(compile_cmd, check=True)
+
+    version = str(spec["version"])
+    tag = f"cp314-cp314-android_{DEFAULT_MIN_API}_{DEFAULT_ABI}"
+    dist_info = f"cffi-{version}.dist-info"
+    dest_wheel = wheels_dir / f"cffi-{version}-{tag}.whl"
+    wheels_dir.mkdir(parents=True, exist_ok=True)
+    files: list[tuple[str, bytes]] = []
+    for path in sorted((src_dir / "src/cffi").rglob("*")):
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix not in {".pyc", ".pyo"}:
+            files.append((str(path.relative_to(src_dir / "src")), path.read_bytes()))
+    files.append((so_name, out_so.read_bytes()))
+
+    # Preserve upstream's complete metadata and add the static libffi licence.
+    files.append((f"{dist_info}/METADATA", (src_dir / "PKG-INFO").read_bytes()))
+    files.append((f"{dist_info}/licenses/LICENSE", (src_dir / "LICENSE").read_bytes()))
+    libffi_license = build_root / "scratch/build-libffi/src/libffi-3.5.2/LICENSE"
+    if not libffi_license.is_file():
+        raise FileNotFoundError(f"libffi licence missing after static build: {libffi_license}")
+    files.append((f"{dist_info}/licenses/LICENSE.libffi", libffi_license.read_bytes()))
+    wheel_meta = "\n".join([
+        "Wheel-Version: 1.0",
+        "Generator: ares-android-wheel-builder",
+        "Root-Is-Purelib: false",
+        f"Tag: {tag}",
+        "",
+    ]).encode("utf-8")
+    files.extend([
+        (f"{dist_info}/WHEEL", wheel_meta),
+        (f"{dist_info}/top_level.txt", b"_cffi_backend\ncffi\n"),
+        (f"{dist_info}/source_provenance.json", json.dumps({
+            "cffi_sdist_sha256": spec["sha256"],
+            "libffi": TOOLCHAIN_SOURCES["libffi-3.5.2"],
+            "linkage": "static libffi; dynamic Chaquopy libpython3.14.so",
+        }, sort_keys=True).encode("utf-8")),
+    ])
+
+    record_name = f"{dist_info}/RECORD"
+    record_rows: list[str] = []
+    with zipfile.ZipFile(dest_wheel, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name, data in sorted(files, key=lambda x: x[0]):
+            zi = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.external_attr = (0o755 if name.endswith(".so") else 0o644) << 16
+            zf.writestr(zi, data)
+            record_rows.append(f"{name},{_record_digest(data)},{len(data)}")
+        record_rows.append(f"{record_name},,")
+        rec_zi = zipfile.ZipInfo(record_name, date_time=(2026, 1, 1, 0, 0, 0))
+        rec_zi.compress_type = zipfile.ZIP_DEFLATED
+        rec_zi.external_attr = 0o644 << 16
+        zf.writestr(rec_zi, ("\n".join(record_rows) + "\n").encode("utf-8"))
+    return dest_wheel
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build and audit Android ARM64 cp314 wheels.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_build = sub.add_parser("build")
-    p_build.add_argument("--package", choices=["pydantic-core", "jiter", "psutil", "all"], default="all")
+    p_build.add_argument(
+        "--package",
+        choices=["pydantic-core", "jiter", "psutil", "cffi", "cryptography", "rpds-py", "all"],
+        default="all",
+    )
     p_build.add_argument("--build-root", type=Path, default=Path("build/local-runtime"))
     p_build.add_argument("--wheels-dir", type=Path, default=Path("build/local-runtime/wheels"))
     p_build.add_argument("--ndk-root", type=Path)
@@ -714,12 +981,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         rust_toolchain = build_root / "rust-toolchain"
         maturin_bin = build_root / "wheel-builder-venv/bin/maturin"
 
-        targets = ["psutil", "jiter", "pydantic-core"] if args.package == "all" else [args.package]
+        targets = ["psutil", "jiter", "pydantic-core", "cffi", "cryptography", "rpds-py"] if args.package == "all" else [args.package]
         reports: list[dict[str, Any]] = []
         for pkg in targets:
             print(f"=== Building {pkg} for android_{DEFAULT_MIN_API}_{DEFAULT_ABI} cp{DEFAULT_PYTHON} ===", flush=True)
             if pkg == "psutil":
                 whl = build_psutil_wheel(
+                    build_root=build_root,
+                    wheels_dir=wheels_dir,
+                    ndk_bin=ndk_bin,
+                    chaquopy_target_dir=chaquopy_target,
+                )
+            elif pkg == "cffi":
+                whl = build_cffi_wheel(
                     build_root=build_root,
                     wheels_dir=wheels_dir,
                     ndk_bin=ndk_bin,

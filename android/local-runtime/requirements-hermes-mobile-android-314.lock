@@ -1,10 +1,11 @@
 # Mobile-runtime Android ARM64 (API 24+, CPython 3.14) locked wheel closure.
-# Generated from verified PyPI PEP 738 / pure-Python wheels plus 3 locally cross-compiled
-# Android ARM64 cp314 wheels (pydantic-core==2.50.1, jiter==0.17.0, psutil==8.0.0@380bd2b5).
+# Generated from verified PyPI PEP 738 / pure-Python wheels plus 6 locally cross-compiled
+# Android ARM64 native wheels (pydantic-core, jiter, psutil, cffi, cryptography, rpds-py).
+# cryptography 50.0.2 uses cp314-abi3 and statically linked OpenSSL 3.5.9; cffi uses static libffi 3.5.2.
 # Excludes GPLv2 pillow-heif, broken resvg-py, desktop watchfiles/httptools/browser-harness/
-# firecrawl-anydoc/Pillow, and optional cryptography/cffi (measured separately).
-# Full-runtime additions (fork uv.lock versions, pure-Python py3-none-any): anthropic, mistralai,
-# boto3/botocore (+ closures); python-dateutil aligned to the fork pin 2.9.0.post0 (botocore <3).
+# firecrawl-anydoc/Pillow. Vertex/Azure auth SDK closures and MCP's native rpds-py are included.
+# Full-runtime additions use fork uv.lock versions: anthropic, mistralai, boto3/botocore,
+# google-auth, azure-identity; python-dateutil is aligned to 2.9.0.post0 (botocore <3).
 # aiohappyeyeballs-2.7.1-py3-none-any.whl
 aiohappyeyeballs==2.7.1 \
     --hash=sha256:9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472
@@ -29,6 +30,12 @@ anyio==4.16.0 \
 # attrs-26.1.0-py3-none-any.whl
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309
+# azure_core-1.41.0-py3-none-any.whl
+azure-core==1.41.0 \
+    --hash=sha256:522b4011e8180b1a3dcd2024396a4e7fe9ac37fb8597db47163d230b5efe892d
+# azure_identity-1.26.0-py3-none-any.whl
+azure-identity==1.26.0 \
+    --hash=sha256:3c60d9682b3ac01507388d474cb5a5ffbe54152a96b6cdcaa7013da9315cf186
 # boto3-1.43.115-py3-none-any.whl
 boto3==1.43.115 \
     --hash=sha256:6667a0c21d48dc125dbba88444bc8a601ce881a99341a0e6169f9333898e620d
@@ -38,6 +45,9 @@ botocore==1.43.115 \
 # certifi-2026.10.19-py3-none-any.whl
 certifi==2026.10.19 \
     --hash=sha256:42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b
+# cffi-2.1.1-cp314-cp314-android_24_arm64_v8a.whl
+cffi==2.1.1 \
+    --hash=sha256:b3b439632759c1ed699871964cdd24ce0f1ee3c07e7c55bddfff7dc6cb3ca783
 # charset_normalizer-3.5.3-cp314-cp314-android_24_arm64_v8a.whl
 charset-normalizer==3.5.3 \
     --hash=sha256:c39a4fe28a16e8fa667c55c154f62c6c3cd9ca2491cca9f16330dd7360d05b76
@@ -47,6 +57,9 @@ click==8.5.1 \
 # croniter-6.2.4-py3-none-any.whl
 croniter==6.2.4 \
     --hash=sha256:8ef3d544107a5c05a150a2d78f8bf5a8eb9c5c4d93405a736b824109574e3f4d
+# cryptography-50.0.2-cp314-abi3-android_24_arm64_v8a.whl
+cryptography==50.0.2 \
+    --hash=sha256:89034a193409c156be9f6d03b0f25aa13debcca68ce5dcbfc359f8b287882ce9
 # distro-1.9.0-py3-none-any.whl
 distro==1.9.0 \
     --hash=sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2
@@ -65,6 +78,9 @@ fire==0.7.1 \
 # frozenlist-1.8.0-py3-none-any.whl
 frozenlist==1.8.0 \
     --hash=sha256:0c18a16eab41e82c295618a77502e17b195883241c563b00f0aa5106fc4eaa0d
+# google_auth-2.62.0-py3-none-any.whl
+google-auth==2.62.0 \
+    --hash=sha256:4ff4319aeb4ad128409759d397a9fcafad126d0031d241cc0dd6b9a00b43e3f3
 # h11-0.16.0-py3-none-any.whl
 h11==0.16.0 \
     --hash=sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86
@@ -104,6 +120,12 @@ mdurl==0.1.2 \
 # mistralai-2.10.1-py3-none-any.whl
 mistralai==2.10.1 \
     --hash=sha256:443b306392ae1e86edaec39dbafcf79deb735799a00abef4611531004e22b1b2
+# msal-1.39.0-py3-none-any.whl
+msal==1.39.0 \
+    --hash=sha256:2d2577886906cd7293850dffa2da29119966c213bfc6ec0cecf8bf7621e1ca77
+# msal_extensions-1.3.1-py3-none-any.whl
+msal-extensions==1.3.1 \
+    --hash=sha256:96d3de4d034504e969ac5e85bae8106c8373b5c6568e4c8fa7af2eca9dbe6bca
 # multidict-7.2.1-py3-none-any.whl
 multidict==7.2.1 \
     --hash=sha256:08ea94663d9e7c25d14d78222f7aee906c472d4837766bec62477c38f6e419dc
@@ -131,6 +153,15 @@ propcache==0.5.4 \
 # psutil-8.0.0-cp314-cp314-android_24_arm64_v8a.whl
 psutil==8.0.0 \
     --hash=sha256:0a4e47e1f1933317aa4af63f857239ce1061a9fd154de59685a43ea417be2579
+# pyasn1-0.6.5-py3-none-any.whl
+pyasn1==0.6.5 \
+    --hash=sha256:4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587
+# pyasn1_modules-0.4.2-py3-none-any.whl
+pyasn1-modules==0.4.2 \
+    --hash=sha256:29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a
+# pycparser-3.11-py3-none-any.whl
+pycparser==3.11 \
+    --hash=sha256:51d5a8ba2be0bbe440b99d2112604c95bbbc3c2748a64260186c541e1729cd80
 # ptyprocess-0.7.0-py2.py3-none-any.whl
 ptyprocess==0.7.0 \
     --hash=sha256:4b41f3967fce3af57cc7e94b888626c18bf37a083e3651ca8feeb66d492fef35
@@ -167,6 +198,9 @@ requests==2.34.2 \
 # rich-14.3.4-py3-none-any.whl
 rich==14.3.4 \
     --hash=sha256:07e7adb4690f68864777b1450859253bed81a99a31ac321ac1817b2313558952
+# rpds_py-2026.9.1-cp314-cp314-android_24_arm64_v8a.whl
+rpds-py==2026.9.1 \
+    --hash=sha256:6c03fd34a48cf0b0f378a748f76041d0a41b79fdcd685da0ec182e9dd31cc39f
 # ruamel.yaml-0.18.16-py3-none-any.whl
 ruamel.yaml==0.18.16 \
     --hash=sha256:048f26d64245bae57a4f9ef6feb5b552a386830ef7a826f235ffb804c59efbba

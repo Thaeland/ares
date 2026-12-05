@@ -126,11 +126,28 @@ class WheelAuditTests(unittest.TestCase):
         self.assertIn("abi3=false", cfg)
 
     def test_source_manifest_pins_exact_sha256_and_permissive_licenses(self) -> None:
-        for key in ("pydantic-core", "jiter", "psutil"):
+        for key in ("pydantic-core", "jiter", "psutil", "cffi", "cryptography", "rpds-py"):
             spec = android_wheels.WHEEL_SOURCES[key]
             self.assertEqual(len(spec["sha256"]), 64)
             self.assertTrue(spec["url"].startswith("https://"))
             self.assertNotIn("GPL", spec["license"].upper())
+
+    def test_crypto_native_sources_are_pinned_and_statically_linked(self) -> None:
+        self.assertTrue(android_wheels.WHEEL_SOURCES["cryptography"]["abi3"])
+        self.assertTrue(android_wheels.WHEEL_SOURCES["cryptography"]["static_openssl"])
+        self.assertEqual(android_wheels.WHEEL_SOURCES["cffi"]["kind"], "cffi-c")
+        for key in ("openssl-3.5.9", "libffi-3.5.2"):
+            spec = android_wheels.TOOLCHAIN_SOURCES[key]
+            self.assertEqual(len(spec["sha256"]), 64)
+            self.assertTrue(spec["url"].startswith("https://"))
+            self.assertNotIn("GPL", spec["license"].upper())
+
+    def test_abi3_pyo3_config_links_chaquopy_libpython3(self) -> None:
+        cfg = android_wheels.render_pyo3_config(
+            python_version="3.14", lib_dir=Path("/target/jniLibs/arm64-v8a"), abi3=True,
+        )
+        self.assertIn("lib_name=python3\n", cfg)
+        self.assertIn("abi3=true", cfg)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,15 @@ class FullRuntimeContractTest {
     }
 
     @Test
+    fun vertexAzureAndMcpNativeDependenciesAreDeclaredAvailable() {
+        assertEquals(
+            listOf("openai", "anthropic", "mistralai", "boto3", "google-auth", "azure-identity"),
+            FullRuntimeContract.bundledProviderSdks,
+        )
+        assertTrue(FullRuntimeContract.unavailableProviderSdks.isEmpty())
+    }
+
+    @Test
     fun backgroundEnabledReplyCarriesOkAndEnabledOnTopOfStatus() {
         val status = mapOf("runtimeState" to "running", "backgroundEnabled" to true, "backgroundWorkCount" to 0)
         val on = FullRuntimeContract.backgroundEnabledReply(status, enabled = true)
