@@ -443,7 +443,12 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       }
     } catch (_) {
       if (_current(generation) && identical(_session, session)) {
-        await _finish(_OAuthNotice.pollFailed, cancel: true);
+        final restore = widget.flowStore != null;
+        await _finish(
+          _OAuthNotice.pollFailed,
+          cancel: !restore,
+          preservePending: restore,
+        );
       }
     } finally {
       if (identical(_polling, session)) _polling = null;
@@ -498,12 +503,9 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       widget.onProviderChanged?.call();
     } catch (_) {
       if (!_current(generation)) return;
-      final store = widget.flowStore;
-      if (store != null) {
-        _ignorePreferenceWrite(
-          store.clear(widget.connection, providerId: providerId),
-        );
-      }
+      // Approval is durable on the host. A transient catalog/readback failure
+      // (notably while a local runtime changes its loopback endpoint on
+      // resume) must not erase the restorable session before Connected.
       setState(() {
         // Do not retain a pre-approval logged-in snapshot on failed readback.
         _providers = const [];
