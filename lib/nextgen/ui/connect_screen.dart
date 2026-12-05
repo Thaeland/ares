@@ -27,6 +27,7 @@ import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'brand.dart' show NgSetupBrandHeader;
 import 'certificate_picker.dart';
+import 'cloud_providers_page.dart';
 import 'local_runtime_screen.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
@@ -860,20 +861,36 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
               key: const ValueKey('ng-connect-run-local'),
               icon: Icons.phone_android_rounded,
               title: ngL.ng_local_run_on_device,
-              subtitle: ngL.ng_local_run_on_device_subtitle,
-              trailing: NgPill(
-                ngL.ng_local_experimental_badge,
-                tone: NgTone.warning,
-              ),
+              subtitle: localCtrl.capabilities.basicChatTextOnly
+                  ? ngL.ng_local_run_on_device_subtitle
+                  : ngL.ng_local_full_subtitle,
+              trailing: localCtrl.capabilities.basicChatTextOnly
+                  ? NgPill(
+                      ngL.ng_local_experimental_badge,
+                      tone: NgTone.warning,
+                    )
+                  : NgPill(ngL.ng_local_badge_on_device, tone: NgTone.accent),
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => NgLocalRuntimeScreen(
                       connManager: widget.connManager,
                       controller: localCtrl,
+                      // The account is saved; offer the optional cloud
+                      // provider step before entering the app.
                       onConnected: (saved) {
-                        Navigator.of(context).pop();
-                        widget.onConnected(saved);
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (stepContext) =>
+                                NgCloudProviderOnboardingStep(
+                                  connection: saved,
+                                  onDone: () {
+                                    Navigator.of(stepContext).pop();
+                                    widget.onConnected(saved);
+                                  },
+                                ),
+                          ),
+                        );
                       },
                     ),
                   ),

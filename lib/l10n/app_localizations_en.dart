@@ -15910,4 +15910,151 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ng_local_unsupported_message =>
       'On-device Local Hermes is unavailable on this build or device.';
+
+  @override
+  String get ng_local_badge_on_device => 'On device';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'Run Hermes on this phone. Chat offline with the on-device model, or connect a cloud provider for tools.';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes runs on this device with its tools. The on-device model is text only and works only while Ares is open; cloud models can use tools and keep working in the background.';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes is running on this device.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'This chat uses the on-device model: text only, no tools, and it works only while Ares is open. Pick a cloud model to use tools.';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model can use tools here: $toolsets.';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model has no tools turned on here, so it answers in text only.';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens tokens';
+  }
+
+  @override
+  String get ng_model_badge_on_device =>
+      'On device · text only · foreground only';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'Tools: $toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'No tools';
+
+  @override
+  String get ng_cloud_providers => 'Cloud providers';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'API keys and provider sign-in for Hermes on this device';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'Add a key or sign in so Hermes on this device can use cloud models. What you type goes straight to Hermes on this device; Ares doesn\'t keep a copy.';
+
+  @override
+  String get ng_cloud_api_keys => 'API keys';
+
+  @override
+  String get ng_cloud_key_saved => 'Saved';
+
+  @override
+  String get ng_cloud_key_not_set => 'Not set';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return '$provider API key';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API key';
+
+  @override
+  String get ng_cloud_key_save => 'Check and save';
+
+  @override
+  String get ng_cloud_key_remove => 'Remove key';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return '$provider key saved';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return '$provider key removed';
+  }
+
+  @override
+  String get ng_cloud_key_rejected =>
+      'That key was rejected. Check it and try again.';
+
+  @override
+  String get ng_cloud_key_save_failed =>
+      'Couldn\'t save the key. Nothing was changed.';
+
+  @override
+  String get ng_cloud_keys_unavailable =>
+      'Couldn\'t load provider keys from Hermes on this device.';
+
+  @override
+  String get ng_cloud_no_keys => 'This Hermes doesn\'t list any provider keys.';
+
+  @override
+  String get ng_cloud_more => 'More';
+
+  @override
+  String get ng_cloud_default_model => 'Default model';
+
+  @override
+  String get ng_cloud_default_model_subtitle =>
+      'Choose the model new chats use, local or cloud';
+
+  @override
+  String get ng_onboarding_cloud_title => 'Connect a cloud provider (optional)';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      'The on-device model chats offline, text only. Connect a cloud provider to let Hermes use tools and keep working in the background. You can do this later in Settings → Local Hermes.';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'Connect a cloud provider';
+
+  @override
+  String get ng_onboarding_cloud_skip => 'Skip for now';
+
+  @override
+  String get ng_local_background_title =>
+      'Keep working in background for cloud models';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'Cloud-model chats keep running with a notification after you leave Ares. The on-device model only runs while Ares is open.';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'Allow notifications for Ares to keep working in the background.';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'This build can\'t keep Hermes running in the background yet.';
+
+  @override
+  String get ng_local_background_failed =>
+      'Couldn\'t change background operation. Try again.';
 }

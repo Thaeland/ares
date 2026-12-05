@@ -26,6 +26,8 @@ import '../../core/widgets/voice_live_controls.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import '../../core/services/local_runtime_platform.dart';
+import '../data/local_background_controller.dart';
+import 'cloud_providers_page.dart';
 import 'local_runtime_screen.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
@@ -33,9 +35,17 @@ import 'widgets.dart';
 import '../nextgen_l10n.dart';
 
 class NgSettingsPage extends StatefulWidget {
-  const NgSettingsPage({super.key, this.initialCategory, this.initialTarget});
+  const NgSettingsPage({
+    super.key,
+    this.initialCategory,
+    this.initialTarget,
+    this.localBackground,
+  });
   final SettingsCategory? initialCategory;
   final String? initialTarget;
+
+  /// Overrides [LocalCloudBackgroundController.instance] (tests).
+  final LocalCloudBackgroundController? localBackground;
 
   @override
   State<NgSettingsPage> createState() => _NgSettingsPageState();
@@ -63,6 +73,13 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     if ((isLocalRuntimeBuild || NgScope.of(context).localRuntime != null) &&
         !localCtrl.initialized) {
       unawaited(localCtrl.refresh());
+    }
+    final background =
+        widget.localBackground ?? LocalCloudBackgroundController.instance;
+    if ((isLocalRuntimeBuild || NgScope.of(context).localRuntime != null) &&
+        !background.loaded &&
+        !background.busy) {
+      unawaited(background.load());
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(_owner, gateway)) _loadMe();
@@ -483,68 +500,68 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 ],
               ),
             ),
-            if (!conn.isLocalDevice)
-              SettingsItem(
-                id: 'models',
-                category: SettingsCategory.connections,
-                title: (l) => l.ng_model_management,
-                builder: (_) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    NgSectionLabel(ngL.ng_models_and_providers),
-                    NgCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      child: NgRow(
-                        key: const ValueKey('ng-settings-model-management'),
-                        icon: Icons.tune,
-                        title: ngL.ng_model_management,
-                        subtitle: ngL.ng_default_fallback_and_auxiliary_models,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => NgModelsPage(
-                              connection: conn,
-                              client: scope.gateway.dashboard,
-                            ),
+            // The device account is a normal Hermes dashboard on loopback:
+            // model and provider management apply to it as well.
+            SettingsItem(
+              id: 'models',
+              category: SettingsCategory.connections,
+              title: (l) => l.ng_model_management,
+              builder: (_) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NgSectionLabel(ngL.ng_models_and_providers),
+                  NgCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: NgRow(
+                      key: const ValueKey('ng-settings-model-management'),
+                      icon: Icons.tune,
+                      title: ngL.ng_model_management,
+                      subtitle: ngL.ng_default_fallback_and_auxiliary_models,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NgModelsPage(
+                            connection: conn,
+                            client: scope.gateway.dashboard,
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            if (!conn.isLocalDevice)
-              SettingsItem(
-                id: 'ng.models.picker',
-                category: SettingsCategory.connections,
-                title: (l) => l.model_picker_settings_title,
-                terms: (l) => l.model_picker_settings_subtitle,
-                builder: (_) => NgCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
                   ),
-                  child: NgRow(
-                    key: const ValueKey('ng-settings-model-picker'),
-                    icon: Icons.visibility_outlined,
-                    title: ngL.model_picker_settings_title,
-                    subtitle: ngL.model_picker_settings_subtitle,
-                    // Discovery starts only when the page opens, never here.
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ModelPickerSettingsScreen(
-                          connection: conn,
-                          preferences: scope.prefs,
-                          dashboardClient: scope.gateway.dashboard,
-                          nextGen: true,
-                        ),
+                ],
+              ),
+            ),
+            SettingsItem(
+              id: 'ng.models.picker',
+              category: SettingsCategory.connections,
+              title: (l) => l.model_picker_settings_title,
+              terms: (l) => l.model_picker_settings_subtitle,
+              builder: (_) => NgCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: NgRow(
+                  key: const ValueKey('ng-settings-model-picker'),
+                  icon: Icons.visibility_outlined,
+                  title: ngL.model_picker_settings_title,
+                  subtitle: ngL.model_picker_settings_subtitle,
+                  // Discovery starts only when the page opens, never here.
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ModelPickerSettingsScreen(
+                        connection: conn,
+                        preferences: scope.prefs,
+                        dashboardClient: scope.gateway.dashboard,
+                        nextGen: true,
                       ),
                     ),
                   ),
                 ),
               ),
+            ),
             SettingsItem(
               id: 'ng.connection.sign-out',
               category: SettingsCategory.security,
@@ -647,44 +664,146 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
 
   Widget _localHermesSettingsCard(BuildContext context, NgScope scope) {
     final localCtrl = scope.localRuntime ?? LocalRuntimeController.instance;
+    final background =
+        widget.localBackground ?? LocalCloudBackgroundController.instance;
     return ListenableBuilder(
-      listenable: localCtrl,
+      listenable: Listenable.merge([localCtrl, background]),
       builder: (context, _) {
         if (!localCtrl.isSupported) return const SizedBox.shrink();
+        final textOnly = localCtrl.capabilities.basicChatTextOnly;
         final statusText = localCtrl.isRunning
             ? ngL.ng_local_running_status
             : localCtrl.isModelInstalled
             ? ngL.ng_local_model_ready
-            : ngL.ng_local_run_on_device_subtitle;
+            : textOnly
+            ? ngL.ng_local_run_on_device_subtitle
+            : ngL.ng_local_full_subtitle;
+        final device = scope.connection.isLocalDevice
+            ? scope.connection
+            : scope.connections.where((c) => c.isLocalDevice).firstOrNull;
+        final c = NgColors.of(context);
+        final issue = switch (background.issue) {
+          LocalBackgroundIssue.permissionDenied =>
+            ngL.ng_local_background_permission_denied,
+          LocalBackgroundIssue.unavailable =>
+            ngL.ng_local_background_unavailable,
+          LocalBackgroundIssue.failed => ngL.ng_local_background_failed,
+          null => null,
+        };
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             NgSectionLabel(ngL.ng_local_title),
             NgCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: NgRow(
-                key: const ValueKey('ng-settings-local-hermes'),
-                icon: Icons.phone_android_rounded,
-                title: ngL.ng_local_title,
-                subtitle: statusText,
-                trailing: NgPill(
-                  localCtrl.isRunning
-                      ? ngL.ng_running
-                      : ngL.ng_local_experimental_badge,
-                  tone: localCtrl.isRunning ? NgTone.success : NgTone.warning,
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => NgLocalRuntimeScreen(
-                      connManager: scope.connManager,
-                      controller: localCtrl,
-                      onConnected: (saved) async {
-                        Navigator.of(context).popUntil((r) => r.isFirst);
-                        await scope.useLocalConnection?.call(saved);
-                      },
+              child: Column(
+                children: [
+                  NgRow(
+                    key: const ValueKey('ng-settings-local-hermes'),
+                    icon: Icons.phone_android_rounded,
+                    title: ngL.ng_local_title,
+                    subtitle: statusText,
+                    trailing: NgPill(
+                      localCtrl.isRunning
+                          ? ngL.ng_running
+                          : textOnly
+                          ? ngL.ng_local_experimental_badge
+                          : ngL.ng_local_badge_on_device,
+                      tone: localCtrl.isRunning
+                          ? NgTone.success
+                          : textOnly
+                          ? NgTone.warning
+                          : NgTone.neutral,
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NgLocalRuntimeScreen(
+                          connManager: scope.connManager,
+                          controller: localCtrl,
+                          onConnected: (saved) async {
+                            Navigator.of(context).popUntil((r) => r.isFirst);
+                            await scope.useLocalConnection?.call(saved);
+                          },
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  if (device != null)
+                    NgRow(
+                      key: const ValueKey('ng-settings-local-cloud-providers'),
+                      icon: Icons.cloud_outlined,
+                      title: ngL.ng_cloud_providers,
+                      subtitle: ngL.ng_cloud_providers_subtitle,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NgCloudProvidersPage(
+                            connection: device,
+                            // The active device account's own client; any
+                            // other account gets a page-owned loopback client.
+                            client: identical(device, scope.connection)
+                                ? scope.gateway.dashboard
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    key: const ValueKey('ng-settings-local-background'),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2, right: 12),
+                          child: Icon(
+                            Icons.notifications_active_outlined,
+                            size: 20,
+                            color: c.text2,
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ngL.ng_local_background_title,
+                                style: NgType.label.copyWith(color: c.text),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                ngL.ng_local_background_subtitle,
+                                style: NgType.caption.copyWith(color: c.text3),
+                              ),
+                              if (issue != null) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  issue,
+                                  key: const ValueKey(
+                                    'ng-settings-local-background-issue',
+                                  ),
+                                  style: NgType.caption.copyWith(
+                                    color: c.warning,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Switch(
+                          key: const ValueKey(
+                            'ng-settings-local-background-switch',
+                          ),
+                          value: background.enabled,
+                          onChanged: background.busy
+                              ? null
+                              : (value) =>
+                                    unawaited(background.setEnabled(value)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

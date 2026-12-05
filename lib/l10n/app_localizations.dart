@@ -26051,6 +26051,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On-device Local Hermes is unavailable on this build or device.'**
   String get ng_local_unsupported_message;
+
+  /// No description provided for @ng_local_badge_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On device'**
+  String get ng_local_badge_on_device;
+
+  /// No description provided for @ng_local_full_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Hermes on this phone. Chat offline with the on-device model, or connect a cloud provider for tools.'**
+  String get ng_local_full_subtitle;
+
+  /// No description provided for @ng_local_full_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes runs on this device with its tools. The on-device model is text only and works only while Ares is open; cloud models can use tools and keep working in the background.'**
+  String get ng_local_full_notice;
+
+  /// No description provided for @ng_local_greeting_checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes is running on this device.'**
+  String get ng_local_greeting_checking;
+
+  /// No description provided for @ng_local_greeting_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat uses the on-device model: text only, no tools, and it works only while Ares is open. Pick a cloud model to use tools.'**
+  String get ng_local_greeting_on_device;
+
+  /// Empty-chat greeting on the on-device Hermes account. model is a model id; toolsets is a comma-separated list of enabled tool set names from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} can use tools here: {toolsets}.'**
+  String ng_local_greeting_tools(String model, String toolsets);
+
+  /// Empty-chat greeting when the server reports no enabled tool sets for the current model.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} has no tools turned on here, so it answers in text only.'**
+  String ng_local_greeting_no_tools(String model);
+
+  /// No description provided for @ng_local_context_tokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{tokens} tokens'**
+  String ng_local_context_tokens(String tokens);
+
+  /// No description provided for @ng_model_badge_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On device · text only · foreground only'**
+  String get ng_model_badge_on_device;
+
+  /// Model picker badge listing enabled tool set names for a cloud model.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools: {toolsets}'**
+  String ng_model_badge_tools(String toolsets);
+
+  /// No description provided for @ng_model_badge_no_tools.
+  ///
+  /// In en, this message translates to:
+  /// **'No tools'**
+  String get ng_model_badge_no_tools;
+
+  /// No description provided for @ng_cloud_providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud providers'**
+  String get ng_cloud_providers;
+
+  /// No description provided for @ng_cloud_providers_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys and provider sign-in for Hermes on this device'**
+  String get ng_cloud_providers_subtitle;
+
+  /// No description provided for @ng_cloud_providers_intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a key or sign in so Hermes on this device can use cloud models. What you type goes straight to Hermes on this device; Ares doesn\'t keep a copy.'**
+  String get ng_cloud_providers_intro;
+
+  /// No description provided for @ng_cloud_api_keys.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys'**
+  String get ng_cloud_api_keys;
+
+  /// No description provided for @ng_cloud_key_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get ng_cloud_key_saved;
+
+  /// No description provided for @ng_cloud_key_not_set.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get ng_cloud_key_not_set;
+
+  /// No description provided for @ng_cloud_key_title.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} API key'**
+  String ng_cloud_key_title(String provider);
+
+  /// No description provided for @ng_cloud_key_field.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get ng_cloud_key_field;
+
+  /// No description provided for @ng_cloud_key_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Check and save'**
+  String get ng_cloud_key_save;
+
+  /// No description provided for @ng_cloud_key_remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove key'**
+  String get ng_cloud_key_remove;
+
+  /// No description provided for @ng_cloud_key_saved_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} key saved'**
+  String ng_cloud_key_saved_toast(String provider);
+
+  /// No description provided for @ng_cloud_key_removed_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} key removed'**
+  String ng_cloud_key_removed_toast(String provider);
+
+  /// No description provided for @ng_cloud_key_rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'That key was rejected. Check it and try again.'**
+  String get ng_cloud_key_rejected;
+
+  /// No description provided for @ng_cloud_key_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the key. Nothing was changed.'**
+  String get ng_cloud_key_save_failed;
+
+  /// No description provided for @ng_cloud_keys_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load provider keys from Hermes on this device.'**
+  String get ng_cloud_keys_unavailable;
+
+  /// No description provided for @ng_cloud_no_keys.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes doesn\'t list any provider keys.'**
+  String get ng_cloud_no_keys;
+
+  /// No description provided for @ng_cloud_more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get ng_cloud_more;
+
+  /// No description provided for @ng_cloud_default_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get ng_cloud_default_model;
+
+  /// No description provided for @ng_cloud_default_model_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the model new chats use, local or cloud'**
+  String get ng_cloud_default_model_subtitle;
+
+  /// No description provided for @ng_onboarding_cloud_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a cloud provider (optional)'**
+  String get ng_onboarding_cloud_title;
+
+  /// No description provided for @ng_onboarding_cloud_body.
+  ///
+  /// In en, this message translates to:
+  /// **'The on-device model chats offline, text only. Connect a cloud provider to let Hermes use tools and keep working in the background. You can do this later in Settings → Local Hermes.'**
+  String get ng_onboarding_cloud_body;
+
+  /// No description provided for @ng_onboarding_cloud_connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a cloud provider'**
+  String get ng_onboarding_cloud_connect;
+
+  /// No description provided for @ng_onboarding_cloud_skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get ng_onboarding_cloud_skip;
+
+  /// No description provided for @ng_local_background_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep working in background for cloud models'**
+  String get ng_local_background_title;
+
+  /// No description provided for @ng_local_background_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud-model chats keep running with a notification after you leave Ares. The on-device model only runs while Ares is open.'**
+  String get ng_local_background_subtitle;
+
+  /// No description provided for @ng_local_background_permission_denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for Ares to keep working in the background.'**
+  String get ng_local_background_permission_denied;
+
+  /// No description provided for @ng_local_background_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This build can\'t keep Hermes running in the background yet.'**
+  String get ng_local_background_unavailable;
+
+  /// No description provided for @ng_local_background_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change background operation. Try again.'**
+  String get ng_local_background_failed;
 }
 
 class _AppLocalizationsDelegate

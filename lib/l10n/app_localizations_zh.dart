@@ -15162,6 +15162,144 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_local_unsupported_message => '此版本或设备不支持本地 Hermes。';
+
+  @override
+  String get ng_local_badge_on_device => '设备端';
+
+  @override
+  String get ng_local_full_subtitle =>
+      '在这部手机上运行 Hermes。使用设备端模型离线聊天，或连接云服务商以使用工具。';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes 携带其工具在此设备上运行。设备端模型仅支持文本，且只在 Ares 打开时工作；云端模型可以使用工具并在后台继续工作。';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes 正在此设备上运行。';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      '此聊天使用设备端模型：仅文本、无工具，且只在 Ares 打开时工作。选择云端模型即可使用工具。';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model 在这里可以使用工具：$toolsets。';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model 在这里没有启用任何工具，因此只会以文本回答。';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens 个 token';
+  }
+
+  @override
+  String get ng_model_badge_on_device => '设备端 · 仅文本 · 仅前台';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return '工具：$toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => '无工具';
+
+  @override
+  String get ng_cloud_providers => '云服务商';
+
+  @override
+  String get ng_cloud_providers_subtitle => '此设备上 Hermes 的 API 密钥和服务商登录';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      '添加密钥或登录，让此设备上的 Hermes 可以使用云端模型。你输入的内容会直接发送到此设备上的 Hermes；Ares 不保留副本。';
+
+  @override
+  String get ng_cloud_api_keys => 'API 密钥';
+
+  @override
+  String get ng_cloud_key_saved => '已保存';
+
+  @override
+  String get ng_cloud_key_not_set => '未设置';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return '$provider API 密钥';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API 密钥';
+
+  @override
+  String get ng_cloud_key_save => '检查并保存';
+
+  @override
+  String get ng_cloud_key_remove => '移除密钥';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return '已保存 $provider 密钥';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return '已移除 $provider 密钥';
+  }
+
+  @override
+  String get ng_cloud_key_rejected => '该密钥被拒绝。请检查后重试。';
+
+  @override
+  String get ng_cloud_key_save_failed => '无法保存密钥，未做任何更改。';
+
+  @override
+  String get ng_cloud_keys_unavailable => '无法从此设备上的 Hermes 加载服务商密钥。';
+
+  @override
+  String get ng_cloud_no_keys => '此 Hermes 未列出任何服务商密钥。';
+
+  @override
+  String get ng_cloud_more => '更多';
+
+  @override
+  String get ng_cloud_default_model => '默认模型';
+
+  @override
+  String get ng_cloud_default_model_subtitle => '选择新聊天使用的模型（本地或云端）';
+
+  @override
+  String get ng_onboarding_cloud_title => '连接云服务商（可选）';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      '设备端模型可离线进行纯文本聊天。连接云服务商后，Hermes 可以使用工具并在后台继续工作。你也可以稍后在 设置 → 本地 Hermes 中完成。';
+
+  @override
+  String get ng_onboarding_cloud_connect => '连接云服务商';
+
+  @override
+  String get ng_onboarding_cloud_skip => '暂时跳过';
+
+  @override
+  String get ng_local_background_title => '云端模型在后台继续工作';
+
+  @override
+  String get ng_local_background_subtitle =>
+      '离开 Ares 后，云端模型的聊天会伴随通知继续运行。设备端模型只在 Ares 打开时运行。';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      '请允许 Ares 发送通知，以便在后台继续工作。';
+
+  @override
+  String get ng_local_background_unavailable => '此版本暂时无法让 Hermes 在后台运行。';
+
+  @override
+  String get ng_local_background_failed => '无法更改后台运行设置，请重试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -30322,6 +30460,144 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_unsupported_message => '此版本或设备不支持本地 Hermes。';
+
+  @override
+  String get ng_local_badge_on_device => '设备端';
+
+  @override
+  String get ng_local_full_subtitle =>
+      '在这部手机上运行 Hermes。使用设备端模型离线聊天，或连接云服务商以使用工具。';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes 携带其工具在此设备上运行。设备端模型仅支持文本，且只在 Ares 打开时工作；云端模型可以使用工具并在后台继续工作。';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes 正在此设备上运行。';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      '此聊天使用设备端模型：仅文本、无工具，且只在 Ares 打开时工作。选择云端模型即可使用工具。';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model 在这里可以使用工具：$toolsets。';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model 在这里没有启用任何工具，因此只会以文本回答。';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens 个 token';
+  }
+
+  @override
+  String get ng_model_badge_on_device => '设备端 · 仅文本 · 仅前台';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return '工具：$toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => '无工具';
+
+  @override
+  String get ng_cloud_providers => '云服务商';
+
+  @override
+  String get ng_cloud_providers_subtitle => '此设备上 Hermes 的 API 密钥和服务商登录';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      '添加密钥或登录，让此设备上的 Hermes 可以使用云端模型。你输入的内容会直接发送到此设备上的 Hermes；Ares 不保留副本。';
+
+  @override
+  String get ng_cloud_api_keys => 'API 密钥';
+
+  @override
+  String get ng_cloud_key_saved => '已保存';
+
+  @override
+  String get ng_cloud_key_not_set => '未设置';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return '$provider API 密钥';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API 密钥';
+
+  @override
+  String get ng_cloud_key_save => '检查并保存';
+
+  @override
+  String get ng_cloud_key_remove => '移除密钥';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return '已保存 $provider 密钥';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return '已移除 $provider 密钥';
+  }
+
+  @override
+  String get ng_cloud_key_rejected => '该密钥被拒绝。请检查后重试。';
+
+  @override
+  String get ng_cloud_key_save_failed => '无法保存密钥，未做任何更改。';
+
+  @override
+  String get ng_cloud_keys_unavailable => '无法从此设备上的 Hermes 加载服务商密钥。';
+
+  @override
+  String get ng_cloud_no_keys => '此 Hermes 未列出任何服务商密钥。';
+
+  @override
+  String get ng_cloud_more => '更多';
+
+  @override
+  String get ng_cloud_default_model => '默认模型';
+
+  @override
+  String get ng_cloud_default_model_subtitle => '选择新聊天使用的模型（本地或云端）';
+
+  @override
+  String get ng_onboarding_cloud_title => '连接云服务商（可选）';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      '设备端模型可离线进行纯文本聊天。连接云服务商后，Hermes 可以使用工具并在后台继续工作。你也可以稍后在 设置 → 本地 Hermes 中完成。';
+
+  @override
+  String get ng_onboarding_cloud_connect => '连接云服务商';
+
+  @override
+  String get ng_onboarding_cloud_skip => '暂时跳过';
+
+  @override
+  String get ng_local_background_title => '云端模型在后台继续工作';
+
+  @override
+  String get ng_local_background_subtitle =>
+      '离开 Ares 后，云端模型的聊天会伴随通知继续运行。设备端模型只在 Ares 打开时运行。';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      '请允许 Ares 发送通知，以便在后台继续工作。';
+
+  @override
+  String get ng_local_background_unavailable => '此版本暂时无法让 Hermes 在后台运行。';
+
+  @override
+  String get ng_local_background_failed => '无法更改后台运行设置，请重试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -45490,4 +45766,142 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_unsupported_message => '此版本或裝置不支援本機 Hermes。';
+
+  @override
+  String get ng_local_badge_on_device => '裝置端';
+
+  @override
+  String get ng_local_full_subtitle =>
+      '在這支手機上執行 Hermes。使用裝置端模型離線聊天，或連接雲端供應商以使用工具。';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes 搭配其工具在此裝置上執行。裝置端模型僅支援文字，且只在 Ares 開啟時運作；雲端模型可以使用工具並在背景繼續工作。';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes 正在此裝置上執行。';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      '此聊天使用裝置端模型：僅文字、無工具，且只在 Ares 開啟時運作。選擇雲端模型即可使用工具。';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model 在這裡可以使用工具：$toolsets。';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model 在這裡沒有啟用任何工具，因此只會以文字回答。';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens 個 token';
+  }
+
+  @override
+  String get ng_model_badge_on_device => '裝置端 · 僅文字 · 僅前景';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return '工具：$toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => '無工具';
+
+  @override
+  String get ng_cloud_providers => '雲端供應商';
+
+  @override
+  String get ng_cloud_providers_subtitle => '此裝置上 Hermes 的 API 金鑰與供應商登入';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      '新增金鑰或登入，讓此裝置上的 Hermes 可以使用雲端模型。你輸入的內容會直接傳送到此裝置上的 Hermes；Ares 不保留副本。';
+
+  @override
+  String get ng_cloud_api_keys => 'API 金鑰';
+
+  @override
+  String get ng_cloud_key_saved => '已儲存';
+
+  @override
+  String get ng_cloud_key_not_set => '未設定';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return '$provider API 金鑰';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API 金鑰';
+
+  @override
+  String get ng_cloud_key_save => '檢查並儲存';
+
+  @override
+  String get ng_cloud_key_remove => '移除金鑰';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return '已儲存 $provider 金鑰';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return '已移除 $provider 金鑰';
+  }
+
+  @override
+  String get ng_cloud_key_rejected => '該金鑰遭拒絕。請檢查後重試。';
+
+  @override
+  String get ng_cloud_key_save_failed => '無法儲存金鑰，未做任何變更。';
+
+  @override
+  String get ng_cloud_keys_unavailable => '無法從此裝置上的 Hermes 載入供應商金鑰。';
+
+  @override
+  String get ng_cloud_no_keys => '此 Hermes 未列出任何供應商金鑰。';
+
+  @override
+  String get ng_cloud_more => '更多';
+
+  @override
+  String get ng_cloud_default_model => '預設模型';
+
+  @override
+  String get ng_cloud_default_model_subtitle => '選擇新聊天使用的模型（本機或雲端）';
+
+  @override
+  String get ng_onboarding_cloud_title => '連接雲端供應商（選用）';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      '裝置端模型可離線進行純文字聊天。連接雲端供應商後，Hermes 可以使用工具並在背景繼續工作。你也可以稍後在 設定 → 本機 Hermes 中完成。';
+
+  @override
+  String get ng_onboarding_cloud_connect => '連接雲端供應商';
+
+  @override
+  String get ng_onboarding_cloud_skip => '暫時略過';
+
+  @override
+  String get ng_local_background_title => '雲端模型在背景繼續工作';
+
+  @override
+  String get ng_local_background_subtitle =>
+      '離開 Ares 後，雲端模型的聊天會伴隨通知繼續執行。裝置端模型只在 Ares 開啟時執行。';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      '請允許 Ares 傳送通知，以便在背景繼續工作。';
+
+  @override
+  String get ng_local_background_unavailable => '此版本暫時無法讓 Hermes 在背景執行。';
+
+  @override
+  String get ng_local_background_failed => '無法變更背景執行設定，請重試。';
 }

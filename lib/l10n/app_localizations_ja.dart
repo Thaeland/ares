@@ -15466,4 +15466,144 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_local_unsupported_message =>
       'このビルドまたは端末ではローカル Hermes を利用できません。';
+
+  @override
+  String get ng_local_badge_on_device => '端末上';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'このスマホで Hermes を実行します。端末上のモデルでオフラインでチャットするか、ツールを使うためにクラウドプロバイダーを接続します。';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes はツール付きでこの端末上で動作します。端末上のモデルはテキストのみで、Ares を開いている間だけ動作します。クラウドモデルはツールを使え、バックグラウンドでも作業を続けられます。';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes はこの端末で動作しています。';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'このチャットは端末上のモデルを使用します：テキストのみ、ツールなし、Ares を開いている間だけ動作します。ツールを使うにはクラウドモデルを選んでください。';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model はここでツールを使えます：$toolsets。';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model はここで有効なツールがないため、テキストのみで回答します。';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens トークン';
+  }
+
+  @override
+  String get ng_model_badge_on_device => '端末上 · テキストのみ · フォアグラウンドのみ';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'ツール：$toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'ツールなし';
+
+  @override
+  String get ng_cloud_providers => 'クラウドプロバイダー';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'この端末の Hermes 用の API キーとプロバイダーのサインイン';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'キーを追加するかサインインすると、この端末の Hermes がクラウドモデルを使えるようになります。入力内容はこの端末の Hermes に直接送られ、Ares はコピーを保持しません。';
+
+  @override
+  String get ng_cloud_api_keys => 'API キー';
+
+  @override
+  String get ng_cloud_key_saved => '保存済み';
+
+  @override
+  String get ng_cloud_key_not_set => '未設定';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return '$provider の API キー';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API キー';
+
+  @override
+  String get ng_cloud_key_save => '確認して保存';
+
+  @override
+  String get ng_cloud_key_remove => 'キーを削除';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return '$provider のキーを保存しました';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return '$provider のキーを削除しました';
+  }
+
+  @override
+  String get ng_cloud_key_rejected => 'そのキーは拒否されました。確認してもう一度お試しください。';
+
+  @override
+  String get ng_cloud_key_save_failed => 'キーを保存できませんでした。何も変更されていません。';
+
+  @override
+  String get ng_cloud_keys_unavailable => 'この端末の Hermes からプロバイダーキーを読み込めませんでした。';
+
+  @override
+  String get ng_cloud_no_keys => 'この Hermes にはプロバイダーキーがありません。';
+
+  @override
+  String get ng_cloud_more => 'その他';
+
+  @override
+  String get ng_cloud_default_model => 'デフォルトモデル';
+
+  @override
+  String get ng_cloud_default_model_subtitle => '新しいチャットで使うモデルを選択（ローカルまたはクラウド）';
+
+  @override
+  String get ng_onboarding_cloud_title => 'クラウドプロバイダーを接続（任意）';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      '端末上のモデルはオフラインでテキストのみのチャットです。クラウドプロバイダーを接続すると、Hermes がツールを使い、バックグラウンドで作業を続けられます。後で 設定 → ローカル Hermes からも設定できます。';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'クラウドプロバイダーを接続';
+
+  @override
+  String get ng_onboarding_cloud_skip => '今はスキップ';
+
+  @override
+  String get ng_local_background_title => 'クラウドモデルでバックグラウンド作業を続ける';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'Ares を離れた後も、クラウドモデルのチャットは通知付きで動作し続けます。端末上のモデルは Ares を開いている間だけ動作します。';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'バックグラウンドで作業を続けるには Ares の通知を許可してください。';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'このビルドはまだ Hermes をバックグラウンドで動かせません。';
+
+  @override
+  String get ng_local_background_failed => 'バックグラウンド動作を変更できませんでした。もう一度お試しください。';
 }

@@ -15895,4 +15895,149 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_local_unsupported_message =>
       'Hermes المحلي غير متاح في هذا الإصدار أو على هذا الجهاز.';
+
+  @override
+  String get ng_local_badge_on_device => 'على الجهاز';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'شغّل Hermes على هذا الهاتف. تحدّث دون اتصال مع نموذج الجهاز، أو اربط مزوّدًا سحابيًا لاستخدام الأدوات.';
+
+  @override
+  String get ng_local_full_notice =>
+      'يعمل Hermes على هذا الجهاز مع أدواته. نموذج الجهاز نصي فقط ويعمل فقط أثناء فتح Ares؛ ويمكن للنماذج السحابية استخدام الأدوات ومواصلة العمل في الخلفية.';
+
+  @override
+  String get ng_local_greeting_checking => 'يعمل Hermes على هذا الجهاز.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'تستخدم هذه المحادثة نموذج الجهاز: نص فقط، بلا أدوات، ويعمل فقط أثناء فتح Ares. اختر نموذجًا سحابيًا لاستخدام الأدوات.';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return 'يمكن لـ $model استخدام الأدوات هنا: $toolsets.';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return 'لا توجد أدوات مفعّلة لـ $model هنا، لذا يجيب بالنص فقط.';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens رمز';
+  }
+
+  @override
+  String get ng_model_badge_on_device => 'على الجهاز · نص فقط · في المقدمة فقط';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'الأدوات: $toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'بلا أدوات';
+
+  @override
+  String get ng_cloud_providers => 'المزوّدون السحابيون';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'مفاتيح API وتسجيل الدخول لدى المزوّدين لـ Hermes على هذا الجهاز';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'أضف مفتاحًا أو سجّل الدخول ليتمكن Hermes على هذا الجهاز من استخدام النماذج السحابية. ما تكتبه يذهب مباشرة إلى Hermes على هذا الجهاز؛ ولا يحتفظ Ares بأي نسخة.';
+
+  @override
+  String get ng_cloud_api_keys => 'مفاتيح API';
+
+  @override
+  String get ng_cloud_key_saved => 'محفوظ';
+
+  @override
+  String get ng_cloud_key_not_set => 'غير مضبوط';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return 'مفتاح API لـ $provider';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'مفتاح API';
+
+  @override
+  String get ng_cloud_key_save => 'تحقّق واحفظ';
+
+  @override
+  String get ng_cloud_key_remove => 'إزالة المفتاح';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return 'تم حفظ مفتاح $provider';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return 'تمت إزالة مفتاح $provider';
+  }
+
+  @override
+  String get ng_cloud_key_rejected =>
+      'تم رفض هذا المفتاح. تحقّق منه وحاول مجددًا.';
+
+  @override
+  String get ng_cloud_key_save_failed => 'تعذّر حفظ المفتاح. لم يتغير شيء.';
+
+  @override
+  String get ng_cloud_keys_unavailable =>
+      'تعذّر تحميل مفاتيح المزوّدين من Hermes على هذا الجهاز.';
+
+  @override
+  String get ng_cloud_no_keys => 'لا يعرض Hermes هذا أي مفاتيح مزوّدين.';
+
+  @override
+  String get ng_cloud_more => 'المزيد';
+
+  @override
+  String get ng_cloud_default_model => 'النموذج الافتراضي';
+
+  @override
+  String get ng_cloud_default_model_subtitle =>
+      'اختر النموذج للمحادثات الجديدة، محليًا أو سحابيًا';
+
+  @override
+  String get ng_onboarding_cloud_title => 'اربط مزوّدًا سحابيًا (اختياري)';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      'نموذج الجهاز يتحدّث دون اتصال وبالنص فقط. اربط مزوّدًا سحابيًا ليستخدم Hermes الأدوات ويواصل العمل في الخلفية. يمكنك فعل ذلك لاحقًا من الإعدادات ← Hermes المحلي.';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'ربط مزوّد سحابي';
+
+  @override
+  String get ng_onboarding_cloud_skip => 'تخطٍّ الآن';
+
+  @override
+  String get ng_local_background_title =>
+      'مواصلة العمل في الخلفية للنماذج السحابية';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'تستمر محادثات النماذج السحابية مع إشعار بعد مغادرة Ares. أما نموذج الجهاز فيعمل فقط أثناء فتح Ares.';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'اسمح بإشعارات Ares ليواصل العمل في الخلفية.';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'لا يستطيع هذا الإصدار إبقاء Hermes يعمل في الخلفية بعد.';
+
+  @override
+  String get ng_local_background_failed =>
+      'تعذّر تغيير العمل في الخلفية. حاول مجددًا.';
 }

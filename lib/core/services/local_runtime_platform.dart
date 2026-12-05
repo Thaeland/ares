@@ -418,6 +418,110 @@ class MethodChannelLocalRuntimePlatform implements LocalRuntimePlatform {
   }
 }
 
+/// Reply from `setBackgroundEnabled` on the local runtime MethodChannel.
+///
+/// Carries no secrets. [errorCode] `unavailable` means this build's native
+/// side does not implement background operation yet.
+@immutable
+class LocalRuntimeBackgroundResult {
+  const LocalRuntimeBackgroundResult({
+    required this.ok,
+    this.enabled = false,
+    this.errorCode,
+    this.errorMessage,
+  });
+
+  static const unavailable = LocalRuntimeBackgroundResult(
+    ok: false,
+    errorCode: 'unavailable',
+  );
+
+  final bool ok;
+
+  /// Whether native background operation is on after the call.
+  final bool enabled;
+  final String? errorCode;
+  final String? errorMessage;
+
+  factory LocalRuntimeBackgroundResult.fromMap(Map<Object?, Object?> map) =>
+      LocalRuntimeBackgroundResult(
+        ok: map['ok'] == true,
+        enabled: map['enabled'] == true,
+        errorCode: map['errorCode'] as String?,
+        errorMessage: map['error'] as String?,
+      );
+}
+
+/// Background-operation and runtime-capability bridge for the full on-device
+/// Hermes profile. Kept separate from [LocalRuntimePlatform] so existing
+/// platform implementations stay source compatible.
+///
+/// MethodChannel `com.hermesagent.ares/local_runtime`:
+/// - `setBackgroundEnabled` `{enabled: bool}` →
+///   `{ok: bool, enabled: bool, errorCode?: String, error?: String}`.
+///   Enabling keeps cloud-model turns alive with a persistent notification;
+///   the on-device model stays foreground-only regardless.
+/// - `runtimeCapabilities` → `Map` (see docs/ng-mobile-full-ui.md), e.g.
+///   `{profile: 'full', backgroundSupported: true, backgroundEnabled: false,
+///   localModelForegroundOnly: true}`.
+abstract interface class LocalRuntimeBackgroundPlatform {
+  Future<LocalRuntimeBackgroundResult> setBackgroundEnabled(bool enabled);
+  Future<Map<String, Object?>> runtimeCapabilities();
+}
+
+class MethodChannelLocalRuntimeBackground
+    implements LocalRuntimeBackgroundPlatform {
+  MethodChannelLocalRuntimeBackground({
+    this.buildEnabled = isLocalRuntimeBuild,
+    MethodChannel? methodChannel,
+  }) : _methodChannel =
+           methodChannel ??
+           const MethodChannel('com.hermesagent.ares/local_runtime');
+
+  final bool buildEnabled;
+  final MethodChannel _methodChannel;
+
+  @override
+  Future<LocalRuntimeBackgroundResult> setBackgroundEnabled(
+    bool enabled,
+  ) async {
+    if (!buildEnabled) return LocalRuntimeBackgroundResult.unavailable;
+    try {
+      final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+        'setBackgroundEnabled',
+        {'enabled': enabled},
+      );
+      if (raw == null) return LocalRuntimeBackgroundResult.unavailable;
+      return LocalRuntimeBackgroundResult.fromMap(raw);
+    } on MissingPluginException {
+      return LocalRuntimeBackgroundResult.unavailable;
+    } on PlatformException catch (e) {
+      return LocalRuntimeBackgroundResult(
+        ok: false,
+        errorCode: e.code,
+        errorMessage: e.message,
+      );
+    }
+  }
+
+  @override
+  Future<Map<String, Object?>> runtimeCapabilities() async {
+    if (!buildEnabled) return const {};
+    try {
+      final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+        'runtimeCapabilities',
+      );
+      return raw == null
+          ? const {}
+          : raw.map((k, v) => MapEntry(k.toString(), v));
+    } on MissingPluginException {
+      return const {};
+    } on PlatformException {
+      return const {};
+    }
+  }
+}
+
 typedef LocalHealthProbe = Future<bool> Function(int port, String sessionToken);
 
 Future<bool> defaultLocalHealthProbe(int port, String sessionToken) async {

@@ -1,5 +1,7 @@
 // Model and thinking-level picker (Kyllene's model sheet): thinking levels,
 // search, starred and recent models, then every configured provider.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/services/model_admin.dart';
@@ -7,6 +9,8 @@ import '../../core/services/model_picker_visibility.dart';
 import '../data/chat_controller.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
+import '../data/model_capabilities.dart';
+import 'cloud_providers_page.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
 import 'widgets.dart';
@@ -140,10 +144,23 @@ class _ModelSheetState extends State<_ModelSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  /// Server-reported capabilities, for the device account only.
+  NgModelCapabilities? _capabilities;
+
   Future<void> _load() async {
     if (!_current) return;
     try {
       final scope = NgScope.of(context);
+      if (scope.connection.isLocalDevice) {
+        final caps = _capabilities = NgModelCapabilities.of(
+          scope.gateway.dashboard,
+        );
+        unawaited(
+          caps.load().whenComplete(() {
+            if (_current) setState(() {});
+          }),
+        );
+      }
       // Automatic (the gateway's configured signal, trusted only when the
       // dashboard confirms explicit_only) plus this connection and profile's
       // Model picker settings decide which providers are offered.
@@ -247,6 +264,46 @@ class _ModelSheetState extends State<_ModelSheet> {
     if (_current) setState(() {});
   }
 
+  /// On the device account: where [m] runs and which tools it gets, from
+  /// the server. Nothing is shown for an unconfirmed answer.
+  Widget? _badge(NgModelChoice m) {
+    final caps = _capabilities;
+    if (caps == null) return null;
+    final cap = caps.forModel(m.provider, m.model);
+    final key = ValueKey('ng-model-badge-${m.key}');
+    if (cap.onDevice) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: NgPill(
+          ngL.ng_model_badge_on_device,
+          key: key,
+          icon: Icons.phone_android_rounded,
+          tone: NgTone.warning,
+        ),
+      );
+    }
+    final String text;
+    switch (cap.tools) {
+      case NgToolAvailability.available:
+        text = ngL.ng_model_badge_tools(ngToolsetList(cap.toolsetLabels));
+      case NgToolAvailability.none:
+        text = ngL.ng_model_badge_no_tools;
+      case NgToolAvailability.unknown:
+        return null;
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: NgPill(
+        text,
+        key: key,
+        icon: Icons.build_outlined,
+        tone: cap.tools == NgToolAvailability.available
+            ? NgTone.accent
+            : NgTone.neutral,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
@@ -317,10 +374,23 @@ class _ModelSheetState extends State<_ModelSheet> {
           color: current ? c.accent : c.text3,
         ),
         title: Text(m.model, style: NgType.label.copyWith(color: c.text)),
-        subtitle: Text(
-          m.providerName,
-          style: NgType.caption.copyWith(color: c.text3),
-        ),
+        subtitle: switch (_badge(m)) {
+          final badge? => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                m.providerName,
+                style: NgType.caption.copyWith(color: c.text3),
+              ),
+              const SizedBox(height: 4),
+              badge,
+            ],
+          ),
+          null => Text(
+            m.providerName,
+            style: NgType.caption.copyWith(color: c.text3),
+          ),
+        },
         trailing: IconButton(
           icon: Icon(
             isStarred ? Icons.star : Icons.star_border,
@@ -370,6 +440,30 @@ class _ModelSheetState extends State<_ModelSheet> {
               },
             ),
           ),
+          if (NgScope.of(context).connection.isLocalDevice)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: NgRow(
+                key: const ValueKey('ng-model-sheet-cloud-providers'),
+                icon: Icons.cloud_outlined,
+                title: ngL.ng_cloud_providers,
+                subtitle: ngL.ng_cloud_providers_subtitle,
+                onTap: () {
+                  if (!_active) return;
+                  final scope = NgScope.of(context);
+                  final navigator = Navigator.of(context);
+                  navigator.pop();
+                  navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => NgCloudProvidersPage(
+                        connection: scope.connection,
+                        client: scope.gateway.dashboard,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: NgSectionLabel(ngL.ng_thinking_2),

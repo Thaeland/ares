@@ -16092,4 +16092,152 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_local_unsupported_message =>
       'Локальний Hermes недоступний у цій збірці або на цьому пристрої.';
+
+  @override
+  String get ng_local_badge_on_device => 'На пристрої';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'Запускайте Hermes на цьому телефоні. Спілкуйтеся офлайн із моделлю на пристрої або підключіть хмарного провайдера для інструментів.';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes працює на цьому пристрої зі своїми інструментами. Модель на пристрої працює лише з текстом і лише поки Ares відкрито; хмарні моделі можуть використовувати інструменти й працювати у фоні.';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes працює на цьому пристрої.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'Цей чат використовує модель на пристрої: лише текст, без інструментів, і лише поки Ares відкрито. Виберіть хмарну модель, щоб використовувати інструменти.';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model може використовувати тут інструменти: $toolsets.';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return 'Для $model тут не ввімкнено інструментів, тому вона відповідає лише текстом.';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens токенів';
+  }
+
+  @override
+  String get ng_model_badge_on_device =>
+      'На пристрої · лише текст · лише на передньому плані';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'Інструменти: $toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'Без інструментів';
+
+  @override
+  String get ng_cloud_providers => 'Хмарні провайдери';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'API-ключі та вхід до провайдерів для Hermes на цьому пристрої';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'Додайте ключ або увійдіть, щоб Hermes на цьому пристрої міг використовувати хмарні моделі. Введене надсилається прямо до Hermes на цьому пристрої; Ares не зберігає копії.';
+
+  @override
+  String get ng_cloud_api_keys => 'API-ключі';
+
+  @override
+  String get ng_cloud_key_saved => 'Збережено';
+
+  @override
+  String get ng_cloud_key_not_set => 'Не задано';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return 'API-ключ $provider';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API-ключ';
+
+  @override
+  String get ng_cloud_key_save => 'Перевірити й зберегти';
+
+  @override
+  String get ng_cloud_key_remove => 'Видалити ключ';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return 'Ключ $provider збережено';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return 'Ключ $provider видалено';
+  }
+
+  @override
+  String get ng_cloud_key_rejected =>
+      'Цей ключ відхилено. Перевірте його й спробуйте ще раз.';
+
+  @override
+  String get ng_cloud_key_save_failed =>
+      'Не вдалося зберегти ключ. Нічого не змінено.';
+
+  @override
+  String get ng_cloud_keys_unavailable =>
+      'Не вдалося завантажити ключі провайдерів із Hermes на цьому пристрої.';
+
+  @override
+  String get ng_cloud_no_keys => 'Цей Hermes не показує ключів провайдерів.';
+
+  @override
+  String get ng_cloud_more => 'Більше';
+
+  @override
+  String get ng_cloud_default_model => 'Модель за замовчуванням';
+
+  @override
+  String get ng_cloud_default_model_subtitle =>
+      'Виберіть модель для нових чатів, локальну чи хмарну';
+
+  @override
+  String get ng_onboarding_cloud_title =>
+      'Підключіть хмарного провайдера (необов\'язково)';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      'Модель на пристрої працює офлайн і лише з текстом. Підключіть хмарного провайдера, щоб Hermes міг використовувати інструменти й працювати у фоні. Це можна зробити пізніше в Налаштування → Локальний Hermes.';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'Підключити хмарного провайдера';
+
+  @override
+  String get ng_onboarding_cloud_skip => 'Пропустити поки';
+
+  @override
+  String get ng_local_background_title =>
+      'Працювати у фоні для хмарних моделей';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'Чати з хмарними моделями працюють далі зі сповіщенням після виходу з Ares. Модель на пристрої працює лише поки Ares відкрито.';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'Дозвольте сповіщення для Ares, щоб він працював у фоні.';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'Ця збірка поки не може тримати Hermes у фоні.';
+
+  @override
+  String get ng_local_background_failed =>
+      'Не вдалося змінити роботу у фоні. Спробуйте ще раз.';
 }

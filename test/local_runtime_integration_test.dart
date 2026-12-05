@@ -281,7 +281,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'local empty chat never advertises server tools or cloud fallback',
+    'local empty chat never advertises tools before the server confirms them',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -313,7 +313,10 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.textContaining('It can run tools'), findsNothing);
-      expect(find.textContaining('never falls back to cloud'), findsOneWidget);
+      expect(find.textContaining('can use tools here'), findsNothing);
+      // No zero-tool claim either: capabilities come from the server.
+      expect(find.textContaining('without agent tools'), findsNothing);
+      expect(find.text('Hermes is running on this device.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       chat.dispose();
       gateway.dispose();
@@ -909,15 +912,11 @@ void main() {
             .items
             .map((item) => item.id)
             .toSet();
+        // The full on-device profile is a normal Hermes dashboard on
+        // loopback: cloud provider setup and model choice are available.
         expect(
-          localSettingIds.intersection({
-            'models',
-            'ng.models.picker',
-            'provider.oauth',
-          }),
-          isEmpty,
-          reason:
-              'Single-model offline chat must not advertise cloud provider setup',
+          localSettingIds,
+          containsAll(['models', 'ng.models.picker', 'provider.oauth']),
         );
         expect(supportsServerProfileSwitching(localConn), isFalse);
         expect(
