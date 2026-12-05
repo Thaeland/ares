@@ -1984,11 +1984,10 @@ class WsClient {
     return SlashCommandResult.fromResult(response['result']);
   }
 
-  // Kyllene-style delivery: `source: desktop` on session.create/resume
-  // selects stock Hermes' desktop platform hint, which already teaches the
-  // agent to deliver files as `MEDIA:/absolute/path`. The desktop gateway
-  // needs no per-message Android note, so the typed text goes out unchanged.
-  // Older saved turns that carried the note are still decoded for display.
+  // Transport accepts already-prepared text. Native composition adds the
+  // published Android delivery guidance before WAL/fingerprint capture; doing
+  // it here would mutate persisted intent and double-wrap recovered images.
+  // Session source/capabilities are not replacement native-device metadata.
   Future<String> _androidPromptText(String message) async => message;
 
   /// Cooperatively interrupts the active turn for one gateway session. On

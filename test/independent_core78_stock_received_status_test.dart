@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -104,8 +105,8 @@ void main() {
             same(composer),
           );
           expect(wire.prompts.map((p) => p['text']), [
-            'First local prompt',
-            'Second local prompt',
+            AndroidPromptContext.forModel('First local prompt'),
+            AndroidPromptContext.forModel('Second local prompt'),
           ]);
           expect(
             wire.prompts.every((p) => p['session_id'] == 'runtime'),

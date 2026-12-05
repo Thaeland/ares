@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -140,7 +141,7 @@ void main() {
         expect(wire.calls('prompt.submit'), hasLength(1));
         expect(
           wire.calls('prompt.submit').single['text'],
-          'Explicit known-id retry',
+          AndroidPromptContext.forModel('Explicit known-id retry'),
         );
       } finally {
         await tester.runAsync(() async {
@@ -248,7 +249,7 @@ void main() {
         expect(wire.calls('session.create'), hasLength(1));
         expect(
           wire.calls('prompt.submit').single['text'],
-          'First explicit send',
+          AndroidPromptContext.forModel('First explicit send'),
         );
         expect(
           wire.calls('prompt.submit').single['session_id'],

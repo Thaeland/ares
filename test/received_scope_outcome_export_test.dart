@@ -218,9 +218,11 @@ void main() {
             'Repeated received body',
             'Repeated received body',
           ]);
+          // prompts is the peer's unmodified physical frame.params, not
+          // decoded intent. Native delivery guidance must reach both turns.
           expect(wire.prompts.map((p) => p['text']), [
-            'First local prompt',
-            'Second local prompt',
+            AndroidPromptContext.forModel('First local prompt'),
+            AndroidPromptContext.forModel('Second local prompt'),
           ]);
           await tester.tap(
             find.byKey(

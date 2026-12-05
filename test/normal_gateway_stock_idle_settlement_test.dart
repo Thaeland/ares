@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/ng_migration_d2_wire_transport.dart';
@@ -43,7 +44,10 @@ void main() {
         await widgetUntil(tester, () => wire.prompts.length == 1);
         expect(h.chat.storedId, 'stored');
         expect(h.chat.runtimeId, 'runtime');
-        expect(wire.prompts.single['text'], 'First prompt');
+        expect(
+          wire.prompts.single['text'],
+          AndroidPromptContext.forModel('First prompt'),
+        );
         expect(wire.prompts.single['session_id'], 'runtime');
         wire.finish('Final answer');
         await widgetUntil(tester, () => !h.chat.running);
@@ -54,9 +58,7 @@ void main() {
             .whereType<NgAssistantItem>()
             .where((i) => i.text.isNotEmpty)
             .toList();
-        final receipt = assistants
-            .where((i) => i.receivedUnconfirmed)
-            .single;
+        final receipt = assistants.where((i) => i.receivedUnconfirmed).single;
         expect(receipt.text, 'Final answer');
         expect(receipt.open, isFalse);
         expect(

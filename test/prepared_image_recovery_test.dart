@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/models/attachment_draft.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
@@ -565,6 +566,8 @@ void main() {
         expect(g.calls, hasLength(1));
         final entry = (await store.list(chat.imageTarget!)).single;
         expect(entry.id, g.calls.single['submission_id']);
+        expect(entry.prompt, AndroidPromptContext.forAttachment('caption'));
+        expect(g.calls.single['text'], entry.prompt);
         expect(entry.copyOnly, !canonical);
         expect(await File(original.cachedPath).exists(), isFalse);
         final removed = await store.restore(entry, () => false);
@@ -587,6 +590,10 @@ void main() {
           isTrue,
         );
         expect(g.calls, hasLength(2));
+        expect(
+          g.calls.map((p) => p['text']),
+          everyElement(AndroidPromptContext.forAttachment('caption')),
+        );
         if (canonical) {
           expect(g.uploads, 1);
           expect(g.calls[1], g.calls[0]);

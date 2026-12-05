@@ -3430,6 +3430,41 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     }
   }
 
+  /// Prepare native user text before either image or retained-owner WAL capture.
+  /// Transport clients also serve core callers with already-prepared payloads.
+  Future<String> _nativePromptText(
+    String text, {
+    required bool hasAttachments,
+  }) async {
+    if (text.trim().isEmpty) {
+      return hasAttachments ? AndroidPromptContext.forAttachment(text) : text;
+    }
+    if (AndroidPromptContext.forModel(text) == text) return text;
+    var stopPhrases = const <String>[];
+    try {
+      // Stock voice controls compare the whole utterance. Read this account's
+      // existing phrases; never change settings or infer a replacement device hint.
+      final result = await gateway.call('config.get', {
+        'key': 'full',
+      }, timeout: const Duration(seconds: 2));
+      final config = result['config'];
+      final voice = config is Map ? config['voice'] : null;
+      final raw = voice is Map ? voice['stop_phrases'] : null;
+      stopPhrases = raw is String
+          ? [raw]
+          : raw is List
+          ? raw
+                .where((p) => p is String || p is num || p is bool)
+                .map((p) => p.toString())
+                .toList()
+          : const [];
+    } catch (_) {
+      // Optional discovery cannot remove ordinary native delivery guidance.
+      // The published built-in slash/bare-control exclusions still apply.
+    }
+    return AndroidPromptContext.forModel(text, stopPhrases: stopPhrases);
+  }
+
   /// Sends [text] (and any [attachments]) as a new prompt. Returns whether
   /// the gateway accepted it; on failure the attachments stay with the
   /// message so Retry can send them again. A command's send/skill directive
@@ -3585,12 +3620,22 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         if (ref != null) refs.add(ref);
       }
       // Like Desktop and Kyllene: the file references first, then the text.
+      final plainPrompt = [
+        refs.join('\n'),
+        trimmed,
+      ].where((part) => part.trim().isNotEmpty).join('\n\n');
+      // An adopted image identity already owns its exact journaled wire text.
+      // Never reframe a persisted request (including a pre-upgrade old entry).
       final prompt =
           adopted?.entry.prompt ??
-          [
-            refs.join('\n'),
-            trimmed,
-          ].where((part) => part.trim().isNotEmpty).join('\n\n');
+          await _nativePromptText(
+            plainPrompt,
+            hasAttachments: attachments.isNotEmpty,
+          );
+      final wireParams = <String, Object>{
+        ...promptParams,
+        if (prompt != plainPrompt) 'title_preview': trimmed,
+      };
       checkOwner();
       final attempt =
           adopted ??
@@ -3646,7 +3691,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         final baseSubmit = _stock.preparedSubmit(
           submissionId: wireSubmissionId,
           params: {
-            ...promptParams,
+            ...wireParams,
             if (explicitImages.isNotEmpty) 'attachments': explicitImages,
           },
           beforeLegacy: attempt?.beforeLegacy,
@@ -3744,7 +3789,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           ? await fleetTarget.submitFleetText(prompt, wireSubmissionId)
           : await _submitPromptWithCompatibility(
               {
-                ...promptParams,
+                ...wireParams,
                 'session_id': runtimeId,
                 'text': prompt,
                 if (explicitImages.isNotEmpty) 'attachments': explicitImages,

@@ -1,6 +1,7 @@
 // Owned transcript parity peer. No gateway overrides or synthetic onSent.
 import 'dart:convert';
 import 'dart:io';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'strict_authority_gateway.dart';
@@ -71,7 +72,9 @@ class LiveTranscriptChat {
     await tester.pump();
     await tester.tap(find.byTooltip('Send').hitTestable());
     await widgetUntil(tester, () => server.prompts.length == count);
-    expect(server.prompts.last['text'], prompt);
+    // This helper drives the native composer, not a prepared core transport.
+    // Keep capture raw and verify the published app-owned wire guidance.
+    expect(server.prompts.last['text'], AndroidPromptContext.forModel(prompt));
     expect(server.prompts.last['session_id'], 'runtime');
   }
 
@@ -196,6 +199,7 @@ class LiveTranscriptPeer {
           : switch (method) {
               'gateway.ping' => {'pong': true},
               'client.capabilities' => {'client_activity': false},
+              'config.get' => {'config': <String, dynamic>{}},
               'session.resume' => {
                 'session_id': runtime,
                 'stored_session_id': stored,

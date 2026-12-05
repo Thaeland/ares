@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/widgets/delegated_task_timeline.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
@@ -137,7 +138,10 @@ void main() {
           expect(local.runtimeId, h.chat.runtimeId);
           expect(server.prompts, hasLength(1));
           expect(server.prompts.single['session_id'], 'runtime');
-          expect(server.prompts.single['text'], 'One parent prompt');
+          expect(
+            server.prompts.single['text'],
+            AndroidPromptContext.forModel('One parent prompt'),
+          );
           expect(h.chat.subagents.single.goal, 'Retain original child goal');
           expect(scroll.offset, offset);
           server.event('message.delta', {

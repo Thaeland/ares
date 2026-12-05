@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -151,7 +152,10 @@ void main() {
       );
       expect(
         server.prompts.single,
-        containsPair('text', 'model-facing directive'),
+        containsPair(
+          'text',
+          AndroidPromptContext.forModel('model-facing directive'),
+        ),
       );
       expect(
         server.prompts.single,

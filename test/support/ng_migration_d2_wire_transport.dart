@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -66,7 +67,8 @@ class WireChat {
     await tester.pump();
     await tester.tap(find.byTooltip('Send').hitTestable());
     await widgetUntil(tester, () => server.prompts.length == count);
-    expect(server.prompts.last['text'], prompt);
+    // Native composer output: inspect raw params, never decode the capture.
+    expect(server.prompts.last['text'], AndroidPromptContext.forModel(prompt));
     expect(server.prompts.last['session_id'], 'runtime');
   }
 

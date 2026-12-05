@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -47,195 +48,211 @@ void main() {
 
             addTearDown(closeFixture);
             try {
+              if (!localDraft) {
+                peer.rows.addAll([
+                  {'id': 1, 'role': 'user', 'content': 'Prior prompt'},
+                  {
+                    'id': 2,
+                    'role': 'assistant',
+                    'content': 'Prior answer',
+                    'status': 'completed',
+                  },
+                ]);
+              }
+              final chat = NgChatController(
+                gateway,
+                sessionId: localDraft ? null : 'stored',
+                title: 'Receipt regression',
+                workingDirectory: localDraft ? '/fixture-project' : null,
+              );
+              chats.add(chat);
+              if (!localDraft) await tester.runAsync(chat.open);
+              await NgD4ChatHarness(
+                gateway: gateway,
+                chat: chat,
+              ).remount(tester);
 
-            if (!localDraft) {
-              peer.rows.addAll([
-                {'id': 1, 'role': 'user', 'content': 'Prior prompt'},
+              await tester.enterText(
+                find.byKey(ngD4Composer),
+                'Current prompt',
+              );
+              await tester.pump();
+              await tester.tap(ngD4SendButton());
+              await _until(tester, () => peer.prompts.length == 1);
+              expect(
+                peer.prompts.single['text'],
+                AndroidPromptContext.forModel('Current prompt'),
+              );
+              expect(peer.prompts.single['session_id'], 'runtime');
+              expect(peer.creates, localDraft ? 1 : 0);
+              expect(chat.storedId, 'stored');
+              final createCalls = peer.requests.where(
+                (request) => request.method == 'session.create',
+              );
+              if (localDraft) {
+                expect(createCalls, hasLength(1));
+                expect(
+                  createCalls.single.params,
+                  containsPair('source', 'desktop'),
+                );
+                expect(
+                  createCalls.single.params,
+                  containsPair('cwd', '/fixture-project'),
+                );
+                expect(
+                  createCalls.single.params,
+                  containsPair('cwd_explicit', true),
+                );
+              } else {
+                expect(createCalls, isEmpty);
+              }
+
+              peer.event('message.start', {}, turnId: 'wire-1');
+              peer.event('reasoning.delta', {
+                'text': 'Checking the code',
+              }, turnId: 'wire-1');
+              peer.event('tool.start', {
+                'tool_id': 'terminal-1',
+                'name': 'terminal',
+              }, turnId: 'wire-1');
+              peer.event('tool.complete', {
+                'tool_id': 'terminal-1',
+                'name': 'terminal',
+                'result': 'Passed',
+              }, turnId: 'wire-1');
+              peer.event('message.delta', {
+                'text': 'Final answer',
+              }, turnId: 'wire-1');
+              await pumpNgD4(tester);
+
+              final firstId = localDraft ? 1 : 3;
+              final extraTools = longTurn ? 64 : 0;
+              final finalId = firstId + 3 + extraTools;
+              final committed = <Map<String, dynamic>>[
                 {
-                  'id': 2,
+                  'id': firstId,
+                  'role': 'user',
+                  'content': peer.prompts.single['text'],
+                },
+                {
+                  'id': firstId + 1,
                   'role': 'assistant',
-                  'content': 'Prior answer',
+                  'content': '',
+                  'reasoning': 'Checking the code',
+                  'tool_calls': [
+                    {
+                      'id': 'terminal-1',
+                      'type': 'function',
+                      'function': {'name': 'terminal', 'arguments': '{}'},
+                    },
+                  ],
+                },
+                {
+                  'id': firstId + 2,
+                  'role': 'tool',
+                  'tool_call_id': 'terminal-1',
+                  'content': 'Passed',
+                },
+                for (var i = 0; i < extraTools; i++)
+                  {
+                    'id': firstId + 3 + i,
+                    'role': 'tool',
+                    'tool_call_id': 'extra-$i',
+                    'tool_name': 'terminal',
+                    'content': 'Additional saved result $i',
+                  },
+                {
+                  'id': finalId,
+                  'role': 'assistant',
+                  'content': 'Final answer',
                   'status': 'completed',
                 },
-              ]);
-            }
-            final chat = NgChatController(
-              gateway,
-              sessionId: localDraft ? null : 'stored',
-              title: 'Receipt regression',
-              workingDirectory: localDraft ? '/fixture-project' : null,
-            );
-            chats.add(chat);
-            if (!localDraft) await tester.runAsync(chat.open);
-            await NgD4ChatHarness(gateway: gateway, chat: chat).remount(tester);
-
-            await tester.enterText(find.byKey(ngD4Composer), 'Current prompt');
-            await tester.pump();
-            await tester.tap(ngD4SendButton());
-            await _until(tester, () => peer.prompts.length == 1);
-            expect(peer.prompts.single['text'], 'Current prompt');
-            expect(peer.prompts.single['session_id'], 'runtime');
-            expect(peer.creates, localDraft ? 1 : 0);
-            expect(chat.storedId, 'stored');
-            final createCalls = peer.requests.where(
-              (request) => request.method == 'session.create',
-            );
-            if (localDraft) {
-              expect(createCalls, hasLength(1));
-              expect(
-                createCalls.single.params,
-                containsPair('source', 'desktop'),
-              );
-              expect(
-                createCalls.single.params,
-                containsPair('cwd', '/fixture-project'),
-              );
-              expect(
-                createCalls.single.params,
-                containsPair('cwd_explicit', true),
-              );
-            } else {
-              expect(createCalls, isEmpty);
-            }
-
-            peer.event('message.start', {}, turnId: 'wire-1');
-            peer.event('reasoning.delta', {
-              'text': 'Checking the code',
-            }, turnId: 'wire-1');
-            peer.event('tool.start', {
-              'tool_id': 'terminal-1',
-              'name': 'terminal',
-            }, turnId: 'wire-1');
-            peer.event('tool.complete', {
-              'tool_id': 'terminal-1',
-              'name': 'terminal',
-              'result': 'Passed',
-            }, turnId: 'wire-1');
-            peer.event('message.delta', {
-              'text': 'Final answer',
-            }, turnId: 'wire-1');
-            await pumpNgD4(tester);
-
-            final firstId = localDraft ? 1 : 3;
-            final extraTools = longTurn ? 64 : 0;
-            final finalId = firstId + 3 + extraTools;
-            final committed = <Map<String, dynamic>>[
-              {'id': firstId, 'role': 'user', 'content': 'Current prompt'},
-              {
-                'id': firstId + 1,
-                'role': 'assistant',
-                'content': '',
-                'reasoning': 'Checking the code',
-                'tool_calls': [
-                  {
-                    'id': 'terminal-1',
-                    'type': 'function',
-                    'function': {'name': 'terminal', 'arguments': '{}'},
-                  },
-                ],
-              },
-              {
-                'id': firstId + 2,
-                'role': 'tool',
-                'tool_call_id': 'terminal-1',
-                'content': 'Passed',
-              },
-              for (var i = 0; i < extraTools; i++)
-                {
-                  'id': firstId + 3 + i,
-                  'role': 'tool',
-                  'tool_call_id': 'extra-$i',
-                  'tool_name': 'terminal',
-                  'content': 'Additional saved result $i',
-                },
-              {
-                'id': finalId,
-                'role': 'assistant',
-                'content': 'Final answer',
+              ];
+              if (longTurn) peer.rows.addAll(committed);
+              final readsBeforeTerminal = peer.historyReads;
+              peer.event('message.complete', {
+                'text': 'Final answer',
                 'status': 'completed',
-              },
-            ];
-            if (longTurn) peer.rows.addAll(committed);
-            final readsBeforeTerminal = peer.historyReads;
-            peer.event('message.complete', {
-              'text': 'Final answer',
-              'status': 'completed',
-              'persisted_turn': {
-                'row_ids': [for (final row in committed) row['id']],
-                'user_row_id': firstId,
-                'user_row_ids': [firstId],
-                'final_assistant_row_id': finalId,
-                'complete': true,
-              },
-            }, turnId: 'wire-1');
-            // Real tui_gateway/prompt_turn.py commits rows to SQLite before
-            // emitting persisted_turn in message.complete; settling ahead of
-            // lagging persistence (longTurn=false) requires the explicit
-            // correlated turn.end lifecycle terminal (restored from pre-migration).
-            peer.event('turn.end', {'status': 'completed'}, turnId: 'wire-1');
-            await _until(tester, () => !chat.running);
+                'persisted_turn': {
+                  'row_ids': [for (final row in committed) row['id']],
+                  'user_row_id': firstId,
+                  'user_row_ids': [firstId],
+                  'final_assistant_row_id': finalId,
+                  'complete': true,
+                },
+              }, turnId: 'wire-1');
+              // Real tui_gateway/prompt_turn.py commits rows to SQLite before
+              // emitting persisted_turn in message.complete; settling ahead of
+              // lagging persistence (longTurn=false) requires the explicit
+              // correlated turn.end lifecycle terminal (restored from pre-migration).
+              peer.event('turn.end', {'status': 'completed'}, turnId: 'wire-1');
+              await _until(tester, () => !chat.running);
 
-            if (longTurn) {
-              await _until(
-                tester,
-                () =>
-                    peer.historyReads > readsBeforeTerminal &&
-                    peer.offsets.contains(60),
+              if (longTurn) {
+                await _until(
+                  tester,
+                  () =>
+                      peer.historyReads > readsBeforeTerminal &&
+                      peer.offsets.contains(60),
+                );
+              } else {
+                // The first post-terminal read is deliberately allowed to lag.
+                // A later authoritative reload must retire the live projection.
+                peer.rows.addAll(committed);
+              }
+              await tester.runAsync(() => chat.reloadTranscript());
+              await tester.runAsync(() => _loadAll(chat));
+              await pumpNgD4(tester);
+
+              _expectCanonical(
+                chat,
+                localDraft: localDraft,
+                longTurn: longTurn,
               );
-            } else {
-              // The first post-terminal read is deliberately allowed to lag.
-              // A later authoritative reload must retire the live projection.
-              peer.rows.addAll(committed);
-            }
-            await tester.runAsync(() => chat.reloadTranscript());
-            await tester.runAsync(() => _loadAll(chat));
-            await pumpNgD4(tester);
+              expect(peer.prompts, hasLength(1));
+              expect(
+                peer.requests.where(
+                  (request) => request.method == 'prompt.submit',
+                ),
+                hasLength(1),
+              );
+              expect(
+                peer.requests
+                    .singleWhere((request) => request.method == 'prompt.submit')
+                    .params['submission_id'],
+                isA<String>(),
+              );
 
-            _expectCanonical(chat, localDraft: localDraft, longTurn: longTurn);
-            expect(peer.prompts, hasLength(1));
-            expect(
-              peer.requests.where(
-                (request) => request.method == 'prompt.submit',
-              ),
-              hasLength(1),
-            );
-            expect(
-              peer.requests
-                  .singleWhere((request) => request.method == 'prompt.submit')
-                  .params['submission_id'],
-              isA<String>(),
-            );
+              // Repeating the production history boundary is idempotent.
+              final beforeRepeat = List<String>.of(_flatten(chat));
+              await tester.runAsync(() => chat.reloadTranscript());
+              await tester.runAsync(() => _loadAll(chat));
+              expect(_flatten(chat), beforeRepeat);
+              expect(peer.prompts, hasLength(1));
 
-            // Repeating the production history boundary is idempotent.
-            final beforeRepeat = List<String>.of(_flatten(chat));
-            await tester.runAsync(() => chat.reloadTranscript());
-            await tester.runAsync(() => _loadAll(chat));
-            expect(_flatten(chat), beforeRepeat);
-            expect(peer.prompts, hasLength(1));
-
-            // A genuine controller/view reopen reads only saved rows and never
-            // submits the receipt-correlated prompt again.
-            await tester.pumpWidget(const SizedBox.shrink());
-            chat.dispose();
-            chats.remove(chat);
-            final reopened = NgChatController(
-              gateway,
-              sessionId: 'stored',
-              title: 'Receipt regression',
-            );
-            chats.add(reopened);
-            await tester.runAsync(reopened.open);
-            await tester.runAsync(() => _loadAll(reopened));
-            await NgD4ChatHarness(
-              gateway: gateway,
-              chat: reopened,
-            ).remount(tester);
-            _expectCanonical(
-              reopened,
-              localDraft: localDraft,
-              longTurn: longTurn,
-            );
-            expect(peer.prompts, hasLength(1));
+              // A genuine controller/view reopen reads only saved rows and never
+              // submits the receipt-correlated prompt again.
+              await tester.pumpWidget(const SizedBox.shrink());
+              chat.dispose();
+              chats.remove(chat);
+              final reopened = NgChatController(
+                gateway,
+                sessionId: 'stored',
+                title: 'Receipt regression',
+              );
+              chats.add(reopened);
+              await tester.runAsync(reopened.open);
+              await tester.runAsync(() => _loadAll(reopened));
+              await NgD4ChatHarness(
+                gateway: gateway,
+                chat: reopened,
+              ).remount(tester);
+              _expectCanonical(
+                reopened,
+                localDraft: localDraft,
+                longTurn: longTurn,
+              );
+              expect(peer.prompts, hasLength(1));
             } finally {
               await closeFixture();
             }
