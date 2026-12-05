@@ -1,4 +1,4 @@
-"""Real legacy-wire contract for a local text turn followed by a switched cloud tool turn."""
+"""Real legacy wire: local text, switched cloud tool, then long plain cloud text."""
 from __future__ import annotations
 
 import json
@@ -10,6 +10,7 @@ from pathlib import Path
 
 SOURCE = os.environ.get("ARES_HERMES_SOURCE", "")
 PYTHON = os.environ.get("ARES_HERMES_PYTHON", "")
+LONG_TEXT = "Working slowly: " + "".join(f"part{i} " for i in range(30)) + "SLOW-DONE"
 
 
 @unittest.skipUnless(SOURCE and PYTHON, "set ARES_HERMES_SOURCE and ARES_HERMES_PYTHON (Hermes deps required)")
@@ -80,6 +81,27 @@ class MixedTranscriptRealWireTest(unittest.TestCase):
             "row_ids": [4, 5, 6, 7], "complete": True, "user_row_id": 4,
             "user_row_ids": [4], "final_assistant_row_id": 7,
         }, self._ctx())
+
+    def test_later_long_plain_turn_has_complete_receipt_and_exact_content(self) -> None:
+        complete = self.out["long_complete"]
+        self.assertEqual(complete["status"], "complete", self._ctx())
+        self.assertEqual(complete["text"], LONG_TEXT, self._ctx())
+        deltas = [event for event in self.out["long_events"] if event["type"] == "message.delta"]
+        self.assertEqual(len(deltas), 32, self._ctx())
+        streamed = "".join(event["text"] for event in deltas)
+        self.assertEqual(len(streamed.encode()), 225, self._ctx())
+        self.assertEqual(streamed, complete["text"], self._ctx())
+        self.assertEqual(complete["persisted_turn"], {
+            "row_ids": [8, 9], "complete": True, "user_row_id": 8,
+            "user_row_ids": [8], "final_assistant_row_id": 9,
+        }, self._ctx())
+        self.assertEqual(
+            [row["id"] for row in self.out["long_history"]],
+            [1, 2, 3, 4, 5, 6, 7, 8, 9],
+            self._ctx(),
+        )
+        self.assertEqual(self.out["long_history"][-1]["content"], LONG_TEXT, self._ctx())
+        self.assertEqual(self.out["long_history"][-1]["finish_reason"], "stop", self._ctx())
 
 
 if __name__ == "__main__":

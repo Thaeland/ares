@@ -418,12 +418,14 @@ cron guarantee, complete MCP-extra support, thermal/LMK/battery or Play-policy c
 The remaining mixed local→cloud transcript defect was reproduced over the real legacy wire. Model
 switching preserved all session identities and local rows, but its durable pivot suppressed the following
 cloud turn's `persisted_turn`; the client therefore correctly refused to invent a receipt. The essential
-server-only fix is Hermes fork commit **`7a91fd8698d92bfe50fc0afc90603ee745f802fc`**. Exact real-wire
+server-only fixes are Hermes fork commits **`7a91fd8698d92bfe50fc0afc90603ee745f802fc`** and
+**`ac696a8de263828fa40047385c11de8338bd24db`**. The latter preserves a pivot represented in later turn
+prefixes, fixing the long non-tool follow-up as well as the original approved-tool turn. Exact real-wire
 RED/GREEN, the fixed receipt contract, Flutter reload/reconnect replay, regression counts, and the old-server
 compatibility limit are in
 [`mobile-mixed-transcript-correctness.md`](mobile-mixed-transcript-correctness.md). Ares production Dart
-is unchanged. The runtime archive/APK must be rebuilt with that fork commit before claiming an on-device
-mixed-chat fix.
+is unchanged. The runtime archive/APK was rebuilt with fork commit `ac696a8d…` (see the follow-up below).
+<!--INTEGRATION-FINAL-SECTION-->
 
 ## Final dc340358 / 7a91fd86 APK verification
 
@@ -485,3 +487,10 @@ selection with the same 14 known failures; autonomous post-process-death wake, a
 complete MCP-extra support remain unproven.
 
 Ares is force-stopped, the host stub is stopped, and no adb reverse mapping remains.
+
+## Follow-up: later long mixed turns (fork ac696a8d)
+
+The remaining long non-tool mixed turn is fixed in the Hermes fork
+(`ac696a8de263828fa40047385c11de8338bd24db`): the model-switch pivot is preserved when it is present
+in the result prefix and excluded only when absent, so later-turn receipts are complete. See
+`mobile-mixed-transcript-correctness.md`.

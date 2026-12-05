@@ -276,6 +276,57 @@ void main() {
       await tester.runAsync(() => _settled(live.chat));
       await tester.pump();
       _expectMixedConverged(live.chat, localText, finalText);
+
+      // Third turn in the same chat: the emulator stub's exact 32-part plain
+      // response. Its stream and completion are byte-identical (225 bytes).
+      final longParts = <String>[
+        'Working slowly: ',
+        for (var index = 0; index < 30; index++) 'part$index ',
+        'SLOW-DONE',
+      ];
+      final longText = longParts.join();
+      expect(longText.length, 225);
+      await live.send('long demo', 3);
+      var offset = 0;
+      for (final part in longParts) {
+        server.event('message.delta', {
+          'text': part,
+          'segment': 0,
+          'offset': offset,
+        });
+        offset += part.length;
+      }
+      server.rows.addAll([
+        {'id': 8, 'role': 'user', 'content': 'long demo'},
+        {
+          'id': 9,
+          'role': 'assistant',
+          'content': longText,
+          'finish_reason': 'stop',
+        },
+      ]);
+      server.running = false;
+      server.event('message.complete', {
+        'text': longText,
+        'status': 'complete',
+        'usage': const {},
+        'persisted_turn': {
+          'row_ids': [8, 9],
+          'user_row_id': 8,
+          'user_row_ids': [8],
+          'final_assistant_row_id': 9,
+          'complete': true,
+        },
+      });
+      await widgetUntil(tester, () => !live.chat.running);
+      await tester.runAsync(() => _settled(live.chat));
+      await tester.pump();
+      _expectMixedConverged(
+        live.chat,
+        localText,
+        finalText,
+        longText: longText,
+      );
       final beforeRefresh = _transcriptShape(live.chat);
 
       await tester.runAsync(live.chat.reloadTranscript);
@@ -283,7 +334,12 @@ void main() {
       live.chat.resync();
       await tester.runAsync(() => _settled(live.chat));
       await tester.pump();
-      _expectMixedConverged(live.chat, localText, finalText);
+      _expectMixedConverged(
+        live.chat,
+        localText,
+        finalText,
+        longText: longText,
+      );
       expect(_transcriptShape(live.chat), beforeRefresh);
 
       final readsBeforeReconnect = server.historyReads;
@@ -299,9 +355,14 @@ void main() {
       );
       await tester.runAsync(() => _settled(live.chat));
       await tester.pump();
-      _expectMixedConverged(live.chat, localText, finalText);
+      _expectMixedConverged(
+        live.chat,
+        localText,
+        finalText,
+        longText: longText,
+      );
       expect(_transcriptShape(live.chat), beforeRefresh);
-      expect(server.prompts, hasLength(2));
+      expect(server.prompts, hasLength(3));
     },
   );
 }
@@ -360,15 +421,22 @@ void _expectSingleConvergedTurn(NgChatController chat, String finalText) {
 void _expectMixedConverged(
   NgChatController chat,
   String localText,
-  String finalText,
-) {
+  String finalText, {
+  String? longText,
+}) {
   final users = chat.items.whereType<NgUserItem>().toList();
   expect(users.where((item) => item.text == 'local demo'), hasLength(1));
   expect(users.where((item) => item.text == 'cloud demo'), hasLength(1));
-  expect(users, hasLength(2));
+  if (longText != null) {
+    expect(users.where((item) => item.text == 'long demo'), hasLength(1));
+  }
+  expect(users, hasLength(longText == null ? 2 : 3));
   final assistants = chat.items.whereType<NgAssistantItem>().toList();
   expect(assistants.where((item) => item.text == localText), hasLength(1));
   expect(assistants.where((item) => item.text == finalText), hasLength(1));
+  if (longText != null) {
+    expect(assistants.where((item) => item.text == longText), hasLength(1));
+  }
   expect(
     assistants
         .expand((item) => item.tools)
