@@ -10,6 +10,7 @@ import 'package:hermes_android/core/services/chat_space_store.dart';
 import 'package:hermes_android/core/services/quick_chat_store.dart';
 import 'package:hermes_android/core/services/server_profile_switcher.dart';
 import 'package:hermes_android/core/services/hermes_deeplink.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/core/screens/assets_screen.dart';
 import 'package:hermes_android/core/screens/files_screen.dart';
 import 'package:hermes_android/core/screens/nous_portal_screen.dart';
@@ -761,9 +762,10 @@ void main() {
       }
       expect(ids.toSet(), hasLength(2));
       expect(f.calls('session.create'), hasLength(2));
+      // Native composition frames the actual wire text; captures remain raw.
       expect(f.calls('prompt.submit').map((r) => r['params']['text']), [
-        'Prompt 0',
-        'Prompt 1',
+        AndroidPromptContext.forModel('Prompt 0'),
+        AndroidPromptContext.forModel('Prompt 1'),
       ]);
       expect(f.calls('session.workspace.move'), isEmpty);
     },
