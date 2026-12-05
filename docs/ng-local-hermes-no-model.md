@@ -93,6 +93,36 @@ Screenshots and UI dumps are ignored under `build/no-model-evidence/`; vision in
 picker, cloud tool result and Qwen result. Raw device config captures are local evidence only and are
 not committed.
 
+## Final APK and exact-candidate health check
+
+Compiled source commit: **`8cfe51883d41998b14c41ec93688f4b3f51f3469`**.
+The final documentation commit follows it and changes only this document.
+
+| Field | Verified value |
+|---|---|
+| APK | `build/apk-candidate/ares-8cfe5188-localdebug.apk` |
+| Bytes | **188856620** |
+| SHA-256 | **`47695621042cd858d2fe53973fe6d3c1c34fe454267c5c281f1e2a32a2557a83`** |
+| Package / version | `com.hermesagent.ares.localdebug`, 5005 / `5.0.5-local-debug` |
+| ABI | arm64-v8a debug candidate |
+| Signature / ZIP | apksigner exit 0; `zipalign -c -P 16 -v 4` exit 0 |
+| Runtime | Stored archive SHA `0635e913…8d9a`, fork `ac696a8de263828fa40047385c11de8338bd24db` |
+| GGUF entries / install | **0** / installed emulator `base.apk` SHA-256 matches exactly |
+
+The exact final APK was also started once with the GGUF renamed away and once after restoring and
+loading it, on the same Hermes endpoint (`39653`). Health was respectively:
+
+```json
+{"status":"ok","runtime_ready":true,"model_ready":false}
+{"status":"ok","runtime_ready":true,"model_ready":true}
+```
+
+The first read immediately after the late-load UI completed still said `model_ready:false`; an
+immediate repeat after JNI initialization settled said `true`. This timing is retained rather than
+hidden. Package logcat contained **0 `FATAL EXCEPTION` and 0 `Fatal signal`** lines. Finally the GGUF
+and marker were confirmed restored, Ares was force-stopped, the stub was killed, and all adb
+forward/reverse mappings were removed.
+
 ## Limits
 
 - Emulator only; no physical-phone RAM/thermal/battery validation and no real cloud credentials,
