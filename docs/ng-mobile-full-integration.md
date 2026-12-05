@@ -299,8 +299,12 @@ Logcat for package UID: **0 FATAL EXCEPTION / 0 Fatal signal**.
    suspended is proven. Do not advertise general always-on background automation.
 3. **Session authority:** client-toolset policy fold-in stays absent; phone tools work on the embedded
    and remote standalone dashboard topology. Authority-based remote servers still withhold them.
-4. **Transcript receipt/presentation:** actual emulator duplicate/uncertain states remain; targeted
-   base comparison is not evidence that the new real-device transcript path is defect-free.
+4. **Transcript receipt/presentation:** the emulator observations above remain the historical APK
+   result. A later Dart follow-up diagnoses the legacy whitespace/receipt mismatch and proves the
+   real-wire settlement, refresh and reconnect case in
+   [`mobile-cloud-transcript-correctness.md`](mobile-cloud-transcript-correctness.md). That source
+   fix is not repackaged or re-proven on the emulator; unidentified receipts remain honestly
+   unconfirmed.
 5. Local 0.6B model is text-only and low quality, foreground-only; no physical-device RAM, thermal,
    LMK, battery or Play specialUse-policy validation. Runtime packaging is debug/arm64 only. No
    remote-server live phone-use test (real standalone loopback contract test only), no unrestricted

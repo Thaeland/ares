@@ -64,7 +64,13 @@ class LiveTranscriptChat {
       ),
     );
     await wirePump(tester);
-    if (chat.storedId != null) expect(chat.runtimeId, 'runtime');
+    if (chat.storedId != null) {
+      expect(
+        chat.runtimeId,
+        'runtime',
+        reason: 'open error=${chat.error} history=${chat.historyError}',
+      );
+    }
   }
 
   Future<void> send(String prompt, int count) async {
@@ -102,6 +108,7 @@ class LiveTranscriptPeer {
   bool Function()? failHistory;
   bool running = false;
   bool autoStart = true;
+  bool legacyPayloadTurnIdentity = false;
   bool _closed = false;
   int historyReads = 0;
   int creates = 1;
@@ -154,7 +161,7 @@ class LiveTranscriptPeer {
           'params': {
             'type': 'gateway.ready',
             'payload': {
-              'session_authority': true,
+              if (!legacyPayloadTurnIdentity) 'session_authority': true,
               'replay_epoch': 'transcript',
             },
           },
@@ -180,7 +187,9 @@ class LiveTranscriptPeer {
   Future<void> _rpc(WebSocket socket, Map<String, dynamic> frame) async {
     if (_closed) return;
     frames.add(frame);
-    final refusal = strictAuthorityFrame(frame);
+    final refusal = legacyPayloadTurnIdentity
+        ? null
+        : strictAuthorityFrame(frame);
     if (refusal != null) {
       refusals.add(frame);
       socket.add(refusal);
@@ -224,9 +233,14 @@ class LiveTranscriptPeer {
 
   void _reply(WebSocket socket, Map frame, String kind, Object value) {
     if (!_closed && socket.readyState == WebSocket.open) {
-      socket.add(
-        jsonEncode({'jsonrpc': '2.0', 'id': frame['id'], kind: value}),
-      );
+      try {
+        socket.add(
+          jsonEncode({'jsonrpc': '2.0', 'id': frame['id'], kind: value}),
+        );
+      } on StateError {
+        // The peer closed between the readyState check and this write. A real
+        // transport can lose that response; it must not crash the fixture.
+      }
     }
   }
 
@@ -237,6 +251,7 @@ class LiveTranscriptPeer {
     bool global = false,
   }) {
     if (type == 'turn.end' || type == 'turn.error') running = false;
+    final wireTurn = turnId ?? turn;
     sockets.last.add(
       jsonEncode({
         'jsonrpc': '2.0',
@@ -244,8 +259,18 @@ class LiveTranscriptPeer {
         'params': {
           'type': type,
           'session_id': runtime,
-          if (!global || turnId != null) 'turn_id': turnId ?? turn,
-          'payload': payload,
+          if (!legacyPayloadTurnIdentity && (!global || turnId != null))
+            'turn_id': wireTurn,
+          'payload': {
+            ...payload,
+            if (legacyPayloadTurnIdentity &&
+                const {
+                  'message.start',
+                  'message.delta',
+                  'message.interim',
+                }.contains(type))
+              'turn_id': wireTurn,
+          },
         },
       }),
     );
