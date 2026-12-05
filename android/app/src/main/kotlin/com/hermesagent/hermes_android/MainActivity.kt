@@ -110,6 +110,7 @@ class MainActivity : FlutterActivity() {
         }
         localRuntimeBridge?.detach(isFinishing = false)
         localRuntimeBridge = LocalRuntimeHost.install(this, flutterEngine)
+        PhoneUseHost.install(this, flutterEngine)
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, shareChannelName).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
