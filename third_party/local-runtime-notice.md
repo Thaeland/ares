@@ -41,6 +41,17 @@ only after explicit user confirmation.
    - `tqdm==4.70.1` (MPL-2.0 AND MIT) — https://github.com/tqdm/tqdm
    Zero GPL or AGPL packages are included (`pillow-heif` and broken `resvg-py` are explicitly excluded).
 
+6. **Cloud Provider SDKs (full runtime; unmodified pure-Python PyPI wheels)**
+   - `anthropic==0.125.0` (MIT), `docstring-parser==0.18.0` (MIT)
+   - `mistralai==2.10.1` (Apache-2.0), `eval-type-backport==0.4.0` (MIT), `jsonpath-python==1.1.6` (MIT),
+     `opentelemetry-api==1.45.2` / `opentelemetry-semantic-conventions==0.66b2` (Apache-2.0)
+   - `boto3==1.43.115` / `botocore==1.43.115` / `s3transfer==0.19.3` (Apache-2.0), `jmespath==1.1.0` (MIT)
+   - `python-dateutil==2.9.0.post0` (Apache-2.0 / BSD-3-Clause), `six==1.17.0` (MIT)
+
+7. **`libhermes_python.so` python3 CLI launcher**
+   - Ares source (`tools/local_runtime/python-launcher/hermes_python_launcher.c`), built with Android NDK
+     28.2; it only `dlopen`s the bundled CPython above. Licence: same as Ares.
+
 ## User-Downloaded Model Weights (Not Bundled in APK)
 
 - **Qwen3-0.6B-Q8_0.gguf**

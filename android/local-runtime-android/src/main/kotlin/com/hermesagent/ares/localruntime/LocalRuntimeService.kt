@@ -3,6 +3,8 @@ package com.hermesagent.ares.localruntime
 import android.app.Service
 import android.content.ComponentCallbacks2
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -25,7 +27,9 @@ import java.io.FileOutputStream
  * - Derives ALL filesystem paths natively from `applicationContext.filesDir`; never accepts
  *   arbitrary filesystem paths, URLs, or commands over IPC.
  * - Contains zero test-only process-kill hooks or mock/deterministic servers.
- * - Releases native llama.cpp weights/KV cache cleanly on `onTrimMemory` and `onDestroy`.
+ * - Releases native llama.cpp weights/KV cache on `onTrimMemory` (model only: Hermes keeps
+ *   serving cloud work) and fully on `onDestroy`.
+ * - Foreground service (type specialUse) ONLY while Dart reports active cloud/cron work.
  */
 class LocalRuntimeService : Service() {
 
@@ -34,6 +38,15 @@ class LocalRuntimeService : Service() {
         const val MSG_STOP_RUNTIME = 2
         const val MSG_STATUS = 3
         const val MSG_UNLOAD_MEMORY_PRESSURE = 4
+        /** Unload ONLY the local llama.cpp model (app backgrounded); Hermes keeps running. */
+        const val MSG_UNLOAD_LOCAL_MODEL = 5
+        /** Reload the pinned local model (app visible again). */
+        const val MSG_LOAD_LOCAL_MODEL = 6
+
+        /** startForegroundService actions (same-package only; the service is not exported). */
+        const val ACTION_ENTER_FOREGROUND = "com.hermesagent.ares.localruntime.ENTER_FOREGROUND"
+        const val ACTION_EXIT_FOREGROUND = "com.hermesagent.ares.localruntime.EXIT_FOREGROUND"
+        const val EXTRA_NOTIFICATION_TEXT = "notification_text"
 
         const val KEY_MODEL_ID = "model_id"
         const val KEY_N_CTX = "n_ctx"
@@ -126,6 +139,10 @@ class LocalRuntimeService : Service() {
                 ensurePython()
                 val sourceDir = ensureHermesSnapshotExtracted(paths)
                 val mod = Python.getInstance().getModule("ares_local_runtime.runtime_service")
+                // All paths derived natively (never from IPC): the python3 launcher lives in
+                // nativeLibraryDir (exec-allowed), its CPython home is extracted from the APK.
+                val appInfo = applicationContext.applicationInfo
+                val tmpDir = File(applicationContext.cacheDir, "hermes-tmp").apply { mkdirs() }
                 mod.callAttr(
                     "start_local_hermes",
                     paths.hermesHomeDir.absolutePath,
@@ -134,6 +151,9 @@ class LocalRuntimeService : Service() {
                     model.id,
                     safeCtx,
                     safeThreads,
+                    appInfo.nativeLibraryDir ?: "",
+                    appInfo.sourceDir ?: "",
+                    tmpDir.absolutePath,
                 ).toString()
             }
 
@@ -152,6 +172,24 @@ class LocalRuntimeService : Service() {
                 } else {
                     val mod = Python.getInstance().getModule("ares_local_runtime.runtime_service")
                     mod.callAttr("unload_model_for_memory_pressure").toString()
+                }
+            }
+
+            MSG_UNLOAD_LOCAL_MODEL -> {
+                if (!Python.isStarted()) {
+                    JSONObject().put("ok", true).put("was_loaded", false).toString()
+                } else {
+                    Python.getInstance().getModule("ares_local_runtime.runtime_service")
+                        .callAttr("unload_local_model", "background").toString()
+                }
+            }
+
+            MSG_LOAD_LOCAL_MODEL -> {
+                if (!Python.isStarted()) {
+                    JSONObject().put("ok", false).put("error_code", "not_running").toString()
+                } else {
+                    Python.getInstance().getModule("ares_local_runtime.runtime_service")
+                        .callAttr("ensure_local_model_loaded").toString()
                 }
             }
 
@@ -238,6 +276,41 @@ class LocalRuntimeService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder = messenger.binder
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_ENTER_FOREGROUND -> {
+                val text = intent.getStringExtra(EXTRA_NOTIFICATION_TEXT)
+                    ?: BackgroundWorkPolicy.DEFAULT_TEXT
+                val notification = RuntimeWorkNotification.build(this, text)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    startForeground(
+                        RuntimeWorkNotification.NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                    )
+                } else {
+                    startForeground(RuntimeWorkNotification.NOTIFICATION_ID, notification)
+                }
+            }
+            ACTION_EXIT_FOREGROUND -> {
+                exitForeground()
+                // Drop only the started state; an active Messenger binding keeps Hermes alive.
+                stopSelf()
+            }
+        }
+        // Never resurrect after process death: Dart re-starts the runtime explicitly.
+        return START_NOT_STICKY
+    }
+
+    private fun exitForeground() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+    }
 
     override fun onDestroy() {
         if (Python.isStarted()) {

@@ -1,8 +1,13 @@
 """Production on-device Hermes + llama.cpp JNI service running inside `:local_hermes`.
 
-Contains only the clean runtime extraction, offline network guard, startup, status,
-model unload (for onTrimMemory), and cooperative shutdown routines — no test probe
-endpoints, deterministic mock servers, or process-kill hooks.
+Full mobile runtime: network enabled for cloud providers (the V1 offline socket/DNS guard is
+gone), a persistent merge-only ``config.yaml`` (see ``mobile_config``), the
+``HERMES_MOBILE_PYTHON``/``HERMES_MOBILE_SHELL`` process-environment contract plus a standalone
+CPython home for the launcher (see ``mobile_env``), and a foreground-only local model: Android
+background/trim-memory unloads only the llama.cpp weights while Hermes keeps serving cloud turns.
+
+The local llama server stays loopback-only (127.0.0.1, OS-assigned port) and bearer-authenticated.
+No test probe endpoints, deterministic mock servers, or process-kill hooks.
 """
 
 from __future__ import annotations
@@ -27,9 +32,7 @@ from ares_local_runtime.mobile_asgi import MobileHermesAsgiApp
 
 _RUNTIME_LOCK = threading.Lock()
 _RUNTIME_STATE: dict[str, Any] = {}
-_OFFLINE_GUARD_INSTALLED = False
-_OFFLINE_BLOCKED_COUNT = 0
-_OFFLINE_BLOCKED_LOCK = threading.Lock()
+_ENV_STATE: dict[str, Any] = {}
 
 
 def ensure_hermes_source_on_path(source_dir: str) -> str:
@@ -116,66 +119,6 @@ def extract_hermes_snapshot(archive_path: str, manifest_path: str, snapshot_root
     )
 
 
-def _is_loopback_host(host: Any) -> bool:
-    if host is None:
-        return True
-    s = str(host).strip().lower()
-    if s in ("", "127.0.0.1", "::1", "localhost"):
-        return True
-    return s.startswith("127.")
-
-
-def install_offline_network_guard() -> dict[str, Any]:
-    """Block all non-loopback network/DNS calls inside the `:local_hermes` worker process."""
-    global _OFFLINE_GUARD_INSTALLED
-    if _OFFLINE_GUARD_INSTALLED:
-        return {"installed": True, "already_installed": True}
-
-    orig_getaddrinfo = socket.getaddrinfo
-    orig_create_connection = socket.create_connection
-    orig_connect = socket.socket.connect
-    orig_connect_ex = socket.socket.connect_ex
-
-    def _note_block() -> None:
-        global _OFFLINE_BLOCKED_COUNT
-        with _OFFLINE_BLOCKED_LOCK:
-            _OFFLINE_BLOCKED_COUNT += 1
-
-    def _guarded_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
-        if not _is_loopback_host(host):
-            _note_block()
-            raise OSError(f"LOCAL_OFFLINE_GUARD: external DNS lookup denied for {host!r}")
-        return orig_getaddrinfo(host, port, family, type, proto, flags)
-
-    def _guarded_create_connection(address, *args, **kwargs):
-        host = address[0] if isinstance(address, tuple) and address else address
-        if not _is_loopback_host(host):
-            _note_block()
-            raise OSError(f"LOCAL_OFFLINE_GUARD: external connection denied for {address!r}")
-        return orig_create_connection(address, *args, **kwargs)
-
-    def _guarded_connect(self_sock, address):
-        if self_sock.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple) and address:
-            if not _is_loopback_host(address[0]):
-                _note_block()
-                raise OSError(f"LOCAL_OFFLINE_GUARD: external socket.connect denied for {address!r}")
-        return orig_connect(self_sock, address)
-
-    def _guarded_connect_ex(self_sock, address):
-        if self_sock.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple) and address:
-            if not _is_loopback_host(address[0]):
-                _note_block()
-                raise OSError(f"LOCAL_OFFLINE_GUARD: external socket.connect_ex denied for {address!r}")
-        return orig_connect_ex(self_sock, address)
-
-    socket.getaddrinfo = _guarded_getaddrinfo  # type: ignore[assignment]
-    socket.create_connection = _guarded_create_connection  # type: ignore[assignment]
-    socket.socket.connect = _guarded_connect  # type: ignore[method-assign]
-    socket.socket.connect_ex = _guarded_connect_ex  # type: ignore[method-assign]
-    _OFFLINE_GUARD_INSTALLED = True
-    return {"installed": True, "already_installed": False}
-
-
 def read_proc_memory_kb() -> dict[str, int]:
     out: dict[str, int] = {}
     try:
@@ -199,6 +142,130 @@ def read_proc_memory_kb() -> dict[str, int]:
     return out
 
 
+def prepare_mobile_environment(
+    home_dir: str,
+    source_dir: str,
+    native_lib_dir: str = "",
+    apk_path: str = "",
+    tmp_dir: str = "",
+    llama_token: str | None = None,
+) -> dict[str, Any]:
+    """Apply the HERMES_MOBILE_* env contract (before any Hermes import). Never raises.
+
+    The standalone CPython home is extracted once per APK build; a failure there leaves Hermes
+    running with ``python_cli_ready: false`` (and no ``HERMES_MOBILE_PYTHON``) rather than
+    failing the whole runtime.
+    """
+    from ares_local_runtime import mobile_env
+
+    home = Path(home_dir)
+    python_home: dict[str, Any] | None = None
+    error = ""
+    if native_lib_dir and apk_path:
+        try:
+            python_home = mobile_env.prepare_python_home(apk_path, str(home.parent / "python-home"))
+        except Exception as exc:  # pragma: no cover - device-specific
+            error = f"{type(exc).__name__}: {exc}"
+    launcher = Path(native_lib_dir) / mobile_env.LAUNCHER_NAME if native_lib_dir else None
+    env = mobile_env.build_mobile_environment(
+        home_dir=str(home),
+        native_lib_dir=native_lib_dir or "",
+        tmp_dir=tmp_dir or str(home / "tmp"),
+        hermes_source_dir=source_dir,
+        python_home=python_home,
+    )
+    ready = bool(python_home and launcher is not None and launcher.is_file())
+    if not ready:
+        env.pop("HERMES_MOBILE_PYTHON", None)
+        if not native_lib_dir:
+            env.pop("LD_LIBRARY_PATH", None)
+        if not error:
+            error = "launcher_missing" if native_lib_dir else "native_lib_dir_not_provided"
+    applied = mobile_env.apply_mobile_environment(env, managed_llama_token=llama_token)
+    _ENV_STATE.clear()
+    _ENV_STATE.update(
+        {
+            "python_cli_ready": ready,
+            "python_cli_error": "" if ready else error,
+            "python_home_cached": bool(python_home and python_home.get("cached")),
+            "python_home_key": str((python_home or {}).get("key", "")),
+            "removed_env": applied.get("removed", []),
+        }
+    )
+    return dict(_ENV_STATE)
+
+
+_SELFTEST_CODE = (
+    "import json,sys,ssl,sqlite3;"
+    "print(json.dumps({'version':sys.version,'executable':sys.executable,'platform':sys.platform,"
+    "'ssl':ssl.OPENSSL_VERSION,'sqlite3':sqlite3.sqlite_version}))"
+)
+
+
+def run_python_cli_selftest(home_dir: str, *, environ: dict[str, str] | None = None, timeout: float = 120.0) -> dict[str, Any]:
+    """Spawn ``$HERMES_MOBILE_PYTHON -c ...`` as a child of THIS runtime process; record the result.
+
+    Non-secret capability evidence (version, ssl/sqlite3 versions) written to
+    ``$HERMES_HOME/logs/ares-python-cli-selftest.json`` and kept in runtime status.
+    """
+    import subprocess
+
+    env = dict(os.environ if environ is None else environ)
+    exe = env.get("HERMES_MOBILE_PYTHON", "")
+    result: dict[str, Any] = {"ok": False, "parent_pid": os.getpid(), "at": int(time.time())}
+    if not exe:
+        result["error"] = "HERMES_MOBILE_PYTHON not set"
+    else:
+        t0 = time.monotonic()
+        try:
+            proc = subprocess.run([exe, "-c", _SELFTEST_CODE], env=env, capture_output=True, text=True,
+                                  timeout=timeout, cwd=str(home_dir))
+            result["returncode"] = proc.returncode
+            result["elapsed_ms"] = int((time.monotonic() - t0) * 1000)
+            if proc.returncode == 0:
+                info = json.loads(proc.stdout.strip().splitlines()[-1])
+                result.update(info)
+                result["ok"] = True
+            else:
+                result["stderr_tail"] = proc.stderr.strip().splitlines()[-6:]
+        except Exception as exc:
+            result["error"] = f"{type(exc).__name__}: {exc}"
+    try:
+        logs = Path(home_dir) / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        (logs / "ares-python-cli-selftest.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+    _ENV_STATE["python_cli_selftest"] = {k: result.get(k) for k in ("ok", "returncode", "version", "error")}
+    return result
+
+
+def _load_model_locked(backend: Any) -> dict[str, Any]:
+    return backend.load_model(
+        _RUNTIME_STATE["model_path"],
+        n_ctx=int(_RUNTIME_STATE["n_ctx"]),
+        n_batch=256,
+        n_threads=int(_RUNTIME_STATE["n_threads"]),
+    )
+
+
+def _running_reply_locked() -> dict[str, Any]:
+    backend = _RUNTIME_STATE.get("backend")
+    info = backend.model_info() if backend is not None else {"loaded": False}
+    return {
+        "ok": True,
+        "already_running": True,
+        "pid": os.getpid(),
+        "port": _RUNTIME_STATE["port"],
+        "token": _RUNTIME_STATE["token"],
+        "model_id": _RUNTIME_STATE["model_id"],
+        "model_loaded": bool(info.get("loaded")),
+        "n_ctx": int(info.get("n_ctx", _RUNTIME_STATE.get("n_ctx", 0)) or _RUNTIME_STATE.get("n_ctx", 0)),
+        "n_threads": int(info.get("n_threads", _RUNTIME_STATE.get("n_threads", 0)) or _RUNTIME_STATE.get("n_threads", 0)),
+        **{k: _ENV_STATE.get(k) for k in ("python_cli_ready", "python_cli_error")},
+    }
+
+
 def start_local_hermes(
     home_dir: str,
     source_dir: str,
@@ -206,32 +273,35 @@ def start_local_hermes(
     model_id: str = "qwen3-0.6b-q8_0",
     n_ctx: int = 2048,
     n_threads: int = 2,
+    native_lib_dir: str = "",
+    apk_path: str = "",
+    tmp_dir: str = "",
 ) -> str:
-    """Boot private on-device Hermes + embedded llama.cpp JNI under the offline network guard."""
+    """Boot private on-device Hermes (network enabled) + embedded llama.cpp JNI on loopback.
+
+    Idempotent: if Hermes is already serving, a background-unloaded local model is reloaded and the
+    existing endpoint/session token are returned (an active cloud turn is never interrupted).
+    """
     with _RUNTIME_LOCK:
         if _RUNTIME_STATE.get("server") is not None:
             backend = _RUNTIME_STATE.get("backend")
             info = backend.model_info() if backend is not None else {"loaded": False}
-            if info.get("loaded"):
-                return json.dumps(
-                    {
-                        "ok": True,
-                        "already_running": True,
-                        "pid": os.getpid(),
-                        "port": _RUNTIME_STATE["port"],
-                        "token": _RUNTIME_STATE["token"],
-                        "model_id": _RUNTIME_STATE["model_id"],
-                        "n_ctx": int(info.get("n_ctx", _RUNTIME_STATE.get("n_ctx", n_ctx))),
-                        "n_threads": int(info.get("n_threads", _RUNTIME_STATE.get("n_threads", n_threads))),
-                    }
-                )
-            # Model was unloaded (e.g. via onTrimMemory): reload cleanly before reporting ready.
-            _stop_locked()
+            if not info.get("loaded") and backend is not None and _RUNTIME_STATE.get("model_path"):
+                loaded = _load_model_locked(backend)
+                if not loaded.get("ok") or not loaded.get("loaded"):
+                    reply = _running_reply_locked()
+                    reply.update(
+                        {
+                            "model_reload_error_code": str(loaded.get("error_code") or "model_load_failed"),
+                            "model_reload_error": str(loaded.get("error") or "Failed to reload local GGUF model"),
+                        }
+                    )
+                    return json.dumps(reply)
+            return json.dumps(_running_reply_locked())
 
         backend: JniLlamaBackend | None = None
         llama_srv: LocalLlamaHttpServer | None = None
         try:
-            install_offline_network_guard()
             ensure_hermes_source_on_path(source_dir)
 
             safe_ctx = 4096 if int(n_ctx) >= 4096 else 2048
@@ -269,34 +339,27 @@ def start_local_hermes(
             workspace = home / "workspace"
             workspace.mkdir(parents=True, exist_ok=True)
 
+            # Env contract BEFORE importing Hermes (it reads HERMES_HOME etc. at import time).
+            env_info = prepare_mobile_environment(
+                str(home), source_dir, native_lib_dir, apk_path, tmp_dir, llama_token=llama_srv.token
+            )
+
             hermes_token = secrets.token_urlsafe(32)
             local_base_url = f"http://127.0.0.1:{llama_port}/v1"
-            os.environ["HERMES_HOME"] = str(home)
-            os.environ["HOME"] = str(home)
-            os.environ["OPENAI_BASE_URL"] = local_base_url
-            os.environ["OPENAI_API_KEY"] = llama_srv.token
             os.environ["HERMES_DASHBOARD_SESSION_TOKEN"] = hermes_token
 
-            # Explicit basic-chat text-only local profile: platform_toolsets.cli: []
-            # Zero cloud fallback; strictly targets the private authenticated loopback JNI server.
-            config_yaml = "\n".join(
-                [
-                    "model:",
-                    "  provider: custom",
-                    f"  default: {model_id}",
-                    f"  base_url: {local_base_url}",
-                    "platform_toolsets:",
-                    "  cli: []",
-                    "terminal:",
-                    f"  cwd: {workspace}",
-                    "dashboard:",
-                    "  turn_isolation: false",
-                    "local_runtime:",
-                    "  enabled: false",
-                    "",
-                ]
+            # Create on first run, then merge only Ares-managed keys; the user's model/provider,
+            # toolsets and other providers persist. Fresh installs default to the local model.
+            from ares_local_runtime.mobile_config import write_runtime_config
+
+            config_info = write_runtime_config(
+                home,
+                local_base_url=local_base_url,
+                local_api_key=llama_srv.token,
+                model_id=model_id,
+                context_length=int(model_info.get("n_ctx", safe_ctx)),
+                workspace=workspace,
             )
-            (home / "config.yaml").write_text(config_yaml, encoding="utf-8")
 
             import uvicorn
             import hermes_cli.web_server as web_server
@@ -374,6 +437,10 @@ def start_local_hermes(
                 backend.unload()
                 return json.dumps({"ok": False, "error_code": "startup_failed", "error": err_box[0]})
 
+            if env_info.get("python_cli_ready"):
+                threading.Thread(target=run_python_cli_selftest, args=(str(home),),
+                                 name="ares-python-cli-selftest", daemon=True).start()
+
             _RUNTIME_STATE.update(
                 {
                     "server": server,
@@ -383,6 +450,7 @@ def start_local_hermes(
                     "port": hermes_port,
                     "token": hermes_token,
                     "model_id": model_id,
+                    "model_path": model_path,
                     "n_ctx": int(model_info.get("n_ctx", safe_ctx)),
                     "n_threads": int(model_info.get("n_threads", safe_threads)),
                 }
@@ -394,8 +462,14 @@ def start_local_hermes(
                     "port": hermes_port,
                     "token": hermes_token,
                     "model_id": model_id,
+                    "model_loaded": True,
                     "n_ctx": int(model_info.get("n_ctx", safe_ctx)),
                     "n_threads": int(model_info.get("n_threads", safe_threads)),
+                    "python_cli_ready": env_info.get("python_cli_ready", False),
+                    "python_cli_error": env_info.get("python_cli_error", ""),
+                    "config_created": bool(config_info.get("created")),
+                    "config_migrated_legacy_v1": bool(config_info.get("migrated_legacy_v1")),
+                    "default_provider": config_info.get("default_provider", ""),
                     "mem_kb": read_proc_memory_kb(),
                 }
             )
@@ -462,14 +536,62 @@ def stop_local_hermes() -> str:
         return json.dumps(_stop_locked())
 
 
-def unload_model_for_memory_pressure() -> str:
-    """Safely release native llama.cpp weights & KV cache on Android onTrimMemory."""
+def unload_local_model(reason: str = "background") -> str:
+    """Release ONLY the native llama.cpp weights/KV cache; Hermes and its loopback servers stay up.
+
+    The local model is foreground-only. Cloud-provider turns, cron and other background work keep
+    running in this process (under the foreground service); a local-model request meanwhile gets
+    the llama server's authenticated ``503 not_loaded`` until :func:`ensure_local_model_loaded`.
+    The native layer cancels and waits for any in-flight generation under its lifecycle mutex.
+    """
     with _RUNTIME_LOCK:
-        # Stopping cleanly frees both the native model and revokes the loopback server
-        # so the Flutter client never sees a live endpoint with an unloaded model.
-        result = _stop_locked()
-        result["reason"] = "trim_memory"
-        return json.dumps(result)
+        backend = _RUNTIME_STATE.get("backend")
+        if backend is None:
+            return json.dumps({"ok": True, "was_loaded": False, "reason": reason, "pid": os.getpid()})
+        try:
+            was_loaded = bool(backend.model_info().get("loaded"))
+        except Exception:
+            was_loaded = False
+        result: dict[str, Any] = {}
+        if was_loaded:
+            try:
+                result = backend.unload() or {}
+            except Exception as exc:
+                return json.dumps({"ok": False, "error_code": type(exc).__name__, "error": str(exc), "reason": reason})
+        return json.dumps(
+            {
+                "ok": bool(result.get("ok", True)),
+                "was_loaded": was_loaded,
+                "reason": reason,
+                "hermes_running": _RUNTIME_STATE.get("server") is not None,
+                "pid": os.getpid(),
+                "mem_kb": read_proc_memory_kb(),
+            }
+        )
+
+
+def ensure_local_model_loaded() -> str:
+    """Reload the pinned local model (app returned to the foreground). No-op if already loaded."""
+    with _RUNTIME_LOCK:
+        backend = _RUNTIME_STATE.get("backend")
+        if backend is None or not _RUNTIME_STATE.get("model_path"):
+            return json.dumps({"ok": False, "error_code": "not_running", "error": "Local Hermes is not running."})
+        if backend.model_info().get("loaded"):
+            return json.dumps({"ok": True, "already_loaded": True})
+        t0 = time.monotonic()
+        info = _load_model_locked(backend)
+        ok = bool(info.get("ok") and info.get("loaded"))
+        reply: dict[str, Any] = {"ok": ok, "already_loaded": False, "load_ms": int((time.monotonic() - t0) * 1000)}
+        if not ok:
+            reply["error_code"] = str(info.get("error_code") or "model_load_failed")
+            reply["error"] = str(info.get("error") or "Failed to reload local GGUF model")
+        return json.dumps(reply)
+
+
+def unload_model_for_memory_pressure() -> str:
+    """Android onTrimMemory: release the native model only; Hermes keeps serving cloud work."""
+    result = json.loads(unload_local_model("trim_memory"))
+    return json.dumps(result)
 
 
 def get_runtime_status() -> str:
@@ -477,26 +599,32 @@ def get_runtime_status() -> str:
     with _RUNTIME_LOCK:
         server = _RUNTIME_STATE.get("server")
         backend = _RUNTIME_STATE.get("backend")
-        model_info = backend.model_info() if backend is not None else {"loaded": False}
-        running = server is not None and bool(model_info.get("loaded", False))
+        try:
+            model_info = backend.model_info() if backend is not None else {"loaded": False}
+        except Exception:
+            model_info = {"loaded": False}
+        running = server is not None
+        loaded = bool(model_info.get("loaded", False))
         port = int(_RUNTIME_STATE.get("port", 0)) if running else 0
         model_id = str(_RUNTIME_STATE.get("model_id", "")) if running else ""
-        n_ctx = int(model_info.get("n_ctx", _RUNTIME_STATE.get("n_ctx", 0))) if running else 0
-        n_threads = int(model_info.get("n_threads", _RUNTIME_STATE.get("n_threads", 0))) if running else 0
-    with _OFFLINE_BLOCKED_LOCK:
-        blocked_count = _OFFLINE_BLOCKED_COUNT
+        n_ctx = int(model_info.get("n_ctx", _RUNTIME_STATE.get("n_ctx", 0)) or 0) if loaded else 0
+        n_threads = int(model_info.get("n_threads", _RUNTIME_STATE.get("n_threads", 0)) or 0) if loaded else 0
     return json.dumps(
         {
             "ok": True,
             "running": running,
-            "model_loaded": bool(model_info.get("loaded", False)),
+            "hermes_running": running,
+            "model_loaded": loaded,
             "port": port,
             "model_id": model_id,
             "n_ctx": n_ctx,
             "n_threads": n_threads,
             "pid": os.getpid(),
-            "offline_guard_active": _OFFLINE_GUARD_INSTALLED,
-            "blocked_external_count": blocked_count,
+            "network_enabled": True,
+            "offline_guard_active": False,
+            "python_cli_ready": bool(_ENV_STATE.get("python_cli_ready", False)),
+            "python_cli_error": str(_ENV_STATE.get("python_cli_error", "")),
+            "python_cli_selftest": _ENV_STATE.get("python_cli_selftest"),
             "mem_kb": read_proc_memory_kb(),
         }
     )
