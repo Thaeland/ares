@@ -6,7 +6,7 @@
 
 Producer: **`aade03df06f1d2310f51ef0c2e03d797e0d92ff1`**, on `feat/ares-generation-speed`, directly atop `6dcc8d3f59ad07edb12229a07d7d5a6bfc842e45`. Client base: `da070747251ebddde688e8d4b6cbbd2bcdd36382`. No sibling/keyboard/dialog/core commits were adopted in this bridge change.
 
-**Superseded pin note:** at the time of this source-only change the Android runtime archive/catalog was pinned to **838c44a941ce2cbbfb93cb51265d9e40d0e4e585**. The runtime refresh (`docs/ng-runtime-refresh-apk.md`) now pins the archive/catalog to **aade03df06f1d2310f51ef0c2e03d797e0d92ff1**. Existing APK/native artifacts do not contain these source changes. Parent owns combined integration, native inference, archive provenance and APK gates. No native C++/Kotlin/JNI/ABI, emulator, dependency/version, routing/default/fallback, installed runtime or publication change was made.
+**Superseded pin note:** at the time of this source-only change the Android runtime archive/catalog was pinned to **838c44a941ce2cbbfb93cb51265d9e40d0e4e585**. The runtime refresh (`docs/ng-runtime-refresh-apk.md`) pinned the archive/catalog to **aade03df06f1d2310f51ef0c2e03d797e0d92ff1**; §2 of that document now pins **de9a4a4936e3b32d5c32757630347ad2d8db3359**, whose standalone-dashboard `session.stats` and ready flags make this client's binding read (and therefore Current and restart hydration) work on the embedded runtime. Existing APK/native artifacts do not contain these source changes. Parent owns combined integration, native inference, archive provenance and APK gates. No native C++/Kotlin/JNI/ABI, emulator, dependency/version, routing/default/fallback, installed runtime or publication change was made.
 
 ## What is measured
 
