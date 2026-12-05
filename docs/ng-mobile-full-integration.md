@@ -412,3 +412,15 @@ Ares is force-stopped, phone-use master is off, accessibility settings were rest
 host-stub endpoint and on-device GGUF remain for reproducibility. No real cloud account/OAuth or
 physical-phone validation was performed; no autonomous post-process-death wake, general always-on
 cron guarantee, complete MCP-extra support, thermal/LMK/battery or Play-policy claim is made.
+
+## Follow-up: mixed-model transcript producer fix
+
+The remaining mixed local→cloud transcript defect was reproduced over the real legacy wire. Model
+switching preserved all session identities and local rows, but its durable pivot suppressed the following
+cloud turn's `persisted_turn`; the client therefore correctly refused to invent a receipt. The essential
+server-only fix is Hermes fork commit **`7a91fd8698d92bfe50fc0afc90603ee745f802fc`**. Exact real-wire
+RED/GREEN, the fixed receipt contract, Flutter reload/reconnect replay, regression counts, and the old-server
+compatibility limit are in
+[`mobile-mixed-transcript-correctness.md`](mobile-mixed-transcript-correctness.md). Ares production Dart
+is unchanged. The runtime archive/APK must be rebuilt with that fork commit before claiming an on-device
+mixed-chat fix.

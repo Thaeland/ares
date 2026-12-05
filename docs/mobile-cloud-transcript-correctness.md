@@ -73,3 +73,11 @@ real exit codes, and terminal `done` checks.
   canonical row merely by equal text. They retain the explicit received/match-unconfirmed state.
 - The real-server diagnostic used a scripted model, not a real cloud provider/account. This change
   does not alter the runtime, provider closure, phone tools, background registration, or cron.
+
+## Mixed-model follow-up
+
+The separate mixed local→cloud defect was traced to the legacy server's model-switch pivot suppressing
+the next turn's `persisted_turn`, not to a session-alias change. The essential producer fix and exact
+real-wire/Flutter evidence are documented in
+[`mobile-mixed-transcript-correctness.md`](mobile-mixed-transcript-correctness.md). This document's
+receipt gates were not relaxed for that fix.

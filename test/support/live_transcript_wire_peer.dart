@@ -112,6 +112,9 @@ class LiveTranscriptPeer {
   bool _closed = false;
   int historyReads = 0;
   int creates = 1;
+  int modelSwitches = 0;
+  String model = 'qwen3-0.6b-q8_0';
+  String provider = 'ares-local';
   String runtime = 'runtime';
   String stored = 'stored';
   String get turn => 'wire-turn-${prompts.length}';
@@ -202,6 +205,24 @@ class LiveTranscriptPeer {
       running = true;
       if (autoStart) event('message.start', {});
     }
+    if (method == 'config.set' && params['key'] == 'model') {
+      modelSwitches++;
+      model = params['value'].toString().split(' ').first;
+      provider = 'custom:host-stub';
+      rows.add({
+        'id': rows.length + 1,
+        'role': 'user',
+        'content':
+            '[System: The active model for this chat has changed to $model via provider $provider. From this point forward, use this runtime metadata when answering questions about what model/provider is active.]',
+        'display_kind': 'model_switch',
+      });
+      event('session.info', {
+        'model': model,
+        'provider': provider,
+        'stored_session_id': stored,
+        'running': running,
+      });
+    }
     try {
       final result = rpc != null
           ? await rpc!(method, params)
@@ -219,6 +240,14 @@ class LiveTranscriptPeer {
                 'submission_id': params['submission_id'],
                 'session_id': params['session_id'],
                 'status': 'queued',
+              },
+              'config.set' => {
+                'key': params['key'],
+                'value': model,
+                'warning': '',
+                'confirm_required': false,
+                'confirm_message': '',
+                'scope': 'session',
               },
               _ => throw StateError('Unexpected transcript RPC $method'),
             };

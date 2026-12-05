@@ -138,15 +138,182 @@ void main() {
       expect(server.prompts, hasLength(1));
     },
   );
+
+  liveTranscriptTestWidgets(
+    'legacy mixed local to cloud tool turn converges with its exact suffix receipt',
+    (tester) async {
+      final server = (await tester.runAsync(LiveTranscriptPeer.start))!
+        ..legacyPayloadTurnIdentity = true;
+      liveTranscriptFinalizers.add(() async {
+        await tester.runAsync(server.close);
+      });
+      final live = LiveTranscriptChat(tester, server);
+      await live.mount();
+
+      // Real 8f4fe1c4 capture: the local text-only turn has its own complete
+      // [1, 2] receipt and preserves the same runtime/stored identities.
+      await live.send('local demo', 1);
+      const localText = 'qwen3-0.6b-q8_0 text response';
+      server.event('message.delta', {'text': localText, 'segment': 0});
+      server.rows.addAll([
+        {'id': 1, 'role': 'user', 'content': 'local demo'},
+        {
+          'id': 2,
+          'role': 'assistant',
+          'content': localText,
+          'finish_reason': 'stop',
+        },
+      ]);
+      server.running = false;
+      server.event('message.complete', {
+        'text': localText,
+        'status': 'complete',
+        'persisted_turn': {
+          'row_ids': [1, 2],
+          'user_row_id': 1,
+          'user_row_ids': [1],
+          'final_assistant_row_id': 2,
+          'complete': true,
+        },
+      });
+      await widgetUntil(tester, () => !live.chat.running);
+      await tester.runAsync(() => _settled(live.chat, requireTools: false));
+      await tester.pump();
+      expect(
+        live.chat.items.whereType<NgAssistantItem>().where(
+          (item) => item.text == localText,
+        ),
+        hasLength(1),
+      );
+
+      // The actual legacy RPC adds only the model-switch pivot and session.info;
+      // it does not replace either session identity or replay local stream rows.
+      final switched = await tester.runAsync(
+        () => live.chat.setModel(provider: 'host-stub', model: 'stub-cloud'),
+      );
+      expect(switched, isA<NgModelSwitchDone>());
+      expect(server.modelSwitches, 1);
+      expect(live.chat.runtimeId, 'runtime');
+      expect(live.chat.storedId, 'stored');
+      expect(server.rows.map((row) => row['id']), [1, 2, 3]);
+      expect(server.rows.last['display_kind'], 'model_switch');
+
+      await live.send('cloud demo', 2);
+      const args = {'command': "python3 -c 'print(2**10)'"};
+      const result = {
+        'output': '1024',
+        'exit_code': 0,
+        'error': null,
+        'approval':
+            'Command required approval (script execution via -e/-c flag) and was approved by the user.',
+      };
+      final resultText = jsonEncode(result);
+      const finalText = 'Tool result: 1024';
+      server.event('tool.start', {
+        'tool_id': 'call_terminal_python',
+        'name': 'terminal',
+        'context': "python3 -c 'print(2**10)'",
+        'args': args,
+      });
+      server.event('tool.complete', {
+        'tool_id': 'call_terminal_python',
+        'name': 'terminal',
+        'args': args,
+        'result': result,
+        'summary': '1024',
+      });
+      // The real stream contained four leading newlines; complete was trimmed.
+      server.event('message.delta', {
+        'text': '\n\n\n\n$finalText',
+        'segment': 0,
+        'offset': 0,
+      });
+      server.rows.addAll([
+        {'id': 4, 'role': 'user', 'content': 'cloud demo'},
+        {
+          'id': 5,
+          'role': 'assistant',
+          'content': '',
+          'tool_calls': [
+            {
+              'id': 'call_terminal_python',
+              'type': 'function',
+              'function': {'name': 'terminal', 'arguments': jsonEncode(args)},
+            },
+          ],
+          'finish_reason': 'tool_calls',
+        },
+        {
+          'id': 6,
+          'role': 'tool',
+          'tool_call_id': 'call_terminal_python',
+          'content': resultText,
+        },
+        {
+          'id': 7,
+          'role': 'assistant',
+          'content': finalText,
+          'finish_reason': 'stop',
+        },
+      ]);
+      server.running = false;
+      // Fixed producer capture: only this cloud turn's committed suffix. No
+      // local row is borrowed, invented, or matched by equal prose.
+      server.event('message.complete', {
+        'text': finalText,
+        'status': 'complete',
+        'usage': const {},
+        'persisted_turn': {
+          'row_ids': [4, 5, 6, 7],
+          'user_row_id': 4,
+          'user_row_ids': [4],
+          'final_assistant_row_id': 7,
+          'complete': true,
+        },
+      });
+
+      await widgetUntil(tester, () => !live.chat.running);
+      await tester.runAsync(() => _settled(live.chat));
+      await tester.pump();
+      _expectMixedConverged(live.chat, localText, finalText);
+      final beforeRefresh = _transcriptShape(live.chat);
+
+      await tester.runAsync(live.chat.reloadTranscript);
+      await tester.pump();
+      live.chat.resync();
+      await tester.runAsync(() => _settled(live.chat));
+      await tester.pump();
+      _expectMixedConverged(live.chat, localText, finalText);
+      expect(_transcriptShape(live.chat), beforeRefresh);
+
+      final readsBeforeReconnect = server.historyReads;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.runAsync(() => server.sockets.last.close());
+      await widgetUntil(
+        tester,
+        () =>
+            server.sockets.length > 1 &&
+            server.historyReads > readsBeforeReconnect,
+      );
+      await tester.runAsync(() => _settled(live.chat));
+      await tester.pump();
+      _expectMixedConverged(live.chat, localText, finalText);
+      expect(_transcriptShape(live.chat), beforeRefresh);
+      expect(server.prompts, hasLength(2));
+    },
+  );
 }
 
-Future<void> _settled(NgChatController chat) async {
+Future<void> _settled(NgChatController chat, {bool requireTools = true}) async {
   final deadline = DateTime.now().add(const Duration(seconds: 5));
   while (DateTime.now().isBefore(deadline)) {
     if (chat.items.every((item) => item is! NgAssistantItem || !item.open) &&
-        chat.items.whereType<NgAssistantItem>().any(
-          (item) => item.tools.isNotEmpty,
-        )) {
+        (!requireTools ||
+            chat.items.whereType<NgAssistantItem>().any(
+              (item) => item.tools.isNotEmpty,
+            ))) {
       await Future<void>.delayed(const Duration(milliseconds: 30));
       return;
     }
@@ -181,6 +348,34 @@ void _expectSingleConvergedTurn(NgChatController chat, String finalText) {
     ),
     isEmpty,
   );
+  expect(chat.error, isNull);
+  expect(chat.lastTurnFailed, isFalse);
+  expect(chat.lastTurnInterrupted, isFalse);
+  expect(
+    find.textContaining('outcome could not be confirmed', findRichText: true),
+    findsNothing,
+  );
+}
+
+void _expectMixedConverged(
+  NgChatController chat,
+  String localText,
+  String finalText,
+) {
+  final users = chat.items.whereType<NgUserItem>().toList();
+  expect(users.where((item) => item.text == 'local demo'), hasLength(1));
+  expect(users.where((item) => item.text == 'cloud demo'), hasLength(1));
+  expect(users, hasLength(2));
+  final assistants = chat.items.whereType<NgAssistantItem>().toList();
+  expect(assistants.where((item) => item.text == localText), hasLength(1));
+  expect(assistants.where((item) => item.text == finalText), hasLength(1));
+  expect(
+    assistants
+        .expand((item) => item.tools)
+        .where((tool) => tool.id == 'call_terminal_python'),
+    hasLength(1),
+  );
+  expect(assistants.where((item) => item.receivedUnconfirmed), isEmpty);
   expect(chat.error, isNull);
   expect(chat.lastTurnFailed, isFalse);
   expect(chat.lastTurnInterrupted, isFalse);
