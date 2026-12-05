@@ -1170,6 +1170,27 @@
   "provider_oauth_more_subtitle": "Керування входом до провайдера на сервері Hermes",
   "provider_oauth_settings_subtitle": "Вхід виконується на сервері Hermes; токени не зберігаються на цьому пристрої",
   "provider_oauth_intro": "Увійдіть до провайдера в зовнішньому браузері. Токени зберігаються лише на сервері Hermes. Вхід не змінює модель чату в цьому застосунку.",
+  "provider_oauth_browser_instruction": "Авторизуйте {provider} у браузері. Якщо Ares не відкриється автоматично, скопіюйте повну URL-адресу перенаправлення або код авторизації та вставте її нижче.",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "Після авторизації скопіюйте повний код, показаний Anthropic, включно з # та всім текстом після нього, і вставте його нижче.",
+  "provider_oauth_paste_label": "URL-адреса перенаправлення або код авторизації",
+  "provider_oauth_submit_code": "Завершити вхід",
+  "provider_oauth_connected": "Підключено. Список моделей оновлено.",
+  "provider_oauth_model_refresh_failed": "Підключено, але не вдалося оновити список моделей. Повторити.",
+  "provider_oauth_code_required": "Спочатку вставте URL-адресу перенаправлення або код авторизації.",
+  "provider_oauth_done": "Готово",
+  "provider_oauth_computer_required": "Цьому постачальнику потрібен його CLI на комп’ютері: {command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "Старий вхід Qwen через CLI OAuth припинено. На цьому телефоні додайте ключ API Qwen у розділі Хмарні постачальники → Ключі API, потім виберіть модель Qwen.",
+  "provider_oauth_claude_code_required": "Для цієї картки потрібен CLI Claude Code на комп’ютері. Запустіть там claude setup-token, щоб створити її облікові дані. Для входу через браузер телефона натомість використайте Anthropic Account.",
   "provider_oauth_defaults_notice": "Деякі серверні сценарії, зокрема заміна безкоштовного облікового запису Nous, можуть змінити типові налаштування. Перевірте їх на сервері після входу.",
   "provider_oauth_transport_init_failed": "Не вдалося ініціалізувати вибране захищене підключення до вебпанелі. Перевірте TLS і налаштування підключення.",
   "provider_oauth_https_required": "Для входу до провайдера потрібне HTTPS-підключення до вебпанелі Hermes.",

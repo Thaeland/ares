@@ -1054,6 +1054,27 @@
   "provider_oauth_more_subtitle": "Gestiona el inicio de sesión con proveedores en tu servidor Hermes",
   "provider_oauth_settings_subtitle": "Inicia sesión en tu servidor Hermes; los tokens del proveedor no se guardan en este dispositivo",
   "provider_oauth_intro": "Inicia sesión con tu proveedor en un navegador externo. Los tokens se guardan solo en tu servidor Hermes, no en este dispositivo. Iniciar sesión no selecciona un modelo de chat en esta aplicación.",
+  "provider_oauth_browser_instruction": "Autoriza {provider} en el navegador. Si Ares no se reabre automáticamente, copia la URL de redirección completa o el código de autorización y pégalo abajo.",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "Después de autorizar, copia el código completo que muestra Anthropic, incluido # y todo el texto posterior, y pégalo abajo.",
+  "provider_oauth_paste_label": "URL de redirección o código de autorización",
+  "provider_oauth_submit_code": "Completar inicio de sesión",
+  "provider_oauth_connected": "Conectado. Lista de modelos actualizada.",
+  "provider_oauth_model_refresh_failed": "Conectado, pero no se pudo actualizar la lista de modelos. Reintentar.",
+  "provider_oauth_code_required": "Pega primero la URL de redirección o el código de autorización.",
+  "provider_oauth_done": "Listo",
+  "provider_oauth_computer_required": "Este proveedor requiere su CLI en una computadora: {command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "El inicio de sesión OAuth de la CLI antigua de Qwen está descontinuado. En este teléfono, agrega una clave API de Qwen en Proveedores en la nube → Claves API y luego elige un modelo Qwen.",
+  "provider_oauth_claude_code_required": "Esta tarjeta requiere la CLI de Claude Code en una computadora. Ejecuta claude setup-token allí para crear sus credenciales. Para iniciar sesión en el navegador del teléfono, usa Anthropic Account.",
   "provider_oauth_defaults_notice": "Algunos procesos del servidor, incluido el reemplazo de cuentas gratuitas de Nous, pueden cambiar los valores predeterminados del servidor. Revisa los ajustes del servidor después de iniciar sesión.",
   "provider_oauth_transport_init_failed": "No se pudo inicializar la conexión segura seleccionada del panel. Comprueba su identidad TLS y los ajustes de conexión.",
   "provider_oauth_https_required": "El inicio de sesión con proveedores requiere una conexión HTTPS al panel de Hermes.",

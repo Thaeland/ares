@@ -3745,6 +3745,50 @@ class AppLocalizationsFr extends AppLocalizations {
       'Connectez-vous à votre fournisseur dans un navigateur externe. Les jetons sont stockés uniquement sur votre hôte Hermes, pas sur cet appareil. La connexion ne sélectionne pas de modèle de discussion dans cette application.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Autorisez $provider dans le navigateur. Si Ares ne se rouvre pas automatiquement, copiez l’URL de redirection complète ou le code d’autorisation et collez-le ci-dessous.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'Après l’autorisation, copiez le code complet affiché par Anthropic, y compris # et tout le texte qui suit, puis collez-le ci-dessous.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'URL de redirection ou code d’autorisation';
+
+  @override
+  String get provider_oauth_submit_code => 'Terminer la connexion';
+
+  @override
+  String get provider_oauth_connected =>
+      'Connecté. Liste des modèles actualisée.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Connecté, mais la liste des modèles n’a pas pu être actualisée. Réessayer.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Collez d’abord l’URL de redirection ou le code d’autorisation.';
+
+  @override
+  String get provider_oauth_done => 'Terminé';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Ce fournisseur nécessite sa CLI sur un ordinateur : $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'La connexion OAuth de l’ancienne CLI Qwen est abandonnée. Sur ce téléphone, ajoutez une clé API Qwen sous Fournisseurs cloud → Clés API, puis choisissez un modèle Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Cette carte nécessite la CLI Claude Code sur un ordinateur. Exécutez claude setup-token sur celui-ci pour créer ses identifiants. Pour la connexion par navigateur sur le téléphone, utilisez plutôt Anthropic Account.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Certaines procédures de l’hôte, dont le remplacement d’un compte gratuit Nous, peuvent modifier ses paramètres par défaut. Vérifiez les paramètres de votre hôte après la connexion.';
 

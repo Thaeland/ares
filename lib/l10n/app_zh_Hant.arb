@@ -1191,6 +1191,27 @@
   "provider_oauth_more_subtitle": "管理 Hermes 主機上的供應商登入",
   "provider_oauth_settings_subtitle": "在 Hermes 主機上登入；供應商令牌不會儲存在此裝置上",
   "provider_oauth_intro": "請在外部瀏覽器登入供應商帳戶。令牌只會儲存在 Hermes 主機上，不會留在此裝置。登入不會變更此應用程式選用的聊天模型。",
+  "provider_oauth_browser_instruction": "在瀏覽器中授權 {provider}。如果 Ares 沒有自動重新開啟，請複製完整的重新導向 URL 或授權碼，並貼到下方。",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "授權後，複製 Anthropic 顯示的完整代碼（包括 # 及其後的所有文字），並貼到下方。",
+  "provider_oauth_paste_label": "重新導向 URL 或授權碼",
+  "provider_oauth_submit_code": "完成登入",
+  "provider_oauth_connected": "已連線。模型清單已重新整理。",
+  "provider_oauth_model_refresh_failed": "已連線，但無法重新整理模型清單。請重試。",
+  "provider_oauth_code_required": "請先貼上重新導向 URL 或授權碼。",
+  "provider_oauth_done": "完成",
+  "provider_oauth_computer_required": "此供應商需要在電腦上使用其 CLI：{command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "Qwen 舊版 CLI OAuth 登入已停用。在此手機上，請在雲端供應商 → API 金鑰下新增 Qwen API 金鑰，然後選擇 Qwen 模型。",
+  "provider_oauth_claude_code_required": "此卡片需要電腦上的 Claude Code CLI。請在該電腦上執行 claude setup-token 來建立其憑證。如需透過手機瀏覽器登入，請改用 Anthropic Account.",
   "provider_oauth_defaults_notice": "某些主機流程（包括替換 Nous 免費方案帳戶）可能會更新主機預設設定。登入後請檢查主機設定。",
   "provider_oauth_transport_init_failed": "無法初始化所選的安全儀表板連線。請檢查其 TLS 身分和連線設定。",
   "provider_oauth_https_required": "供應商登入需要透過 HTTPS 連線至 Hermes 儀表板。",

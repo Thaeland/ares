@@ -3743,6 +3743,49 @@ class AppLocalizationsDe extends AppLocalizations {
       'Melde dich bei deinem Anbieter in einem externen Browser an. Tokens werden nur auf deinem Hermes-Host gespeichert, nicht auf diesem Gerät. Die Anmeldung wählt kein Chat-Modell in dieser App aus.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Autorisiere $provider im Browser. Falls Ares nicht automatisch wieder geöffnet wird, kopiere die vollständige Weiterleitungs-URL oder den Autorisierungscode und füge ihn unten ein.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'Kopiere nach der Autorisierung den vollständigen von Anthropic angezeigten Code einschließlich # und allem Text dahinter und füge ihn unten ein.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'Weiterleitungs-URL oder Autorisierungscode';
+
+  @override
+  String get provider_oauth_submit_code => 'Anmeldung abschließen';
+
+  @override
+  String get provider_oauth_connected => 'Verbunden. Modellliste aktualisiert.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Verbunden, aber die Modellliste konnte nicht aktualisiert werden. Erneut versuchen.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Füge zuerst die Weiterleitungs-URL oder den Autorisierungscode ein.';
+
+  @override
+  String get provider_oauth_done => 'Fertig';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Dieser Anbieter benötigt seine CLI auf einem Computer: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Die alte Qwen-CLI-OAuth-Anmeldung wurde eingestellt. Füge auf diesem Telefon unter Cloud-Anbieter → API-Schlüssel einen Qwen-API-Schlüssel hinzu und wähle dann ein Qwen-Modell.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Diese Karte benötigt die Claude-Code-CLI auf einem Computer. Führe dort claude setup-token aus, um ihre Anmeldedaten zu erstellen. Verwende für die Browser-Anmeldung auf dem Telefon stattdessen Anthropic Account.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Einige Host-Abläufe, darunter der Austausch eines kostenlosen Nous-Kontos, können Host-Standardwerte ändern. Prüfe nach der Anmeldung deine Host-Einstellungen.';
 

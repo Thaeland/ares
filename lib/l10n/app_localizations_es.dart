@@ -3735,6 +3735,50 @@ class AppLocalizationsEs extends AppLocalizations {
       'Inicia sesión con tu proveedor en un navegador externo. Los tokens se guardan solo en tu servidor Hermes, no en este dispositivo. Iniciar sesión no selecciona un modelo de chat en esta aplicación.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Autoriza $provider en el navegador. Si Ares no se reabre automáticamente, copia la URL de redirección completa o el código de autorización y pégalo abajo.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'Después de autorizar, copia el código completo que muestra Anthropic, incluido # y todo el texto posterior, y pégalo abajo.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'URL de redirección o código de autorización';
+
+  @override
+  String get provider_oauth_submit_code => 'Completar inicio de sesión';
+
+  @override
+  String get provider_oauth_connected =>
+      'Conectado. Lista de modelos actualizada.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Conectado, pero no se pudo actualizar la lista de modelos. Reintentar.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Pega primero la URL de redirección o el código de autorización.';
+
+  @override
+  String get provider_oauth_done => 'Listo';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Este proveedor requiere su CLI en una computadora: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'El inicio de sesión OAuth de la CLI antigua de Qwen está descontinuado. En este teléfono, agrega una clave API de Qwen en Proveedores en la nube → Claves API y luego elige un modelo Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Esta tarjeta requiere la CLI de Claude Code en una computadora. Ejecuta claude setup-token allí para crear sus credenciales. Para iniciar sesión en el navegador del teléfono, usa Anthropic Account.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Algunos procesos del servidor, incluido el reemplazo de cuentas gratuitas de Nous, pueden cambiar los valores predeterminados del servidor. Revisa los ajustes del servidor después de iniciar sesión.';
 

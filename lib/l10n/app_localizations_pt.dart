@@ -3738,6 +3738,49 @@ class AppLocalizationsPt extends AppLocalizations {
       'Inicie sessão no fornecedor num navegador externo. Os tokens são guardados apenas no seu servidor Hermes, não neste dispositivo. O início de sessão não seleciona um modelo de conversa nesta aplicação.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Autorize $provider no navegador. Se o Ares não reabrir automaticamente, copie o URL de redirecionamento completo ou o código de autorização e cole-o abaixo.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'Depois de autorizar, copie o código completo mostrado pela Anthropic, incluindo # e todo o texto seguinte, e cole-o abaixo.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'URL de redirecionamento ou código de autorização';
+
+  @override
+  String get provider_oauth_submit_code => 'Concluir início de sessão';
+
+  @override
+  String get provider_oauth_connected => 'Ligado. Lista de modelos atualizada.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Ligado, mas não foi possível atualizar a lista de modelos. Tentar novamente.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Cole primeiro o URL de redirecionamento ou o código de autorização.';
+
+  @override
+  String get provider_oauth_done => 'Concluído';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Este fornecedor requer a respetiva CLI num computador: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'O início de sessão OAuth da CLI antiga do Qwen foi descontinuado. Neste telefone, adicione uma chave API Qwen em Fornecedores na cloud → Chaves API e depois escolha um modelo Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Este cartão requer a CLI Claude Code num computador. Execute claude setup-token no computador para criar as respetivas credenciais. Para iniciar sessão no navegador do telefone, use Anthropic Account.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Alguns processos do servidor, incluindo a substituição de contas gratuitas Nous, podem alterar as predefinições do servidor. Reveja as definições do servidor após iniciar sessão.';
 
@@ -20087,6 +20130,50 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get provider_oauth_intro =>
       'Entre no provedor em um navegador externo. Os tokens são armazenados apenas no seu servidor Hermes, não neste dispositivo. O login não seleciona um modelo de chat neste aplicativo.';
+
+  @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Autorize $provider no navegador. Se o Ares não reabrir automaticamente, copie a URL de redirecionamento completa ou o código de autorização e cole abaixo.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'Depois de autorizar, copie o código completo mostrado pela Anthropic, incluindo # e todo o texto seguinte, e cole abaixo.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'URL de redirecionamento ou código de autorização';
+
+  @override
+  String get provider_oauth_submit_code => 'Concluir login';
+
+  @override
+  String get provider_oauth_connected =>
+      'Conectado. Lista de modelos atualizada.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Conectado, mas não foi possível atualizar a lista de modelos. Tentar novamente.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Cole primeiro a URL de redirecionamento ou o código de autorização.';
+
+  @override
+  String get provider_oauth_done => 'Concluído';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Este provedor exige sua CLI em um computador: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'O login OAuth da CLI antiga do Qwen foi descontinuado. Neste telefone, adicione uma chave de API do Qwen em Provedores de nuvem → Chaves de API e depois escolha um modelo Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Este cartão exige a CLI do Claude Code em um computador. Execute claude setup-token nele para criar suas credenciais. Para login pelo navegador no telefone, use Anthropic Account.';
 
   @override
   String get provider_oauth_defaults_notice =>

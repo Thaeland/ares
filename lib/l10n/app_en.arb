@@ -1191,6 +1191,27 @@
   "provider_oauth_more_subtitle": "Manage provider login on your Hermes host",
   "provider_oauth_settings_subtitle": "Sign in on your Hermes host; provider tokens stay off this device",
   "provider_oauth_intro": "Sign in with your provider in an external browser. Tokens are stored only on your Hermes host, not this device. Signing in does not select a chat model in this app.",
+  "provider_oauth_browser_instruction": "Authorize {provider} in the browser. If Ares does not reopen automatically, copy the full redirect URL or authorization code and paste it below.",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "After authorizing, copy the complete code shown by Anthropic, including # and all text after it, and paste it below.",
+  "provider_oauth_paste_label": "Redirect URL or authorization code",
+  "provider_oauth_submit_code": "Complete sign-in",
+  "provider_oauth_connected": "Connected. Model list refreshed.",
+  "provider_oauth_model_refresh_failed": "Connected, but the model list could not be refreshed. Retry.",
+  "provider_oauth_code_required": "Paste the redirect URL or authorization code first.",
+  "provider_oauth_done": "Done",
+  "provider_oauth_computer_required": "This provider requires its CLI on a computer: {command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.",
+  "provider_oauth_claude_code_required": "This card requires the Claude Code CLI on a computer. Run claude setup-token there to create its credentials. For phone browser sign-in, use Anthropic Account instead.",
   "provider_oauth_defaults_notice": "Some host flows, including Nous free-tier account replacement, may update host defaults. Review your host settings after signing in.",
   "provider_oauth_transport_init_failed": "The selected secure dashboard transport could not be initialized. Check its TLS identity and connection settings.",
   "provider_oauth_https_required": "Provider sign-in requires an HTTPS Hermes dashboard connection.",

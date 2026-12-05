@@ -3637,6 +3637,47 @@ class AppLocalizationsKo extends AppLocalizations {
       '외부 브라우저에서 제공업체에 로그인하세요. 토큰은 이 기기가 아닌 Hermes 호스트에만 저장됩니다. 로그인해도 이 앱의 채팅 모델은 선택되지 않습니다.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return '브라우저에서 $provider를 인증하세요. Ares가 자동으로 다시 열리지 않으면 전체 리디렉션 URL 또는 인증 코드를 복사해 아래에 붙여 넣으세요.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      '인증 후 Anthropic에 표시된 전체 코드(#과 그 뒤의 모든 텍스트 포함)를 복사해 아래에 붙여 넣으세요.';
+
+  @override
+  String get provider_oauth_paste_label => '리디렉션 URL 또는 인증 코드';
+
+  @override
+  String get provider_oauth_submit_code => '로그인 완료';
+
+  @override
+  String get provider_oauth_connected => '연결되었습니다. 모델 목록을 새로 고쳤습니다.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      '연결되었지만 모델 목록을 새로 고치지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get provider_oauth_code_required => '먼저 리디렉션 URL 또는 인증 코드를 붙여 넣으세요.';
+
+  @override
+  String get provider_oauth_done => '완료';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return '이 공급자는 컴퓨터에서 해당 CLI가 필요합니다: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen 레거시 CLI OAuth 로그인은 중단되었습니다. 이 휴대폰에서 클라우드 공급자 → API 키에 Qwen API 키를 추가한 다음 Qwen 모델을 선택하세요.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      '이 카드는 컴퓨터의 Claude Code CLI가 필요합니다. 해당 컴퓨터에서 claude setup-token을 실행해 자격 증명을 만드세요. 휴대폰 브라우저로 로그인하려면 대신 Anthropic Account를 사용하세요.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Nous 무료 계정 교체를 비롯한 일부 호스트 절차는 호스트 기본값을 변경할 수 있습니다. 로그인 후 호스트 설정을 확인하세요.';
 

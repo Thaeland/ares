@@ -6279,6 +6279,72 @@ abstract class AppLocalizations {
   /// **'Sign in with your provider in an external browser. Tokens are stored only on your Hermes host, not this device. Signing in does not select a chat model in this app.'**
   String get provider_oauth_intro;
 
+  /// No description provided for @provider_oauth_browser_instruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize {provider} in the browser. If Ares does not reopen automatically, copy the full redirect URL or authorization code and paste it below.'**
+  String provider_oauth_browser_instruction(String provider);
+
+  /// No description provided for @provider_oauth_anthropic_instruction.
+  ///
+  /// In en, this message translates to:
+  /// **'After authorizing, copy the complete code shown by Anthropic, including # and all text after it, and paste it below.'**
+  String get provider_oauth_anthropic_instruction;
+
+  /// No description provided for @provider_oauth_paste_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect URL or authorization code'**
+  String get provider_oauth_paste_label;
+
+  /// No description provided for @provider_oauth_submit_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete sign-in'**
+  String get provider_oauth_submit_code;
+
+  /// No description provided for @provider_oauth_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected. Model list refreshed.'**
+  String get provider_oauth_connected;
+
+  /// No description provided for @provider_oauth_model_refresh_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but the model list could not be refreshed. Retry.'**
+  String get provider_oauth_model_refresh_failed;
+
+  /// No description provided for @provider_oauth_code_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the redirect URL or authorization code first.'**
+  String get provider_oauth_code_required;
+
+  /// No description provided for @provider_oauth_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get provider_oauth_done;
+
+  /// No description provided for @provider_oauth_computer_required.
+  ///
+  /// In en, this message translates to:
+  /// **'This provider requires its CLI on a computer: {command}'**
+  String provider_oauth_computer_required(String command);
+
+  /// No description provided for @provider_oauth_qwen_discontinued.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.'**
+  String get provider_oauth_qwen_discontinued;
+
+  /// No description provided for @provider_oauth_claude_code_required.
+  ///
+  /// In en, this message translates to:
+  /// **'This card requires the Claude Code CLI on a computer. Run claude setup-token there to create its credentials. For phone browser sign-in, use Anthropic Account instead.'**
+  String get provider_oauth_claude_code_required;
+
   /// No description provided for @provider_oauth_defaults_notice.
   ///
   /// In en, this message translates to:

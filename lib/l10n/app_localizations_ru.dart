@@ -3739,6 +3739,49 @@ class AppLocalizationsRu extends AppLocalizations {
       'Войдите у провайдера во внешнем браузере. Токены сохраняются только на хосте Hermes, а не на этом устройстве. Вход не выбирает модель чата в этом приложении.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Авторизуйте $provider в браузере. Если Ares не откроется автоматически, скопируйте полный URL перенаправления или код авторизации и вставьте его ниже.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'После авторизации скопируйте полный код, показанный Anthropic, включая # и весь текст после него, и вставьте его ниже.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'URL перенаправления или код авторизации';
+
+  @override
+  String get provider_oauth_submit_code => 'Завершить вход';
+
+  @override
+  String get provider_oauth_connected => 'Подключено. Список моделей обновлён.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Подключено, но не удалось обновить список моделей. Повторить.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Сначала вставьте URL перенаправления или код авторизации.';
+
+  @override
+  String get provider_oauth_done => 'Готово';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Для этого провайдера нужна его CLI на компьютере: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Старый вход Qwen через CLI OAuth прекращён. На этом телефоне добавьте ключ API Qwen в разделе Облачные провайдеры → Ключи API, затем выберите модель Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Для этой карточки нужна CLI Claude Code на компьютере. Запустите там claude setup-token, чтобы создать её учётные данные. Для входа через браузер телефона используйте Anthropic Account.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Некоторые процессы на хосте, включая замену бесплатного аккаунта Nous, могут менять настройки хоста по умолчанию. Проверьте настройки хоста после входа.';
 

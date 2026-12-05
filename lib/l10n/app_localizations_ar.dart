@@ -3712,6 +3712,49 @@ class AppLocalizationsAr extends AppLocalizations {
       'سجّل الدخول إلى حسابك لدى المزوّد في متصفح خارجي. تُحفظ رموز الوصول على مضيف Hermes فقط، وليس على هذا الجهاز. لا يؤدي تسجيل الدخول إلى اختيار نموذج للمحادثة في هذا التطبيق.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'صرّح لـ $provider في المتصفح. إذا لم يُعَد فتح Ares تلقائيًا، فانسخ عنوان URL الكامل لإعادة التوجيه أو رمز التخويل والصقه أدناه.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'بعد التخويل، انسخ الرمز الكامل الذي تعرضه Anthropic، بما في ذلك # وكل النص الذي يليه، والصقه أدناه.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'عنوان URL لإعادة التوجيه أو رمز التخويل';
+
+  @override
+  String get provider_oauth_submit_code => 'إكمال تسجيل الدخول';
+
+  @override
+  String get provider_oauth_connected => 'تم الاتصال. تم تحديث قائمة النماذج.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'تم الاتصال، لكن تعذر تحديث قائمة النماذج. أعد المحاولة.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'الصق أولًا عنوان URL لإعادة التوجيه أو رمز التخويل.';
+
+  @override
+  String get provider_oauth_done => 'تم';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'يتطلب هذا المزود واجهة CLI الخاصة به على جهاز كمبيوتر: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'تم إيقاف تسجيل الدخول القديم لـ Qwen عبر CLI OAuth. على هذا الهاتف، أضف مفتاح Qwen API ضمن مزودي الخدمة السحابية → مفاتيح API، ثم اختر نموذج Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'تتطلب هذه البطاقة واجهة Claude Code CLI على جهاز كمبيوتر. شغّل claude setup-token هناك لإنشاء بيانات اعتمادها. لتسجيل الدخول عبر متصفح الهاتف، استخدم Anthropic Account بدلًا من ذلك.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'قد تؤدي بعض إجراءات المضيف، مثل استبدال حساب الباقة المجانية لدى Nous، إلى تغيير إعداداته الافتراضية. راجع إعدادات المضيف بعد تسجيل الدخول.';
 

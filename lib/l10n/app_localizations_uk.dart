@@ -3733,6 +3733,49 @@ class AppLocalizationsUk extends AppLocalizations {
       'Увійдіть до провайдера в зовнішньому браузері. Токени зберігаються лише на сервері Hermes. Вхід не змінює модель чату в цьому застосунку.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Авторизуйте $provider у браузері. Якщо Ares не відкриється автоматично, скопіюйте повну URL-адресу перенаправлення або код авторизації та вставте її нижче.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'Після авторизації скопіюйте повний код, показаний Anthropic, включно з # та всім текстом після нього, і вставте його нижче.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'URL-адреса перенаправлення або код авторизації';
+
+  @override
+  String get provider_oauth_submit_code => 'Завершити вхід';
+
+  @override
+  String get provider_oauth_connected => 'Підключено. Список моделей оновлено.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Підключено, але не вдалося оновити список моделей. Повторити.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Спочатку вставте URL-адресу перенаправлення або код авторизації.';
+
+  @override
+  String get provider_oauth_done => 'Готово';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Цьому постачальнику потрібен його CLI на комп’ютері: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Старий вхід Qwen через CLI OAuth припинено. На цьому телефоні додайте ключ API Qwen у розділі Хмарні постачальники → Ключі API, потім виберіть модель Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Для цієї картки потрібен CLI Claude Code на комп’ютері. Запустіть там claude setup-token, щоб створити її облікові дані. Для входу через браузер телефона натомість використайте Anthropic Account.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Деякі серверні сценарії, зокрема заміна безкоштовного облікового запису Nous, можуть змінити типові налаштування. Перевірте їх на сервері після входу.';
 
