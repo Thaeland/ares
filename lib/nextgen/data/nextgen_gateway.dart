@@ -754,13 +754,59 @@ class NextGenGateway extends ChangeNotifier {
   /// Starts keeping the socket alive. Safe to call repeatedly. While the
   /// computer sleeps or the session is locked it waits for the wake.
   void start() {
-    if (_running || _disposed) return;
+    if (_running || _disposed || _localRuntimeRecovery) return;
     if (SystemSleepGate.instance.value) {
       _pausedForSleep = true;
       return;
     }
     _running = true;
     unawaited(_loop());
+  }
+
+  /// Set by the app root for the on-device account. A user Retry must first
+  /// verify (and if needed restart) the local runtime: redialing the dead
+  /// loopback port of a runtime Android stopped/froze can never recover.
+  void Function()? onLocalRuntimeRetry;
+
+  /// User-initiated Retry (connection banner). Remote accounts, and local
+  /// ones without a recovery owner, keep plain transport [retry].
+  void requestRetry() {
+    final hook = onLocalRuntimeRetry;
+    if (!_disposed && connection.isLocalDevice && hook != null) {
+      hook();
+      return;
+    }
+    retry();
+  }
+
+  bool _localRuntimeRecovery = false;
+
+  /// True while the app root is restarting the on-device runtime for this
+  /// gateway; the socket loop is parked and does not redial.
+  bool get localRuntimeRecovering => _localRuntimeRecovery;
+
+  /// Parks the socket loop while the local runtime is (re)started, showing
+  /// [status]. Waiters fail exactly as on a dropped connection; nothing that
+  /// was in flight is resent.
+  void beginLocalRuntimeRecovery(String status) {
+    if (_disposed || !connection.isLocalDevice) return;
+    _localRuntimeRecovery = true;
+    stop();
+    _set(NgConnectionState(NgConnectionPhase.connecting, reason: status));
+  }
+
+  /// Ends [beginLocalRuntimeRecovery]: reconnects to the same verified
+  /// endpoint, or shows [failure] with Retry available.
+  void endLocalRuntimeRecovery({String? failure}) {
+    if (!_localRuntimeRecovery || _disposed) return;
+    _localRuntimeRecovery = false;
+    if (failure != null) {
+      _fail(failure);
+      return;
+    }
+    _attempt = 0;
+    _ticketRejections = 0;
+    start();
   }
 
   /// Skips the current backoff wait, or restarts after a failure.

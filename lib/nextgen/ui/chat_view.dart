@@ -4098,7 +4098,7 @@ class _NgChatViewState extends State<NgChatView>
                       textStyle: NgType.bodySmall,
                     )
                   : null,
-              onPressed: gateway.retry,
+              onPressed: gateway.requestRetry,
               child: Text(ngL.ng_retry),
             ),
         ],

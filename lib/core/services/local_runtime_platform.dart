@@ -503,6 +503,29 @@ class LocalRuntimeController extends ChangeNotifier {
     return connection.port == _livePort && connection.deploymentToken == token;
   }
 
+  /// Foreground/Retry check for the bound on-device account. Re-reads the
+  /// native runtime state (Android may have stopped or frozen the worker while
+  /// Ares was in the background) and, only when it still claims this exact
+  /// endpoint, probes private-loopback readiness with the account's own
+  /// credential. Never starts, stops or downloads anything.
+  Future<bool> verifyLiveEndpoint(SavedConnection connection) async {
+    final token = connection.deploymentToken;
+    if (!connection.isLocalDevice || token == null || token.isEmpty) {
+      return false;
+    }
+    if (!_initialized) {
+      await refresh();
+    } else {
+      _onStatusEvent(await _platform.getStatus());
+    }
+    if (!matchesLiveEndpoint(connection)) return false;
+    final generation = _operationGeneration;
+    final healthy = await _healthProbe(connection.port, token);
+    return healthy &&
+        generation == _operationGeneration &&
+        matchesLiveEndpoint(connection);
+  }
+
   /// Queries device capabilities and current disk/runtime state ONLY.
   /// Never initiates a download or starts inference.
   Future<void> refresh() async {
