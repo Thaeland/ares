@@ -36,8 +36,9 @@ The cache is an **input only**, not modified. Preparer checks sizes/hashes again
 
 Pins:
 
-- Local private Hermes fork `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`, upstream base `13bed071c448c7b2d63a89cc1db1eae2005aaf35`; **not a published/latest-main claim**.
-- Snapshot SHA-256 `7c9a2aef4a8740230b35e9b8d5b580a5331669877e5e129c0d11ed2ff68e5a8f`; verified again inside APK.
+- **Current pin (runtime refresh, see `docs/ng-runtime-refresh-apk.md`):** local private Hermes fork `aade03df06f1d2310f51ef0c2e03d797e0d92ff1` (branch `feat/ares-generation-speed`, directly atop `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`), upstream base `13bed071c448c7b2d63a89cc1db1eae2005aaf35`; **not a published/latest-main claim**.
+- Current snapshot: `15969250` bytes, SHA-256 `a9d422c0f34cb3bf2b410be0e78365af6462c3fc45cba540deb2e955b4fe8c2c`, `3376` files.
+- Historical (this document's original run): fork `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`, snapshot SHA-256 `7c9a2aef4a8740230b35e9b8d5b580a5331669877e5e129c0d11ed2ff68e5a8f` (`3374` files); verified inside that APK.
 - Host JNI SHA-256 `b40adfcbbc56e87070c4d5ca9daf2adf6c77af9da1d14ea64087ccaa1edfe18f`; llama.cpp `1579b02545274244eb159d204218d8dfab37baf0`.
 - Public model `Qwen/Qwen3-0.6B-GGUF`, revision `23749fefcc72300e3a2ad315e1317431b06b590a`, `Qwen3-0.6B-Q8_0.gguf`, `639446688` bytes, SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`.
 

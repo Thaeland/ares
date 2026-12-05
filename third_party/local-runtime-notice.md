@@ -9,7 +9,9 @@ only after explicit user confirmation.
 
 1. **Hermes Agent (local Android portability fork)**
    - Upstream base: `NousResearch/hermes-agent` commit `13bed071c448c7b2d63a89cc1db1eae2005aaf35`
-   - Tested local fork branch/commit: `mobile-runtime/android-portability` @ `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`
+   - Tested local fork branch/commit: `feat/ares-generation-speed` @ `aade03df06f1d2310f51ef0c2e03d797e0d92ff1`
+     (directly atop `mobile-runtime/android-portability` @ `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`;
+     adds measured completed-response generation rates and the display-only live native counter bridge)
    - Licence: MIT (`third_party/licenses/hermes-agent-MIT.txt`)
    - Note: Not yet published upstream; commit is the verified local portability fork, not upstream `main`.
 

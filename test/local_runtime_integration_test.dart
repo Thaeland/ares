@@ -246,11 +246,11 @@ LocalRuntimeCapabilities _supportedCaps({
     recommendedThreads: 2,
     storageSufficient: storageOk,
     memorySufficient: memOk,
-    runtimeForkCommit: '838c44a941ce2cbbfb93cb51265d9e40d0e4e585',
-    runtimeForkShort: '838c44a9',
+    runtimeForkCommit: 'aade03df06f1d2310f51ef0c2e03d797e0d92ff1',
+    runtimeForkShort: 'aade03df',
     runtimeUpstreamBaseCommit: '13bed071c448c7b2d63a89cc1db1eae2005aaf35',
     runtimeUpstreamBaseShort: '13bed071',
-    runtimeForkBranch: 'mobile-runtime/android-portability',
+    runtimeForkBranch: 'feat/ares-generation-speed',
     runtimePublishedUpstream: false,
     llamaCppCommit: '1579b02545274244eb159d204218d8dfab37baf0',
     model: const LocalRuntimeModelSpec(
@@ -778,7 +778,7 @@ void main() {
         // Opening page MUST NOT start any download!
         expect(fake.startDownloadCalls, 0);
         // Shows accurate fork commit & upstream base & RAM warning.
-        expect(find.textContaining('838c44a9'), findsOneWidget);
+        expect(find.textContaining('aade03df'), findsOneWidget);
         expect(find.textContaining('13bed071'), findsOneWidget);
 
         // Explicit user tap starts download.

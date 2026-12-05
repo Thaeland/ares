@@ -4,13 +4,13 @@
   "hermes_fork": {
     "upstream_repository": "https://github.com/NousResearch/hermes-agent",
     "upstream_base_commit": "13bed071c448c7b2d63a89cc1db1eae2005aaf35",
-    "fork_branch": "mobile-runtime/android-portability",
-    "fork_commit": "838c44a941ce2cbbfb93cb51265d9e40d0e4e585",
+    "fork_branch": "feat/ares-generation-speed",
+    "fork_commit": "aade03df06f1d2310f51ef0c2e03d797e0d92ff1",
     "published_upstream": false,
     "archive_name": "hermes-mobile-runtime.tgz",
-    "archive_bytes": 15963862,
-    "archive_sha256": "7c9a2aef4a8740230b35e9b8d5b580a5331669877e5e129c0d11ed2ff68e5a8f",
-    "file_count": 3374,
+    "archive_bytes": 15969250,
+    "archive_sha256": "a9d422c0f34cb3bf2b410be0e78365af6462c3fc45cba540deb2e955b4fe8c2c",
+    "file_count": 3376,
     "license": "MIT"
   },
   "llama_jni": {

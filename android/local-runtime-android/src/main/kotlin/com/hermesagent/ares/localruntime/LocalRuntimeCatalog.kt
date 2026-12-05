@@ -27,11 +27,11 @@ data class PinnedLocalModel(
 )
 
 object LocalRuntimeCatalog {
-    const val HERMES_FORK_COMMIT = "838c44a941ce2cbbfb93cb51265d9e40d0e4e585"
-    const val HERMES_FORK_SHORT = "838c44a9"
+    const val HERMES_FORK_COMMIT = "aade03df06f1d2310f51ef0c2e03d797e0d92ff1"
+    const val HERMES_FORK_SHORT = "aade03df"
     const val HERMES_UPSTREAM_BASE_COMMIT = "13bed071c448c7b2d63a89cc1db1eae2005aaf35"
     const val HERMES_UPSTREAM_BASE_SHORT = "13bed071"
-    const val HERMES_FORK_BRANCH = "mobile-runtime/android-portability"
+    const val HERMES_FORK_BRANCH = "feat/ares-generation-speed"
     const val LLAMA_CPP_COMMIT = "1579b02545274244eb159d204218d8dfab37baf0"
 
     const val DEFAULT_MODEL_ID = "qwen3-0.6b-q8_0"
