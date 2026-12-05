@@ -53,6 +53,7 @@ import '../../core/services/normal_gateway_application_session.dart';
 import '../../core/models/received_scope_outcome.dart';
 import '../../core/utils/chat_display_items.dart';
 import 'stock_owner_adapter.dart';
+import 'phone_tool_requests.dart';
 import '../nextgen_l10n.dart';
 
 part 'stock_owner_presenter.dart';
@@ -522,6 +523,22 @@ class NgInputRequest {
     final p = request.params;
     String s(String key) => p[key]?.toString() ?? '';
     switch (request.method) {
+      case 'client.tool':
+        if (s('toolset') != PhoneToolRequestBroker.toolset) return null;
+        final rawArgs = p['args'];
+        final args = <String, Object?>{
+          if (rawArgs is Map)
+            for (final e in rawArgs.entries)
+              if (e.key != '_timeout_ms') e.key.toString(): e.value,
+        };
+        return NgInputRequest._(
+          request,
+          kind: NgRequestKind.approval,
+          title: 'Allow this phone action?',
+          body: PhoneToolRequestBroker.describe(s('tool'), args),
+          command: 'phone_${s('tool')}',
+          choices: const ['once', 'deny'],
+        );
       case 'approval':
         final offered = _strings(p['choices']);
         final choices = <String>{'once'};
@@ -3086,6 +3103,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (!draftOwnerCurrent) return;
     final id = req.sessionId;
     if (id == null || (id != runtimeId && id != storedId)) return;
+    if (PhoneToolRequestBroker.handles(req)) {
+      _acceptPhoneTool(req);
+      return;
+    }
     final parsed = NgInputRequest.parse(req);
     if (parsed == null) return;
     final retained = _pendingRequests[req.id];
@@ -4885,8 +4906,75 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     return ok;
   }
 
-  bool answerApproval(String choice, {NgInputRequest? expected}) =>
-      _answer({'choice': choice}, NgRequestKind.approval, expected);
+  bool answerApproval(String choice, {NgInputRequest? expected}) {
+    final current = request;
+    if (current != null && PhoneToolRequestBroker.handles(current.request)) {
+      return _answerPhoneTool(current, choice, expected);
+    }
+    return _answer({'choice': choice}, NgRequestKind.approval, expected);
+  }
+
+  // ── Phone use (client.tool) ──────────────────────────────────────────
+  // The broker owns policy/execution; this chat only proves ownership and
+  // shows the approval card (the same card and fences as a command approval).
+
+  void _acceptPhoneTool(NgServerRequest req) {
+    bool current() =>
+        !_disposed &&
+        draftOwnerCurrent &&
+        (req.sessionId == runtimeId || req.sessionId == storedId);
+    unawaited(
+      PhoneToolRequestBroker.instance.accept(
+        req,
+        PhoneToolOwner(
+          isCurrent: current,
+          isOpen: (r) => identical(gateway.openRequests[r.id]?.raw, r.raw),
+          present: (_) {
+            final parsed = NgInputRequest.parse(req);
+            if (parsed == null ||
+                !current() ||
+                !identical(gateway.openRequests[req.id]?.raw, req.raw)) {
+              return false;
+            }
+            request = parsed;
+            _pendingRequests[req.id] = parsed;
+            gateway.noteChatActivityChanged();
+            _changedNow();
+            return true;
+          },
+          withdraw: (requestId) {
+            if (_disposed) return;
+            _pendingRequests.remove(requestId);
+            if (request?.request.id == requestId) request = null;
+            if (request == null) _restorePendingRequest();
+            gateway.noteChatActivityChanged();
+            _changed();
+          },
+          settled: gateway.forgetRequest,
+        ),
+      ),
+    );
+  }
+
+  bool _answerPhoneTool(
+    NgInputRequest current,
+    String choice,
+    NgInputRequest? expected,
+  ) {
+    if (!_ownsRequest(current, NgRequestKind.approval, expected)) return false;
+    _pendingRequests.remove(current.request.id);
+    request = null;
+    unawaited(
+      PhoneToolRequestBroker.instance.decide(
+        current.request.id,
+        allow: choice == 'once',
+      ),
+    );
+    _restorePendingRequest();
+    gateway.noteChatActivityChanged();
+    _changed();
+    return true;
+  }
 
   /// Answers this chat's waiting setup card [requestId] on the socket it
   /// arrived on. False when that card is no longer the one waiting here
