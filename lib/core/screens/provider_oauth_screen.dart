@@ -39,12 +39,14 @@ class ProviderOAuthScreen extends StatefulWidget {
   final Future<bool> Function(Uri)? openBrowser;
   final VoidCallback? onProviderChanged;
   final ProviderOAuthFlowStore? flowStore;
+  final DashboardClient Function(SavedConnection)? browserClientFactory;
   const ProviderOAuthScreen({
     required this.connection,
     this.dashboardClient,
     this.openBrowser,
     this.onProviderChanged,
     this.flowStore,
+    this.browserClientFactory,
     super.key,
   });
   static final _mountedFlowKeys = <String>{};
@@ -276,7 +278,9 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
           MaterialPageRoute(
             builder: (_) => ProviderBrowserOAuthScreen(
               connection: widget.connection,
-              dashboardClient: _client!,
+              dashboardClient: widget.browserClientFactory?.call(
+                widget.connection,
+              ),
               provider: provider,
               openBrowser: widget.openBrowser,
             ),
