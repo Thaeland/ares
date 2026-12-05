@@ -12,6 +12,8 @@ import 'package:hermes_android/core/l10n/l10n.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/local_runtime_platform.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/data/local_background_work.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/nextgen/nextgen_l10n.dart';
@@ -271,6 +273,37 @@ Future<SavedConnection> _savedLocal(ConnectionManager manager) async =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('runtime stop clears registered cloud background work', (
+    tester,
+  ) async {
+    final previous = LocalBackgroundWorkSync.instance;
+    final wire = <(String, bool)>[];
+    final sync = LocalBackgroundWorkSync(
+      setWork: (id, {required active, label}) async {
+        wire.add((id, active));
+        return true;
+      },
+      enabled: () => true,
+    );
+    LocalBackgroundWorkSync.instance = sync;
+    addTearDown(() => LocalBackgroundWorkSync.instance = previous);
+    final h = await _pumpLocalHome(tester);
+    NgChatController(h.current, sessionId: 'cloud-turn')
+      ..provider = 'openrouter'
+      ..running = true;
+    h.current.noteChatActivityChanged();
+    await _settle(tester);
+    await sync.idle;
+    expect(wire, [('chat:${h.current.connection.id}:cloud-turn', true)]);
+
+    h.fake.androidStoppedWorker();
+    await _settle(tester);
+    await sync.idle;
+    expect(wire.last, ('chat:${h.current.connection.id}:cloud-turn', false));
+    expect(sync.hasActiveWork, isFalse);
+    await _teardown(tester, h);
+  });
 
   testWidgets(
     'foreground return after Android stopped the local runtime restarts it '

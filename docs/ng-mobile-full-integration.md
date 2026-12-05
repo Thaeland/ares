@@ -309,3 +309,12 @@ Logcat for package UID: **0 FATAL EXCEPTION / 0 Fatal signal**.
    LMK, battery or Play specialUse-policy validation. Runtime packaging is debug/arm64 only. No
    remote-server live phone-use test (real standalone loopback contract test only), no unrestricted
    shell/root/system-app promise; Android sandbox and available toybox commands still apply.
+
+## Follow-up: autonomous background-work registration
+
+The later `fix/mobile-background-registration` source change adds an authenticated server-side
+live-work signal and aggregates confirmed non-local cron, async-delegation and standalone `/bg`
+work with cloud turns. Its tests, implementation and remaining Android/route coverage limits are
+in [`ng-mobile-background-registration.md`](ng-mobile-background-registration.md). That follow-up
+is **not** part of the compiled APK identified above and does not remove this candidate's
+cron/device-verification limit.
