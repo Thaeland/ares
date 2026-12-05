@@ -37,6 +37,7 @@ class PhoneOAuthDashboard extends DashboardClient {
   int cancels = 0;
   num expires = 30;
   bool failModels = false;
+  int submitFailures = 0;
   bool loggedIn = false;
   String submitStatus = 'approved';
   String pollStatus = 'pending';
@@ -83,6 +84,12 @@ class PhoneOAuthDashboard extends DashboardClient {
     String codeOrCallback,
   ) async {
     submissions.add(codeOrCallback);
+    if (submitFailures > 0) {
+      submitFailures--;
+      loggedIn = true;
+      pollStatus = 'approved';
+      throw StateError('fixture resume socket failure');
+    }
     loggedIn = submitStatus == 'approved';
     if (loggedIn) pollStatus = 'approved';
     return {'ok': loggedIn, 'status': submitStatus};
@@ -343,6 +350,27 @@ void main() {
       await tester.pump();
       expect(client.polls, 2);
       expect(client.starts, 1);
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
+
+  testWidgets(
+    'transient return-submit socket failure resumes polling without cancelling',
+    (tester) async {
+      final client = pkceClient()..submitFailures = 1;
+      await startPkce(tester, client);
+      HermesDeepLinkService.shared.handleRawLink(
+        'hermes://oauth/callback?session=pkce-session&code=redirect-code&state=fixture',
+      );
+      await tester.pump();
+      expect(client.cancels, 0);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(client.submissions, hasLength(1));
+      expect(client.models, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      expect(client.cancels, 0);
       await tester.pumpWidget(const SizedBox());
       client.close();
     },

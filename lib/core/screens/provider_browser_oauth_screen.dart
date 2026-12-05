@@ -323,8 +323,12 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
           await _finish(_BrowserNotice.hostFailed, cancel: true);
       }
     } catch (_) {
+      // Returning from a Custom Tab can race the embedded runtime's loopback resume.
+      // Keep the server session: its callback may already have completed. The next
+      // bounded poll performs approval/readback; persistent failures still offer Retry.
       if (_current(generation) && identical(_session, session)) {
-        await _finish(_BrowserNotice.hostFailed, cancel: true);
+        setState(() => _busy = false);
+        _schedulePoll(generation);
       }
     } finally {
       _submitting = false;
