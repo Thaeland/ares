@@ -1048,6 +1048,27 @@
   "provider_oauth_more_subtitle": "Gérer la connexion aux fournisseurs sur votre hôte Hermes",
   "provider_oauth_settings_subtitle": "Connectez-vous sur votre hôte Hermes ; les jetons du fournisseur restent hors de cet appareil",
   "provider_oauth_intro": "Connectez-vous à votre fournisseur dans un navigateur externe. Les jetons sont stockés uniquement sur votre hôte Hermes, pas sur cet appareil. La connexion ne sélectionne pas de modèle de discussion dans cette application.",
+  "provider_oauth_browser_instruction": "Autorisez {provider} dans le navigateur. Si Ares ne se rouvre pas automatiquement, copiez l’URL de redirection complète ou le code d’autorisation et collez-le ci-dessous.",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "Après l’autorisation, copiez le code complet affiché par Anthropic, y compris # et tout le texte qui suit, puis collez-le ci-dessous.",
+  "provider_oauth_paste_label": "URL de redirection ou code d’autorisation",
+  "provider_oauth_submit_code": "Terminer la connexion",
+  "provider_oauth_connected": "Connecté. Liste des modèles actualisée.",
+  "provider_oauth_model_refresh_failed": "Connecté, mais la liste des modèles n’a pas pu être actualisée. Réessayer.",
+  "provider_oauth_code_required": "Collez d’abord l’URL de redirection ou le code d’autorisation.",
+  "provider_oauth_done": "Terminé",
+  "provider_oauth_computer_required": "Ce fournisseur nécessite sa CLI sur un ordinateur : {command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "La connexion OAuth de l’ancienne CLI Qwen est abandonnée. Sur ce téléphone, ajoutez une clé API Qwen sous Fournisseurs cloud → Clés API, puis choisissez un modèle Qwen.",
+  "provider_oauth_claude_code_required": "Cette carte nécessite la CLI Claude Code sur un ordinateur. Exécutez claude setup-token sur celui-ci pour créer ses identifiants. Pour la connexion par navigateur sur le téléphone, utilisez plutôt Anthropic Account.",
   "provider_oauth_defaults_notice": "Certaines procédures de l’hôte, dont le remplacement d’un compte gratuit Nous, peuvent modifier ses paramètres par défaut. Vérifiez les paramètres de votre hôte après la connexion.",
   "provider_oauth_transport_init_failed": "Impossible d’initialiser la connexion sécurisée au tableau de bord sélectionné. Vérifiez son identité TLS et ses paramètres de connexion.",
   "provider_oauth_https_required": "La connexion aux fournisseurs nécessite une connexion HTTPS au tableau de bord Hermes.",

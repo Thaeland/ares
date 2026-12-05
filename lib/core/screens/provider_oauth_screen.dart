@@ -8,6 +8,7 @@ import '../models/provider_oauth.dart';
 import '../l10n/l10n.dart';
 import '../services/connection_manager.dart';
 import '../services/desktop_gateway_client.dart';
+import 'provider_browser_oauth_screen.dart';
 
 enum _OAuthNotice {
   transportInitFailed,
@@ -183,8 +184,50 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     }
   }
 
+  bool _phoneBrowser(OAuthProvider provider) =>
+      widget.connection.isLocalDevice && provider.flow == 'pkce';
+
+  bool _disabled(OAuthProvider provider) =>
+      provider.disabledReason != null && !_phoneBrowser(provider);
+
+  String? _phoneRequirement(OAuthProvider provider) {
+    if (!widget.connection.isLocalDevice || !_disabled(provider)) return null;
+    return switch (provider.id) {
+      'qwen-oauth' => context.l10n.provider_oauth_qwen_discontinued,
+      'claude-code' => context.l10n.provider_oauth_claude_code_required,
+      _ => context.l10n.provider_oauth_computer_required(
+        provider.cliCommand ?? 'hermes auth add ${provider.id}',
+      ),
+    };
+  }
+
+  Future<void> _openPhoneBrowser(OAuthProvider provider) async {
+    if (_busy || _session != null) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final connected = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ProviderBrowserOAuthScreen(
+          connection: widget.connection,
+          dashboardClient: _client!,
+          provider: provider,
+          openBrowser: widget.openBrowser,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (connected == true) unawaited(_loadCatalog());
+  }
+
   void _start(OAuthProvider provider) {
-    if (_busy || _session != null || provider.disabledReason != null) return;
+    if (_phoneBrowser(provider)) {
+      unawaited(_openPhoneBrowser(provider));
+      return;
+    }
+    if (_busy || _session != null || _disabled(provider)) return;
     setState(() {
       _busy = true;
       _message = null;
@@ -491,17 +534,16 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
                         ? context.l10n.provider_oauth_signed_out
                         : context.l10n.provider_oauth_account_status_unknown,
                   ),
-                  if (provider.disabledReason case final reason?)
-                    Text(switch (reason) {
-                      OAuthProviderDisabledReason.hostCliRequired =>
-                        context.l10n.provider_oauth_cli_required,
-                    }),
+                  if (_phoneRequirement(provider) case final requirement?)
+                    Text(requirement)
+                  else if (_disabled(provider))
+                    Text(context.l10n.provider_oauth_cli_required),
                   FilledButton(
                     onPressed:
                         _unavailable != null ||
                             _busy ||
                             _session != null ||
-                            provider.disabledReason != null
+                            _disabled(provider)
                         ? null
                         : () => _start(provider),
                     child: Text(

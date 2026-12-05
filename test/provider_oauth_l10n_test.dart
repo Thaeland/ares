@@ -15,6 +15,24 @@ Map<String, String> messages(AppLocalizations l10n) => {
   'provider_oauth_more_subtitle': l10n.provider_oauth_more_subtitle,
   'provider_oauth_settings_subtitle': l10n.provider_oauth_settings_subtitle,
   'provider_oauth_intro': l10n.provider_oauth_intro,
+  'provider_oauth_browser_instruction': l10n.provider_oauth_browser_instruction(
+    'sentinel-provider',
+  ),
+  'provider_oauth_anthropic_instruction':
+      l10n.provider_oauth_anthropic_instruction,
+  'provider_oauth_paste_label': l10n.provider_oauth_paste_label,
+  'provider_oauth_submit_code': l10n.provider_oauth_submit_code,
+  'provider_oauth_connected': l10n.provider_oauth_connected,
+  'provider_oauth_model_refresh_failed':
+      l10n.provider_oauth_model_refresh_failed,
+  'provider_oauth_code_required': l10n.provider_oauth_code_required,
+  'provider_oauth_done': l10n.provider_oauth_done,
+  'provider_oauth_computer_required': l10n.provider_oauth_computer_required(
+    'sentinel-command',
+  ),
+  'provider_oauth_qwen_discontinued': l10n.provider_oauth_qwen_discontinued,
+  'provider_oauth_claude_code_required':
+      l10n.provider_oauth_claude_code_required,
   'provider_oauth_defaults_notice': l10n.provider_oauth_defaults_notice,
   'provider_oauth_transport_init_failed':
       l10n.provider_oauth_transport_init_failed,
@@ -78,6 +96,7 @@ void main() {
             entry.value,
             translated
                 .replaceAll('{provider}', 'sentinel-provider')
+                .replaceAll('{command}', 'sentinel-command')
                 .replaceAll('{email}', 'sentinel-email')
                 .replaceAll('{message}', 'sentinel-message'),
             reason: entry.key,

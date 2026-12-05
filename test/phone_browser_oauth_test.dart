@@ -1,0 +1,453 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/l10n/l10n.dart';
+import 'package:hermes_android/core/models/provider_browser_oauth.dart';
+import 'package:hermes_android/core/screens/provider_oauth_screen.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/hermes_deeplink.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+final localConnection = SavedConnection(
+  id: ConnectionManager.localDeviceConnectionId,
+  label: 'This device',
+  host: '127.0.0.1',
+  port: 8642,
+  apiKey: '',
+  singleLogin: true,
+  signInMethod: SavedConnection.localDeviceSignInMethod,
+  deploymentToken: 'fixture-dashboard-token',
+);
+
+class PhoneOAuthDashboard extends DashboardClient {
+  PhoneOAuthDashboard(this.rows)
+    : super(
+        host: '127.0.0.1',
+        port: 8642,
+        deploymentToken: 'fixture-dashboard-token',
+      );
+
+  final List<Map<String, dynamic>> rows;
+  int starts = 0;
+  int catalogs = 0;
+  int polls = 0;
+  int models = 0;
+  int cancels = 0;
+  num expires = 30;
+  bool failModels = false;
+  bool loggedIn = false;
+  String submitStatus = 'approved';
+  String pollStatus = 'pending';
+  final List<bool> mobileReturns = [];
+  final List<String> submissions = [];
+
+  @override
+  Future<Map<String, dynamic>> getProviderOAuthCatalog() async {
+    catalogs++;
+    return {
+      'providers': [
+        for (final row in rows)
+          if (row['flow'] == 'pkce')
+            {
+              ...row,
+              'status': {'logged_in': loggedIn},
+            }
+          else
+            row,
+      ],
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> startProviderOAuth(
+    String providerId, {
+    bool mobileBrowserReturn = false,
+  }) async {
+    starts++;
+    mobileReturns.add(mobileBrowserReturn);
+    return {
+      'session_id': 'pkce-session',
+      'flow': 'pkce',
+      'auth_url': 'https://provider.example/authorize?state=fixture',
+      'expires_in': expires,
+      'poll_interval': 1,
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> submitProviderOAuth(
+    String providerId,
+    String sessionId,
+    String codeOrCallback,
+  ) async {
+    submissions.add(codeOrCallback);
+    loggedIn = submitStatus == 'approved';
+    if (loggedIn) pollStatus = 'approved';
+    return {'ok': loggedIn, 'status': submitStatus};
+  }
+
+  @override
+  Future<Map<String, dynamic>> pollProviderOAuth(
+    String providerId,
+    String sessionId,
+  ) async {
+    polls++;
+    return {'session_id': sessionId, 'status': pollStatus};
+  }
+
+  @override
+  Future<Map<String, dynamic>> getModelOptions({
+    bool explicitOnly = false,
+  }) async {
+    models++;
+    if (failModels) throw StateError('fixture model failure');
+    return {'providers': []};
+  }
+
+  @override
+  Future<void> cancelProviderOAuth(String sessionId) async {
+    cancels++;
+  }
+}
+
+Widget app(
+  DashboardClient client, {
+  Future<bool> Function(Uri)? browser,
+  SavedConnection? connection,
+}) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: ProviderOAuthScreen(
+    connection: connection ?? localConnection,
+    dashboardClient: client,
+    openBrowser: browser,
+  ),
+);
+
+PhoneOAuthDashboard pkceClient() => PhoneOAuthDashboard([
+  {
+    'id': 'example-pkce',
+    'name': 'Example PKCE',
+    'flow': 'pkce',
+    'status': {'logged_in': false},
+  },
+]);
+
+Future<void> startPkce(
+  WidgetTester tester,
+  PhoneOAuthDashboard client, {
+  Future<bool> Function(Uri)? browser,
+}) async {
+  await tester.pumpWidget(app(client, browser: browser));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Sign in'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  expect(client.starts, 1);
+  expect(find.text('Open provider in browser'), findsOneWidget);
+}
+
+void main() {
+  setUp(HermesDeepLinkService.shared.resetForTesting);
+
+  group('session and return validation', () {
+    test(
+      'HTTPS and explicit loopback IdPs are accepted without weakening others',
+      () {
+        expect(
+          OAuthBrowserSession.fromJson({
+            'session_id': 's',
+            'flow': 'pkce',
+            'auth_url': 'http://127.0.0.1:18181/authorize',
+            'expires_in': 30,
+            'poll_interval': 1,
+          }).authorizationUrl.host,
+          '127.0.0.1',
+        );
+        expect(
+          safeProviderAuthorizationUrl('https://127.0.0.1:18443/authorize'),
+          isNotNull,
+        );
+        for (final url in [
+          'http://provider.example/authorize',
+          'https://provider.example:444/authorize',
+          'https://user:pass@provider.example/authorize',
+          'javascript:alert(1)',
+          'https://provider.example/#fragment',
+        ]) {
+          expect(safeProviderAuthorizationUrl(url), isNull, reason: url);
+        }
+      },
+    );
+
+    test('only exact callback route with one valid session is recognized', () {
+      final parsed = parseProviderOAuthReturn(
+        'hermes://oauth/callback?session=session-1&code=code-1&state=state-1',
+      );
+      expect(parsed?.sessionId, 'session-1');
+      for (final raw in [
+        'https://oauth/callback?session=session-1&code=x',
+        'hermes://oauth/other?session=session-1&code=x',
+        'hermes://oauth/callback?session=other/session&code=x',
+        'hermes://oauth/callback?session=session-1',
+        'hermes://oauth/callback?session=session-1&code=a&code=b',
+        'hermes://oauth/callback?session=session-1&code=x&unexpected=y',
+      ]) {
+        expect(parseProviderOAuthReturn(raw), isNull, reason: raw);
+      }
+    });
+  });
+
+  testWidgets('embedded phone starts a catalog-provided PKCE flow', (
+    tester,
+  ) async {
+    final client = pkceClient();
+    await startPkce(tester, client);
+    expect(client.mobileReturns, [true]);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+
+  testWidgets('remote server PKCE keeps the existing host-CLI gate', (
+    tester,
+  ) async {
+    final client = pkceClient();
+    await tester.pumpWidget(
+      app(
+        client,
+        connection: SavedConnection(
+          id: 'remote',
+          label: 'Remote',
+          host: 'example.test',
+          port: 443,
+          apiKey: '',
+          useHttps: true,
+          dashboardProxied: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Sign in'),
+    );
+    expect(button.onPressed, isNull);
+    expect(client.starts, 0);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+
+  testWidgets(
+    'browser redirect returns, submits once, connects and refreshes models',
+    (tester) async {
+      final client = pkceClient();
+      final opened = <Uri>[];
+      await startPkce(
+        tester,
+        client,
+        browser: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+      await tester.tap(find.text('Open provider in browser'));
+      await tester.pump();
+      expect(opened.single.host, 'provider.example');
+
+      // A different session cannot consume or submit this route's callback.
+      HermesDeepLinkService.shared.handleRawLink(
+        'hermes://oauth/callback?session=other-session&code=wrong&state=fixture',
+      );
+      await tester.pump();
+      expect(client.submissions, isEmpty);
+      expect(HermesDeepLinkService.shared.pendingOAuthReturn.value, isNotNull);
+      HermesDeepLinkService.shared.resetForTesting();
+      HermesDeepLinkService.shared.handleRawLink(
+        'hermes://oauth/callback?session=pkce-session&code=redirect-code&state=fixture',
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(client.submissions, hasLength(1));
+      expect(client.submissions.single, contains('code=redirect-code'));
+      expect(client.models, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      expect(HermesDeepLinkService.shared.pendingOAuthReturn.value, isNull);
+      await tester.tap(find.text('Done'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(client.catalogs, greaterThan(1));
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
+
+  testWidgets('paste-code fallback connects and refreshes models', (
+    tester,
+  ) async {
+    final client = pkceClient();
+    await startPkce(tester, client);
+    await tester.enterText(
+      find.byKey(const ValueKey('provider-oauth-code')),
+      'code-paste#fixture',
+    );
+    await tester.tap(find.text('Complete sign-in'));
+    await tester.pump();
+    await tester.pump();
+    expect(client.submissions, ['code-paste#fixture']);
+    expect(client.models, 1);
+    expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+
+  testWidgets('denial and expiry expose working Retry', (tester) async {
+    final client = pkceClient()..submitStatus = 'denied';
+    await startPkce(tester, client);
+    await tester.enterText(
+      find.byKey(const ValueKey('provider-oauth-code')),
+      'denied-code#fixture',
+    );
+    await tester.tap(find.text('Complete sign-in'));
+    await tester.pump();
+    expect(find.text('Sign-in was denied. Start again.'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    expect(client.starts, 2);
+
+    client.expires = 0.05;
+    await tester.tap(find.text('Cancel sign-in'));
+    await tester.pump();
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text('Sign-in expired. Start again.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+
+  testWidgets(
+    'background pauses polling and foreground resumes the same session',
+    (tester) async {
+      final client = pkceClient();
+      await startPkce(tester, client);
+      await tester.pump(const Duration(seconds: 1));
+      expect(client.polls, 1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 3));
+      expect(client.polls, 1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(client.polls, 2);
+      expect(client.starts, 1);
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
+
+  testWidgets(
+    'model refresh failure retains Connected state and Retry succeeds',
+    (tester) async {
+      final client = pkceClient()..failModels = true;
+      await startPkce(tester, client);
+      await tester.enterText(
+        find.byKey(const ValueKey('provider-oauth-code')),
+        'code-paste#fixture',
+      );
+      await tester.tap(find.text('Complete sign-in'));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.textContaining('model list could not be refreshed'),
+        findsOneWidget,
+      );
+      client.failModels = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump();
+      expect(client.models, 2);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
+
+  testWidgets('discontinued Qwen and borrowed Claude Code explain the remedy', (
+    tester,
+  ) async {
+    final client = PhoneOAuthDashboard([
+      {
+        'id': 'qwen-oauth',
+        'name': 'Qwen legacy',
+        'flow': 'external',
+        'cli_command': 'hermes model',
+      },
+      {
+        'id': 'claude-code',
+        'name': 'Claude Code credentials',
+        'flow': 'external',
+        'cli_command': 'claude setup-token',
+      },
+    ]);
+    await tester.pumpWidget(app(client));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('discontinued'), findsOneWidget);
+    expect(find.textContaining('API key'), findsOneWidget);
+    expect(find.textContaining('requires the Claude Code CLI'), findsOneWidget);
+    expect(find.textContaining('claude setup-token'), findsOneWidget);
+    final buttons = tester.widgetList<FilledButton>(
+      find.widgetWithText(FilledButton, 'Sign in'),
+    );
+    expect(buttons, hasLength(2));
+    expect(buttons.every((button) => button.onPressed == null), isTrue);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+
+  test(
+    'dashboard mobile start and paste submit preserve profile and never follow redirects',
+    () async {
+      final requests = <http.Request>[];
+      final client = DashboardClient(
+        host: 'gateway.test',
+        useHttps: true,
+        proxied: true,
+        gatewayProfile: 'work',
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          return http.Response('{"ok":true,"status":"approved"}', 200);
+        }),
+      );
+      await client.startProviderOAuth(
+        'example-pkce',
+        mobileBrowserReturn: true,
+      );
+      await client.submitProviderOAuth(
+        'example-pkce',
+        'session-1',
+        'hermes://oauth/callback?session=session-1&code=fixture&state=fixture',
+      );
+      expect(requests[0].url.queryParameters, {
+        'profile': 'work',
+        'mobile_return': 'true',
+      });
+      expect(requests[1].url.path, '/api/providers/oauth/example-pkce/submit');
+      expect(requests[1].url.queryParameters, {'profile': 'work'});
+      expect(jsonDecode(requests[1].body), {
+        'session_id': 'session-1',
+        'code':
+            'hermes://oauth/callback?session=session-1&code=fixture&state=fixture',
+      });
+      for (final request in requests) {
+        expect(request.followRedirects, isFalse);
+        expect(request.headers['authorization'], isNull);
+        expect(request.headers['cookie'], isNull);
+      }
+      client.close();
+    },
+  );
+}

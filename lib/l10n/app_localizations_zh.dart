@@ -3557,6 +3557,46 @@ class AppLocalizationsZh extends AppLocalizations {
       '在外部浏览器中登录提供商。令牌仅存储在 Hermes 主机上，不会保存在此设备上。登录不会选择此应用中的聊天模型。';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return '在浏览器中授权 $provider。如果 Ares 没有自动重新打开，请复制完整的重定向 URL 或授权代码并粘贴到下方。';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      '授权后，复制 Anthropic 显示的完整代码（包括 # 及其后的所有文本），并粘贴到下方。';
+
+  @override
+  String get provider_oauth_paste_label => '重定向 URL 或授权代码';
+
+  @override
+  String get provider_oauth_submit_code => '完成登录';
+
+  @override
+  String get provider_oauth_connected => '已连接。模型列表已刷新。';
+
+  @override
+  String get provider_oauth_model_refresh_failed => '已连接，但无法刷新模型列表。请重试。';
+
+  @override
+  String get provider_oauth_code_required => '请先粘贴重定向 URL 或授权代码。';
+
+  @override
+  String get provider_oauth_done => '完成';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return '此提供方需要在计算机上使用其 CLI：$command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen 旧版 CLI OAuth 登录已停用。在此手机上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      '此卡片需要计算机上的 Claude Code CLI。请在该计算机上运行 claude setup-token 来创建其凭据。如需通过手机浏览器登录，请改用 Anthropic Account。';
+
+  @override
   String get provider_oauth_defaults_notice =>
       '某些主机流程（包括替换 Nous 免费套餐账户）可能会更新主机默认设置。登录后请检查主机设置。';
 
@@ -18872,6 +18912,46 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get provider_oauth_intro =>
       '在外部浏览器中登录提供商。令牌仅存储在 Hermes 主机上，不会保存在此设备上。登录不会选择此应用中的聊天模型。';
+
+  @override
+  String provider_oauth_browser_instruction(String provider) {
+    return '在浏览器中授权 $provider。如果 Ares 没有自动重新打开，请复制完整的重定向 URL 或授权代码并粘贴到下方。';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      '授权后，复制 Anthropic 显示的完整代码（包括 # 及其后的所有文本），并粘贴到下方。';
+
+  @override
+  String get provider_oauth_paste_label => '重定向 URL 或授权代码';
+
+  @override
+  String get provider_oauth_submit_code => '完成登录';
+
+  @override
+  String get provider_oauth_connected => '已连接。模型列表已刷新。';
+
+  @override
+  String get provider_oauth_model_refresh_failed => '已连接，但无法刷新模型列表。请重试。';
+
+  @override
+  String get provider_oauth_code_required => '请先粘贴重定向 URL 或授权代码。';
+
+  @override
+  String get provider_oauth_done => '完成';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return '此提供方需要在计算机上使用其 CLI：$command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen 旧版 CLI OAuth 登录已停用。在此手机上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      '此卡片需要计算机上的 Claude Code CLI。请在该计算机上运行 claude setup-token 来创建其凭据。如需通过手机浏览器登录，请改用 Anthropic Account。';
 
   @override
   String get provider_oauth_defaults_notice =>
@@ -34190,6 +34270,46 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get provider_oauth_intro =>
       '請在外部瀏覽器登入供應商帳戶。令牌只會儲存在 Hermes 主機上，不會留在此裝置。登入不會變更此應用程式選用的聊天模型。';
+
+  @override
+  String provider_oauth_browser_instruction(String provider) {
+    return '在瀏覽器中授權 $provider。如果 Ares 沒有自動重新開啟，請複製完整的重新導向 URL 或授權碼，並貼到下方。';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      '授權後，複製 Anthropic 顯示的完整代碼（包括 # 及其後的所有文字），並貼到下方。';
+
+  @override
+  String get provider_oauth_paste_label => '重新導向 URL 或授權碼';
+
+  @override
+  String get provider_oauth_submit_code => '完成登入';
+
+  @override
+  String get provider_oauth_connected => '已連線。模型清單已重新整理。';
+
+  @override
+  String get provider_oauth_model_refresh_failed => '已連線，但無法重新整理模型清單。請重試。';
+
+  @override
+  String get provider_oauth_code_required => '請先貼上重新導向 URL 或授權碼。';
+
+  @override
+  String get provider_oauth_done => '完成';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return '此供應商需要在電腦上使用其 CLI：$command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen 舊版 CLI OAuth 登入已停用。在此手機上，請在雲端供應商 → API 金鑰下新增 Qwen API 金鑰，然後選擇 Qwen 模型。';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      '此卡片需要電腦上的 Claude Code CLI。請在該電腦上執行 claude setup-token 來建立其憑證。如需透過手機瀏覽器登入，請改用 Anthropic Account.';
 
   @override
   String get provider_oauth_defaults_notice =>

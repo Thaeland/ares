@@ -3616,6 +3616,48 @@ class AppLocalizationsJa extends AppLocalizations {
       '外部ブラウザーでプロバイダーにログインします。トークンはHermesホストにのみ保存され、この端末には保存されません。ログインしても、このアプリのチャットモデルは選択されません。';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'ブラウザで $provider を認証してください。Ares が自動的に開かない場合は、完全なリダイレクト URL または認証コードをコピーして下に貼り付けてください。';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      '認証後、Anthropic に表示される完全なコード（# とその後のすべての文字を含む）をコピーして下に貼り付けてください。';
+
+  @override
+  String get provider_oauth_paste_label => 'リダイレクト URL または認証コード';
+
+  @override
+  String get provider_oauth_submit_code => 'サインインを完了';
+
+  @override
+  String get provider_oauth_connected => '接続しました。モデル一覧を更新しました。';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      '接続しましたが、モデル一覧を更新できませんでした。再試行してください。';
+
+  @override
+  String get provider_oauth_code_required =>
+      '最初にリダイレクト URL または認証コードを貼り付けてください。';
+
+  @override
+  String get provider_oauth_done => '完了';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'このプロバイダーにはコンピューター上の CLI が必要です: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen の旧 CLI OAuth ログインは廃止されました。このスマートフォンでは、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'このカードにはコンピューター上の Claude Code CLI が必要です。そのコンピューターで claude setup-token を実行して認証情報を作成してください。スマートフォンのブラウザでサインインするには、代わりに Anthropic Account を使用してください。';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Nousの無料アカウントの置き換えなど、一部のホスト側の処理でホストの既定値が変更される場合があります。ログイン後にホストの設定を確認してください。';
 
