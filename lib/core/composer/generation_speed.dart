@@ -50,10 +50,12 @@ class GenerationSpeed {
     required this.revision,
     required this.models,
     this.latest,
+    this.live,
   });
   final int revision;
   final List<GenerationSample> models;
   final GenerationSample? latest;
+  final GenerationLive? live;
   int get calls => models.fold(0, (n, m) => n + m.calls);
   double get duration => models.fold(0.0, (n, m) => n + m.duration);
   int get outputTokens => models.fold(0, (n, m) => n + m.outputTokens);
@@ -88,7 +90,95 @@ class GenerationSpeed {
       revision: revision,
       models: List.unmodifiable(rows),
       latest: latest,
+      live: GenerationLive.parse(value['live']),
     );
+  }
+}
+
+/// Transient numeric observation; never included in session/model totals.
+class GenerationLive {
+  const GenerationLive(
+    this.epoch,
+    this.generation,
+    this.sequence,
+    this.callId,
+    this.closed,
+    this.sample,
+  );
+  final String epoch, callId;
+  final int generation, sequence;
+  final bool closed;
+  final GenerationSample? sample;
+
+  static GenerationLive? parse(Object? raw) {
+    if (raw is! Map) return null;
+    final epoch = raw['epoch'], generation = raw['generation'];
+    final sequence = raw['sequence'], call = raw['call_id'];
+    final closed = raw['closed'],
+        sample = GenerationSample.parse(raw['sample']);
+    if (epoch is! String ||
+        epoch.isEmpty ||
+        epoch.length > 256 ||
+        generation is! int ||
+        generation <= 0 ||
+        sequence is! int ||
+        sequence < 0 ||
+        call is! String ||
+        call.length > 256 ||
+        closed is! bool ||
+        (raw['sample'] != null && sample == null) ||
+        (sample != null &&
+            (closed || call.isEmpty || sequence == 0 || sample.calls != 1))) {
+      return null;
+    }
+    return GenerationLive(epoch, generation, sequence, call, closed, sample);
+  }
+}
+
+/// One bound view's monotonic display state. It has no send/finality authority.
+class GenerationSpeedTracker {
+  GenerationSpeed? value;
+  String? _liveEpoch;
+
+  bool accept(Object? raw, {bool allowLive = true}) {
+    final incoming = GenerationSpeed.fromJson(raw);
+    if (incoming == null) return false;
+    final previous = value;
+    var completed = previous;
+    if (completed == null || incoming.revision > completed.revision) {
+      completed = incoming;
+    }
+    var live = previous?.live;
+    final next = allowLive ? incoming.live : null;
+    if (next != null && (_liveEpoch == null || _liveEpoch == next.epoch)) {
+      _liveEpoch = next.epoch;
+      if (live == null) {
+        live = next;
+      } else if (next.generation > live.generation) {
+        live = next;
+      } else if (next.generation == live.generation &&
+          !live.closed &&
+          next.sequence > live.sequence &&
+          (live.callId.isEmpty || next.callId == live.callId) &&
+          (next.sample == null ||
+              live.sample == null ||
+              (next.sample!.provider == live.sample!.provider &&
+                  next.sample!.model == live.sample!.model &&
+                  next.sample!.outputTokens >= live.sample!.outputTokens &&
+                  next.sample!.duration > live.sample!.duration))) {
+        live = next;
+      }
+    }
+    if (identical(completed, previous) && identical(live, previous?.live)) {
+      return false;
+    }
+    value = GenerationSpeed(
+      revision: completed.revision,
+      models: completed.models,
+      latest: completed.latest,
+      live: live,
+    );
+    return true;
   }
 }
 

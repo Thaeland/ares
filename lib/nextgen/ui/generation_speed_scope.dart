@@ -24,6 +24,10 @@ class NgGenerationSpeedBoundary extends StatefulWidget {
 class _NgGenerationSpeedBoundaryState extends State<NgGenerationSpeedBoundary> {
   StreamSubscription<StreamEvent>? _events;
   GenerationSpeed? _speed;
+  GenerationSpeedTracker _tracker = GenerationSpeedTracker();
+  bool _connected = false;
+  bool _liveReady = false;
+  final List<Object?> _pendingLive = [];
   String? _stored, _runtime, _profile;
   Object? _epoch, _socket;
   bool _pending = false;
@@ -52,7 +56,8 @@ class _NgGenerationSpeedBoundaryState extends State<NgGenerationSpeedBoundary> {
 
   void _ownerChanged() {
     final chat = widget.chat;
-    if (_pending !=
+    if (_connected != (chat.gateway.socket?.isConnected ?? false) ||
+        _pending !=
             ConnectionMutationBarrier.isPending(chat.gateway.connection.id) ||
         !identical(_socket, chat.gateway.socket) ||
         _stored != chat.storedId ||
@@ -72,11 +77,15 @@ class _NgGenerationSpeedBoundaryState extends State<NgGenerationSpeedBoundary> {
     final generation = ++_generation;
     _events?.cancel();
     _speed = null;
+    _tracker = GenerationSpeedTracker();
+    _liveReady = false;
+    _pendingLive.clear();
     _stored = chat.storedId;
     _runtime = chat.runtimeId;
     _profile = gateway.profile;
     _epoch = ConnectionMutationBarrier.capture(gateway.connection.id);
     _socket = gateway.socket;
+    _connected = gateway.socket?.isConnected ?? false;
     _pending = ConnectionMutationBarrier.isPending(gateway.connection.id);
     if (_pending) return;
     bool current() =>
@@ -90,12 +99,13 @@ class _NgGenerationSpeedBoundaryState extends State<NgGenerationSpeedBoundary> {
         ConnectionMutationBarrier.isCurrent(gateway.connection.id, _epoch);
     void accept(Object? raw) {
       if (!current()) return;
-      final parsed = GenerationSpeed.fromJson(raw);
-      if (parsed == null ||
-          (_speed != null && parsed.revision <= _speed!.revision)) {
-        return;
+      if (!_liveReady && GenerationSpeed.fromJson(raw)?.live != null) {
+        if (_pendingLive.length == 64) _pendingLive.removeAt(0);
+        _pendingLive.add(raw);
       }
-      setState(() => _speed = parsed);
+      if (_tracker.accept(raw, allowLive: _liveReady && _connected)) {
+        setState(() => _speed = _tracker.value);
+      }
     }
 
     _events = gateway.events.listen((event) {
@@ -116,16 +126,36 @@ class _NgGenerationSpeedBoundaryState extends State<NgGenerationSpeedBoundary> {
       }
     });
     final target = _runtime;
+    final ready = gateway.readyFrame;
+    final params = ready?['params'];
+    final payload = params is Map ? params['payload'] : null;
+    final capabilities = payload is Map ? payload : ready;
     if (target != null &&
         !gateway.isRestOnly &&
-        gateway.readyFrame?['generation_speed_stats'] == true &&
+        capabilities?['generation_speed_stats'] == true &&
         current()) {
       // One read per binding; old servers can decline it without affecting chat.
       unawaited(
         gateway
-            .call('session.stats', {'session_id': target})
+            .call('session.stats', {
+              'session_id': target,
+              if (capabilities?['generation_speed_live'] == true)
+                'generation_live': true,
+            })
             .then((result) {
-              if (current()) accept(result['generation_speed']);
+              if (!current()) return;
+              final raw = result['generation_speed'];
+              _liveReady =
+                  capabilities?['generation_speed_live'] == true &&
+                  GenerationSpeed.fromJson(raw)?.live != null;
+              accept(raw);
+              if (_liveReady) {
+                final pending = List<Object?>.of(_pendingLive);
+                _pendingLive.clear();
+                for (final observation in pending) {
+                  accept(observation);
+                }
+              }
             })
             .catchError((Object _) {}),
       );
