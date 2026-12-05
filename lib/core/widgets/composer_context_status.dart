@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../theme/hermes_theme.dart';
 import '../composer/context_status.dart';
+import 'generation_speed.dart';
 
 /// A static context gauge, not a task/loading indicator. No animation timer
 /// runs for unknown usage or after its owner is disposed.
@@ -301,6 +302,7 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.sharedL10n;
+    final speed = GenerationSpeedScope.of(context);
     final reading = resolveContextUsageReading(
       usage: widget.usage,
       breakdown: widget.breakdown,
@@ -397,6 +399,8 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
                             softWrap: false,
                             style: TextStyle(color: percentColor),
                           ),
+                          const SizedBox(width: 8),
+                          Flexible(child: GenerationSpeedLabel(speed: speed)),
                           const SizedBox(width: 4),
                           ExcludeSemantics(
                             child: Icon(
@@ -441,7 +445,14 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
             if (showBreakdown && expanded)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: _breakdown(l10n),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _breakdown(l10n),
+                    GenerationSpeedBreakdown(speed: speed),
+                  ],
+                ),
               ),
           ],
         ),
