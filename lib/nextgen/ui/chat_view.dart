@@ -39,6 +39,7 @@ import '../../core/screens/workspace_workers_screen.dart';
 import '../../core/screens/gateway_queue_screen.dart';
 import '../../core/screens/kanban_board_screen.dart';
 import '../../core/widgets/kanban_dock.dart';
+import '../../core/widgets/keyboard_room.dart';
 import '../../core/screens/bots_screen.dart';
 import '../../core/services/remote_files_client.dart';
 import '../../core/services/legal_links.dart';
@@ -3793,9 +3794,11 @@ class _NgChatViewState extends State<NgChatView>
                             // it is never pushed under the keyboard.
                             ConstrainedBox(
                               constraints: BoxConstraints(
-                                maxHeight: ngComposerStripMaxHeight(
-                                  body.maxHeight,
-                                ),
+                                // A visible attachment failure shares the
+                                // keyboard room, not the transcript's reserve.
+                                maxHeight: chat.error != null
+                                    ? body.maxHeight
+                                    : ngComposerStripMaxHeight(body.maxHeight),
                               ),
                               child: _bottomStrip(
                                 c,
@@ -3871,7 +3874,7 @@ class _NgChatViewState extends State<NgChatView>
                 !_preparing &&
                 !_listening,
           ),
-        if (chat.error != null) _errorBar(c),
+        if (chat.error != null) _errorBar(c, available: available),
         if (chat.queued.isNotEmpty) _queue(c),
         GatewayWakeListeningBanner(
           controller: _wake,
@@ -4021,25 +4024,29 @@ class _NgChatViewState extends State<NgChatView>
 
   Widget _connectionBanner(NgColors c, NextGenGateway gateway) {
     final state = gateway.state;
+    final compact = keyboardHeightOf(context) > 0;
     final expired = state.phase == NgConnectionPhase.sessionExpired;
     final failed = state.phase == NgConnectionPhase.failed;
+    final message = expired
+        ? ngL.ng_your_sign_in_expired
+        : state.reason == null
+        ? state.label
+        : ngL.ng_rel_chat_connection_reason(state.label, state.reason!);
     return Container(
       width: double.infinity,
       color: (expired || failed ? c.dangerSoft : c.warningSoft),
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      padding: EdgeInsets.fromLTRB(16, compact ? 0 : 8, 8, compact ? 0 : 8),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              expired
-                  ? ngL.ng_your_sign_in_expired
-                  : state.reason == null
-                  ? state.label
-                  : ngL.ng_rel_chat_connection_reason(
-                      state.label,
-                      state.reason!,
-                    ),
-              style: NgType.bodySmall.copyWith(color: c.text),
+            child: Tooltip(
+              message: message,
+              child: Text(
+                message,
+                maxLines: compact ? 1 : null,
+                overflow: compact ? TextOverflow.ellipsis : null,
+                style: NgType.bodySmall.copyWith(color: c.text),
+              ),
             ),
           ),
           if (expired)
@@ -4048,7 +4055,18 @@ class _NgChatViewState extends State<NgChatView>
               child: Text(ngL.ng_sign_in_2),
             )
           else
-            TextButton(onPressed: gateway.retry, child: Text(ngL.ng_retry)),
+            TextButton(
+              style: compact
+                  ? TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: NgType.bodySmall,
+                    )
+                  : null,
+              onPressed: gateway.retry,
+              child: Text(ngL.ng_retry),
+            ),
         ],
       ),
     );
@@ -4160,8 +4178,64 @@ class _NgChatViewState extends State<NgChatView>
     _explainBusyRewind(owner, sent);
   }
 
-  Widget _errorBar(NgColors c) {
+  Widget _errorBar(
+    NgColors c, {
+    bool expanded = false,
+    double available = double.infinity,
+  }) {
     final message = chat.error ?? '';
+    if (!expanded && (keyboardHeightOf(context) > 0 || available < 600)) {
+      // Keep a real, readable warning beside a usable editor. The entire
+      // message remains semantic text; tap opens every recovery/diagnostic
+      // action instead of clipping a tall card outside the IME viewport.
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+        child: Material(
+          color: c.dangerSoft,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                content: SingleChildScrollView(
+                  child: _errorBar(c, expanded: true),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(context.sharedL10n.close),
+                  ),
+                ],
+              ),
+            ),
+            child: SizedBox(
+              height: 36,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, size: 18, color: c.danger),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        message,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: NgType.bodySmall.copyWith(color: c.text),
+                      ),
+                    ),
+                    Tooltip(
+                      message: context.sharedL10n.composer_failure_details,
+                      child: const Icon(Icons.expand_more, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final surface = chat.turnFailure;
     final aligned =
         surface != null &&
@@ -4566,6 +4640,9 @@ class _NgChatViewState extends State<NgChatView>
   }
 
   Widget _composer(NgColors c, NgConnectionState state) {
+    final compactWarning =
+        keyboardHeightOf(context) > 0 &&
+        (chat.error != null || !state.isConnected);
     final hasText = _input.text.trim().isNotEmpty;
     final canSend =
         !_listening &&
@@ -4588,14 +4665,24 @@ class _NgChatViewState extends State<NgChatView>
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          padding: EdgeInsets.fromLTRB(
+            12,
+            compactWarning ? 0 : 4,
+            12,
+            compactWarning ? 0 : 10,
+          ),
           child: Container(
             decoration: BoxDecoration(
               color: c.input,
               borderRadius: BorderRadius.circular(NgRadii.xl),
               border: Border.all(color: c.stroke),
             ),
-            padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+            padding: EdgeInsets.fromLTRB(
+              6,
+              compactWarning ? 0 : 4,
+              6,
+              compactWarning ? 0 : 6,
+            ),
             child: LayoutBuilder(
               builder: (context, box) => _composerColumn(
                 box.maxHeight,

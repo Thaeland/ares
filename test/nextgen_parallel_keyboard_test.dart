@@ -15,7 +15,7 @@ import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/parallel_workspace_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/parallel_workspace_fixture.dart';
+import 'support/parallel_keyboard_wire.dart';
 
 const _field = ValueKey('ng-composer-field');
 
@@ -64,6 +64,18 @@ void _expectAboveKeyboard(WidgetTester tester, _Case c) {
   final top = c.size.height - c.kb;
   final field = find.byKey(_field);
   final fieldRect = tester.getRect(field);
+  final editor = tester.widget<TextField>(field);
+  expect(
+    editor.focusNode!.hasFocus,
+    isTrue,
+    reason: 'IME must retain editor focus',
+  );
+  expect(editor.controller!.selection.isCollapsed, isTrue);
+  expect(
+    editor.controller!.selection.extentOffset,
+    editor.controller!.text.length,
+  );
+
   final scrollable = find.descendant(
     of: field,
     matching: find.byType(Scrollable),
@@ -101,7 +113,11 @@ void _expectAboveKeyboard(WidgetTester tester, _Case c) {
   }
 }
 
-Future<void> _pumpWorkspace(WidgetTester tester, _Case c) async {
+Future<KeyboardWire> _pumpWorkspace(
+  WidgetTester tester,
+  _Case c, {
+  bool refuseResume = false,
+}) async {
   NextGenLook.instance
     ..themeMode = ThemeMode.dark
     ..accent = NgAccent.blue
@@ -113,9 +129,12 @@ Future<void> _pumpWorkspace(WidgetTester tester, _Case c) async {
   tester.platformDispatcher.textScaleFactorTestValue = c.scale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final manager = ConnectionManager(await SharedPreferences.getInstance());
-  final fixture = ParallelFixture(dashboard: true, profile: 'kb');
-  final g = ParallelFixtureGateway(fixture);
-  addTearDown(g.dispose);
+  final fixture = await KeyboardWire.start(
+    tester,
+    'kb',
+    refuseResume: refuseResume,
+  );
+  final g = fixture.gateway;
   await tester.pumpWidget(
     MaterialApp(
       theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
@@ -135,10 +154,23 @@ Future<void> _pumpWorkspace(WidgetTester tester, _Case c) async {
     ),
   );
   await _settle(tester);
+  await keyboardUntil(
+    tester,
+    () => find.byType(LinearProgressIndicator).evaluate().isEmpty,
+  );
   await tester.tap(find.byTooltip('Add chat'));
   await _settle(tester);
+  await keyboardUntil(
+    tester,
+    () =>
+        find.text('Chat alpha').evaluate().isNotEmpty ||
+        fixture.unexpected.isNotEmpty,
+  );
+  expect(fixture.unexpected, isEmpty);
   await tester.tap(find.text('Chat alpha').last);
   await _settle(tester);
+  await fixture.attached(tester);
+  return fixture;
 }
 
 Future<void> _type(WidgetTester tester, _Case c) async {
@@ -163,30 +195,103 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.textInput, null);
   });
 
-  for (final c in _cases()) {
-    testWidgets('NextGen Parallel workspace $c: composer above the keyboard', (
-      tester,
-    ) async {
-      await _pumpWorkspace(tester, c);
+  keyboardTestWidgets(
+    'real attachment error remains accessible through full details at 2x landscape',
+    (tester) async {
+      const c = _Case(Size(844, 390), 200, 2.0, false);
+      await _pumpWorkspace(tester, c, refuseResume: true);
       await _type(tester, c);
+      await keyboardExpectError(
+        tester,
+        'Keyboard attachment refused',
+        c.size.height - c.kb,
+      );
+      await tester.tap(
+        find.textContaining('Keyboard attachment refused').hitTestable(),
+      );
+      await _settle(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      final details = find.widgetWithText(TextButton, 'Details');
+      await tester.ensureVisible(details);
+      await _settle(tester);
+      expect(details.hitTestable(), findsOneWidget);
+      await tester.tap(details);
+      await _settle(tester);
+      expect(find.byType(SelectableText), findsOneWidget);
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        contains('Keyboard attachment refused'),
+      );
+      final close = find.widgetWithText(TextButton, 'Close');
+      expect(close.hitTestable(), findsOneWidget);
+      await tester.tap(close);
+      await _settle(tester);
+      await keyboardExpectError(
+        tester,
+        'Keyboard attachment refused',
+        c.size.height - c.kb,
+      );
       _expectAboveKeyboard(tester, c);
-    });
+    },
+  );
+
+  for (final c in _cases()) {
+    keyboardTestWidgets(
+      'real disconnected transport $c: error and controls above IME',
+      (tester) async {
+        final fixture = await _pumpWorkspace(tester, c);
+        await fixture.disconnect(tester);
+        await _type(tester, c);
+        fixture.expectDisconnected(tester, c.size.height - c.kb);
+        _expectAboveKeyboard(tester, c);
+      },
+    );
   }
 
-  testWidgets('landscape: the workspace bar and tab strip fold while typing '
-      'and come back when the keyboard closes', (tester) async {
-    const c = _Case(Size(844, 390), 200, 1.0, false);
-    await _pumpWorkspace(tester, c);
-    expect(find.text('Parallel workspace'), findsOneWidget);
-    expect(find.byType(InputChip), findsOneWidget);
-    await _type(tester, c);
-    expect(find.text('Parallel workspace'), findsNothing);
-    expect(find.byType(InputChip), findsNothing);
-    _expectAboveKeyboard(tester, c);
-    tester.view.resetViewInsets();
-    await _settle(tester);
-    expect(find.text('Parallel workspace'), findsOneWidget);
-    expect(find.byType(InputChip), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  for (final c in _cases()) {
+    keyboardTestWidgets(
+      'real resume refusal $c: error and controls above IME',
+      (tester) async {
+        await _pumpWorkspace(tester, c, refuseResume: true);
+        await _type(tester, c);
+        await keyboardExpectError(
+          tester,
+          'Keyboard attachment refused',
+          c.size.height - c.kb,
+        );
+        _expectAboveKeyboard(tester, c);
+      },
+    );
+  }
+
+  for (final c in _cases()) {
+    keyboardTestWidgets(
+      'NextGen Parallel workspace $c: composer above the keyboard',
+      (tester) async {
+        await _pumpWorkspace(tester, c);
+        await _type(tester, c);
+        _expectAboveKeyboard(tester, c);
+      },
+    );
+  }
+
+  keyboardTestWidgets(
+    'landscape: the workspace bar and tab strip fold while typing '
+    'and come back when the keyboard closes',
+    (tester) async {
+      const c = _Case(Size(844, 390), 200, 1.0, false);
+      await _pumpWorkspace(tester, c);
+      expect(find.text('Parallel workspace'), findsOneWidget);
+      expect(find.byType(InputChip), findsOneWidget);
+      await _type(tester, c);
+      expect(find.text('Parallel workspace'), findsNothing);
+      expect(find.byType(InputChip), findsNothing);
+      _expectAboveKeyboard(tester, c);
+      tester.view.resetViewInsets();
+      await _settle(tester);
+      expect(find.text('Parallel workspace'), findsOneWidget);
+      expect(find.byType(InputChip), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

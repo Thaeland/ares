@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
@@ -21,7 +21,7 @@ import 'package:hermes_android/nextgen/ui/parallel_chat_pane.dart';
 import 'package:hermes_android/nextgen/ui/parallel_workspace_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/parallel_workspace_fixture.dart';
+import 'support/parallel_keyboard_wire.dart';
 
 const _field = ValueKey('ng-composer-field');
 
@@ -79,6 +79,18 @@ void _expectAboveKeyboard(WidgetTester tester, String label, _Case c) {
     'send': find.byTooltip('Send'),
   };
   final fieldRect = tester.getRect(field);
+  final editor = tester.widget<TextField>(field);
+  expect(
+    editor.focusNode!.hasFocus,
+    isTrue,
+    reason: 'IME must retain editor focus',
+  );
+  expect(editor.controller!.selection.isCollapsed, isTrue);
+  expect(
+    editor.controller!.selection.extentOffset,
+    editor.controller!.text.length,
+  );
+
   final scrollable = find.descendant(
     of: field,
     matching: find.byType(Scrollable),
@@ -112,7 +124,11 @@ void _expectAboveKeyboard(WidgetTester tester, String label, _Case c) {
   }
 }
 
-Future<void> _pumpWorkspace(WidgetTester tester, _Case c) async {
+Future<KeyboardWire> _pumpWorkspace(
+  WidgetTester tester,
+  _Case c, {
+  bool refuseResume = false,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = c.size;
   addTearDown(tester.view.reset);
@@ -124,9 +140,12 @@ Future<void> _pumpWorkspace(WidgetTester tester, _Case c) async {
     ..pureBlack = false
     ..glow = true;
   final manager = ConnectionManager(await SharedPreferences.getInstance());
-  final f = ParallelFixture(dashboard: true, profile: 'keyboard');
-  final gateway = ParallelFixtureGateway(f);
-  addTearDown(gateway.dispose);
+  final f = await KeyboardWire.start(
+    tester,
+    'keyboard',
+    refuseResume: refuseResume,
+  );
+  final gateway = f.gateway;
   await tester.pumpWidget(
     MaterialApp(
       theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
@@ -146,11 +165,24 @@ Future<void> _pumpWorkspace(WidgetTester tester, _Case c) async {
     ),
   );
   await _settle(tester);
+  await keyboardUntil(
+    tester,
+    () => find.byType(LinearProgressIndicator).evaluate().isEmpty,
+  );
   await tester.tap(find.byTooltip('Add chat'));
   await _settle(tester);
+  await keyboardUntil(
+    tester,
+    () =>
+        find.text('Chat alpha').evaluate().isNotEmpty ||
+        f.unexpected.isNotEmpty,
+  );
+  expect(f.unexpected, isEmpty);
   await tester.tap(find.text('Chat alpha').last);
   await _settle(tester);
   expect(find.byType(NgParallelChatPane), findsOneWidget);
+  await f.attached(tester);
+  return f;
 }
 
 Future<void> _type(WidgetTester tester, _Case c) async {
@@ -170,13 +202,12 @@ Future<void> _pumpNested(WidgetTester tester, _Case c) async {
   addTearDown(tester.view.reset);
   tester.platformDispatcher.textScaleFactorTestValue = c.scale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  final fixture = ParallelFixture(dashboard: true, profile: 'nested');
-  final gateway = ParallelFixtureGateway(fixture);
-  final chat = NgChatController(gateway, sessionId: 'alpha')
-    ..runtimeId = 'runtime-alpha';
+  final fixture = await KeyboardWire.start(tester, 'nested');
+  final gateway = fixture.gateway;
+  final chat = NgChatController(gateway, sessionId: 'alpha');
+  await tester.runAsync(chat.open);
   addTearDown(() {
     chat.dispose();
-    gateway.dispose();
   });
   final manager = ConnectionManager(await SharedPreferences.getInstance());
   await tester.pumpWidget(
@@ -200,16 +231,9 @@ Future<void> _pumpNested(WidgetTester tester, _Case c) async {
     ),
   );
   await _settle(tester);
+  await fixture.attached(tester);
   if (c.status) {
-    gateway.debugEmit(
-      StreamEvent(
-        type: 'session.usage',
-        sessionId: 'runtime-alpha',
-        data: {
-          'usage': {'context_used': 94000, 'context_max': 100000},
-        },
-      ),
-    );
+    fixture.usage('alpha');
     await _settle(tester);
     expect(find.text('94%'), findsOneWidget);
   }
@@ -226,66 +250,139 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.textInput, null);
   });
 
+  keyboardTestWidgets(
+    'real attachment error remains accessible through full details at 2x landscape',
+    (tester) async {
+      const c = _Case(Size(844, 390), 200, 2.0, false);
+      await _pumpWorkspace(tester, c, refuseResume: true);
+      await _type(tester, c);
+      await keyboardExpectError(
+        tester,
+        'Keyboard attachment refused',
+        c.size.height - c.kb,
+      );
+      await tester.tap(
+        find.textContaining('Keyboard attachment refused').hitTestable(),
+      );
+      await _settle(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      final details = find.widgetWithText(TextButton, 'Details');
+      await tester.ensureVisible(details);
+      await _settle(tester);
+      expect(details.hitTestable(), findsOneWidget);
+      await tester.tap(details);
+      await _settle(tester);
+      expect(find.byType(SelectableText), findsOneWidget);
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        contains('Keyboard attachment refused'),
+      );
+      final close = find.widgetWithText(TextButton, 'Close');
+      expect(close.hitTestable(), findsOneWidget);
+      await tester.tap(close);
+      await _settle(tester);
+      await keyboardExpectError(
+        tester,
+        'Keyboard attachment refused',
+        c.size.height - c.kb,
+      );
+      _expectAboveKeyboard(tester, 'NextGen error details restored', c);
+    },
+  );
+
+  for (final c in _cases()) {
+    keyboardTestWidgets(
+      'real disconnected transport $c: error and controls above IME',
+      (tester) async {
+        final fixture = await _pumpWorkspace(tester, c);
+        await fixture.disconnect(tester);
+        await _type(tester, c);
+        fixture.expectDisconnected(tester, c.size.height - c.kb);
+        _expectAboveKeyboard(tester, 'NextGen disconnected', c);
+      },
+    );
+  }
+
+  for (final c in _cases()) {
+    keyboardTestWidgets(
+      'real resume refusal $c: error and controls above IME',
+      (tester) async {
+        await _pumpWorkspace(tester, c, refuseResume: true);
+        await _type(tester, c);
+        await keyboardExpectError(
+          tester,
+          'Keyboard attachment refused',
+          c.size.height - c.kb,
+        );
+        _expectAboveKeyboard(tester, 'NextGen refused', c);
+      },
+    );
+  }
+
   group('NextGen Parallel workspace pane', () {
     for (final c in _cases()) {
-      testWidgets('$c: composer above the keyboard', (tester) async {
+      keyboardTestWidgets('$c: composer above the keyboard', (tester) async {
         await _pumpWorkspace(tester, c);
         await _type(tester, c);
         _expectAboveKeyboard(tester, 'NextGen parallel', c);
       });
     }
 
-    testWidgets('tight space folds outer workspace and tab chrome while '
-        'the keyboard is up; all come back when it closes', (tester) async {
-      const c = _Case(Size(320, 640), 340, 1.0, false);
-      await _pumpWorkspace(tester, c);
-      expect(find.text('Parallel workspace'), findsOneWidget);
-      expect(find.byType(InputChip), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(NgChatView),
-          matching: find.byType(AppBar),
-        ),
-        findsOneWidget,
-      );
-      await _type(tester, c);
-      expect(find.text('Parallel workspace'), findsNothing);
-      expect(find.byType(InputChip), findsNothing);
-      // NextGen retains its owner-bound chat AppBar; only outer chrome folds.
-      expect(
-        find.descendant(
-          of: find.byType(NgChatView),
-          matching: find.byType(AppBar),
-        ),
-        findsOneWidget,
-      );
-      _expectAboveKeyboard(tester, 'NextGen parallel', c);
-      tester.view.resetViewInsets();
-      await _settle(tester);
-      expect(find.text('Parallel workspace'), findsOneWidget);
-      expect(find.byType(InputChip), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(NgChatView),
-          matching: find.byType(AppBar),
-        ),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    });
+    keyboardTestWidgets(
+      'tight space folds outer workspace and tab chrome while '
+      'the keyboard is up; all come back when it closes',
+      (tester) async {
+        const c = _Case(Size(320, 640), 340, 1.0, false);
+        await _pumpWorkspace(tester, c);
+        expect(find.text('Parallel workspace'), findsOneWidget);
+        expect(find.byType(InputChip), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(NgChatView),
+            matching: find.byType(AppBar),
+          ),
+          findsOneWidget,
+        );
+        await _type(tester, c);
+        expect(find.text('Parallel workspace'), findsNothing);
+        expect(find.byType(InputChip), findsNothing);
+        // NextGen retains its owner-bound chat AppBar; only outer chrome folds.
+        expect(
+          find.descendant(
+            of: find.byType(NgChatView),
+            matching: find.byType(AppBar),
+          ),
+          findsOneWidget,
+        );
+        _expectAboveKeyboard(tester, 'NextGen parallel', c);
+        tester.view.resetViewInsets();
+        await _settle(tester);
+        expect(find.text('Parallel workspace'), findsOneWidget);
+        expect(find.byType(InputChip), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(NgChatView),
+            matching: find.byType(AppBar),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('typing in the second of a stacked pair: the keyboard '
+    keyboardTestWidgets('typing in the second of a stacked pair: the keyboard '
         'squeezes the pair to one pane, and that pane stays the one shown', (
       tester,
     ) async {
       const c = _Case(Size(390, 844), 340, 1.0, false);
-      await _pumpWorkspace(tester, c);
+      final fixture = await _pumpWorkspace(tester, c);
       await tester.tap(find.byTooltip('Workspace options'));
       await _settle(tester);
       await tester.tap(find.text('Dock another pane'));
       await _settle(tester);
       await tester.tap(find.text('Chat beta').last);
       await _settle(tester);
+      await fixture.attached(tester, id: 'beta');
       await tester.tap(find.byTooltip('Workspace options'));
       await _settle(tester);
       await tester.tap(find.text('Arrange top to bottom'));
@@ -312,9 +409,38 @@ void main() {
         reason: 'the typed pane lost focus (the keyboard would close)',
       );
       expect(tester.takeException(), isNull);
+      final betaView = tester.widget<NgChatView>(
+        find.byWidgetPredicate(
+          (w) => w is NgChatView && w.chat.storedId == 'beta',
+        ),
+      );
+      await tester.tap(find.byTooltip('Send').hitTestable());
+      await keyboardUntil(tester, () => fixture.prompts.length == 1);
+      // Raw physical bytes, not a decoded intent or synthetic onSent hook.
+      expect(fixture.prompts.single['session_id'], 'runtime-beta');
+      expect(
+        fixture.prompts.single['text'],
+        AndroidPromptContext.forModel('steer this please'),
+      );
+      expect(fixture.unexpected, isEmpty);
+      expect(
+        betaView.chat.items.whereType<NgUserItem>().last.text,
+        'steer this please',
+      );
+      expect(
+        betaView.chat.running,
+        isTrue,
+        reason: 'queued admission ACK is not terminal completion',
+      );
+      tester.view.resetViewInsets();
+      await _settle(tester);
+      expect(find.byKey(_field), findsNWidgets(2));
+      expect(betaField().hitTestable(), findsOneWidget);
+      expect(tester.widget<TextField>(betaField()).focusNode!.hasFocus, isTrue);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a roomy pane keeps its chrome with the keyboard up', (
+    keyboardTestWidgets('a roomy pane keeps its chrome with the keyboard up', (
       tester,
     ) async {
       const c = _Case(Size(390, 844), 260, 1.0, false);
@@ -334,7 +460,7 @@ void main() {
 
   group('NextGen chat inside an outer Scaffold', () {
     for (final c in _cases(status: true)) {
-      testWidgets('$c: composer above the keyboard', (tester) async {
+      keyboardTestWidgets('$c: composer above the keyboard', (tester) async {
         SharedPreferences.setMockInitialValues({
           'verbose_mode': true,
           if (c.status) 'composer_status_hidden_v1': <String>[],

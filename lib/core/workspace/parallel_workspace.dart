@@ -749,7 +749,8 @@ class _WorkspaceState extends State<ParallelWorkspace> {
         context,
         typing: typing,
         foldStrip: typing && room < foldWorkspaceStripBelow,
-        foldBar: typing && room < foldWorkspaceBarBelow,
+        // The room needed by a pane excludes this outer toolbar too.
+        foldBar: typing && room - kToolbarHeight < foldWorkspaceBarBelow,
       );
     },
   );
