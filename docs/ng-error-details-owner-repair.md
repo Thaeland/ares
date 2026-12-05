@@ -10,22 +10,106 @@ base has **4 visible passes / 24 visible errors**; the repair has **28 passes /
 cleared a replacement failure, and invoking those controls after the originating
 view disposed really produced `setState() called after dispose()`.
 
-This repairs the error-details card's actions and the view-owned continuations.
-It is **not a claim that every independent recovery destination is now
-revocable**: the existing shared `showNgModelSheet(context, capturedOwner)` has
-no failure-lease port. Launching it from this card is fenced and uses the
-captured owner, but a picker opened while current can subsequently outlive this
-view/failure and its own selections do not consult this lease. Full follow-through
-revocation needs an approved guard/ownership port in
-`lib/nextgen/ui/model_sheet.dart` (including its asynchronous inventory, model
-confirmation and selection boundaries). That shared file is outside this
-worker's permitted ownership and was not changed. This boundary was found by
-source inspection; it is not presented as an execution-proven picker repair.
+The dialog repair below is now followed by an execution-proven picker-lease
+repair atop `d98fc4ee21de748e2d6d38ed633d7b2d260739d4`; see the follow-up section
+immediately below. The original source-inspected limitation was that launching
+`showNgModelSheet(context, capturedOwner)` was fenced but its independent
+inventory, selections and confirmations had no failure-lease port. That port
+is now optional, and the two recovery callsites pass the existing captured
+predicate without changing controller/core model policy.
 
 No full-suite, build, APK, emulator, native inference or phone-readiness claim.
 Parent retains those gates and integration ownership.
 
-## Exact owned changes
+## Picker follow-up: resolved boundary
+
+Production changes are limited to `model_sheet.dart` and three small regions in
+`chat_view.dart`: the two recovery picker launches and the compact warning's
+retained owner/visit guard. The picker accepts optional `isCurrent`; null keeps
+ordinary composer/slash picker authority unchanged. It checks authority before
+inventory work and after inventory await before publishing data/errors, before
+model/reasoning/star/management actions, after each model await, before the actual
+confirmation callback and second model request, before recents, and after recents
+before notices/closing. Picker and confirmation closes require their own route
+to be current; retained callbacks cannot pop an unrelated replacement route.
+The original details route/listener remains alive underneath the picker, retains
+sticky failure-ABA revocation, and still cleans up on actual route disposal.
+
+This is **revocation of later UI continuations, not transport cancellation**.
+A model/reasoning request already handed to the controller can finish and update
+its captured controller, and an already-issued preference write is not rolled
+back. No controller cancellation/failure token/global flag was introduced.
+The picker cannot issue a subsequent confirmation/model request, recents write,
+notice, history/retry, draft edit or route pop after its lease is stale.
+Management entered while current remains a separate explicitly navigated page;
+this change does not retrofit a lease into that page.
+
+All original 28 focused cases remain. Thirty new cases open the actual visible
+picker from the actual error card (including missing-provider suggestion fallback),
+then exercise same-State owner ABA, raw failure ABA/replacement, account mutation,
+originating-view disposal, stale selection/confirmation, held inventory, reasoning,
+stars and replacement-safe confirmation. Held tests invoke the actual mounted
+ListTile callback to retain and await its terminal Future, while completing its
+actual confirmation UI. Actual ticket-authenticated HTTP/WS observes physical
+`session.mutate` model/reasoning and confirmation-token payloads. Failure setup
+is deliberately data-only **UI-authority** setup, not a native failure claim.
+Unchanged-owner controls physically select/confirm/set reasoning and write recents;
+they prevent blanket picker suppression. The retained compact-warning callback
+really opened a replacement owner's details on d98 and is now owner/visit-fenced.
+
+| Follow-up proof | Visible pass | Visible error | Hidden success | Exit | Terminal success |
+|---|---:|---:|---:|---:|---|
+| d98 + final focused test/helper bytes | 32 | 26 | 1 | 1 | false |
+| final focused | 58 | 0 | 1 | 0 | true |
+| final complete keyboard files | 166 | 0 | 2 | 0 | true |
+| d98 five-file model scope | 53 | 1 | 5 | 1 | false |
+| final same model scope | 53 | 1 | 5 | 1 | false |
+| final same 30-file regression scope | 229 | 80 | 33 | 1 | false |
+
+All test streams have exactly one terminal done, no skipped tests, no hidden
+errors and no unfinished starts. Mechanical **file + exact name + result + hidden
++ skipped** multiset comparisons against d98 show zero introduced/removed keys
+for keyboard, models and the 30-file scope. The model shard's one pre-existing
+error is `NextGen assistant reply exposes the AI output report action`; the
+80 regression errors remain enabled and unchanged. These are not green shards.
+Whole-project fatal-infos analysis exits 0, `No issues found!`.
+
+Raw streams, separate stderr, actual exit files and full before/after input
+manifests are under ignored `build/error-picker-proof/`. Every final run used
+identical frozen `lib/`, `test/`, pubspec/lock input bytes. Final-byte RED/GREEN
+manifests differ **only** in the two intended production files. d98 keyboard and
+30-file baseline evidence is reused from `build/error-owner-proof/`; the new
+model-scope baseline is executed on exact d98 production. Earlier fixture setup
+and analyzer attempts are not acceptance evidence (one initially timed out;
+OpenAPI profile exemption, visible tile scrolling, confirmation animation/root-zone
+completion and reasoning protocol validation were corrected first).
+
+`docs/ng-error-picker-owner-evidence.json` records full commands, counts, all
+keys, artifact hashes, exact final input hashes and the mechanical comparisons.
+All Flutter commands use this exact prefix:
+
+```sh
+env -u PYTHONPATH python3 /Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py -- flutter
+```
+
+Test arguments are `test --no-pub -j1 --reporter json` followed by either
+`test/ng_error_details_owner_test.dart`, both full keyboard files, the same 30
+explicit regression paths recorded below, or these five complete files:
+
+```text
+test/nextgen_model_picker_test.dart
+test/nextgen_model_switch_test.dart
+test/model_picker_nextgen_sheet_test.dart
+test/model_picker_visibility_test.dart
+test/selected_profile_model_routing_test.dart
+```
+
+Analysis arguments are `analyze --no-pub --fatal-infos`. The bounded runner uses
+600-second subprocess limits and records actual Flutter exit codes. No edits
+occurred during any proof. The original evidence below is historical dialog
+repair evidence, not a claim its old hashes are the new picker repair's hashes.
+
+## Exact owned changes (original dialog repair)
 
 Production changes are confined to `lib/nextgen/ui/chat_view.dart`:
 

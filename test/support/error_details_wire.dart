@@ -64,6 +64,9 @@ class ErrorDetailsWire {
   final requests = <String>[];
   Completer<void>? holdModel;
   bool modelEntered = false;
+  bool confirmModel = false;
+  bool deferModel = false;
+  Completer<void>? holdInventory;
   int revision = 1;
   int _ticket = 0;
   bool _closed = false;
@@ -108,6 +111,7 @@ class ErrorDetailsWire {
     response.headers.contentType = ContentType.json;
     final path = request.uri.path;
     if (path != '/api/ws' &&
+        path != '/openapi.json' &&
         path != '/api/auth/ws-ticket' &&
         (request.method != 'GET' ||
             request.uri.queryParameters['profile'] != profile)) {
@@ -163,6 +167,19 @@ class ErrorDetailsWire {
       final ticket = 'keyboard-${_ticket++}';
       tickets.add('hermes-gateway-ticket.$ticket');
       body = {'ticket': ticket};
+    } else if (path == '/openapi.json') {
+      body = {'paths': <String, dynamic>{}};
+    } else if (path == '/api/model/options') {
+      await holdInventory?.future;
+      body = {
+        'providers': [
+          {
+            'slug': 'test-provider',
+            'name': 'Test provider',
+            'models': ['test-model'],
+          },
+        ],
+      };
     } else if (path == '/api/audio/voice-live/status') {
       body = {'available': false};
     } else if (path == '/api/plugins/kanban/board') {
@@ -261,7 +278,7 @@ class ErrorDetailsWire {
           };
         case 'config.set':
           if (params['session_id'] != 'runtime-alpha' ||
-              params['key'] != 'model') {
+              !['model', 'reasoning'].contains(params['key'])) {
             unexpected.add('wrong model switch owner $params');
           }
           modelEntered = true;
@@ -278,10 +295,12 @@ class ErrorDetailsWire {
           final rewind =
               params['operation'] == 'rewind' &&
               payload?['target_message_id'] == 1;
+          final reasoning =
+              params['operation'] == 'reasoning' && payload?['effort'] == 'low';
           if (params['session_id'] != 'runtime-alpha' ||
               params['expected_revision'] != revision ||
               params['expected_generation'] != 1 ||
-              !(model || rewind)) {
+              !(model || rewind || reasoning)) {
             unexpected.add('invalid recovery mutation $params');
             error = {'code': -32602, 'message': 'invalid recovery mutation'};
           } else {
@@ -291,9 +310,17 @@ class ErrorDetailsWire {
             }
             result = {
               'session_id': 'runtime-alpha',
-              'revision': ++revision,
+              'revision': model && confirmModel && payload?['confirm'] == null
+                  ? revision
+                  : ++revision,
               'execution_generation': 1,
-              'status': 'ok',
+              'status': model && confirmModel && payload?['confirm'] == null
+                  ? 'confirmation_required'
+                  : (deferModel ? 'deferred' : 'ok'),
+              if (model && confirmModel && payload?['confirm'] == null) ...{
+                'confirm': 'real-peer-confirmation',
+                'confirm_message': 'Confirm peer model change',
+              },
               if (model) 'model': 'test-model',
             };
           }

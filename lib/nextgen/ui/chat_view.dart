@@ -2594,7 +2594,7 @@ class _NgChatViewState extends State<NgChatView>
     final owner = chat;
     final provider = suggestion.provider ?? owner.provider;
     if (provider == null || provider.isEmpty) {
-      await showNgModelSheet(context, owner);
+      await showNgModelSheet(context, owner, isCurrent: isCurrent);
       return;
     }
     final result = await owner.setModel(
@@ -4223,6 +4223,7 @@ class _NgChatViewState extends State<NgChatView>
     final owner = chat;
     final message = owner.error ?? '';
     if (!expanded && (keyboardHeightOf(context) > 0 || available < 600)) {
+      final warningVisit = _breakdownGeneration;
       // Keep a real, readable warning beside a usable editor. The entire
       // message remains semantic text; tap opens every recovery/diagnostic
       // action instead of clipping a tall card outside the IME viewport.
@@ -4233,6 +4234,11 @@ class _NgChatViewState extends State<NgChatView>
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             onTap: () {
+              if (!mounted ||
+                  !identical(chat, owner) ||
+                  warningVisit != _breakdownGeneration) {
+                return;
+              }
               final surface = owner.turnFailure;
               var valid = true;
               // Untyped warnings have no raw failure identity. Revoke on the
@@ -4368,7 +4374,7 @@ class _NgChatViewState extends State<NgChatView>
         },
         onChooseModel: () {
           if (current() && !consumed) {
-            unawaited(showNgModelSheet(context, owner));
+            unawaited(showNgModelSheet(context, owner, isCurrent: current));
           }
         },
         onSwitchTo: (suggestion) async {

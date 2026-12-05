@@ -21,15 +21,17 @@ import 'support/error_details_wire.dart';
 const _message = 'The retained failure has full diagnostics';
 FailureSurface _failure([String code = 'timeout']) => FailureSurface(
   layer: 'provider',
-  code: code,
+  code: code == 'usage_missing_provider' ? 'usage_window' : code,
   retryable: true,
   message: _message,
-  usageLimit: code == 'usage_window'
-      ? const UsageLimitInfo(
+  usageLimit: code.startsWith('usage_')
+      ? UsageLimitInfo(
           suggestions: [
             ModelSuggestion(
               model: 'test-model',
-              provider: 'test-provider',
+              provider: code == 'usage_missing_provider'
+                  ? null
+                  : 'test-provider',
               label: 'Test model',
             ),
           ],
@@ -65,25 +67,27 @@ class _Host {
         theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ValueListenableBuilder<NgChatController?>(
-          valueListenable: current,
-          builder: (context, chat, _) => chat == null
-              ? const SizedBox()
-              : NgScope(
-                  connManager: manager,
-                  gateway: chat.gateway,
-                  connections: [aWire.connection, bWire.connection],
-                  switchTo: (_) async {},
-                  addGateway: () async {},
-                  signOut: (_) async {},
-                  reload: () async {},
-                  signInAgain: () async {},
-                  child: NgChatView(
-                    key: const ValueKey('same-view'),
-                    chat: chat,
-                    onNewChat: () => newChats++,
+        home: Scaffold(
+          body: ValueListenableBuilder<NgChatController?>(
+            valueListenable: current,
+            builder: (context, chat, _) => chat == null
+                ? const SizedBox()
+                : NgScope(
+                    connManager: manager,
+                    gateway: chat.gateway,
+                    connections: [aWire.connection, bWire.connection],
+                    switchTo: (_) async {},
+                    addGateway: () async {},
+                    signOut: (_) async {},
+                    reload: () async {},
+                    signInAgain: () async {},
+                    child: NgChatView(
+                      key: const ValueKey('same-view'),
+                      chat: chat,
+                      onNewChat: () => newChats++,
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -131,12 +135,495 @@ Future<_Host> _host(
   });
   host.fail(host.a, code);
   host.fail(host.b, code);
+  if (code == 'usage_missing_provider') host.a.provider = null;
   if (untyped) host.a.turnFailure = null;
   await host.mount();
   return host;
 }
 
+Future<void> _picker(_Host h) async {
+  await h.tester.tap(
+    find.descendant(
+      of: find.byType(FailureRecoveryCard),
+      matching: find.text('Switch model'),
+    ),
+  );
+  await h.tester.pump();
+  await detailsUntil(
+    h.tester,
+    () => find.widgetWithText(ListTile, 'test-model').evaluate().isNotEmpty,
+  );
+  await h.tester.pumpAndSettle();
+  await h.tester.ensureVisible(
+    find.widgetWithText(ListTile, 'test-model').first,
+  );
+  await h.tester.pumpAndSettle();
+}
+
+Future<void> _invalidate(_Host h, String transition) async {
+  if (transition == 'failure') h.fail(h.a, 'model_not_found');
+  if (transition == 'failure-ABA') {
+    final original = h.a.turnFailure;
+    h.fail(h.a, 'model_not_found');
+    h.a.showCommandNotice('observe replacement while picker is open');
+    h.a.turnFailure = original;
+  }
+  if (transition == 'owner') await h.swap(h.b);
+  if (transition == 'ABA') {
+    await h.swap(h.b);
+    await h.swap(h.a);
+  }
+  if (transition == 'dispose') await h.swap(null);
+  if (transition == 'account') {
+    ConnectionMutationBarrier.begin([h.aWire.connection.id]).release();
+  }
+}
+
+List<Map<String, dynamic>> _models(_Host h) => h.aWire.frames
+    .where(
+      (f) =>
+          f['method'] == 'session.mutate' &&
+          f['params']['operation'] == 'model',
+    )
+    .toList();
+
 void main() {
+  errorDetailsTestWidgets(
+    'missing-provider recovery suggestion carries picker lease',
+    (tester) async {
+      final h = await _host(tester, code: 'usage_missing_provider');
+      try {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(FailureRecoveryCard),
+            matching: find.text('Switch to Test model'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Switch model').last,
+        );
+        await detailsUntil(
+          tester,
+          () =>
+              find.widgetWithText(ListTile, 'test-model').evaluate().isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.widgetWithText(ListTile, 'test-model'));
+        await tester.pumpAndSettle();
+        h.fail(h.a);
+        await tester.tap(find.widgetWithText(ListTile, 'test-model'));
+        await tester.runAsync(() => h.aWire.gateway.call('gateway.ping', {}));
+        await tester.pump();
+        expect(_models(h), isEmpty);
+      } finally {
+        await h.close();
+      }
+    },
+  );
+  for (final transition in ['failure', 'owner', 'dispose', 'unchanged']) {
+    errorDetailsTestWidgets(
+      'held confirmed picker response fences $transition',
+      (tester) async {
+        final h = await _host(tester, code: 'model_not_found');
+        h.aWire.confirmModel = true;
+        try {
+          await _picker(h);
+          final tile = tester.widget<ListTile>(
+            find.widgetWithText(ListTile, 'test-model'),
+          );
+          late Future<void> selecting;
+          await tester.runAsync(() async {
+            selecting = Function.apply(tile.onTap!, []) as Future<void>;
+          });
+          await detailsUntil(
+            tester,
+            () => find
+                .byKey(const Key('ng-confirm-model-switch'))
+                .evaluate()
+                .isNotEmpty,
+          );
+          await tester.pumpAndSettle();
+          h.aWire.holdModel = Completer<void>();
+          await tester.tap(find.byKey(const Key('ng-confirm-model-switch')));
+          await detailsUntil(tester, () => _models(h).length == 2);
+          await _invalidate(h, transition);
+          if (transition != 'dispose') {
+            tester
+                    .widget<TextField>(
+                      find.byKey(const ValueKey('ng-composer-field')),
+                    )
+                    .controller!
+                    .text =
+                'unrelated draft';
+          }
+          final bReads = h.bWire.histories.length;
+          final bFailure = h.b.turnFailure;
+          h.aWire.holdModel!.complete();
+          await tester.runAsync(() => selecting);
+          await tester.pumpAndSettle();
+          expect(
+            _models(h),
+            hasLength(2),
+            reason: 'both requests issued before invalidation, not cancellable',
+          );
+          expect(h.bWire.histories.length, bReads);
+          expect(h.b.turnFailure, same(bFailure));
+          expect(h.aWire.prompts, isEmpty);
+          expect(h.bWire.prompts, isEmpty);
+          if (transition == 'unchanged') {
+            expect(NextGenPreferences.recentModels(h.manager.prefs), [
+              'test-provider/test-model',
+            ]);
+            expect(find.byType(BottomSheet), findsNothing);
+          } else {
+            expect(NextGenPreferences.recentModels(h.manager.prefs), isEmpty);
+            expect(find.byType(SnackBar), findsNothing);
+            expect(find.byType(BottomSheet), findsOneWidget);
+          }
+          if (transition != 'dispose') {
+            expect(
+              tester
+                  .widget<TextField>(
+                    find.byKey(const ValueKey('ng-composer-field')),
+                  )
+                  .controller!
+                  .text,
+              'unrelated draft',
+            );
+          }
+        } finally {
+          if (h.aWire.holdModel != null && !h.aWire.holdModel!.isCompleted) {
+            h.aWire.holdModel!.complete();
+          }
+          await h.close();
+        }
+      },
+    );
+  }
+  errorDetailsTestWidgets(
+    'stale recovery picker cannot change reasoning stars or management route',
+    (tester) async {
+      final h = await _host(tester, code: 'model_not_found');
+      try {
+        await _picker(h);
+        final star = tester
+            .widget<IconButton>(
+              find.descendant(
+                of: find.widgetWithText(ListTile, 'test-model'),
+                matching: find.byType(IconButton),
+              ),
+            )
+            .onPressed!;
+        h.fail(h.a, 'model_not_found');
+        star();
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Low'));
+        await tester.runAsync(() => h.aWire.gateway.call('gateway.ping', {}));
+        await tester.pump();
+        expect(
+          h.aWire.frames.where((f) => f['method'] == 'session.mutate'),
+          isEmpty,
+        );
+        expect(NextGenPreferences.starredModels(h.manager.prefs), isEmpty);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('ng-model-sheet-management')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('ng-model-sheet-management')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+      } finally {
+        await h.close();
+      }
+    },
+  );
+  errorDetailsTestWidgets(
+    'held recovery inventory cannot publish after failure replacement',
+    (tester) async {
+      final h = await _host(tester, code: 'model_not_found');
+      h.aWire.holdInventory = Completer<void>();
+      try {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(FailureRecoveryCard),
+            matching: find.text('Switch model'),
+          ),
+        );
+        await tester.pump();
+        await detailsUntil(
+          tester,
+          () => h.aWire.requests.any((r) => r.contains('/api/model/options')),
+        );
+        h.fail(h.a, 'model_not_found');
+        h.aWire.holdInventory!.complete();
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump();
+        expect(find.widgetWithText(ListTile, 'test-model'), findsNothing);
+      } finally {
+        if (!h.aWire.holdInventory!.isCompleted) {
+          h.aWire.holdInventory!.complete();
+        }
+        await h.close();
+      }
+    },
+  );
+  errorDetailsTestWidgets(
+    'retained picker confirmation cannot pop replacement route',
+    (tester) async {
+      final h = await _host(tester, code: 'model_not_found');
+      h.aWire.confirmModel = true;
+      try {
+        await _picker(h);
+        await tester.tap(find.widgetWithText(ListTile, 'test-model'));
+        await detailsUntil(
+          tester,
+          () => find
+              .byKey(const Key('ng-confirm-model-switch'))
+              .evaluate()
+              .isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+        final confirm = tester
+            .widget<FilledButton>(
+              find.byKey(const Key('ng-confirm-model-switch')),
+            )
+            .onPressed!;
+        unawaited(
+          showDialog<void>(
+            context: tester.element(
+              find.byKey(const Key('ng-confirm-model-switch')),
+            ),
+            builder: (_) =>
+                const AlertDialog(content: Text('Replacement picker route')),
+          ),
+        );
+        await tester.pumpAndSettle();
+        confirm();
+        await tester.pumpAndSettle();
+        expect(find.text('Replacement picker route'), findsOneWidget);
+        expect(_models(h), hasLength(1));
+      } finally {
+        await h.close();
+      }
+    },
+  );
+  errorDetailsTestWidgets(
+    'retained compact warning cannot create replacement owner details',
+    (tester) async {
+      final h = await _host(tester);
+      try {
+        await tester.tap(find.widgetWithText(TextButton, 'Close'));
+        await tester.pumpAndSettle();
+        final tap = tester
+            .widget<InkWell>(
+              find
+                  .ancestor(
+                    of: find.text(_message),
+                    matching: find.byType(InkWell),
+                  )
+                  .first,
+            )
+            .onTap!;
+        await h.swap(h.b);
+        tap();
+        await tester.pumpAndSettle();
+        expect(find.byType(FailureRecoveryCard), findsNothing);
+      } finally {
+        await h.close();
+      }
+    },
+  );
+  for (final transition in [
+    'failure',
+    'failure-ABA',
+    'owner',
+    'ABA',
+    'dispose',
+    'account',
+  ]) {
+    errorDetailsTestWidgets('recovery picker selection rejects $transition', (
+      tester,
+    ) async {
+      final h = await _host(tester, code: 'model_not_found');
+      try {
+        await _picker(h);
+        await _invalidate(h, transition);
+        await tester.tap(find.widgetWithText(ListTile, 'test-model'));
+        await tester.runAsync(() => h.aWire.gateway.call('gateway.ping', {}));
+        await tester.pump();
+        expect(
+          _models(h),
+          isEmpty,
+          reason: 'stale picker must not physically mutate',
+        );
+        expect(NextGenPreferences.recentModels(h.manager.prefs), isEmpty);
+        expect(h.bWire.prompts, isEmpty);
+        expect(tester.takeException(), isNull);
+      } finally {
+        await h.close();
+      }
+    });
+    errorDetailsTestWidgets(
+      'recovery picker confirmation rejects $transition',
+      (tester) async {
+        final h = await _host(tester, code: 'model_not_found');
+        h.aWire.confirmModel = true;
+        try {
+          await _picker(h);
+          await tester.tap(find.widgetWithText(ListTile, 'test-model'));
+          await detailsUntil(
+            tester,
+            () => find
+                .byKey(const Key('ng-confirm-model-switch'))
+                .evaluate()
+                .isNotEmpty,
+          );
+          await tester.pumpAndSettle();
+          await _invalidate(h, transition);
+          await tester.tap(find.byKey(const Key('ng-confirm-model-switch')));
+          await tester.runAsync(() => h.aWire.gateway.call('gateway.ping', {}));
+          await tester.pump();
+          expect(
+            _models(h),
+            hasLength(1),
+            reason: 'no second confirmed physical mutation',
+          );
+          expect(NextGenPreferences.recentModels(h.manager.prefs), isEmpty);
+          expect(tester.takeException(), isNull);
+        } finally {
+          await h.close();
+        }
+      },
+    );
+  }
+  for (final confirm in [false, true]) {
+    for (final transition in ['failure', 'owner', 'dispose', 'unchanged']) {
+      errorDetailsTestWidgets(
+        'held recovery picker confirm=$confirm fences $transition',
+        (tester) async {
+          final h = await _host(tester, code: 'model_not_found');
+          h.aWire.confirmModel = confirm;
+          h.aWire.deferModel = !confirm;
+          h.aWire.holdModel = Completer<void>();
+          try {
+            await _picker(h);
+            final tile = tester.widget<ListTile>(
+              find.widgetWithText(ListTile, 'test-model'),
+            );
+            late Future<void> selecting;
+            await tester.runAsync(() async {
+              selecting = Function.apply(tile.onTap!, []) as Future<void>;
+            });
+            await detailsUntil(tester, () => h.aWire.modelEntered);
+            await _invalidate(h, transition);
+            h.aWire.holdModel!.complete();
+            if (confirm) {
+              await tester.runAsync(
+                () => h.aWire.gateway.call('gateway.ping', {}),
+              );
+              await tester.pumpAndSettle();
+              if (transition == 'unchanged') {
+                await detailsUntil(
+                  tester,
+                  () => find
+                      .byKey(const Key('ng-confirm-model-switch'))
+                      .evaluate()
+                      .isNotEmpty,
+                );
+                await tester.pumpAndSettle();
+                await tester.tap(
+                  find.byKey(const Key('ng-confirm-model-switch')),
+                );
+                await detailsUntil(
+                  tester,
+                  () => NextGenPreferences.recentModels(
+                    h.manager.prefs,
+                  ).isNotEmpty,
+                );
+              } else {
+                expect(
+                  find.byKey(const Key('ng-confirm-model-switch')),
+                  findsNothing,
+                );
+              }
+            }
+            await tester.runAsync(() => selecting);
+            await tester.pump();
+            if (transition == 'unchanged') {
+              expect(NextGenPreferences.recentModels(h.manager.prefs), [
+                'test-provider/test-model',
+              ]);
+              expect(_models(h), hasLength(confirm ? 2 : 1));
+            } else {
+              expect(
+                _models(h),
+                hasLength(1),
+                reason: 'already-issued request is not cancelled',
+              );
+              expect(NextGenPreferences.recentModels(h.manager.prefs), isEmpty);
+              expect(
+                find.byKey(const Key('ng-confirm-model-switch')),
+                findsNothing,
+              );
+              expect(find.byType(SnackBar), findsNothing);
+              expect(find.byType(BottomSheet), findsOneWidget);
+            }
+            expect(tester.takeException(), isNull);
+          } finally {
+            if (!h.aWire.holdModel!.isCompleted) h.aWire.holdModel!.complete();
+            await h.close();
+          }
+        },
+      );
+    }
+  }
+  errorDetailsTestWidgets(
+    'current recovery picker reasoning and confirmed selection work',
+    (tester) async {
+      final h = await _host(tester, code: 'model_not_found');
+      h.aWire.confirmModel = true;
+      try {
+        await _picker(h);
+        await tester.tap(find.widgetWithText(ListTile, 'test-model'));
+        await detailsUntil(
+          tester,
+          () => find
+              .byKey(const Key('ng-confirm-model-switch'))
+              .evaluate()
+              .isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('ng-confirm-model-switch')));
+        await detailsUntil(
+          tester,
+          () => NextGenPreferences.recentModels(h.manager.prefs).isNotEmpty,
+        );
+        expect(_models(h), hasLength(2));
+        expect(
+          _models(h).last['params']['payload']['confirm'],
+          'real-peer-confirmation',
+        );
+        expect(h.a.model, 'test-model');
+        await tester.pumpAndSettle();
+        await _picker(h);
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Low'));
+        await detailsUntil(
+          tester,
+          () => h.aWire.frames.any(
+            (f) =>
+                f['method'] == 'session.mutate' &&
+                f['params']['operation'] == 'reasoning',
+          ),
+        );
+        expect(h.a.reasoningEffort, 'low');
+      } finally {
+        await h.close();
+      }
+    },
+  );
   setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
   for (final action in ['Dismiss', 'Retry']) {
     for (final transition in [

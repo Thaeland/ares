@@ -83,7 +83,12 @@ List<NgProviderModels> parseModelOptions(Map<String, dynamic> data) {
 
 /// Opens the picker and carries the current scope into either a nested or root
 /// navigator's bottom sheet.
-Future<void> showNgModelSheet(BuildContext context, NgChatController chat) {
+Future<void> showNgModelSheet(
+  BuildContext context,
+  NgChatController chat, {
+  bool Function()? isCurrent,
+}) {
+  if (!(isCurrent?.call() ?? true)) return Future<void>.value();
   final scope = NgScope.of(context);
   return showNgSheet<void>(
     context,
@@ -98,14 +103,17 @@ Future<void> showNgModelSheet(BuildContext context, NgChatController chat) {
       signOut: scope.signOut,
       reload: scope.reload,
       signInAgain: scope.signInAgain,
-      child: _ModelSheet(chat: chat),
+      child: _ModelSheet(chat: chat, isCurrent: isCurrent),
     ),
   );
 }
 
 class _ModelSheet extends StatefulWidget {
-  const _ModelSheet({required this.chat});
+  const _ModelSheet({required this.chat, this.isCurrent});
   final NgChatController chat;
+  // Recovery authority only: cannot cancel an already-issued model request.
+  // Null preserves the normal composer picker lifetime policy.
+  final bool Function()? isCurrent;
 
   @override
   State<_ModelSheet> createState() => _ModelSheetState();
@@ -120,6 +128,12 @@ class _ModelSheetState extends State<_ModelSheet> {
   String? _providerFilter;
   bool _switching = false;
 
+  bool get _current => mounted && (widget.isCurrent?.call() ?? true);
+  bool get _active => _current && ModalRoute.of(context)?.isCurrent == true;
+  void _close() {
+    if (_active) Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -127,6 +141,7 @@ class _ModelSheetState extends State<_ModelSheet> {
   }
 
   Future<void> _load() async {
+    if (!_current) return;
     try {
       final scope = NgScope.of(context);
       // Automatic (the gateway's configured signal, trusted only when the
@@ -140,7 +155,7 @@ class _ModelSheetState extends State<_ModelSheet> {
         ModelPickerSource.dashboard(scope.gateway.dashboard),
         visibility: visibility,
       );
-      if (mounted) {
+      if (_current) {
         setState(() {
           _providers = parseModelOptions(inventory.options);
           _configuredSlugs = inventory.automaticallyConfiguredSlugs;
@@ -148,12 +163,12 @@ class _ModelSheetState extends State<_ModelSheet> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (_current) setState(() => _error = '$e');
     }
   }
 
   Future<void> _pick(NgModelChoice choice) async {
-    if (_switching) return;
+    if (!_active || _switching) return;
     setState(() => _switching = true);
     final prefs = NgScope.of(context).prefs;
     try {
@@ -161,7 +176,7 @@ class _ModelSheetState extends State<_ModelSheet> {
         provider: choice.provider,
         model: choice.model,
       );
-      if (!mounted) return;
+      if (!mounted || !_active) return;
       if (result is NgModelSwitchNeedsConfirmation) {
         final confirmMessage = result.message;
         final confirmed = await showDialog<bool>(
@@ -171,34 +186,45 @@ class _ModelSheetState extends State<_ModelSheet> {
             content: Text(confirmMessage),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialog, false),
+                onPressed: () {
+                  if (dialog.mounted &&
+                      ModalRoute.of(dialog)?.isCurrent == true) {
+                    Navigator.of(dialog).pop(false);
+                  }
+                },
                 child: Text(ngL.ng_cancel),
               ),
               FilledButton(
                 key: const Key('ng-confirm-model-switch'),
-                onPressed: () => Navigator.pop(dialog, true),
+                onPressed: () {
+                  if (_current &&
+                      dialog.mounted &&
+                      ModalRoute.of(dialog)?.isCurrent == true) {
+                    Navigator.of(dialog).pop(true);
+                  }
+                },
                 child: Text(ngL.ng_switch),
               ),
             ],
           ),
         );
-        if (confirmed != true || !mounted) return;
+        if (confirmed != true || !_active) return;
         result = await widget.chat.setModel(
           provider: choice.provider,
           model: choice.model,
           confirm: true,
         );
-        if (!mounted) return;
+        if (!mounted || !_active) return;
       }
       switch (result) {
         case NgModelSwitchDone():
           await NextGenPreferences.pushRecentModel(prefs, choice.key);
-          if (mounted) Navigator.pop(context);
+          _close();
         case NgModelSwitchDeferred():
           await NextGenPreferences.pushRecentModel(prefs, choice.key);
-          if (mounted) {
+          if (mounted && _active) {
             ngToast(context, ngL.ng_model_switches_next_turn(choice.model));
-            Navigator.pop(context);
+            _close();
           }
         case NgModelSwitchNeedsConfirmation(:final message):
           ngToast(context, message);
@@ -206,18 +232,19 @@ class _ModelSheetState extends State<_ModelSheet> {
           ngToast(context, message);
       }
     } catch (e) {
-      if (mounted) ngToast(context, ngL.ng_couldn_t_switch_model(e));
+      if (mounted && _active) ngToast(context, ngL.ng_couldn_t_switch_model(e));
     } finally {
-      if (mounted) setState(() => _switching = false);
+      if (_current) setState(() => _switching = false);
     }
   }
 
   Future<void> _toggleStar(String key) async {
+    if (!_active) return;
     final prefs = NgScope.of(context).prefs;
     final starred = [...NextGenPreferences.starredModels(prefs)];
     starred.contains(key) ? starred.remove(key) : starred.insert(0, key);
     await NextGenPreferences.setStarredModels(prefs, starred);
-    if (mounted) setState(() {});
+    if (_current) setState(() {});
   }
 
   @override
@@ -328,6 +355,7 @@ class _ModelSheetState extends State<_ModelSheet> {
               title: ngL.ng_model_management,
               subtitle: ngL.ng_default_fallback_and_auxiliary_models,
               onTap: () {
+                if (!_active) return;
                 final scope = NgScope.of(context);
                 final navigator = Navigator.of(context);
                 navigator.pop();
@@ -361,8 +389,9 @@ class _ModelSheetState extends State<_ModelSheet> {
                       showCheckmark: false,
                       shape: const StadiumBorder(),
                       onSelected: (_) async {
+                        if (!_active) return;
                         await chat.setReasoning(wire);
-                        if (mounted) setState(() {});
+                        if (_current) setState(() {});
                       },
                     ),
                   ),
