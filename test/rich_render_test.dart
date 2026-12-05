@@ -317,6 +317,35 @@ void main() {
     );
   });
 
+  testWidgets('Markdown details expand without interpreting code examples', (
+    tester,
+  ) async {
+    const details =
+        '<details>\n<summary>More</summary>\n\nExtra text\n</details>';
+    expect(
+      splitRichProse(
+        '    <details>\n    <summary>Example</summary>\n    </details>',
+      ).single,
+      isA<ProsePiece>(),
+    );
+    expect(splitRichProse('~~~\n$details\n~~~').single, isA<ProsePiece>());
+    expect(
+      splitRichProse('<details>\n<summary>More</summary>\nUnclosed').single,
+      isA<ProsePiece>(),
+    );
+    await tester.pumpWidget(
+      _app(
+        theme: hermesTheme(Brightness.light),
+        child: MessageBubble(content: details, isUser: false),
+      ),
+    );
+    expect(find.text('More'), findsOneWidget);
+    expect(find.text('Extra text'), findsNothing);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Extra text'), findsOneWidget);
+  });
+
   testWidgets('Classic renders rich replies without running widget script', (
     tester,
   ) async {

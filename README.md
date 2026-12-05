@@ -728,7 +728,8 @@ Android app (Flutter)
 - **Verbose mode** — Toggle in the app settings. Off shows the conversation only;
   on exposes retained reasoning, tools, tasks and message metadata in collapsed
   sections. The bottom status bar shows current work in both modes.
-- **Markdown rendering** — Assistant messages render markdown (code blocks, tables, lists, links).
+- **Markdown rendering** — Assistant messages render markdown (code blocks,
+  tables, lists, links and simple `<details>` sections).
 - **Hermes GenUI boards** — When the `hermes-genui` plugin and its dashboard
   API are available on the chat's gateway, supported board blocks render in
   the reply. Message buttons continue an idle chat. Unsupported blocks are

@@ -339,6 +339,14 @@ class DirectivePiece {
   final String raw;
 }
 
+class DetailsPiece {
+  const DetailsPiece(this.summary, this.body, {this.open = false});
+
+  final String summary;
+  final String body;
+  final bool open;
+}
+
 class ListingCard {
   const ListingCard({
     required this.address,
@@ -713,6 +721,64 @@ class RichPiece extends TranscriptPiece {
   final Object value;
 }
 
+void _details(String text, List<_Hit> into) {
+  final lines = text.split('\n');
+  final fencePattern = RegExp(r'^ {0,3}(`{3,}|~{3,})(.*)$');
+  final summaryPattern = RegExp(r'^ {0,3}<summary>([^<]{1,512})</summary>\s*$');
+  final openPattern = RegExp(r'^ {0,3}<details(?: open)?>[ \t\r]*$');
+  final closePattern = RegExp(r'^ {0,3}</details>[ \t\r]*$');
+  String? fence;
+  int? start;
+  String? summary;
+  var open = false;
+  var offset = 0;
+  var bodyStart = 0;
+  var invalid = false;
+  for (final line in lines) {
+    final trimmed = line.trim();
+    final mark = fencePattern.firstMatch(line);
+    if (fence == null && mark != null) {
+      fence = mark.group(1)!;
+    } else if (fence != null && mark != null) {
+      final close = mark.group(1)!;
+      if (close[0] == fence[0] &&
+          close.length >= fence.length &&
+          mark.group(2)!.trim().isEmpty) {
+        fence = null;
+      }
+    } else if (fence == null) {
+      if (start == null && openPattern.hasMatch(line)) {
+        start = offset;
+        open = trimmed == '<details open>';
+        summary = null;
+        invalid = false;
+      } else if (start != null) {
+        if (trimmed.startsWith('<details')) invalid = true;
+        if (closePattern.hasMatch(line)) {
+          if (!invalid && summary != null && summary.isNotEmpty &&
+              offset - bodyStart <= 16384) {
+            into.add(_Hit(
+              start,
+              offset + line.length,
+              DetailsPiece(summary, text.substring(bodyStart, offset), open: open),
+            ));
+          }
+          start = null;
+        } else if (summary == null && !invalid) {
+          final match = summaryPattern.firstMatch(line);
+          if (match != null) {
+            summary = match.group(1)!.trim();
+            bodyStart = offset + line.length + 1;
+          } else if (trimmed.isNotEmpty) {
+            invalid = true;
+          }
+        }
+      }
+    }
+    offset += line.length + 1;
+  }
+}
+
 List<TranscriptPiece> _piecesFromProse(String text, {bool tablesOnly = false}) {
   if (text.isEmpty) return const [];
   final matches = <_Hit>[];
@@ -726,6 +792,7 @@ List<TranscriptPiece> _piecesFromProse(String text, {bool tablesOnly = false}) {
   }
 
   if (!tablesOnly) {
+    if (text.contains('<details')) _details(text, matches);
     _directives(text, matches);
     _alerts(text, matches);
     take(_displayMath, (match) {

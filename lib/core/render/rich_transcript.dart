@@ -142,6 +142,13 @@ class RichPieceView extends StatelessWidget {
     final value = this.value;
     if (value is AlertPiece) return AlertBanner(alert: value);
     if (value is MathPiece) return MathBlock(piece: value);
+    if (value is DetailsPiece) {
+      return ExpansionTile(
+        title: Text(value.summary),
+        initiallyExpanded: value.open,
+        children: [markdown(value.body)],
+      );
+    }
     if (value is TablePiece) {
       return ResizableMarkdownTable(table: value, markdown: markdown);
     }
