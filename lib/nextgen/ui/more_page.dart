@@ -33,6 +33,7 @@ import '../../core/screens/memory_graph_screen.dart';
 import '../../core/screens/schedule_desk_screen.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/remote_files_client.dart';
+import '../data/model_capabilities.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'cli_page.dart';
@@ -356,7 +357,20 @@ class NgMorePage extends StatelessWidget {
                   icon: Icons.key_outlined,
                   title: ngL.ng_provider_sign_in,
                   subtitle: ngL.ng_connect_provider_accounts_with_oauth,
-                  onTap: () => push(ProviderOAuthScreen(connection: conn)),
+                  onTap: () => push(
+                    ProviderOAuthScreen(
+                      connection: conn,
+                      dashboardClient: scope.gateway.dashboard,
+                      onProviderChanged: () {
+                        unawaited(
+                          NgModelCapabilities.of(
+                            scope.gateway.dashboard,
+                          ).invalidate(),
+                        );
+                        unawaited(capabilities.load());
+                      },
+                    ),
+                  ),
                 ),
                 NgRow(
                   icon: Icons.account_balance_wallet_outlined,

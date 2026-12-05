@@ -263,6 +263,7 @@ class _NgCloudProvidersPageState extends State<NgCloudProvidersPage> {
                     ProviderOAuthScreen(
                       connection: widget.connection,
                       dashboardClient: _client,
+                      onProviderChanged: _changed,
                     ),
                   ),
                 ),
