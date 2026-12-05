@@ -15,6 +15,7 @@ are byte-identical) -> ``hermes-mobile-runtime.manifest.json``. ``--update-pins`
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import re
@@ -32,6 +33,41 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_LOCK = REPO_ROOT / "android/local-runtime/runtime-artifacts.lock.json"
 DEFAULT_CATALOG = (REPO_ROOT / "android/local-runtime-android/src/main/kotlin/com/hermesagent/ares/localruntime/"
                    "LocalRuntimeCatalog.kt")
+# Ares-owned Hermes plugins bundled into every runtime archive at ``ares_plugins/<name>/``.
+PLUGINS_ROOT = REPO_ROOT / "hermes_plugins"
+BUNDLED_PLUGINS: tuple[str, ...] = ("ares_phone",)
+
+
+def _plugin_files(src: Path) -> list[Path]:
+    return sorted(p for p in Path(src).rglob("*")
+                  if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
+                  and probe_lock._is_staged_runtime_member(
+                      f"{probe_lock.ARES_BUNDLED_PLUGINS_DIR}/x/{p.relative_to(src).as_posix()}"))
+
+
+def plugin_tree_digest(src: Path) -> str:
+    """SHA-256 over (relative path, bytes) of a plugin's shipped files (same rule as the device copy)."""
+    h = hashlib.sha256()
+    for p in _plugin_files(Path(src)):
+        rel = p.relative_to(src).as_posix().encode()
+        data = p.read_bytes()
+        h.update(len(rel).to_bytes(4, "big") + rel + len(data).to_bytes(8, "big") + data)
+    return h.hexdigest()
+
+
+def _add_bundled_plugins(tree: Path, plugins_root: Path, names: Sequence[str]) -> dict[str, str]:
+    digests: dict[str, str] = {}
+    for name in names:
+        src = Path(plugins_root) / name
+        if not (src / "plugin.yaml").is_file():
+            raise FileNotFoundError(f"Bundled plugin {name!r} missing plugin.yaml under {plugins_root}")
+        dest = tree / probe_lock.ARES_BUNDLED_PLUGINS_DIR / name
+        for f in _plugin_files(src):
+            out = dest / f.relative_to(src)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(f.read_bytes())
+        digests[name] = plugin_tree_digest(src)
+    return digests
 
 
 def _git(repo: Path, *args: str, binary: bool = False):
@@ -50,7 +86,9 @@ def normalise_gzip_mtime(path: Path, mtime: int = 0) -> None:
     path.write_bytes(bytes(data))
 
 
-def build_runtime_archive(fork_repo: Path, commit: str, output_dir: Path, *, branch: str = "") -> dict[str, Any]:
+def build_runtime_archive(fork_repo: Path, commit: str, output_dir: Path, *, branch: str = "",
+                          plugins_root: Path = PLUGINS_ROOT,
+                          plugins: Sequence[str] = BUNDLED_PLUGINS) -> dict[str, Any]:
     fork_repo = Path(fork_repo)
     full = _git(fork_repo, "rev-parse", "--verify", f"{commit}^{{commit}}")
     output_dir = Path(output_dir)
@@ -60,6 +98,7 @@ def build_runtime_archive(fork_repo: Path, commit: str, output_dir: Path, *, bra
         tar_bytes = _git(fork_repo, "archive", "--format=tar", full, binary=True)
         with tarfile.open(fileobj=io.BytesIO(tar_bytes)) as tf:
             tf.extractall(tmp, filter="data")
+        plugin_digests = _add_bundled_plugins(Path(tmp), plugins_root, plugins)
         bundled = probe_lock.bundle_hermes_worktree(Path(tmp), archive, commit=full, branch=branch)
     normalise_gzip_mtime(archive, 0)
     manifest = {
@@ -69,6 +108,7 @@ def build_runtime_archive(fork_repo: Path, commit: str, output_dir: Path, *, bra
         "archive_name": ARCHIVE_NAME,
         "archive_bytes": archive.stat().st_size,
         "archive_sha256": probe_lock.sha256_file(archive),
+        "bundled_plugins": plugin_digests,
     }
     manifest_path = output_dir / MANIFEST_NAME
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -84,6 +124,7 @@ def update_pins(built: dict[str, Any], *, lock_path: Path = DEFAULT_LOCK, catalo
     fork["archive_bytes"] = int(built["archive_bytes"])
     fork["archive_sha256"] = built["archive_sha256"]
     fork["file_count"] = int(built["file_count"])
+    fork["bundled_plugins"] = dict(built.get("bundled_plugins") or {})
     Path(lock_path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
     kt = Path(catalog_path).read_text(encoding="utf-8")

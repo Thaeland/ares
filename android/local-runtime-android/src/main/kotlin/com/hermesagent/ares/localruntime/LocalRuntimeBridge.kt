@@ -222,7 +222,7 @@ class LocalRuntimeBridge(context: Context) {
             "runtimePublishedUpstream" to false,
             "llamaCppCommit" to LocalRuntimeCatalog.LLAMA_CPP_COMMIT,
             "singlePinnedModelOnly" to true,
-            "basicChatTextOnly" to true,
+            "basicChatTextOnly" to FullRuntimeContract.profileFlags["basicChatTextOnly"],
             "model" to mapOf(
                 "id" to model.id,
                 "displayName" to model.displayName,
@@ -277,8 +277,7 @@ class LocalRuntimeBridge(context: Context) {
         val launcher = java.io.File(appContext.applicationInfo.nativeLibraryDir ?: "", PYTHON_LAUNCHER)
         val notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        return mapOf(
-            "profile" to "mobile-full",
+        return FullRuntimeContract.profileFlags + mapOf(
             "networkEnabled" to true,
             "cloudProviders" to true,
             "localModelForegroundOnly" to true,
@@ -303,7 +302,7 @@ class LocalRuntimeBridge(context: Context) {
     fun setBackgroundEnabled(enabled: Boolean): Map<String, Any?> {
         policy.setBackgroundEnabled(enabled)
         applyPolicy()
-        return getStatus()
+        return FullRuntimeContract.backgroundEnabledReply(getStatus(), policy.isBackgroundEnabled())
     }
 
     /**

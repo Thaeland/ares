@@ -742,6 +742,7 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 ],
               ),
             ),
+
           ],
         );
       },

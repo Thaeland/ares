@@ -9,11 +9,15 @@ only after explicit user confirmation.
 
 1. **Hermes Agent (local Android portability fork)**
    - Upstream base: `NousResearch/hermes-agent` commit `13bed071c448c7b2d63a89cc1db1eae2005aaf35`
-   - Tested local fork branch/commit: `feat/ares-generation-speed` @ `de9a4a4936e3b32d5c32757630347ad2d8db3359`
-     (atop `mobile-runtime/android-portability` @ `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`;
-     adds measured completed-response generation rates, the display-only live native counter bridge and
-     connection-scoped `session.stats` on the standalone dashboard; the archive also ships Hermes's own
-     MIT core locale catalogs `locales/<lang>.yaml`)
+   - Tested local fork branch/commit: `feat/ares-mobile-full` @ `8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b`
+     (full embedded mobile profile v2 + client-executed toolsets, atop `feat/ares-generation-speed` @
+     `de9a4a4936e3b32d5c32757630347ad2d8db3359`, atop `mobile-runtime/android-portability` @
+     `838c44a941ce2cbbfb93cb51265d9e40d0e4e585`; measured completed-response generation rates, the
+     display-only live native counter bridge and connection-scoped `session.stats` on the standalone
+     dashboard; the archive also ships Hermes's own MIT core locale catalogs `locales/<lang>.yaml`)
+   - The archive additionally carries Ares's own `ares_phone` Hermes plugin under `ares_plugins/`
+     (this repository's `hermes_plugins/ares_phone`, same licence as Ares), installed on the device at
+     `$HERMES_HOME/plugins/ares_phone`.
    - Licence: MIT (`third_party/licenses/hermes-agent-MIT.txt`)
    - Note: Not yet published upstream; commit is the verified local portability fork, not upstream `main`.
 

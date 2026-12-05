@@ -350,6 +350,8 @@ def start_local_hermes(
 
             # Create on first run, then merge only Ares-managed keys; the user's model/provider,
             # toolsets and other providers persist. Fresh installs default to the local model.
+            # Plugins shipped inside the runtime archive (ares_plugins/, e.g. ares_phone) are
+            # installed under $HERMES_HOME/plugins and enabled through plugins.enabled.
             from ares_local_runtime.mobile_config import write_runtime_config
 
             config_info = write_runtime_config(
@@ -359,6 +361,7 @@ def start_local_hermes(
                 model_id=model_id,
                 context_length=int(model_info.get("n_ctx", safe_ctx)),
                 workspace=workspace,
+                bundled_plugins_root=Path(source_dir) / "ares_plugins",
             )
 
             import uvicorn

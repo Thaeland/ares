@@ -74,9 +74,54 @@ def _ensure_map(parent: MutableMapping[str, Any], key: str, factory) -> MutableM
     return value
 
 
+def _merge_local_model_gate(cfg: MutableMapping[str, Any], *, model_id: str, context_length: int,
+                            previous_context_length: Any, map_factory) -> None:
+    """Declare the on-device model tool-less with its real window (fork ``agent/model_tool_gate.py``).
+
+    ``model_overrides.ares-local.<model>`` carries ``supports_tools: false`` + ``context_window``, so a
+    chat on the local model runs with ``tools=[]`` (and the embedded small-context floor) while every
+    toolset stays enabled for cloud chats. ``model.context_length`` describes the *default* model only,
+    so it is pinned while the default is the on-device model, and a stale value Ares wrote earlier
+    (equal to the previous managed window) is removed once the user picks a cloud default.
+    """
+    overrides = _ensure_map(cfg, "model_overrides", map_factory)
+    per_provider = _ensure_map(overrides, MANAGED_PROVIDER_KEY, map_factory)
+    entry = _ensure_map(per_provider, model_id, map_factory)
+    entry["supports_tools"] = False
+    entry["context_window"] = int(context_length)
+
+    model = cfg.get("model")
+    if not isinstance(model, MutableMapping):
+        return
+    is_local_default = (str(model.get("provider") or "") == MANAGED_PROVIDER_KEY
+                        and str(model.get("default") or "") == model_id)
+    if is_local_default:
+        model["context_length"] = int(context_length)
+    elif ("context_length" in model and previous_context_length is not None
+          and model.get("context_length") == previous_context_length):
+        del model["context_length"]
+
+
+def _enable_plugins(cfg: MutableMapping[str, Any], names: list[str], map_factory) -> None:
+    """Append bundled plugins to ``plugins.enabled``; a user's ``plugins.disabled`` entry wins."""
+    if not names:
+        return
+    plugins = _ensure_map(cfg, "plugins", map_factory)
+    disabled = plugins.get("disabled")
+    disabled_names = {d for d in disabled if isinstance(d, str)} if isinstance(disabled, list) else set()
+    enabled = plugins.get("enabled")
+    if not isinstance(enabled, list):
+        enabled = []
+        plugins["enabled"] = enabled
+    for name in names:
+        if name not in disabled_names and name not in enabled:
+            enabled.append(name)
+
+
 def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url: str, local_api_key: str,
                          model_id: str, context_length: int, workspace: str,
-                         map_factory=dict) -> tuple[MutableMapping[str, Any], dict[str, Any]]:
+                         map_factory=dict, enable_plugins: list[str] | None = None,
+                         ) -> tuple[MutableMapping[str, Any], dict[str, Any]]:
     """Apply the managed keys to ``cfg`` in place (a new map when ``cfg`` is None).
 
     Returns ``(cfg, info)``; ``info`` is non-secret.
@@ -99,6 +144,8 @@ def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url
         migrated = True
 
     providers = _ensure_map(cfg, "providers", map_factory)
+    previous = providers.get(MANAGED_PROVIDER_KEY)
+    previous_ctx = previous.get("context_length") if isinstance(previous, MutableMapping) else None
     entry = map_factory()
     for k, v in managed_provider_entry(local_base_url=local_base_url, local_api_key=local_api_key,
                                        model_id=model_id, context_length=context_length).items():
@@ -108,6 +155,9 @@ def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url
     _ensure_map(cfg, "terminal", map_factory)["cwd"] = str(workspace)
     _ensure_map(cfg, "dashboard", map_factory)["turn_isolation"] = False
     _ensure_map(cfg, "local_runtime", map_factory)["enabled"] = False
+    _merge_local_model_gate(cfg, model_id=model_id, context_length=context_length,
+                            previous_context_length=previous_ctx, map_factory=map_factory)
+    _enable_plugins(cfg, list(enable_plugins or []), map_factory)
 
     raw_model = cfg.get("model")
     model_cfg: MutableMapping[str, Any] = raw_model if isinstance(raw_model, MutableMapping) else {}
@@ -149,15 +199,79 @@ def _atomic_write_private(path: Path, text: str) -> None:
         raise
 
 
+BUNDLE_MARKER = ".ares-bundled-sha256"
+
+
+def _plugin_files(src: Path) -> list[Path]:
+    return sorted(p for p in src.rglob("*")
+                  if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts)
+
+
+def _tree_digest(src: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    for p in _plugin_files(src):
+        rel = p.relative_to(src).as_posix().encode()
+        data = p.read_bytes()
+        h.update(len(rel).to_bytes(4, "big") + rel + len(data).to_bytes(8, "big") + data)
+    return h.hexdigest()
+
+
+def install_bundled_plugins(home: Path | str, bundled_root: Path | str | None) -> list[str]:
+    """Copy each ``<bundled_root>/<name>/plugin.yaml`` plugin to ``$HERMES_HOME/plugins/<name>``.
+
+    Real files (Hermes discovers user plugins by walking the directory; the Chaquopy zip importer
+    cannot serve them), replaced atomically when the shipped tree changes, untouched otherwise.
+    Returns the installed plugin names (sorted).
+    """
+    import shutil
+
+    if bundled_root is None:
+        return []
+    root = Path(bundled_root)
+    if not root.is_dir():
+        return []
+    plugins_dir = Path(home) / "plugins"
+    names: list[str] = []
+    for src in sorted(p for p in root.iterdir() if p.is_dir() and (p / "plugin.yaml").is_file()):
+        digest = _tree_digest(src)
+        dest = plugins_dir / src.name
+        marker = dest / BUNDLE_MARKER
+        if not (marker.is_file() and marker.read_text(encoding="utf-8").strip() == digest):
+            plugins_dir.mkdir(parents=True, exist_ok=True)
+            staging = plugins_dir / f".{src.name}.staging-{os.getpid()}"
+            shutil.rmtree(staging, ignore_errors=True)
+            for f in _plugin_files(src):
+                out = staging / f.relative_to(src)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(f.read_bytes())
+            (staging / BUNDLE_MARKER).write_text(digest, encoding="utf-8")
+            if dest.exists() or dest.is_symlink():
+                if dest.is_dir() and not dest.is_symlink():
+                    shutil.rmtree(dest)
+                else:
+                    dest.unlink()
+            staging.rename(dest)
+        names.append(src.name)
+    return names
+
+
 def write_runtime_config(home: Path | str, *, local_base_url: str, local_api_key: str, model_id: str,
-                         context_length: int, workspace: Path | str) -> dict[str, Any]:
-    """Create ``$HERMES_HOME/config.yaml`` on first run, else merge only the managed keys."""
+                         context_length: int, workspace: Path | str,
+                         bundled_plugins_root: Path | str | None = None) -> dict[str, Any]:
+    """Create ``$HERMES_HOME/config.yaml`` on first run, else merge only the managed keys.
+
+    Plugins shipped in the runtime source (``bundled_plugins_root``, the archive's ``ares_plugins``)
+    are installed under ``$HERMES_HOME/plugins`` and listed in ``plugins.enabled``.
+    """
     from io import StringIO
 
     from ruamel.yaml.comments import CommentedMap
 
     home = Path(home)
     home.mkdir(parents=True, exist_ok=True)
+    bundled = install_bundled_plugins(home, bundled_plugins_root)
     path = home / CONFIG_NAME
     y = _yaml()
     existing = None
@@ -182,10 +296,12 @@ def write_runtime_config(home: Path | str, *, local_base_url: str, local_api_key
 
     cfg, info = merge_managed_config(existing, local_base_url=local_base_url, local_api_key=local_api_key,
                                      model_id=model_id, context_length=context_length,
-                                     workspace=str(workspace), map_factory=CommentedMap)
+                                     workspace=str(workspace), map_factory=CommentedMap,
+                                     enable_plugins=bundled)
     buf = StringIO()
     y.dump(cfg, buf)
     _atomic_write_private(path, buf.getvalue())
     info["backup_path"] = backup_path
     info["path"] = str(path)
+    info["bundled_plugins"] = bundled
     return info

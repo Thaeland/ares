@@ -307,11 +307,31 @@ class MethodChannelLocalRuntimePlatform implements LocalRuntimePlatform {
         'getCapabilities',
       );
       if (raw == null) return LocalRuntimeCapabilities.unsupported;
-      return LocalRuntimeCapabilities.fromMap(raw);
+      return LocalRuntimeCapabilities.fromMap({
+        ...raw,
+        ...await _runtimeProfileFlags(),
+      });
     } on MissingPluginException {
       return LocalRuntimeCapabilities.unsupported;
     } on PlatformException {
       return LocalRuntimeCapabilities.unsupported;
+    }
+  }
+
+  /// The full runtime's profile flags (`runtimeCapabilities`) are the
+  /// authority for what the embedded Hermes can do; an older native side
+  /// without that method keeps its `getCapabilities` answer.
+  Future<Map<Object?, Object?>> _runtimeProfileFlags() async {
+    try {
+      final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+        'runtimeCapabilities',
+      );
+      final textOnly = raw?['basicChatTextOnly'];
+      return textOnly is bool ? {'basicChatTextOnly': textOnly} : const {};
+    } on MissingPluginException {
+      return const {};
+    } on PlatformException {
+      return const {};
     }
   }
 
@@ -446,7 +466,9 @@ class LocalRuntimeBackgroundResult {
   factory LocalRuntimeBackgroundResult.fromMap(Map<Object?, Object?> map) =>
       LocalRuntimeBackgroundResult(
         ok: map['ok'] == true,
-        enabled: map['enabled'] == true,
+        // The Android bridge answers with its status map (`backgroundEnabled`)
+        // plus `enabled`; accept either spelling.
+        enabled: (map['enabled'] ?? map['backgroundEnabled']) == true,
         errorCode: map['errorCode'] as String?,
         errorMessage: map['error'] as String?,
       );
@@ -523,6 +545,30 @@ class MethodChannelLocalRuntimeBackground
 }
 
 typedef LocalHealthProbe = Future<bool> Function(int port, String sessionToken);
+
+/// `setBackgroundWork {workId, active, label?}` on the local runtime channel.
+Future<bool> methodChannelSetBackgroundWork(
+  String workId, {
+  required bool active,
+  String? label,
+  bool buildEnabled = isLocalRuntimeBuild,
+  MethodChannel channel = const MethodChannel(
+    'com.hermesagent.ares/local_runtime',
+  ),
+}) async {
+  if (!buildEnabled) return false;
+  try {
+    final raw = await channel.invokeMethod<Map<Object?, Object?>>(
+      'setBackgroundWork',
+      {'workId': workId, 'active': active, 'label': ?label},
+    );
+    return raw?['ok'] == true;
+  } on MissingPluginException {
+    return false;
+  } on PlatformException {
+    return false;
+  }
+}
 
 Future<bool> defaultLocalHealthProbe(int port, String sessionToken) async {
   if (port <= 0 || sessionToken.isEmpty) return false;

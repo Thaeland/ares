@@ -98,8 +98,10 @@ class StandaloneRuntimeWireTest(unittest.TestCase):
     def test_full_profile_turn_uses_named_ares_local_provider_without_openai_env(self) -> None:
         # The phone now writes config through the production merge (mobile_config) and no longer
         # exports the V1 OPENAI_BASE_URL/OPENAI_API_KEY loopback pairing: the completed AIAgent turn
-        # (12 native tokens) proves the providers.ares-local bearer reached the llama server.
-        self.assertEqual(self.result["config_model"], {"provider": "ares-local", "default": "qwen3-0.6b-q8_0"})
+        # (12 native tokens) proves the providers.ares-local bearer reached the llama server. The merge
+        # pins model.context_length to the on-device default's window (here the driver's 65536).
+        self.assertEqual(self.result["config_model"],
+                         {"provider": "ares-local", "default": "qwen3-0.6b-q8_0", "context_length": 65536})
         self.assertNotIn("platform_toolsets", self.result["config_keys"])
         self.assertEqual(self.result["openai_env"], [])
         self.assertEqual(self.result["complete_speed"]["latest"]["output_tokens"], 12)
