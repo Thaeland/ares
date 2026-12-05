@@ -138,7 +138,14 @@ void main() {
         );
         await tester.pump();
         expect(tester.takeException(), isNull);
-        expect(tester.getSize(find.byType(ContextUsageBar)).width, 288);
+        // The bar stops before the right-justified tok/s readout but keeps a
+        // usable minimum width on a 320px pane at 2x text.
+        final bar = tester.getRect(find.byType(ContextUsageBar));
+        final readout = tester.getRect(
+          find.byKey(const ValueKey('composer-generation-speed')),
+        );
+        expect(bar.width, greaterThanOrEqualTo(96));
+        expect(bar.right, lessThanOrEqualTo(readout.left - 8));
       },
     );
   }

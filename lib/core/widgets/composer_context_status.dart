@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -378,47 +379,90 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
                     horizontal: 16,
                     vertical: 8,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+                  // Context label + percentage + bar run from the start inset
+                  // up to the tok/s readout, which is end-aligned beside the
+                  // chevron. The readout always keeps its slot (even for
+                  // '— tok/s') and is capped so the bar keeps a usable width:
+                  // on narrow panes the label truncates first, then tok/s
+                  // ellipsizes.
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 12.0, chevronGap = 4.0, chevron = 16.0;
+                      // Keep a usable bar, and never squeeze the percentage:
+                      // the tok/s readout gives way first.
+                      final percentStyle = DefaultTextStyle.of(
+                        context,
+                      ).style.copyWith(color: percentColor);
+                      final percentPainter = TextPainter(
+                        text: TextSpan(text: percentText, style: percentStyle),
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                        maxLines: 1,
+                      )..layout();
+                      final minContext = math.max(
+                        96.0,
+                        percentPainter.width.ceilToDouble() + 8,
+                      );
+                      percentPainter.dispose();
+                      final speedMax = (constraints.maxWidth -
+                              minContext -
+                              gap -
+                              chevronGap -
+                              chevron)
+                          .clamp(0.0, double.infinity);
+                      return Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              l10n.composer_status_context,
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        l10n.composer_status_context,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      percentText,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(color: percentColor),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ExcludeSemantics(
+                                  child: ContextUsageBar(
+                                    value: percent == null ? 0 : percent / 100,
+                                    color: meterColor,
+                                    backgroundColor:
+                                        colorScheme.surfaceContainerHighest,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            percentText,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(color: percentColor),
+                          const SizedBox(width: gap),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: speedMax),
+                            child: GenerationSpeedLabel(speed: speed),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(child: GenerationSpeedLabel(speed: speed)),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: chevronGap),
                           ExcludeSemantics(
                             child: Icon(
                               expanded ? Icons.expand_less : Icons.expand_more,
-                              size: 16,
+                              size: chevron,
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 8),
-                      ExcludeSemantics(
-                        child: ContextUsageBar(
-                          value: percent == null ? 0 : percent / 100,
-                          color: meterColor,
-                          backgroundColor: colorScheme.surfaceContainerHighest,
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 ),
               ),
