@@ -205,3 +205,51 @@ Expanded context after turn 3: `74%`, `Last 1.3 tok/s` (dark orange per vision),
 Cold restart: `am force-stop` (PIDs 5330, 5385 → none), relaunch, open the turn-3 chat without sending: row **`Last 1.3 tok/s · Very slow`** (red per vision); expanded **`Session avg · 1.3 tok/s`**, **`custom / qwen3-0.6b-q8_0 · 1.3 tok/s`**, `1 measured calls · 215 output tokens · 160.7s API time`; no "Measured speed not reported". Context percentage `—` and "No context breakdown was reported." (no agent before the next turn). Final state: package force-stopped. Logcat uid 10224: no `FATAL EXCEPTION`.
 
 Committed screenshots (downscaled): `docs/apk-smoke/12-de9a-local-hermes-pin.png`, `13-de9a-current-0.7-during-generation.png`, `14-de9a-last-expanded-translated-labels.png`, `15-de9a-cold-restart-averages-hydrated.png`, `16-de9a-turn3-context-row-segments.png`. Ignored evidence: `build/apk-refresh2-evidence/` (test JSON, analyze, build logs, apksigner, zipalign, badging), `build/apk-smoke2/` (all frames, recordings, UI dumps, device logs, logcat), `build/runtime-refresh/de9a-r1|r2`, `src-de9a`.
+
+## 3. Final localdebug APK at e53805e0 (resume recovery + de9a4a49 runtime)
+
+Source: `e53805e03d3133b5c6b0820fc5685989afd1ebe0` (parent merge of the resume-recovery fix `cf22a55a` onto `eb6da008`; Dart only, see `docs/ng-local-runtime-resume.md`). Runtime pin unchanged (`de9a4a49`, archive `8994e1c8…`). Emulator evidence only — **no physical-phone verification**. Nothing pushed, tagged or published.
+
+### APK
+
+Built as in §2 from a clean tree. Removed first (all git-ignored): `build/app/outputs/apk`, `build/app/outputs/flutter-apk`, `build/app/intermediates/incremental/packageDebug`, and the staged `build/local-runtime/staged/assets/local-runtime/hermes-mobile-runtime.{tgz,manifest.json}`. Build exit 0; tree still clean at `e53805e0`.
+
+- `build/apk-candidate/ares-e53805e0-localdebug.apk` (not committed): **231235921 bytes**, SHA-256 **`76e767144d968d7d24e0b411b0553005461e41b93f3b90e337f6df8948de3c89`**
+- aapt: `com.hermesagent.ares.localdebug`, 5005 / `5.0.5-local-debug`, label `Ares Local Test`, native-code `arm64-v8a`.
+- apksigner (JAVA_HOME = preflight JDK 25): exit 0, `Verifies`, v2 true; cert SHA-256 `2e1c94446d3c1d33f843ca3b5425c6dfd1383bbd5fc3408d0c3039278715eff7` (unchanged).
+- `zipalign -c -P 16 -v 4`: exit 0, Verification successful. ELF incl. nested `.imy`: 87, 0 below 16 KB. Unreferenced bytes 69138 (same as §1/§2, i.e. no dead entries).
+- `assets/local-runtime/hermes-mobile-runtime.tgz`: Stored, 17551102 bytes, SHA-256 `8994e1c8574d66a988e904db58244e427d41220b8899ca3c3440cc7f5ff88a9a` = lock; packaged manifest commit `de9a4a49…`. GGUF entries: 0.
+
+### Emulator (emulator-5580, shared AVD)
+
+Every tap/text/key went through the dumpsys top-resumed guard; activity launches used `am start` on Ares's own component only. `com.samrusselltech.medscript` (other session) was top-resumed at install time; nothing was sent to it.
+
+- `adb install -r` → Success; installed `base.apk` SHA-256 = candidate. Existing GGUF reused (`files/local-models/Qwen3-0.6B-Q8_0.gguf`, 639446688 bytes).
+- Cold launch 16:43:09: `Starting Local Hermes on this device…` → NextGen home by 16:43:29.
+
+**(a) Prompt + Current/Last.** New chat, "Name five fruits and describe each in one sentence." (session `20261205_164431_1becea`; server `in=1001 out=89 latency=33.3s`, turn 34.5 s). 117 screencaps; full-res keyframes: ~6–30.6 s `— tok/s` (grey, prefill); **31.0 s `Current 0.2 tok/s` (red)**, 32.5 s 0.7, 33.2 s 1.0, 34.2 s 1.3, 35.0 s 1.6, 36.3 s 2.0, 37.2 s 2.3, **38.2–38.9 s `Current 2.5 tok/s`**; **39.4 s `Last 2.7 tok/s`** (red; = 89/33.3).
+
+**(b) Resume without Settings — PASS, twice.**
+
+| | Cycle 1 | Cycle 2 |
+|---|---|---|
+| Home (guarded keyevent 3) | 16:53:45 | 16:59:24 |
+| ActivityManager `freezing 32063 …:local_hermes` | 16:53:57 | 16:59:36 |
+| Runtime stopped (evidence) | llama listener 43659 gone; worker frozen (Hermes listener frozen during uvicorn shutdown) | both runtime listeners (Hermes 36331, llama 34403) gone before freeze |
+| `am start` own activity | 16:56:46 | 16:59:47 |
+| t+0 UI | header `Connecting…`; banner `Connecting… Starting Local Hermes…` + Retry; transient `Live updates are unavailable: The gateway connection dropped. Try again.` | same |
+| Model reload (logcat) | 16:56:50.7 (`load_ms=2156`) | 16:59:53.3 |
+| `ws accepted` / agent built | 16:56:51.3 / 16:56:51.5 (llama 34403) | 16:59:54.2 / 16:59:54.5 (llama 45899) |
+| UI connected (header `qwen3-0.6b-q8_0`, banner gone, row `Last …` hydrated) | ≤ t+5 s | ≤ t+4 s; stable to t+71 s |
+
+`127.0.0.1:42699` (uid 10224) stayed listening through both cycles — a process-lifetime listener in `:local_hermes`, not the runtime. No Settings visit in either cycle.
+
+After cycle 1, same chat: "Now name three vegetables in one line." → server resumed the **same stored session** (`20261205_164431_1becea`, `in=1184 out=28 latency=29.1s`, `status=complete`, turn 29.4 s). Row: prefill `— tok/s`; **28.2 s `Current 0.3 tok/s` (red)**, 29.3 s `Current 0.7`; **30.0 s `Last 1.0 tok/s`**. The reply bubble rendered as a `to-vegetables.md` media card with `• Pineapple: …` text (poor 0.6B output; vision did not recognise it as a vegetable reply).
+
+**(c) Retry.** Neither resume ended in an error, so no error-path Retry was needed. In cycle 2 I tapped the banner Retry at t+4 s while recovery was finishing: exactly one model load, one `ws accepted`, one agent build — no double start, no error.
+
+**(d) Force-stop + cold start — PASS.** `am force-stop` (31958, 32063 → none), launch 17:01:28 → home (Recent lists the chat) by 17:01:53; opened the chat without sending: both turns present (fruits reply, vegetables prompt + reply, 4:58 PM); row `Last 1.0 tok/s` (red); expanded **`Session avg · 1.9 tok/s`**, **`custom / qwen3-0.6b-q8_0 · 1.9 tok/s`**, **`2 measured calls · 117 output tokens · 62.3s API time`** (= 89+28 tokens, 33.3+29.1 s, spanning the resume). "No context breakdown was reported." until the next turn (as in §2).
+
+Logcat (uid 10224, from 16:43): 1440 lines, 0 `FATAL EXCEPTION` / `Fatal signal`. Final state: Ares force-stopped.
+
+Screenshots (downscaled): `docs/apk-smoke/17-e538-current-2.5-turnA.png`, `18-e538-resume-starting-local-hermes.png`, `19-e538-resume-reconnected-no-settings.png`, `20-e538-cold-restart-averages.png`. Ignored evidence: `build/apk-smoke3/` (frames, UI dumps, logcat, device logs), `build/apk-refresh2-evidence/*e538*`.
