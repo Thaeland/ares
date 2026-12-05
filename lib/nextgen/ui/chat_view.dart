@@ -3230,7 +3230,10 @@ class _NgChatViewState extends State<NgChatView>
               child: Text(ngL.ng_sign_in_2),
             )
           else
-            TextButton(onPressed: gateway.retry, child: Text(ngL.ng_retry)),
+            TextButton(
+              onPressed: gateway.requestRetry,
+              child: Text(ngL.ng_retry),
+            ),
         ],
       ),
     );

@@ -157,7 +157,108 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       for (final entry in _retained.values.toList()) {
         _cancelParkedNotifications(entry.gateway);
       }
+      final gateway = _gateway;
+      if (gateway != null && gateway.connection.isLocalDevice) {
+        unawaited(_recoverLocalRuntime(gateway, explicit: false));
+      }
     }
+  }
+
+  // Foreground-return / Retry recovery of the on-device runtime. Android may
+  // stop (trim) or freeze `:local_hermes` while Ares is backgrounded; the
+  // chat's socket can then only redial a dead loopback port. Runtime policy
+  // stays foreground-only: nothing here runs while Ares is in the background.
+  int _localRecoveryGeneration = 0;
+  NextGenGateway? _localRecoveryGateway;
+  Future<void>? _localRecoveryFlight;
+
+  Future<void> _recoverLocalRuntime(
+    NextGenGateway gateway, {
+    required bool explicit,
+  }) {
+    final flight = _localRecoveryFlight;
+    if (flight != null && identical(_localRecoveryGateway, gateway)) {
+      return flight;
+    }
+    final generation = ++_localRecoveryGeneration;
+    late final Future<void> next;
+    next = _performLocalRecovery(gateway, generation, explicit: explicit)
+        .whenComplete(() {
+          if (identical(_localRecoveryFlight, next)) {
+            _localRecoveryFlight = null;
+            _localRecoveryGateway = null;
+          }
+        });
+    _localRecoveryGateway = gateway;
+    _localRecoveryFlight = next;
+    return next;
+  }
+
+  Future<void> _performLocalRecovery(
+    NextGenGateway gateway,
+    int generation, {
+    required bool explicit,
+  }) async {
+    bool owns() =>
+        mounted &&
+        generation == _localRecoveryGeneration &&
+        identical(_gateway, gateway) &&
+        !gateway.isDisposed;
+    if (!owns() || !gateway.connection.isLocalDevice) return;
+    // A healthy connected socket is left alone: probing a runtime that is busy
+    // generating is not evidence that it died.
+    if (!explicit &&
+        gateway.state.isConnected &&
+        _localRuntime.matchesLiveEndpoint(gateway.connection)) {
+      return;
+    }
+    final healthy = await _localRuntime.verifyLiveEndpoint(gateway.connection);
+    if (!owns()) return;
+    if (healthy) {
+      // Same verified endpoint and credential: only the transport needs to
+      // reconnect; the open chat, its receipts and WAL stay with this owner.
+      if (!gateway.state.isConnected) gateway.retry();
+      return;
+    }
+    if (!_foreground) return; // Foreground-only runtime: never start hidden.
+    gateway.beginLocalRuntimeRecovery(ngL.ng_local_starting);
+    SavedConnection? updated;
+    Object? failure;
+    try {
+      updated = await _localRuntime.ensureRunningAndBind(
+        _manager,
+        label: gateway.connection.label,
+        isCurrent: owns,
+      );
+    } catch (e) {
+      failure = e;
+    }
+    if (!owns()) return;
+    if (failure != null || updated == null) {
+      gateway.endLocalRuntimeRecovery(
+        failure: failure == null
+            ? ngL.ng_local_stopped_status
+            : _localFailureText(failure),
+      );
+      return;
+    }
+    if (_sameAccess(updated, gateway.connection)) {
+      gateway.endLocalRuntimeRecovery();
+      return;
+    }
+    // The restarted runtime rotated its loopback port/credential: rebind
+    // through the same path as Settings → Use this device. The replacement
+    // reopens the chat from durable history; an interrupted turn stays
+    // uncertain under the existing receipt/WAL policy and is never resent.
+    final list = await _manager.loadConnectionsWithSecrets();
+    if (!owns()) return;
+    setState(() => _connections = list);
+    _use(updated, force: true, revokeSiblings: true);
+  }
+
+  static String _localFailureText(Object error) {
+    final text = error is StateError ? error.message : '$error';
+    return text.length > 160 ? '${text.substring(0, 160)}…' : text;
   }
 
   void _syncNextGenTurnActive() {
@@ -414,6 +515,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   void dispose() {
     _profileSwitchGeneration++;
     _localResumeGeneration++;
+    _localRecoveryGeneration++;
     WidgetsBinding.instance.removeObserver(this);
     nextGenOpenRequest.removeListener(_onOpenRequest);
     nextGenNotificationAnswer.removeListener(_onNotificationAnswer);
@@ -877,6 +979,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
               NextGenGateway(connection))
           ..start());
     next.addActivityListener(_syncNextGenTurnActive);
+    if (connection.isLocalDevice) {
+      next.onLocalRuntimeRetry = () =>
+          unawaited(_recoverLocalRuntime(next, explicit: true));
+    }
     setState(() {
       _gateway = next;
       // A different gateway starts from a fresh navigator and chat.
