@@ -37,6 +37,7 @@ import '../../core/screens/memory_graph_screen.dart';
 import '../../core/screens/schedule_desk_screen.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/remote_files_client.dart';
+import '../data/more_capabilities.dart';
 import '../theme/nextgen_theme.dart';
 import 'cli_page.dart';
 import 'models_page.dart';
@@ -67,7 +68,7 @@ const _providerUsageEntries = <(String, String)>[
   ('deepseek', 'DeepSeek'),
 ];
 
-class NgMorePage extends StatelessWidget {
+class NgMorePage extends StatefulWidget {
   const NgMorePage({
     super.key,
     required this.onOpenSession,
@@ -79,6 +80,37 @@ class NgMorePage extends StatelessWidget {
 
   @visibleForTesting
   final Future<void> Function(String url)? onOpenDashboard;
+
+  @override
+  State<NgMorePage> createState() => _NgMorePageState();
+}
+
+class _NgMorePageState extends State<NgMorePage> {
+  MoreCapabilities? _capabilities;
+  int _generation = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = MoreCapabilities.forGateway(NgScope.of(context).gateway);
+    if (identical(next, _capabilities)) return;
+    _generation++;
+    _capabilities?.removeListener(_changed);
+    _capabilities = next;
+    next.addListener(_changed);
+    unawaited(next.load());
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    _capabilities?.removeListener(_changed);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,13 +125,53 @@ class NgMorePage extends StatelessWidget {
 
   Widget _menu(BuildContext context, NgScope scope, VoidCallback openParallel) {
     final conn = scope.connection;
+    final capabilities = _capabilities!;
+    final generation = _generation;
+    NgRow dashboardRow({
+      Key? key,
+      required IconData icon,
+      required String title,
+      String? subtitle,
+      VoidCallback? onTap,
+    }) => NgRow(
+      key: key,
+      icon: icon,
+      title: title,
+      subtitle: capabilities.dashboardAvailable
+          ? subtitle
+          : context
+                .sharedL10n
+                .needs_a_reachable_hermes_dashboard_check_the_host_port_and,
+      onTap:
+          capabilities.dashboardAvailable &&
+              capabilities.current &&
+              onTap != null
+          ? () {
+              if (!mounted ||
+                  generation != _generation ||
+                  !identical(capabilities, _capabilities) ||
+                  !identical(scope.gateway, NgScope.of(context).gateway) ||
+                  !capabilities.current) {
+                return;
+              }
+              onTap();
+            }
+          : null,
+    );
     final workers = WorkspaceWorkersScreen.capture(
       scope.gateway.workspace,
       conn.label,
     );
-    void push(Widget page) => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    void push(Widget page) {
+      if (!mounted ||
+          generation != _generation ||
+          !identical(scope.gateway, NgScope.of(context).gateway) ||
+          !capabilities.current) {
+        return;
+      }
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    }
+
     return NgPage(
       title: ngL.ng_more,
       actions: [
@@ -110,7 +182,7 @@ class NgMorePage extends StatelessWidget {
             icon: const Icon(Icons.inbox_outlined),
             label: Text(context.sharedL10n.unassigned),
             onPressed: () =>
-                push(NgUnassignedPage(onOpenSession: onOpenSession)),
+                push(NgUnassignedPage(onOpenSession: widget.onOpenSession)),
           ),
         ),
       ],
@@ -126,7 +198,7 @@ class NgMorePage extends StatelessWidget {
                   icon: Icons.archive_outlined,
                   title: ngL.ng_archived_chats,
                   onTap: () =>
-                      push(NgArchivedPage(onOpenSession: onOpenSession)),
+                      push(NgArchivedPage(onOpenSession: widget.onOpenSession)),
                 ),
                 NgRow(
                   icon: Icons.view_week_outlined,
@@ -136,7 +208,8 @@ class NgMorePage extends StatelessWidget {
                 ),
                 // Same origin rule as the gateway terminal itself: a
                 // plain-HTTP LAN gateway can never open a host shell.
-                if (scope.gateway.workspace.canOpenHostTerminal)
+                if (capabilities.dashboardAvailable &&
+                    scope.gateway.workspace.canOpenHostTerminal)
                   NgRow(
                     icon: Icons.terminal,
                     title: ngL.ng_release_more_cli,
@@ -156,12 +229,12 @@ class NgMorePage extends StatelessWidget {
                   subtitle: ngL.ng_chats_grouped_by_project_and_workspace,
                   onTap: () => push(
                     NgProjectsPage(
-                      onOpenSession: onOpenSession,
-                      onNewProjectChat: onNewProjectChat,
+                      onOpenSession: widget.onOpenSession,
+                      onNewProjectChat: widget.onNewProjectChat,
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.folder_open_outlined,
                   title: context.sharedL10n.files,
                   onTap: () => FilesScreen.open(
@@ -169,9 +242,10 @@ class NgMorePage extends StatelessWidget {
                     scope.gateway.createFilesClient(),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.perm_media_outlined,
                   title: context.sharedL10n.assets,
+                  subtitle: context.sharedL10n.assets_recent_subtitle,
                   onTap: () => push(
                     AssetsScreen(
                       source: ChatAssetsClient(
@@ -184,6 +258,8 @@ class NgMorePage extends StatelessWidget {
                       ),
                       onOpenSession: (session) {
                         if (!context.mounted ||
+                            generation != _generation ||
+                            !capabilities.current ||
                             !identical(
                               NgScope.of(context).gateway,
                               scope.gateway,
@@ -193,12 +269,12 @@ class NgMorePage extends StatelessWidget {
                         Navigator.of(
                           context,
                         ).popUntil((route) => route.isFirst);
-                        onOpenSession(session);
+                        widget.onOpenSession(session);
                       },
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.drive_file_move_outline,
                   title: context.sharedL10n.projects_root_title,
                   subtitle: context.sharedL10n.projects_root_more_subtitle,
@@ -232,7 +308,7 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.people_outline,
                   title: ngL.ng_profiles,
                   subtitle: ngL.ng_agent_gateway,
@@ -246,13 +322,13 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.account_tree_outlined,
                   title: ngL.workspace_workers,
                   subtitle: ngL.ng_show_subagents,
                   onTap: () => workers.open(context),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.view_kanban_outlined,
                   title: ngL.ng_more_kanban,
                   subtitle: ngL.ng_more_kanban_subtitle,
@@ -264,7 +340,7 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.pets_outlined,
                   title: ngL.ng_more_bots,
                   subtitle: ngL.ng_more_bots_subtitle,
@@ -276,13 +352,13 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.memory,
                   title: ngL.ng_memory,
                   subtitle: ngL.ng_what_hermes_remembers_about_you,
                   onTap: () => push(MemoryScreen(connection: conn)),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.hub_outlined,
                   title: ngL.ng_release_more_memory_graph,
                   subtitle: ngL.ng_release_more_memory_graph_subtitle,
@@ -294,13 +370,13 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.auto_fix_high_outlined,
                   title: ngL.ng_skills_library,
                   subtitle: ngL.ng_browse_and_read_installed_skills,
                   onTap: () => push(SkillsScreen(connection: conn)),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.extension_outlined,
                   title: ngL.ng_capabilities,
                   subtitle: ngL.ng_release_more_capabilities_subtitle,
@@ -308,7 +384,7 @@ class NgMorePage extends StatelessWidget {
                     CapabilityAdminScreen(admin: _capabilityAdmin(context)),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.vpn_key_outlined,
                   title: ngL.ng_release_more_browser_vault,
                   subtitle: ngL.ng_release_more_browser_vault_subtitle,
@@ -316,14 +392,14 @@ class NgMorePage extends StatelessWidget {
                     BrowserVaultScreen(admin: _capabilityAdmin(context)),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.admin_panel_settings_outlined,
                   title: ngL.ng_release_more_agent_policy,
                   subtitle: ngL.ng_release_more_agent_policy_subtitle,
                   onTap: () =>
                       push(AgentPolicyScreen(admin: _capabilityAdmin(context))),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.event_repeat,
                   title: ngL.ng_cron_editor,
                   subtitle: ngL.ng_edit_schedules_prompts_and_delivery,
@@ -332,6 +408,8 @@ class NgMorePage extends StatelessWidget {
                       connection: conn,
                       onOpenSession: (session) {
                         if (!context.mounted ||
+                            generation != _generation ||
+                            !capabilities.current ||
                             !identical(
                               NgScope.of(context).gateway,
                               scope.gateway,
@@ -341,12 +419,12 @@ class NgMorePage extends StatelessWidget {
                         Navigator.of(
                           context,
                         ).popUntil((route) => route.isFirst);
-                        onOpenSession(session);
+                        widget.onOpenSession(session);
                       },
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.event_note_outlined,
                   title: ngL.ng_release_more_schedules,
                   subtitle: ngL.ng_release_more_schedules_subtitle,
@@ -358,7 +436,7 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.monitor_heart_outlined,
                   title: ngL.host,
                   subtitle: ngL.ng_release_more_host_subtitle,
@@ -370,7 +448,7 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.code,
                   title: ngL.ng_config_file,
                   subtitle: ngL.ng_edit_config_yaml_on_the_gateway,
@@ -380,11 +458,50 @@ class NgMorePage extends StatelessWidget {
             ),
           ),
           NgSectionLabel(ngL.ng_models_and_providers),
+          if (capabilities.dashboardAvailable)
+            NgRow(
+              key: const Key('ng-more-provider-discovery'),
+              icon: Icons.manage_search,
+              title: ngL.ng_models_and_providers,
+              subtitle: capabilities.loading
+                  ? context.sharedL10n.loading
+                  : capabilities.error ??
+                        [
+                          for (final (id, title) in [
+                            ('openrouter', 'OpenRouter'),
+                            ..._providerUsageEntries,
+                          ])
+                            if ((capabilities.providers?.contains(id) ??
+                                    false) ||
+                                (id == 'openai' &&
+                                    (capabilities.providers?.contains(
+                                          'openai-codex',
+                                        ) ??
+                                        false)))
+                              title,
+                        ].join(', '),
+              trailing: capabilities.error == null
+                  ? null
+                  : TextButton(
+                      key: const Key('ng-more-provider-retry'),
+                      onPressed: () {
+                        if (!mounted ||
+                            generation != _generation ||
+                            !identical(capabilities, _capabilities) ||
+                            !capabilities.current) {
+                          return;
+                        }
+                        unawaited(capabilities.load());
+                        setState(() {});
+                      },
+                      child: Text(ngL.ng_retry),
+                    ),
+            ),
           NgCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Column(
               children: [
-                NgRow(
+                dashboardRow(
                   icon: Icons.tune,
                   title: ngL.ng_model_management,
                   subtitle: ngL.ng_default_fallback_and_auxiliary_models,
@@ -395,19 +512,19 @@ class NgMorePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.key_outlined,
                   title: ngL.ng_provider_sign_in,
                   subtitle: ngL.ng_connect_provider_accounts_with_oauth,
                   onTap: () => push(ProviderOAuthScreen(connection: conn)),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.account_balance_wallet_outlined,
                   title: ngL.ng_nous_portal,
                   subtitle: ngL.ng_subscription_credits_and_usage,
                   onTap: () => push(NousPortalScreen(connection: conn)),
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.key_outlined,
                   title: ngL.ng_release_more_providers_routes,
                   subtitle: ngL.ng_release_more_providers_routes_subtitle,
@@ -424,7 +541,7 @@ class NgMorePage extends StatelessWidget {
                     );
                   },
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.payments_outlined,
                   title: ngL.ng_release_more_credits_plans,
                   subtitle: ngL.ng_release_more_credits_plans_subtitle,
@@ -442,14 +559,14 @@ class NgMorePage extends StatelessWidget {
                     );
                   },
                 ),
-                NgRow(
+                dashboardRow(
                   icon: Icons.public,
                   title: 'OpenRouter',
                   subtitle: context.sharedL10n.provider_usage,
                   onTap: () => push(OpenRouterScreen(connection: conn)),
                 ),
                 for (final (providerId, title) in _providerUsageEntries)
-                  NgRow(
+                  dashboardRow(
                     icon: Icons.public,
                     title: title,
                     subtitle: context.sharedL10n.provider_usage,
@@ -464,11 +581,11 @@ class NgMorePage extends StatelessWidget {
               ],
             ),
           ),
-          if (!scope.gateway.isRestOnly) ...[
+          if (capabilities.dashboardAvailable) ...[
             NgSectionLabel(context.sharedL10n.system),
             NgCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: NgRow(
+              child: dashboardRow(
                 key: const Key('ng-more-open-dashboard'),
                 icon: Icons.open_in_new,
                 title: context.sharedL10n.open_the_hermes_dashboard,
@@ -487,14 +604,22 @@ class NgMorePage extends StatelessWidget {
   }
 
   Future<void> _openDashboard(BuildContext context, String url) async {
-    final launcher = onOpenDashboard;
+    final launcher = widget.onOpenDashboard;
     if (launcher != null) {
       await launcher(url);
       return;
     }
     final uri = Uri.tryParse(url);
     if (uri == null) return;
+    final owner = _capabilities;
+    final generation = _generation;
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!mounted ||
+        generation != _generation ||
+        !identical(owner, _capabilities) ||
+        owner?.current != true) {
+      return;
+    }
     if (!launched && context.mounted) {
       ngToast(context, context.sharedL10n.could_not_open_the_hermes_dashboard);
     }

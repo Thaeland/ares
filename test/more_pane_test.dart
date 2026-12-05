@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/screens/provider_screen.dart';
+import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/ui/more_page.dart';
@@ -62,17 +66,22 @@ Future<NgD5RpcGateway> _mount(
   Locale? locale,
   bool rest = false,
   Brightness brightness = Brightness.dark,
+  Future<http.Response> Function(http.Request)? respond,
 }) async {
-  final connection = ngD5Connection('ng-d5-more', rpc: !rest);
+  final connection = ngD5Connection(
+    'ng-d5-more',
+    rpc: !rest,
+  ).copyWith(dashboardProxied: !rest);
   final g = NgD5RpcGateway(
     connection,
     dashboard: DashboardClient.fromConnection(
       connection,
       httpClient: MockClient(
-        (_) async => http.Response(
-          '{"data":[],"sessions":[],"profiles":[],"projects":[],"jobs":[],"items":[]}',
-          200,
-        ),
+        respond ??
+            (_) async => http.Response(
+              '{"data":[],"sessions":[],"profiles":[],"projects":[],"jobs":[],"items":[]}',
+              200,
+            ),
       ),
     ),
     respond: (m, p) async => ngD5RpcReply(m, p),
@@ -113,6 +122,94 @@ Future<void> _reveal(WidgetTester tester, Finder row) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'catalog failure is visible and explicitly retryable without hiding account usage',
+    (tester) async {
+      var reads = 0;
+      final g = await _mount(
+        tester,
+        respond: (r) async {
+          if (!r.url.path.endsWith('/model/options')) {
+            return http.Response('{}', 200);
+          }
+          reads++;
+          return reads == 1
+              ? http.Response('{"error":"catalog outage"}', 503)
+              : http.Response(
+                  '{"providers":[{"slug":"openai-codex"},{"slug":"unsupported"}]}',
+                  200,
+                );
+        },
+      );
+      await pumpNgD5(tester);
+      final status = find.byKey(const Key('ng-more-provider-discovery'));
+      await _reveal(tester, status);
+      expect(tester.widget<NgRow>(status).subtitle, 'HTTP 503');
+      expect(reads, 1);
+      await tester.tap(find.byKey(const Key('ng-more-provider-retry')));
+      await pumpNgD5(tester);
+      expect(reads, 2);
+      expect(tester.widget<NgRow>(status).subtitle, 'OpenAI');
+      expect(find.byKey(const Key('ng-more-provider-retry')), findsNothing);
+      expect(find.text('unsupported'), findsNothing);
+      final row = _row('OpenAI');
+      await _reveal(tester, row);
+      await tester.tap(row);
+      await pumpNgD5(tester);
+      final page = tester.widget<ProviderScreen>(find.byType(ProviderScreen));
+      expect(page.providerId, 'openai');
+      expect(page.title, 'OpenAI');
+      expect(page.connection, same(g.connection));
+    },
+  );
+  testWidgets(
+    'More A-B-A replacement rejects retained navigation and old discovery errors',
+    (tester) async {
+      final held = Completer<http.Response>();
+      final a = await _mount(tester, respond: (_) => held.future);
+      final state = tester.state(find.byType(NgMorePage));
+      final row = _row('OpenAI');
+      await _reveal(tester, row);
+      final retained = tester.widget<NgRow>(row).onTap!;
+      await _mount(
+        tester,
+        respond: (_) async =>
+            http.Response('{"providers":[{"slug":"deepseek"}]}', 200),
+      );
+      expect(tester.state(find.byType(NgMorePage)), same(state));
+      held.complete(http.Response('{}', 503));
+      await pumpNgD5(tester);
+      final status = find.byKey(const Key('ng-more-provider-discovery'));
+      await _reveal(tester, status);
+      expect(tester.widget<NgRow>(status).subtitle, 'DeepSeek');
+      await mountNgD5Widget(tester, a, NgMorePage(onOpenSession: (_) {}));
+      expect(tester.state(find.byType(NgMorePage)), same(state));
+      retained();
+      await pumpNgD5(tester);
+      expect(find.byType(ProviderScreen), findsNothing);
+      await _reveal(tester, row);
+      await tester.tap(row);
+      await pumpNgD5(tester);
+      expect(
+        tester.widget<ProviderScreen>(find.byType(ProviderScreen)).connection,
+        same(a.connection),
+      );
+    },
+  );
+  testWidgets('retained More action cannot navigate after account revocation', (
+    tester,
+  ) async {
+    final g = await _mount(tester);
+    final row = _row('OpenAI');
+    await _reveal(tester, row);
+    final retained = tester.widget<NgRow>(row).onTap!;
+    final lease = ConnectionMutationBarrier.begin([g.connection.id]);
+    lease.release();
+    retained();
+    await pumpNgD5(tester);
+    expect(find.byType(ProviderScreen), findsNothing);
+    expect(find.byType(NgMorePage), findsOneWidget);
+  });
   test('destination identities stay unique and complete', () {
     expect(
       _destinations.map((e) => e.$1).toSet(),

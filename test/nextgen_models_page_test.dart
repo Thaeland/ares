@@ -820,8 +820,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Opening More reads nothing about models.
-    expect(fixture.requests, isEmpty);
+    // More discovers catalog hints only; administration remains lazy.
+    expect(fixture.requests, hasLength(1));
+    expect(fixture.requests.single.method, 'GET');
+    expect(fixture.requests.single.url.path, '/proxy/api/model/options');
+    expect(fixture.requests.single.url.queryParameters, {
+      'profile': 'research & development',
+    });
     await tester.tap(find.text('Model management'));
     await tester.pumpAndSettle();
     expect(find.byType(NgModelsPage), findsOneWidget);

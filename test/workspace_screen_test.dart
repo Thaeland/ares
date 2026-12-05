@@ -41,6 +41,8 @@ Future<void> _menu(WidgetTester tester, String text) async {
       scrollable: find.byType(Scrollable).last,
     );
   }
+  await tester.ensureVisible(finder.first);
+  await tester.pump();
   await rootTap(tester, finder);
 }
 
