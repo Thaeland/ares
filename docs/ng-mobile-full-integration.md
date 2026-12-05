@@ -320,3 +320,95 @@ work with cloud turns. Its tests, implementation and remaining Android/route cov
 in [`ng-mobile-background-registration.md`](ng-mobile-background-registration.md). That follow-up
 is **not** part of the compiled APK identified above and does not remove this candidate's
 cron/device-verification limit.
+
+## Final a5356e88 build and emulator verification
+
+The three follow-ups above are now packaged together. The APK below was compiled from Ares
+**`a5356e88ca67f610d3092526311bdf37568910a4`** and pinned fork
+**`8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b`**. The final documentation commit follows the
+compiled source and changes only documentation/evidence. Raw logs, JSON streams, XML, databases and
+full-size screenshots are ignored under `build/final-verification/`; machine-readable results are
+in [`ng-mobile-a5356e88-final-evidence.json`](ng-mobile-a5356e88-final-evidence.json).
+
+### Wheels, tests and analyzer
+
+- All six native wheels were copied into `build/runtime-cache/wheels` and matched the artifact lock's
+  byte counts and SHA-256 values. An isolated `pip download --require-hashes --only-binary=:all:
+  --platform android_24_arm64_v8a` resolved **84/84** locked wheels; every downloaded hash matched,
+  including cffi 2.1.1, cryptography 50.0.2, rpds-py 2026.9.1, google-auth 2.62.0 and
+  azure-identity 1.26.0.
+- Full `python_tests` discovery: **104 run, 104 passed, 0 skipped**, exit 0, using an exact fork
+  archive and a dependency-complete isolated Hermes venv. An initial reused-venv attempt had one
+  failure because `azure.identity` was absent; that environment was corrected and the entire suite
+  rerun. Background-work, standalone-wire and probe-lock suites all passed.
+- Kotlin JVM: runtime **52/52**, app local-runtime **115/115**, app remote-only **115/115**; every
+  lane had zero failures/errors/skips and exit 0.
+- Flutter expanded requested selection, **38 files / 38 loaded suites**: **688 visible = 674 pass +
+  the same 14 documented failures**, 42 hidden, 0 skipped, 0 unfinished, 14 error events, terminal
+  `done.success=false`, exit 1. Exact failed-name comparison produced **0 new and 0 missing** known
+  failures. This is a targeted selection, not the whole Flutter repository suite.
+- Whole `flutter analyze --no-pub --fatal-infos`: **exit 0, No issues found**.
+
+### APK identity and packaging
+
+| Field | Verified value |
+|---|---|
+| Candidate | `build/apk-candidate/ares-a5356e88-localdebug.apk` |
+| Bytes | **188843084** |
+| SHA-256 | **`07321f304b20e8042697c36025baf49131e6067d2426a2e4ecaa4570e357fb38`** |
+| Package / label | `com.hermesagent.ares.localdebug` / **Ares Local Test** |
+| Version / ABI | 5005, `5.0.5-local-debug` / arm64-v8a only |
+| Signature | apksigner exit 0, Android Debug cert `2e1c9444…eff7` |
+| ZIP alignment | `zipalign -c -P 16 -v 4` exit 0 |
+| ELF alignment | **91/91**, zero below 16 KB, including nested cffi, cryptography and rpds |
+| Runtime | Stored archive SHA `de3ba209…f782`, exact lock/fork manifest match |
+| GGUF entries | **0**; existing app-private model reused |
+| Installed artifact | emulator `base.apk` SHA-256 exactly matches candidate |
+
+### Emulator observations
+
+Only `com.hermesagent.ares.localdebug` was installed/launched. The shared emulator also had
+MedScript activity from another session; the input helper refused input whenever Ares was not
+top-resumed. No input was intentionally sent to MedScript or any other app.
+
+1. **Local Qwen and meter.** Fresh local turns really ran on the JNI model. The first named five
+   fruits and ended at **Last 1.4 tok/s**. A longer turn showed **Current 1.1 tok/s** in the live UI
+   dump and **Current 1.6 tok/s** in its screenshot a moment later, then **Last 1.8 tok/s**. The
+   second answer was weak (eleven names and repeated papaya instead of twelve unique fruits), which
+   is reported rather than treated as a model-quality pass. Vision confirmed the speed value's own
+   right-justified slot and no clipping. [Current meter](mobile-full-integration-images/a5356e88-local-current.png).
+2. **Approved cloud tool and transcript receipt.** A **fresh cloud-only** chat used the scripted
+   host-stub through `adb reverse tcp:18799`. `python demo` requested `python3 -c 'print(2**10)'`;
+   **Allow once** produced **1024 / exit_code 0**. Immediately after settlement, after explicit
+   history reload, and after cold process restart plus fresh socket reconnect, vision/UI dumps showed
+   one `python demo`, one final assistant, and no match/outcome-unconfirmed banner. Durable history
+   contained exactly **four rows: user, assistant tool-call, one terminal result, final assistant**.
+   [Settled receipt](mobile-full-integration-images/a5356e88-cloud-receipt.png).
+   A separate chat that had earlier local turns and was then switched to the stub **did not pass**:
+   it retained duplicate prompt/received material and the unconfirmed banner after its approved
+   1024 turn. The fresh-cloud receipt fix is proven; mixed-model history remains a limitation.
+3. **Background cloud completion.** A 60-second streamed `slow demo` held runtime FGS id **18501**,
+   type **specialUse / 0x40000000**, channel `hermes_runtime_work`, both while visible and while the
+   launcher was top-resumed. The separate keepalive notification is not counted as this service.
+   The runtime notification title and body were both **“Hermes is working.”**
+   [Notification](mobile-full-integration-images/a5356e88-background-notification.png).
+   Before returning to Ares, the app-private database already held `Working slowly: part0 … part29
+   SLOW-DONE` with `finish_reason=stop`. Returning showed one prompt, one SLOW-DONE reply,
+   **Last 1.4 tok/s**, and no warning. [Completed turn](mobile-full-integration-images/a5356e88-background-complete.png).
+4. **Phone status.** With the previous cleanup state, new sessions offered 18 non-phone tools and
+   correctly reported that `phone_status` was unavailable. After enabling phone-use master, restoring
+   only Ares's accessibility component setting and cold-restarting, the next session offered **38
+   tools**. The stub issued `phone_status` and received `ok:true`, `master_enabled:true`, categories
+   `screen_read/screen_control/apps`, SDK 35, `accessibility_connected:false`, and no notification
+   listener. No state-changing phone action or screen control was attempted in this final pass.
+5. **Native crypto child process.** The latest cold start's automatic child-CPython self-check had
+   `ok:true`, return code 0, parent pid **24107** equal to `:local_hermes`, CPython 3.14.8 and OpenSSL
+   3.5.9. It passed cffi allocation, RSA PKCS#8 load/sign/verify, Fernet, Google service-account JWT
+   signing, Azure/MSAL construction, rpds `HashTrieMap`, and Vertex/Azure adapter imports, with
+   **0 network requests**. Package-UID logcat contained **0 FATAL EXCEPTION / 0 Fatal signal**.
+
+Ares is force-stopped, phone-use master is off, accessibility settings were restored to their prior
+`null` / disabled state, the host stub is stopped, and no adb reverse mapping remains. The dummy
+host-stub endpoint and on-device GGUF remain for reproducibility. No real cloud account/OAuth or
+physical-phone validation was performed; no autonomous post-process-death wake, general always-on
+cron guarantee, complete MCP-extra support, thermal/LMK/battery or Play-policy claim is made.

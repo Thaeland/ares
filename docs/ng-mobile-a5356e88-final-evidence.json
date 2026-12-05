@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "ares_apk_source_commit": "a5356e88ca67f610d3092526311bdf37568910a4",
+  "hermes_fork_commit": "8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b",
+  "wheel_cache": {
+    "native_wheels_hash_verified": 6,
+    "pip_require_hashes_exit": 0,
+    "locked_hashes": 84,
+    "downloaded_wheels": 84,
+    "all_hashes_match": true,
+    "required_versions": {
+      "cffi": "2.1.1",
+      "cryptography": "50.0.2",
+      "rpds_py": "2026.9.1",
+      "google-auth": "2.62.0",
+      "azure-identity": "1.26.0"
+    }
+  },
+  "python": {
+    "exit": 0,
+    "run": 104,
+    "passed": 104,
+    "failed": 0,
+    "skipped": 0,
+    "environment": "isolated dependency-complete Hermes venv plus exact git archive of the pinned fork",
+    "initial_reused_venv_failure": "104 run, 1 failure: missing azure.identity; corrected the isolated environment and reran full discovery"
+  },
+  "kotlin": {
+    "runtime": {"exit": 0, "tests": 52, "failures": 0, "errors": 0, "skipped": 0},
+    "app_local": {"exit": 0, "tests": 115, "failures": 0, "errors": 0, "skipped": 0},
+    "app_remote": {"exit": 0, "tests": 115, "failures": 0, "errors": 0, "skipped": 0}
+  },
+  "flutter": {
+    "files": 38,
+    "suites_loaded": 38,
+    "exit": 1,
+    "visible": 688,
+    "passed": 674,
+    "failed": 14,
+    "hidden": 42,
+    "skipped": 0,
+    "error_events": 14,
+    "unfinished": 0,
+    "terminal_done": true,
+    "terminal_success": false,
+    "new_failed_names": [],
+    "missing_known_failed_names": [],
+    "failed_names": [
+      "/btw on a new chat creates its session first and a replayed answer shows once",
+      "NextGen attachment chips retain keyboard-accessible reordering",
+      "NextGen discards stale breakdown on chat swap, queues turn-end refresh while in-flight, and suppresses -32601 until reconnect",
+      "NextGen live session.usage updates meter over stale breakdown and ignores billing-only usage",
+      "NextGen tiny IME viewport yields transcript space to controls",
+      "PROBE NG1 /btw: prompt.btw is sent and its btw.complete answer reaches the chat",
+      "PROBE NG2 /background: background.complete result reaches the chat",
+      "PROBE NG3 Retry on the failure card after the gateway accepted the turn does not submit the prompt a second time",
+      "Retry of an accepted turn regenerates it in place with its durable row",
+      "Retry without a durable row sends nothing and never replaces a newer draft",
+      "actual info without base_url protects named endpoint",
+      "api_url and user-defined catalogue rows cannot be assigned in either scope",
+      "missing mTLS identity is safely retryable and disposable",
+      "the status layout choice is kept across chats and the breakdown refreshes after each turn"
+    ]
+  },
+  "analyze": {"exit": 0, "result": "No issues found"},
+  "apk": {
+    "file": "build/apk-candidate/ares-a5356e88-localdebug.apk",
+    "bytes": 188843084,
+    "sha256": "07321f304b20e8042697c36025baf49131e6067d2426a2e4ecaa4570e357fb38",
+    "installed_sha256_matches": true,
+    "package": "com.hermesagent.ares.localdebug",
+    "label": "Ares Local Test",
+    "version_code": 5005,
+    "version_name": "5.0.5-local-debug",
+    "abis": ["arm64-v8a"],
+    "signature_exit": 0,
+    "signer": "Android Debug",
+    "signer_sha256": "2e1c94446d3c1d33f843ca3b5425c6dfd1383bbd5fc3408d0c3039278715eff7",
+    "zipalign_16kb_exit": 0,
+    "elf_objects": 91,
+    "elf_below_16kb": 0,
+    "crypto_elfs_checked": ["_cffi_backend", "cryptography _rust.abi3", "rpds"],
+    "runtime_sha256": "de3ba209cd2f9f0bd8af5c7ee26bb9aa2e32f9b199d57422edd013b65084f782",
+    "runtime_matches_lock": true,
+    "runtime_stored": true,
+    "gguf_entries": 0
+  },
+  "e2e": {
+    "device": "emulator-5580 (shared AVD), API 35",
+    "physical_phone": false,
+    "local_qwen": {
+      "first_reply": "apple, banana, orange, grapefruit, and strawberry",
+      "first_last_tok_s": 1.4,
+      "second_reply_observation": "listed eleven names with papaya duplicated despite requesting twelve unique fruits",
+      "current_tok_s_ui_dump": 1.1,
+      "current_tok_s_screenshot": 1.6,
+      "last_tok_s": 1.8,
+      "speed_slot_right_justified": true,
+      "clipping": false
+    },
+    "cloud_tool_fresh_chat": {
+      "provider": "scripted host-stub over adb reverse; no real cloud account",
+      "approval": "Allow once for python3 -c print(2**10)",
+      "output": "1024",
+      "tool_exit": 0,
+      "durable_row_count": 4,
+      "durable_roles": ["user", "assistant", "tool", "assistant"],
+      "terminal_tool_rows": 1,
+      "visible_user_prompt_count": 1,
+      "visible_final_assistant_count": 1,
+      "outcome_unconfirmed_after_completion": false,
+      "outcome_unconfirmed_after_history_reload": false,
+      "outcome_unconfirmed_after_cold_process_and_fresh_socket_reconnect": false
+    },
+    "mixed_local_to_cloud_chat": {
+      "passed": false,
+      "observation": "duplicate prompt/received material and outcome-unconfirmed banner remained after an approved 1024 tool turn"
+    },
+    "background_cloud_turn": {
+      "fgs_foreground_while_visible": true,
+      "fgs_foreground_while_launcher_top_resumed": true,
+      "notification_id": 18501,
+      "foreground_service_type": "specialUse / 0x40000000",
+      "notification_channel": "hermes_runtime_work",
+      "notification_title": "Hermes is working",
+      "notification_body": "Hermes is working",
+      "database_completed_while_launcher_top_resumed": true,
+      "final_text": "Working slowly: part0 through part29 SLOW-DONE",
+      "returned_last_tok_s": 1.4,
+      "returned_outcome_unconfirmed": false
+    },
+    "phone_status": {
+      "model_tool_round_trip": true,
+      "tools_offered_after_runtime_restart": 38,
+      "ok": true,
+      "master_enabled": true,
+      "enabled_categories": ["screen_read", "screen_control", "apps"],
+      "accessibility_connected": false,
+      "notification_listener_connected": false,
+      "sdk_int": 35,
+      "foreground_package": null
+    },
+    "native_crypto_selftest": {
+      "ok": true,
+      "returncode": 0,
+      "parent_pid": 24107,
+      "parent_pid_matches_runtime": true,
+      "python": "3.14.8",
+      "openssl": "3.5.9",
+      "cffi_buffer_roundtrip": true,
+      "rsa_pkcs8_load_sign_verify": true,
+      "fernet_roundtrip": true,
+      "google_service_account_jwt_assertion": true,
+      "azure_client_secret_credential_constructed": true,
+      "rpds_map_operation": true,
+      "vertex_adapter_google_auth": true,
+      "azure_identity_adapter_import": true,
+      "network_requests": 0
+    },
+    "crashes_in_uid_logcat": {"fatal_exception": 0, "fatal_signal": 0}
+  },
+  "cleanup": {
+    "ares_force_stopped": true,
+    "phone_use_master_off": true,
+    "accessibility_services_restored_to_null": true,
+    "accessibility_enabled": 0,
+    "adb_reverse_mappings": 0,
+    "stub_stopped": true
+  },
+  "committed_images": [
+    "docs/mobile-full-integration-images/a5356e88-local-current.png",
+    "docs/mobile-full-integration-images/a5356e88-cloud-receipt.png",
+    "docs/mobile-full-integration-images/a5356e88-background-notification.png",
+    "docs/mobile-full-integration-images/a5356e88-background-complete.png"
+  ],
+  "remaining_limits": [
+    "No real cloud account, OAuth, token refresh or billable provider request; the model was scripted.",
+    "No physical phone, thermal, LMK, battery or Play specialUse-policy validation.",
+    "A mixed local-to-cloud chat with earlier local turns still exhibited duplicate received material and an unconfirmed outcome; the fresh cloud-only receipt path passed completion, reload and cold reconnect.",
+    "phone_status passed with accessibility_connected=false; no screen-control or other state-changing phone action was exercised in this final pass.",
+    "Autonomous work is observed by polling; no autonomous wake after process death or OS suspension is guaranteed.",
+    "Targeted Flutter selection only, not the entire Flutter repository suite; the same 14 documented failures remain."
+  ]
+}
