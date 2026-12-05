@@ -404,12 +404,13 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
                         percentPainter.width.ceilToDouble() + 8,
                       );
                       percentPainter.dispose();
-                      final speedMax = (constraints.maxWidth -
-                              minContext -
-                              gap -
-                              chevronGap -
-                              chevron)
-                          .clamp(0.0, double.infinity);
+                      final speedMax =
+                          (constraints.maxWidth -
+                                  minContext -
+                                  gap -
+                                  chevronGap -
+                                  chevron)
+                              .clamp(0.0, double.infinity);
                       return Row(
                         children: [
                           Expanded(

@@ -29,6 +29,9 @@ _CP_TAG_RE = re.compile(r"^cp(\d)(\d+)$")
 # label, e.g. gateway.context.category.*); TUI/desktop surfaces (<lang>.tui.yaml, _keys.*.json) are
 # client-side catalogs the mobile runtime never renders.
 _LOCALE_DATA_DIR = "locales"
+# Ares-owned Hermes plugins shipped inside the runtime archive (tools/local_runtime/runtime_archive.py);
+# the device installs them under $HERMES_HOME/plugins (ares_local_runtime.mobile_config).
+ARES_BUNDLED_PLUGINS_DIR = "ares_plugins"
 _CORE_LOCALE_RE = re.compile(r"^[a-z]{2,3}(?:-[a-z]+)?\.yaml$")
 
 # Matches [tool.setuptools.packages.find] in NousResearch/hermes-agent pyproject.toml.
@@ -242,7 +245,7 @@ def _is_staged_runtime_member(rel_path: str) -> bool:
     top = parts[0]
     if top == _LOCALE_DATA_DIR:
         return len(parts) == 2 and bool(_CORE_LOCALE_RE.fullmatch(parts[1]))
-    if top not in HERMES_RUNTIME_PACKAGES:
+    if top not in HERMES_RUNTIME_PACKAGES and top != ARES_BUNDLED_PLUGINS_DIR:
         return False
     lower = rel_path.lower()
     if any(lower.endswith(ext) for ext in _DISALLOWED_BINARY_SUFFIXES):
@@ -349,7 +352,8 @@ def bundle_hermes_worktree(
         rel_dir = Path(root).relative_to(src_root)
         # Prune non-runtime top-level dirs and __pycache__ / .git immediately.
         if rel_dir == Path("."):
-            dirs[:] = sorted(d for d in dirs if d in HERMES_RUNTIME_PACKAGES or d == _LOCALE_DATA_DIR)
+            dirs[:] = sorted(d for d in dirs if d in HERMES_RUNTIME_PACKAGES or d in (
+                _LOCALE_DATA_DIR, ARES_BUNDLED_PLUGINS_DIR))
         else:
             dirs[:] = sorted(d for d in dirs if d != "__pycache__" and not d.startswith("."))
 

@@ -76,7 +76,8 @@ class MergedConfigTests(unittest.TestCase):
         info = self._write(41000, "k1")
         self.assertTrue(info["created"])
         cfg = _yaml_load(self.home / "config.yaml")
-        self.assertEqual(cfg["model"], {"provider": "ares-local", "default": MODEL})
+        # model.context_length pins the on-device default's real window (fork per-model tool gate).
+        self.assertEqual(cfg["model"], {"provider": "ares-local", "default": MODEL, "context_length": 2048})
         provider = cfg["providers"]["ares-local"]
         self.assertEqual(provider["base_url"], "http://127.0.0.1:41000/v1")
         self.assertEqual(provider["api_key"], "k1")
@@ -167,7 +168,7 @@ class MergedConfigTests(unittest.TestCase):
         info = self._write(43000, "k3")
         self.assertTrue(info["migrated_legacy_v1"])
         cfg = _yaml_load(self.home / "config.yaml")
-        self.assertEqual(cfg["model"], {"provider": "ares-local", "default": MODEL})
+        self.assertEqual(cfg["model"], {"provider": "ares-local", "default": MODEL, "context_length": 2048})
         self.assertNotIn("platform_toolsets", cfg)
         self.assertEqual(cfg["providers"]["ares-local"]["base_url"], "http://127.0.0.1:43000/v1")
 

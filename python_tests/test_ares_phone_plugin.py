@@ -130,10 +130,15 @@ class AresPhonePluginTest(unittest.TestCase):
         self.assertEqual(json.loads(self.call("phone_status"))["error"], "phone_bridge_error")
 
     def test_without_the_core_seam_the_real_ask_reports_unavailable(self):
-        tools_mod.ask = self._orig  # agent.client_tools is not importable in this interpreter
-        out = json.loads(self.call("phone_status"))
-        self.assertFalse(out["ok"])
-        self.assertFalse(tools_mod.check_client_tools_supported())
+        tools_mod.ask = self._orig
+        # A Hermes without the client-toolsets seam: agent.client_tools is not importable (masked
+        # explicitly, since other tests in this process may put a patched Hermes on sys.path).
+        from unittest import mock
+
+        with mock.patch.dict(sys.modules, {"agent.client_tools": None}):
+            out = json.loads(self.call("phone_status"))
+            self.assertFalse(out["ok"])
+            self.assertFalse(tools_mod.check_client_tools_supported())
 
     def test_screenshot_returns_multimodal_envelope(self):
         out = self.call("phone_screenshot")

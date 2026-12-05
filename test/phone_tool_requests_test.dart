@@ -201,16 +201,19 @@ void main() {
     expect(value(0)['error'], 'phone_use_unsupported');
   });
 
-  test('an unanswered approval times out into a refusal, never a hang', () async {
-    gateway.debugRequest(req('open_app', args: {'app': 'Clock'}));
-    await settle();
-    expect(owner.request, isNotNull);
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    await settle();
-    expect(value(0)['error'], 'approval_timeout');
-    expect(owner.request, isNull);
-    expect(phone.executed, isEmpty);
-  });
+  test(
+    'an unanswered approval times out into a refusal, never a hang',
+    () async {
+      gateway.debugRequest(req('open_app', args: {'app': 'Clock'}));
+      await settle();
+      expect(owner.request, isNotNull);
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await settle();
+      expect(value(0)['error'], 'approval_timeout');
+      expect(owner.request, isNull);
+      expect(phone.executed, isEmpty);
+    },
+  );
 
   test('a cancelled request cannot be approved afterwards', () async {
     gateway.debugRequest(req('tap', args: {'element_id': 'e1'}));
@@ -241,7 +244,10 @@ void main() {
     final id = owner.request!.request.id;
     owner.dispose();
     owner = NgChatController(gateway, sessionId: 'stored-own', title: 'Own');
-    expect(await PhoneToolRequestBroker.instance.decide(id, allow: true), isFalse);
+    expect(
+      await PhoneToolRequestBroker.instance.decide(id, allow: true),
+      isFalse,
+    );
     expect(phone.executed, isEmpty);
   });
 

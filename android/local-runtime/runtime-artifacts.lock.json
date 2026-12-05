@@ -4,14 +4,17 @@
   "hermes_fork": {
     "upstream_repository": "https://github.com/NousResearch/hermes-agent",
     "upstream_base_commit": "13bed071c448c7b2d63a89cc1db1eae2005aaf35",
-    "fork_branch": "feat/ares-generation-speed",
-    "fork_commit": "de9a4a4936e3b32d5c32757630347ad2d8db3359",
+    "fork_branch": "feat/ares-mobile-full",
+    "fork_commit": "8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b",
     "published_upstream": false,
     "archive_name": "hermes-mobile-runtime.tgz",
-    "archive_bytes": 17551102,
-    "archive_sha256": "8994e1c8574d66a988e904db58244e427d41220b8899ca3c3440cc7f5ff88a9a",
-    "file_count": 3394,
-    "license": "MIT"
+    "archive_bytes": 17565410,
+    "archive_sha256": "de3ba209cd2f9f0bd8af5c7ee26bb9aa2e32f9b199d57422edd013b65084f782",
+    "file_count": 3399,
+    "license": "MIT",
+    "bundled_plugins": {
+      "ares_phone": "5559b8691c1de1b478db7f75d26cd72ab526d80a4424131a46df463de6daeac9"
+    }
   },
   "llama_jni": {
     "abi": "arm64-v8a",

@@ -26,6 +26,8 @@ import '../core/utils/platform_capabilities.dart';
 import '../core/widgets/server_profile_sheet.dart';
 import '../core/workspace/profile_presentation_store.dart';
 import 'data/chat_controller.dart';
+import 'data/local_background_controller.dart';
+import 'data/local_background_work.dart';
 import 'data/nextgen_gateway.dart';
 import 'data/notification_approval_queue.dart';
 import 'nextgen_preferences.dart';
@@ -141,6 +143,14 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     pendingNotificationApprovals.addListener(_onNotificationAnswer);
     nextGenConnectionRequest.addListener(_onConnectionRequest);
     nextGenPushHint.addListener(_onPushHint);
+    LocalCloudBackgroundController.instance.addListener(
+      _syncLocalBackgroundWork,
+    );
+    // Re-assert the saved "keep working in background" choice to the native
+    // runtime (it may have restarted) so cloud turns can hold its service.
+    if (isLocalRuntimeBuild) {
+      unawaited(LocalCloudBackgroundController.instance.load());
+    }
     unawaited(_reload());
   }
 
@@ -304,6 +314,28 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       collect(entry.gateway);
     }
     nextGenOngoingActivities.value = activities;
+    _syncLocalBackgroundWork();
+  }
+
+  /// Cloud-model turns on the on-device account hold the native background
+  /// service while the user allows background work (see
+  /// [LocalBackgroundWorkSync]); on-device-model turns never do.
+  void _syncLocalBackgroundWork() {
+    final gateways = <NextGenGateway>[
+      ?_gateway,
+      for (final entry in _retained.values) entry.gateway,
+    ];
+    LocalBackgroundWorkSync.instance.sync(
+      localCloudWorkItems([
+        for (final gw in gateways)
+          if (!gw.isDisposed)
+            LocalWorkAccount(
+              connectionId: gw.connection.id,
+              isLocalDevice: gw.connection.isLocalDevice,
+              chats: gw.trackedChats,
+            ),
+      ], providerOf: (chat) => chat is NgChatController ? chat.provider : null),
+    );
   }
 
   void _onPushHint() {
@@ -564,6 +596,9 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     pendingNotificationApprovals.removeListener(_onNotificationAnswer);
     nextGenConnectionRequest.removeListener(_onConnectionRequest);
     nextGenPushHint.removeListener(_onPushHint);
+    LocalCloudBackgroundController.instance.removeListener(
+      _syncLocalBackgroundWork,
+    );
     _gateway?.removeActivityListener(_syncNextGenTurnActive);
     _gateway?.dispose();
     _gateway = null;

@@ -37,13 +37,17 @@ Future<List<Map<String, dynamic>>> _capabilityCalls({
       if (frame['method'] != 'client.capabilities') return;
       final params = Map<String, dynamic>.from(frame['params'] as Map);
       calls.add(params);
-      final unknownKey = !backendSupports && params.containsKey('client_toolsets');
+      final unknownKey =
+          !backendSupports && params.containsKey('client_toolsets');
       socket.add(
         jsonEncode({
           'jsonrpc': '2.0',
           'id': frame['id'],
           if (unknownKey)
-            'error': {'code': 4000, 'message': 'client_toolsets: Extra inputs are not permitted'}
+            'error': {
+              'code': 4000,
+              'message': 'client_toolsets: Extra inputs are not permitted',
+            }
           else
             'result': {
               'server_requests': ['client.tool'],
@@ -72,21 +76,35 @@ Future<List<Map<String, dynamic>>> _capabilityCalls({
 }
 
 void main() {
-  test('declares phone in its own call when backend supports it and phone use is on', () async {
-    final calls = await _capabilityCalls(backendSupports: true, phoneOn: true);
-    expect(calls.first, {'server_requests': true}, reason: 'never mixed into the first call');
-    expect(calls, hasLength(2));
-    expect(calls[1], {
-      'client_toolsets': ['phone'],
-    });
-  });
+  test(
+    'declares phone in its own call when backend supports it and phone use is on',
+    () async {
+      final calls = await _capabilityCalls(
+        backendSupports: true,
+        phoneOn: true,
+      );
+      expect(calls.first, {
+        'server_requests': true,
+      }, reason: 'never mixed into the first call');
+      expect(calls, hasLength(2));
+      expect(calls[1], {
+        'client_toolsets': ['phone'],
+      });
+    },
+  );
 
-  test('no declaration to a backend without client toolsets (older Hermes)', () async {
-    final calls = await _capabilityCalls(backendSupports: false, phoneOn: true);
-    expect(calls, [
-      {'server_requests': true},
-    ]);
-  });
+  test(
+    'no declaration to a backend without client toolsets (older Hermes)',
+    () async {
+      final calls = await _capabilityCalls(
+        backendSupports: false,
+        phoneOn: true,
+      );
+      expect(calls, [
+        {'server_requests': true},
+      ]);
+    },
+  );
 
   test('no declaration while phone use is off or unsupported', () async {
     final calls = await _capabilityCalls(backendSupports: true, phoneOn: false);

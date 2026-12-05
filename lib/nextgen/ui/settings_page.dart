@@ -807,16 +807,22 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 ],
               ),
             ),
+            // Phone use is its own section: it serves remote Hermes servers
+            // too, not only the on-device runtime above.
             const SizedBox(height: 8),
+            const NgSectionLabel('Phone use'),
             NgCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: NgRow(
                 key: const ValueKey('ng-settings-phone-use'),
                 icon: Icons.touch_app_rounded,
                 title: 'Phone use',
-                subtitle: 'Let Hermes (on this phone or a remote server) use this phone',
+                subtitle:
+                    'Let Hermes (on this phone or a remote server) use this phone',
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const PhoneUseSettingsPage()),
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PhoneUseSettingsPage(),
+                  ),
                 ),
               ),
             ),

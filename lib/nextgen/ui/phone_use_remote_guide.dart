@@ -19,7 +19,8 @@ class PhoneUseRemoteGuidePage extends StatefulWidget {
   );
 
   @override
-  State<PhoneUseRemoteGuidePage> createState() => _PhoneUseRemoteGuidePageState();
+  State<PhoneUseRemoteGuidePage> createState() =>
+      _PhoneUseRemoteGuidePageState();
 }
 
 class _PhoneUseRemoteGuidePageState extends State<PhoneUseRemoteGuidePage> {
@@ -29,12 +30,16 @@ class _PhoneUseRemoteGuidePageState extends State<PhoneUseRemoteGuidePage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Uncached: a tiny file, and never a Future shared across widget lifetimes.
-    _text ??= DefaultAssetBundle.of(context).loadString(PhoneUseRemoteGuidePage.assetPath, cache: false);
+    _text ??= DefaultAssetBundle.of(
+      context,
+    ).loadString(PhoneUseRemoteGuidePage.assetPath, cache: false);
   }
 
   Future<void> _openGitHub() async {
-    final ok = await launchUrl(PhoneUseRemoteGuidePage.githubUrl, mode: LaunchMode.externalApplication)
-        .catchError((_) => false);
+    final ok = await launchUrl(
+      PhoneUseRemoteGuidePage.githubUrl,
+      mode: LaunchMode.externalApplication,
+    ).catchError((_) => false);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open the browser.')),
@@ -64,9 +69,16 @@ class _PhoneUseRemoteGuidePageState extends State<PhoneUseRemoteGuidePage> {
         future: _text,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(child: Text('The setup guide could not be loaded.', style: NgType.body.copyWith(color: c.text2)));
+            return Center(
+              child: Text(
+                'The setup guide could not be loaded.',
+                style: NgType.body.copyWith(color: c.text2),
+              ),
+            );
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
           return MarkdownFilePreview(text: snap.data!);
         },
       ),

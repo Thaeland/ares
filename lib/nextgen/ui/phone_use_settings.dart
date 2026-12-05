@@ -25,23 +25,64 @@ class PhoneUseSettingsPage extends StatefulWidget {
 
 class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
     with WidgetsBindingObserver {
-  PhoneUsePlatform get _platform => widget.platform ?? PhoneUsePlatform.instance;
+  PhoneUsePlatform get _platform =>
+      widget.platform ?? PhoneUsePlatform.instance;
   PhoneUseStatus? _status;
   List<Map<String, Object?>> _audit = const [];
   bool _saving = false;
   int _generation = 0;
 
   static const _labels = <String, (String, String, IconData)>{
-    PhoneCategories.screenRead: ('Read the screen', 'What is on screen and screenshots (needs the accessibility service)', Icons.visibility_outlined),
-    PhoneCategories.screenControl: ('Control the screen', 'Tap, type, swipe, scroll, back/home', Icons.touch_app_outlined),
-    PhoneCategories.apps: ('Open apps and links', 'Launch apps by name, open web links', Icons.apps_outlined),
-    PhoneCategories.calendar: ('Calendar', 'Read events; new events open in your calendar to save', Icons.event_outlined),
-    PhoneCategories.contacts: ('Contacts', 'Search names, numbers and emails', Icons.contacts_outlined),
-    PhoneCategories.messaging: ('SMS and call drafts', 'Opens a draft or the dialer; you press Send/Call', Icons.sms_outlined),
-    PhoneCategories.alarms: ('Alarms and timers', 'Opens the Clock app with the alarm or timer', Icons.alarm_outlined),
-    PhoneCategories.location: ('Location', 'Last known location (no GPS is switched on)', Icons.place_outlined),
-    PhoneCategories.notifications: ('Notifications', 'Read current notifications (needs notification access)', Icons.notifications_outlined),
-    PhoneCategories.clipboard: ('Clipboard', 'Read and copy text', Icons.content_paste_outlined),
+    PhoneCategories.screenRead: (
+      'Read the screen',
+      'What is on screen and screenshots (needs the accessibility service)',
+      Icons.visibility_outlined,
+    ),
+    PhoneCategories.screenControl: (
+      'Control the screen',
+      'Tap, type, swipe, scroll, back/home',
+      Icons.touch_app_outlined,
+    ),
+    PhoneCategories.apps: (
+      'Open apps and links',
+      'Launch apps by name, open web links',
+      Icons.apps_outlined,
+    ),
+    PhoneCategories.calendar: (
+      'Calendar',
+      'Read events; new events open in your calendar to save',
+      Icons.event_outlined,
+    ),
+    PhoneCategories.contacts: (
+      'Contacts',
+      'Search names, numbers and emails',
+      Icons.contacts_outlined,
+    ),
+    PhoneCategories.messaging: (
+      'SMS and call drafts',
+      'Opens a draft or the dialer; you press Send/Call',
+      Icons.sms_outlined,
+    ),
+    PhoneCategories.alarms: (
+      'Alarms and timers',
+      'Opens the Clock app with the alarm or timer',
+      Icons.alarm_outlined,
+    ),
+    PhoneCategories.location: (
+      'Location',
+      'Last known location (no GPS is switched on)',
+      Icons.place_outlined,
+    ),
+    PhoneCategories.notifications: (
+      'Notifications',
+      'Read current notifications (needs notification access)',
+      Icons.notifications_outlined,
+    ),
+    PhoneCategories.clipboard: (
+      'Clipboard',
+      'Read and copy text',
+      Icons.content_paste_outlined,
+    ),
   };
 
   @override
@@ -68,7 +109,9 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
     final status = await _platform.status();
     var audit = const <Map<String, Object?>>[];
     if (status.supported) {
-      audit = await _platform.audit(limit: 50).catchError((_) => const <Map<String, Object?>>[]);
+      audit = await _platform
+          .audit(limit: 50)
+          .catchError((_) => const <Map<String, Object?>>[]);
     }
     if (!mounted || generation != _generation) return;
     setState(() {
@@ -163,7 +206,10 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Let Hermes use this phone', style: NgType.heading.copyWith(color: c.text)),
+        Text(
+          'Let Hermes use this phone',
+          style: NgType.heading.copyWith(color: c.text),
+        ),
         const SizedBox(height: 8),
         Text(
           'Hermes can read the screen, tap and type for you, and use your calendar, contacts, '
@@ -184,7 +230,9 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
           style: TextButton.styleFrom(padding: EdgeInsets.zero),
           onPressed: _openGuide,
           icon: const Icon(Icons.menu_book_outlined, size: 18),
-          label: const Text('How to set up phone use on a remote Hermes server'),
+          label: const Text(
+            'How to set up phone use on a remote Hermes server',
+          ),
         ),
       ],
     ),
@@ -201,17 +249,28 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
             : 'Off. Hermes cannot use this phone.',
       ),
       value: status.settings.masterEnabled,
-      onChanged: _saving ? null : (v) => _save(status.settings.copyWith(masterEnabled: v)),
+      onChanged: _saving
+          ? null
+          : (v) => _save(status.settings.copyWith(masterEnabled: v)),
     ),
   );
 
   Widget _access(NgColors c, PhoneUseStatus s) {
-    Widget row(String key, String title, bool ok, String okText, String fixText, VoidCallback fix) => NgRow(
+    Widget row(
+      String key,
+      String title,
+      bool ok,
+      String okText,
+      String fixText,
+      VoidCallback fix,
+    ) => NgRow(
       key: ValueKey(key),
       icon: ok ? Icons.check_circle_outline : Icons.error_outline,
       title: title,
       subtitle: ok ? okText : fixText,
-      trailing: ok ? null : TextButton(onPressed: fix, child: const Text('Open')),
+      trailing: ok
+          ? null
+          : TextButton(onPressed: fix, child: const Text('Open')),
       onTap: ok ? null : fix,
     );
     final perms = s.permissions;
@@ -219,18 +278,46 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Column(
         children: [
-          row('phone-use-a11y', 'Accessibility service', s.accessibilityEnabled, 'On',
-              'Needed to read and control the screen. Turn on "Ares phone use".',
-              () => _platform.openAccessibilitySettings()),
-          row('phone-use-notifications', 'Notification access', s.notificationAccessEnabled, 'On',
-              'Optional: needed only to read notifications.', () => _platform.openNotificationAccessSettings()),
-          row('phone-use-calendar', 'Calendar permission', perms['calendar'] == true, 'Granted',
-              'Optional: needed to read events.', () => _platform.requestPermission('calendar')),
-          row('phone-use-contacts', 'Contacts permission', perms['contacts'] == true, 'Granted',
-              'Optional: needed to search contacts.', () => _platform.requestPermission('contacts')),
-          row('phone-use-location', 'Location permission', perms['location'] == true,
-              perms['locationFine'] == true ? 'Precise' : 'Approximate',
-              'Optional: needed for location.', () => _platform.requestPermission('location')),
+          row(
+            'phone-use-a11y',
+            'Accessibility service',
+            s.accessibilityEnabled,
+            'On',
+            'Needed to read and control the screen. Turn on "Ares phone use".',
+            () => _platform.openAccessibilitySettings(),
+          ),
+          row(
+            'phone-use-notifications',
+            'Notification access',
+            s.notificationAccessEnabled,
+            'On',
+            'Optional: needed only to read notifications.',
+            () => _platform.openNotificationAccessSettings(),
+          ),
+          row(
+            'phone-use-calendar',
+            'Calendar permission',
+            perms['calendar'] == true,
+            'Granted',
+            'Optional: needed to read events.',
+            () => _platform.requestPermission('calendar'),
+          ),
+          row(
+            'phone-use-contacts',
+            'Contacts permission',
+            perms['contacts'] == true,
+            'Granted',
+            'Optional: needed to search contacts.',
+            () => _platform.requestPermission('contacts'),
+          ),
+          row(
+            'phone-use-location',
+            'Location permission',
+            perms['location'] == true,
+            perms['locationFine'] == true ? 'Precise' : 'Approximate',
+            'Optional: needed for location.',
+            () => _platform.requestPermission('location'),
+          ),
         ],
       ),
     );
@@ -249,14 +336,19 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
             value: settings.enabled.contains(key),
             onChanged: _saving
                 ? null
-                : (v) => _save(settings.copyWith(
-                      enabled: {...settings.enabled}..removeWhere((e) => e == key)..addAll(v ? {key} : const {}),
+                : (v) => _save(
+                    settings.copyWith(
+                      enabled: {...settings.enabled}
+                        ..removeWhere((e) => e == key)
+                        ..addAll(v ? {key} : const {}),
                       allowWithoutAsking: v
                           ? settings.allowWithoutAsking
                           : ({...settings.allowWithoutAsking}..remove(key)),
-                    )),
+                    ),
+                  ),
           ),
-          if (settings.enabled.contains(key) && PhoneCategories.withActions.contains(key))
+          if (settings.enabled.contains(key) &&
+              PhoneCategories.withActions.contains(key))
             Padding(
               padding: const EdgeInsets.only(left: 56),
               child: CheckboxListTile(
@@ -266,11 +358,13 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
                 value: settings.allowWithoutAsking.contains(key),
                 onChanged: _saving
                     ? null
-                    : (v) => _save(settings.copyWith(
+                    : (v) => _save(
+                        settings.copyWith(
                           allowWithoutAsking: {...settings.allowWithoutAsking}
                             ..removeWhere((e) => e == key)
                             ..addAll(v == true ? {key} : const {}),
-                        )),
+                        ),
+                      ),
               ),
             ),
         ],
@@ -280,7 +374,12 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
 
   Widget _auditList(NgColors c) {
     if (_audit.isEmpty) {
-      return NgCard(child: Text('No phone actions yet.', style: NgType.body.copyWith(color: c.text2)));
+      return NgCard(
+        child: Text(
+          'No phone actions yet.',
+          style: NgType.body.copyWith(color: c.text2),
+        ),
+      );
     }
     return NgCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

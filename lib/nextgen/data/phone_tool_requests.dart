@@ -28,7 +28,9 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
     this.approvalTimeout = const Duration(seconds: 120),
     bool observeLifecycle = true,
   }) : _platformOverride = platform,
-       _observeLifecycle = observeLifecycle; // ignore: prefer_initializing_formals
+       // Public test seam deliberately differs from the private stored field.
+       // ignore: prefer_initializing_formals
+       _observeLifecycle = observeLifecycle;
 
   static PhoneToolRequestBroker instance = PhoneToolRequestBroker();
 
@@ -101,13 +103,27 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
     pending.timer = Timer(approvalTimeout, () {
       if (_pending.remove(req.id) != pending) return;
       pending.owner.withdraw(req.id);
-      _answer(req, pending.owner, _refusal('approval_timeout', 'Nobody approved the phone action in Ares in time.'));
+      _answer(
+        req,
+        pending.owner,
+        _refusal(
+          'approval_timeout',
+          'Nobody approved the phone action in Ares in time.',
+        ),
+      );
     });
     _startObserving();
     if (!owner.present(call)) {
       // The owner could not show it (view gone): deny now, never leave it waiting.
       _drop(req.id);
-      _answer(req, owner, _refusal('user_denied', 'Ares could not show the approval for this phone action.'));
+      _answer(
+        req,
+        owner,
+        _refusal(
+          'user_denied',
+          'Ares could not show the approval for this phone action.',
+        ),
+      );
     }
   }
 
@@ -122,7 +138,11 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
     }
     _drop(requestId);
     if (!allow) {
-      _answer(pending.req, pending.owner, _refusal('user_denied', 'The user denied this phone action in Ares.'));
+      _answer(
+        pending.req,
+        pending.owner,
+        _refusal('user_denied', 'The user denied this phone action in Ares.'),
+      );
       return true;
     }
     await _execute(pending.req, pending.owner, pending.call);
@@ -143,8 +163,12 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden || state == AppLifecycleState.detached) {
-      denyAllPending('Ares went to the background before the phone action was approved.');
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      denyAllPending(
+        'Ares went to the background before the phone action was approved.',
+      );
     }
   }
 
@@ -172,29 +196,50 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
 
   Map<String, Object?>? _precheck(PhoneUseStatus status, String wire) {
     if (!status.supported) {
-      return _refusal('phone_use_unsupported', 'Phone use is not available on this device or Ares build.');
+      return _refusal(
+        'phone_use_unsupported',
+        'Phone use is not available on this device or Ares build.',
+      );
     }
     if (!status.settings.masterEnabled) {
-      return _refusal('phone_use_disabled', 'Phone use is turned off in Ares → Settings → Phone use.');
+      return _refusal(
+        'phone_use_disabled',
+        'Phone use is turned off in Ares → Settings → Phone use.',
+      );
     }
     final category = PhoneTools.categoryOf[wire];
     if (category != null && !status.settings.enabled.contains(category)) {
-      return _refusal('category_disabled', "The '$category' phone-use category is turned off in Ares settings.");
+      return _refusal(
+        'category_disabled',
+        "The '$category' phone-use category is turned off in Ares settings.",
+      );
     }
     return null;
   }
 
-  Future<void> _execute(NgServerRequest req, PhoneToolOwner owner, PhoneToolCall call) async {
+  Future<void> _execute(
+    NgServerRequest req,
+    PhoneToolOwner owner,
+    PhoneToolCall call,
+  ) async {
     // Never START an action for a chat/request that is no longer current.
     if (!_live(req, owner)) return;
-    final result = await _platform.execute(call.wire, call.args, timeout: call.timeout);
+    final result = await _platform.execute(
+      call.wire,
+      call.args,
+      timeout: call.timeout,
+    );
     // An action that ran is reported even if the view went away meanwhile,
     // but only on the request's own socket and only while it is still open.
     if (!owner.isOpen(req)) return;
     _answer(req, owner, result);
   }
 
-  void _answer(NgServerRequest req, PhoneToolOwner owner, Map<String, Object?> result) {
+  void _answer(
+    NgServerRequest req,
+    PhoneToolOwner owner,
+    Map<String, Object?> result,
+  ) {
     // A cancelled/answered/replaced request is never answered late.
     if (!owner.isOpen(req)) return;
     if (req.raw.respond({'value': jsonEncode(result)})) owner.settled(req.id);
@@ -214,24 +259,32 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
     }
 
     return switch (wire) {
-      'tap' => a['element_id'] != null
-          ? '${a['long_press'] == true ? 'Long-press' : 'Tap'} element ${q(a['element_id'], 20)}'
-          : '${a['long_press'] == true ? 'Long-press' : 'Tap'} at (${a['x']}, ${a['y']})',
-      'type' => 'Type ${(a['text'] ?? '').toString().length} characters: “${q(a['text'])}”',
-      'swipe' => 'Swipe from (${a['x1']}, ${a['y1']}) to (${a['x2']}, ${a['y2']})',
+      'tap' =>
+        a['element_id'] != null
+            ? '${a['long_press'] == true ? 'Long-press' : 'Tap'} element ${q(a['element_id'], 20)}'
+            : '${a['long_press'] == true ? 'Long-press' : 'Tap'} at (${a['x']}, ${a['y']})',
+      'type' =>
+        'Type ${(a['text'] ?? '').toString().length} characters: “${q(a['text'])}”',
+      'swipe' =>
+        'Swipe from (${a['x1']}, ${a['y1']}) to (${a['x2']}, ${a['y2']})',
       'scroll' => 'Scroll ${q(a['direction'], 10)}',
       'navigate' => 'Press ${q(a['action'], 20)}',
       'open_app' => 'Open the app “${q(a['app'], 60)}”',
       'open_url' => 'Open ${q(a['url'], 120)}',
-      'calendar_create' => 'Open Calendar with “${q(a['title'], 60)}” (you still tap Save)',
-      'sms_draft' => 'Open an SMS draft to ${q(a['to'], 60)} (you still press Send)',
-      'call_draft' => 'Open the dialer with ${q(a['number'], 40)} (you still press Call)',
+      'calendar_create' =>
+        'Open Calendar with “${q(a['title'], 60)}” (you still tap Save)',
+      'sms_draft' =>
+        'Open an SMS draft to ${q(a['to'], 60)} (you still press Send)',
+      'call_draft' =>
+        'Open the dialer with ${q(a['number'], 40)} (you still press Call)',
       'alarm' => switch (a['kind']) {
         'timer' => 'Start a ${a['seconds']} s timer',
         'show' => 'Show alarms',
-        _ => 'Set an alarm for ${a['hour']}:${(a['minute'] ?? 0).toString().padLeft(2, '0')}',
+        _ =>
+          'Set an alarm for ${a['hour']}:${(a['minute'] ?? 0).toString().padLeft(2, '0')}',
       },
-      'clipboard_write' => 'Copy ${(a['text'] ?? '').toString().length} characters to the clipboard',
+      'clipboard_write' =>
+        'Copy ${(a['text'] ?? '').toString().length} characters to the clipboard',
       _ => 'Run phone_$wire',
     };
   }
