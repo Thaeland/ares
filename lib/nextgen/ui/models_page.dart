@@ -9,6 +9,7 @@ import '../../core/models/fallback_config.dart';
 import '../../core/screens/nous_portal_screen.dart';
 import '../../core/screens/provider_oauth_screen.dart';
 import '../../core/services/connection_manager.dart';
+import '../../core/services/provider_oauth_flow_store.dart';
 import '../data/model_catalog.dart';
 import '../data/model_capabilities.dart';
 import '../data/model_settings_controller.dart';
@@ -16,6 +17,7 @@ import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 import 'model_choice_sheet.dart';
 import 'model_sheet.dart' show ngEfforts;
+import 'nextgen_scope.dart';
 import 'widgets.dart';
 
 /// The name and one-line description of a helper task. Hermes's own tasks
@@ -688,6 +690,7 @@ class _NgModelsPageState extends State<NgModelsPage> {
 
   List<Widget> _providerSection(BuildContext context) {
     final c = NgColors.of(context);
+    final preferences = NgScope.maybeOf(context)?.prefs;
     final catalog = _c.catalog;
     final conn = widget.connection;
     return [
@@ -738,6 +741,9 @@ class _NgModelsPageState extends State<NgModelsPage> {
                 ProviderOAuthScreen(
                   connection: conn,
                   dashboardClient: widget.client,
+                  flowStore: preferences == null
+                      ? null
+                      : ProviderOAuthFlowStore(preferences),
                   onProviderChanged: () {
                     unawaited(
                       NgModelCapabilities.of(widget.client).invalidate(),

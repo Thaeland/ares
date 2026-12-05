@@ -15,11 +15,13 @@ import '../../core/screens/model_admin_screen.dart';
 import '../../core/screens/provider_oauth_screen.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/model_admin.dart';
+import '../../core/services/provider_oauth_flow_store.dart';
 import '../../core/services/remote_model_admin.dart';
 import '../data/model_capabilities.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 import 'models_page.dart';
+import 'nextgen_scope.dart';
 import 'widgets.dart';
 
 class NgCloudProvidersPage extends StatefulWidget {
@@ -174,6 +176,7 @@ class _NgCloudProvidersPageState extends State<NgCloudProvidersPage> {
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
+    final preferences = NgScope.maybeOf(context)?.prefs;
     final keys = _keys;
     final width = MediaQuery.sizeOf(context).width;
     final side = math.max(16.0, (width - 720) / 2);
@@ -263,6 +266,9 @@ class _NgCloudProvidersPageState extends State<NgCloudProvidersPage> {
                     ProviderOAuthScreen(
                       connection: widget.connection,
                       dashboardClient: _client,
+                      flowStore: preferences == null
+                          ? null
+                          : ProviderOAuthFlowStore(preferences),
                       onProviderChanged: _changed,
                     ),
                   ),

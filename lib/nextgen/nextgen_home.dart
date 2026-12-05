@@ -18,8 +18,10 @@ import '../core/services/hermes_sign_in.dart';
 import '../core/services/normal_gateway_application_session.dart'
     show NormalGatewayChatActivity;
 import '../core/services/local_runtime_platform.dart';
+import '../core/screens/provider_oauth_screen.dart';
 import '../core/services/notification_approval_authority.dart';
 import '../core/services/notification_prefs.dart';
+import '../core/services/provider_oauth_flow_store.dart';
 import '../core/services/server_profile_switcher.dart';
 import '../core/services/turn_notification_service.dart';
 import '../core/utils/platform_capabilities.dart';
@@ -28,6 +30,7 @@ import '../core/workspace/profile_presentation_store.dart';
 import 'data/chat_controller.dart';
 import 'data/local_background_controller.dart';
 import 'data/local_background_work.dart';
+import 'data/model_capabilities.dart';
 import 'data/nextgen_gateway.dart';
 import 'data/notification_approval_queue.dart';
 import 'nextgen_preferences.dart';
@@ -115,6 +118,43 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       widget.localRuntime ?? LocalRuntimeController.instance;
 
   bool _coldStart = true;
+  late final ProviderOAuthFlowStore _oauthFlows = ProviderOAuthFlowStore(
+    _manager.prefs,
+  );
+  bool _oauthRestoreQueued = false;
+
+  MaterialPageRoute<void> _providerOAuthRoute(NextGenGateway gateway) {
+    return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'provider-oauth-return-route'),
+      builder: (_) => ProviderOAuthScreen(
+        connection: gateway.connection,
+        dashboardClient: gateway.dashboard,
+        flowStore: _oauthFlows,
+        onProviderChanged: () {
+          unawaited(NgModelCapabilities.of(gateway.dashboard).invalidate());
+        },
+      ),
+    );
+  }
+
+  void _queuePendingProviderRestore() {
+    if (_oauthRestoreQueued) return;
+    _oauthRestoreQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _oauthRestoreQueued = false;
+      if (!mounted || !_foreground) return;
+      final gateway = _gateway;
+      if (gateway == null || gateway.isDisposed) return;
+      final key = _oauthFlows.keyFor(gateway.connection);
+      if (_oauthFlows.read(gateway.connection) == null ||
+          ProviderOAuthScreen.hasMountedFlow(key)) {
+        return;
+      }
+      final navigator = _navigator.currentState;
+      if (navigator == null) return;
+      unawaited(navigator.push(_providerOAuthRoute(gateway)));
+    });
+  }
 
   NgMainPage _mainPage() {
     final cold = _coldStart;
@@ -182,6 +222,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       if (gateway != null && gateway.connection.isLocalDevice) {
         unawaited(_recoverLocalRuntime(gateway, explicit: false));
       }
+      _queuePendingProviderRestore();
     }
   }
 
@@ -1366,7 +1407,13 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
             key: _navigator,
             onGenerateInitialRoutes: (_, _) {
               final page = _mainPage();
-              return [MaterialPageRoute<void>(builder: (_) => page)];
+              final routes = <MaterialPageRoute<void>>[
+                MaterialPageRoute<void>(builder: (_) => page),
+              ];
+              if (_oauthFlows.read(gateway.connection) != null) {
+                routes.add(_providerOAuthRoute(gateway));
+              }
+              return routes;
             },
           ),
         ),

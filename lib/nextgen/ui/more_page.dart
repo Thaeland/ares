@@ -25,6 +25,7 @@ import '../../core/screens/projects_root_screen.dart';
 import '../../core/screens/provider_oauth_screen.dart';
 import '../../core/screens/provider_screen.dart';
 import '../../core/screens/skills_screen.dart';
+import '../../core/services/provider_oauth_flow_store.dart';
 import '../../core/capabilities/capability_admin.dart';
 import '../../core/capabilities/capability_pages.dart';
 import '../../core/screens/workspace_profiles_screen.dart';
@@ -521,6 +522,7 @@ class _NgMorePageState extends State<NgMorePage> {
                     ProviderOAuthScreen(
                       connection: conn,
                       dashboardClient: scope.gateway.dashboard,
+                      flowStore: ProviderOAuthFlowStore(scope.prefs),
                       onProviderChanged: () {
                         unawaited(
                           NgModelCapabilities.of(
