@@ -46,21 +46,25 @@ class _OAuthDashboard extends DashboardClient {
 
   String status = 'pending';
   bool loggedIn = false;
+  bool failCatalog = false;
   int starts = 0;
   int polls = 0;
   int cancels = 0;
 
   @override
-  Future<Map<String, dynamic>> getProviderOAuthCatalog() async => {
-    'providers': [
-      {
-        'id': 'nous',
-        'name': 'Nous Portal',
-        'flow': 'device_code',
-        'status': {'logged_in': loggedIn},
-      },
-    ],
-  };
+  Future<Map<String, dynamic>> getProviderOAuthCatalog() async {
+    if (failCatalog) throw StateError('transient runtime recovery');
+    return {
+      'providers': [
+        {
+          'id': 'nous',
+          'name': 'Nous Portal',
+          'flow': 'device_code',
+          'status': {'logged_in': loggedIn},
+        },
+      ],
+    };
+  }
 
   @override
   Future<Map<String, dynamic>> startProviderOAuth(String providerId) async {
@@ -306,6 +310,39 @@ void main() {
     expect(find.text('RETURN-42'), findsNothing);
     expect(h.pendingKeys(), isEmpty);
   });
+
+  testWidgets(
+    'transient approval readback failure survives restart and reaches Connected',
+    (tester) async {
+      final h = await harness(tester);
+      await h.startFlow();
+      final first = h.clients.single
+        ..status = 'approved'
+        ..loggedIn = true
+        ..failCatalog = true;
+
+      await tester.pump(const Duration(seconds: 2));
+      await h.frames();
+
+      expect(
+        find.textContaining('account verification unavailable'),
+        findsOneWidget,
+      );
+      expect(h.pendingKeys(), hasLength(1));
+
+      await h.restart();
+      h.clients.last
+        ..status = 'approved'
+        ..loggedIn = true;
+      await tester.pump(const Duration(seconds: 2));
+      await h.frames();
+
+      expect(find.byType(ProviderOAuthScreen), findsOneWidget);
+      expect(find.text('Connected'), findsOneWidget);
+      expect(h.pendingKeys(), isEmpty);
+      expect(first.cancels, 0);
+    },
+  );
 
   testWidgets('cancellation clears the persisted pending route', (
     tester,
