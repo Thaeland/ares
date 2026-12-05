@@ -113,6 +113,7 @@ import 'brand.dart';
 import 'slash_suggestions.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
+import 'generation_speed_scope.dart';
 import '../../core/services/android_share_intent_service.dart';
 import '../../core/desktop/screen_capture.dart';
 
@@ -2567,26 +2568,29 @@ class _NgChatViewState extends State<NgChatView>
     final gateway = NgScope.of(context).gateway;
     // Render state (embed consent, revisions, video memory) is scoped per
     // connection and chat; presence reports only this chat's own socket.
-    return RenderScope(
-      connection: renderConnectionKey(chat.gateway.connection),
-      chat: chat.storedId ?? 'draft:${identityHashCode(chat)}',
-      child: ChatPresence(
-        target: () {
-          final socket = chat.gateway.socket;
-          final runtime = chat.runtimeId;
-          return socket != null &&
-                  runtime != null &&
-                  chat.gateway.storedIdFor(runtime) == chat.storedId
-              ? (socket, runtime)
-              : null;
-        },
-        // As the controller names it for the completion cue.
-        cueKey: () {
-          final id = chat.storedId ?? chat.runtimeId;
-          return id == null ? null : '${chat.gateway.connection.id}|$id';
-        },
-        // A wide chat opens the Kanban board beside itself (the dock's rows).
-        child: KanbanPaneHost(child: _buildScoped(c, gateway)),
+    return NgGenerationSpeedBoundary(
+      chat: chat,
+      child: RenderScope(
+        connection: renderConnectionKey(chat.gateway.connection),
+        chat: chat.storedId ?? 'draft:${identityHashCode(chat)}',
+        child: ChatPresence(
+          target: () {
+            final socket = chat.gateway.socket;
+            final runtime = chat.runtimeId;
+            return socket != null &&
+                    runtime != null &&
+                    chat.gateway.storedIdFor(runtime) == chat.storedId
+                ? (socket, runtime)
+                : null;
+          },
+          // As the controller names it for the completion cue.
+          cueKey: () {
+            final id = chat.storedId ?? chat.runtimeId;
+            return id == null ? null : '${chat.gateway.connection.id}|$id';
+          },
+          // A wide chat opens the Kanban board beside itself (the dock's rows).
+          child: KanbanPaneHost(child: _buildScoped(c, gateway)),
+        ),
       ),
     );
   }
