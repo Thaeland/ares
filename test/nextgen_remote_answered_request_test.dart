@@ -152,8 +152,9 @@ void main() {
     ]) {
       tester.binding.handleAppLifecycleStateChanged(s);
     }
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
   }
 
   Future<void> foreground(WidgetTester tester) async {
@@ -164,12 +165,15 @@ void main() {
     ]) {
       tester.binding.handleAppLifecycleStateChanged(s);
     }
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
   }
 
+  // Identify the input alert by its stable kind, not the old title copy.
+  // Private request details now stay in-app; platform attention text is generic.
   List<TurnNotification> questions() =>
-      sink.shown.where((n) => n.title == 'Hermes has a question').toList();
+      sink.shown.where((n) => n.kind == HermesNotificationKind.input).toList();
 
   NgChatAttention attention(WidgetTester tester, String id) {
     final scope = NgScope.of(tester.element(find.byType(NgMainPage)));
@@ -255,8 +259,9 @@ void main() {
     gateway.open['rt4'] = [_clarify('srq-4', 'rt4')];
     await background(tester);
     gateway.debugRequest(_request(_clarify('srq-4', 'rt4')));
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
     expect(questions(), hasLength(1));
 
     // Answered on Windows: the agent carries on, still no request.cancel.
@@ -285,15 +290,17 @@ void main() {
     await background(tester);
     gateway.open['rt5'] = [_clarify('srq-5', 'rt5')];
     gateway.debugRequest(_request(_clarify('srq-5', 'rt5')));
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
     expect(questions(), hasLength(1));
     final posted = questions().single;
 
     // The connection drops: nothing was answered.
     gateway.debugDropSocket();
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
     expect(sink.cancelled, isNot(contains(posted.id)));
     expect(gateway.awaitsAnswer('srq-5'), isTrue);
 
@@ -302,8 +309,9 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 1100)),
     );
     gateway.debugRequest(_request(_clarify('srq-5', 'rt5')));
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
     expect(questions(), hasLength(1), reason: 'once per request');
     expect(sink.cancelled, isNot(contains(posted.id)));
     expect(gateway.needsYou, {'rt5'});
@@ -316,8 +324,9 @@ void main() {
     await background(tester);
     gateway.open['rt6'] = [_clarify('srq-6', 'rt6')];
     gateway.debugRequest(_request(_clarify('srq-6', 'rt6')));
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
     final posted = questions().single;
     gateway.debugDropSocket();
     await tester.pump();
@@ -327,8 +336,9 @@ void main() {
     // dropped socket's sessions (what a reconnect does on this gateway).
     gateway.open['rt6'] = [];
     await gateway.revalidateOpenRequests();
-    await tester.pump();
-    await tester.pump();
+    // Advance the fake event-loop turn, including zero-delay coalescing timers.
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
     expect(sink.cancelled, contains(posted.id));
     expect(gateway.awaitsAnswer('srq-6'), isFalse);
     expect(gateway.needsYou, isEmpty);
