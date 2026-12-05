@@ -11,6 +11,7 @@ import 'dart:io';
 import '../../core/workspace/terminal_chat_link.dart';
 import '../../core/services/hermes_deeplink.dart' show appendComposerPrefill;
 import '../../core/services/connection_manager.dart';
+import '../../core/services/voice_locale.dart';
 import '../../core/services/remote_workspace.dart' show RemoteWorkspaceOwner;
 
 import 'package:file_picker/file_picker.dart';
@@ -18,6 +19,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:share_plus/share_plus.dart';
@@ -3257,6 +3259,7 @@ class _NgChatViewState extends State<NgChatView>
     _syncWakeVoicePause();
     try {
       await _wake.pauseForVoice();
+      final prefs = await SharedPreferences.getInstance();
       final lifecycle = WidgetsBinding.instance.lifecycleState;
       final backgrounded =
           lifecycle == AppLifecycleState.paused ||
@@ -3269,7 +3272,9 @@ class _NgChatViewState extends State<NgChatView>
           backgrounded) {
         return;
       }
-      final started = await _voiceComposer.start();
+      final started = await _voiceComposer.start(
+        localeId: sttLocaleIdFromPreferences(prefs),
+      );
       if (!started && mounted && intent == _dictationIntent) {
         final status = _voiceComposer.status;
         ngToast(
