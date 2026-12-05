@@ -494,3 +494,65 @@ The remaining long non-tool mixed turn is fixed in the Hermes fork
 (`ac696a8de263828fa40047385c11de8338bd24db`): the model-switch pivot is preserved when it is present
 in the result prefix and excluded only when absent, so later-turn receipts are complete. See
 `mobile-mixed-transcript-correctness.md`.
+
+## Final e2c0b43d / ac696a8d ship candidate
+
+Runtime-pin commit **`a4cdd2f57e2a330f08b1e5941d575425687f2a21`** sits directly on integration HEAD
+**`e2c0b43dc338714d5ed432ca35de33698c06f2de`**. Two independent builds of fork
+**`ac696a8de263828fa40047385c11de8338bd24db`** produced the same 3,399-file archive:
+**17,565,698 bytes**, SHA-256 **`0635e913cbece3bf6fdc27d99a9cb375a7e6146e0fccadb6ad23cadfa7618d9a`**.
+The final documentation commit follows the compiled source. Full machine evidence:
+[`ng-mobile-e2c0b43d-final-evidence.json`](ng-mobile-e2c0b43d-final-evidence.json).
+
+- Wheels: **84/84**, all `--require-hashes` digests matched.
+- Python: **109/109 passed, 0 skipped**, including all five mixed-wire tests and the later long turn.
+- Kotlin: runtime **52/52**, app local **115/115**, app remote **115/115**, no failures/errors/skips.
+- Flutter: 38/38 suites, **689 visible = 675 passed + exactly the same 14 known failures**, 42 hidden,
+  0 skipped/unfinished, terminal `done`, exit 1; **0 new/missing failed names**. Whole analyzer exit 0.
+
+### APK
+
+| Field | Value |
+|---|---|
+| File | `build/apk-candidate/ares-e2c0b43d-localdebug.apk` |
+| Bytes | **188843432** |
+| SHA-256 | **`0069d8c5baa85703744e365cfe1f09246ffa73069aac30cb0cd82be613e28fdc`** |
+| Package / ABI | `com.hermesagent.ares.localdebug` / arm64-v8a only |
+| Signature / ZIP | apksigner exit 0 / `zipalign -c -P 16 -v 4` exit 0 |
+| ELF | **91/91** at least 16 KB, including cffi, cryptography and rpds |
+| Runtime | Stored archive matches `0635e913…8d9a`; manifest names `ac696a8d…` |
+| GGUF / installed hash | **0 GGUF entries** / installed emulator `base.apk` matches exactly |
+
+### Full mixed sequence in one emulator chat
+
+`Full Hermes proof #7` performed all three turns without changing chats:
+
+1. Local Qwen: `Reply with only LOCAL-OK.` → **`LOCAL-OK.`**, **Last 0.1 tok/s**.
+2. Switched to `stub-cloud`; approved `python3 -c 'print(2**10)'` with **Allow once** → **1024 / exit 0**,
+   **Last 96.5 tok/s**. [Local + tool result](mobile-full-integration-images/e2c0b43d-mixed-tool.png).
+3. Plain `slow demo` → one **`Working slowly: part0 … part29 SLOW-DONE`**, **Last 1.4 tok/s**.
+
+After each turn, after explicit history reload, and after cold process restart plus fresh socket
+reconnect, every user/final body appeared exactly once, with **one terminal tool row and no
+match/outcome-unconfirmed banner**. The durable transcript had exactly **nine rows**: local
+user/assistant, model-switch pivot, cloud user/assistant-tool-call/tool/final, and long user/final.
+[Full sequence after cold reconnect](mobile-full-integration-images/e2c0b43d-full-reconnect.png).
+This supersedes the previous candidate's mixed long-turn limitation.
+
+A fresh cloud-only background turn then held FGS id **18501**, specialUse type, channel
+`hermes_runtime_work`, while the launcher was top-resumed. The notification title/body were both
+**“Hermes is working.”** [Notification](mobile-full-integration-images/e2c0b43d-background-notification.png).
+The two-row `part0 … part29 SLOW-DONE` history committed while backgrounded. Native crypto self-check
+stayed green with 0 network requests.
+
+**Precise emulator resource limit:** after that successful background completion, returning triggered
+local-model reload and Android's low-memory killer terminated `:local_hermes` pid 30859
+(**836,456 KB RSS / 930,140 KB swap**, oom_score_adj 100, “min watermark breached even after kill”).
+Android scheduled a delayed service restart; the UI showed connection refused while the process was
+absent. There was no app FATAL EXCEPTION/native fatal signal. This post-completion LMK event does not
+change the FGS/durable-completion or full mixed-transcript passes, but physical-device memory behavior
+remains unverified.
+
+No real cloud account/OAuth or physical-phone validation was performed. Flutter remains targeted with
+the same 14 known failures; autonomous post-process-death wake, always-on cron and complete MCP-extra
+support remain unproven. Ares is force-stopped, the stub is stopped, and no adb reverse mapping remains.

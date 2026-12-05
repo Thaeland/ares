@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "ares_integration_commit": "e2c0b43dc338714d5ed432ca35de33698c06f2de",
+  "ares_runtime_pin_commit": "a4cdd2f57e2a330f08b1e5941d575425687f2a21",
+  "hermes_fork_commit": "ac696a8de263828fa40047385c11de8338bd24db",
+  "runtime_archive": {
+    "deterministic_two_builds": true,
+    "bytes": 17565698,
+    "sha256": "0635e913cbece3bf6fdc27d99a9cb375a7e6146e0fccadb6ad23cadfa7618d9a",
+    "file_count": 3399
+  },
+  "wheels": {"require_hashes_exit": 0, "locked": 84, "downloaded": 84, "all_hashes_match": true},
+  "python": {"exit": 0, "run": 109, "passed": 109, "failed": 0, "skipped": 0, "mixed_wire_tests": 5},
+  "kotlin": {
+    "runtime": {"exit": 0, "tests": 52, "failures": 0, "errors": 0, "skipped": 0},
+    "app_local": {"exit": 0, "tests": 115, "failures": 0, "errors": 0, "skipped": 0},
+    "app_remote": {"exit": 0, "tests": 115, "failures": 0, "errors": 0, "skipped": 0}
+  },
+  "flutter": {
+    "files": 38,
+    "suites_loaded": 38,
+    "exit": 1,
+    "visible": 689,
+    "passed": 675,
+    "failed": 14,
+    "hidden": 42,
+    "skipped": 0,
+    "error_events": 14,
+    "unfinished": 0,
+    "terminal_done": true,
+    "terminal_success": false,
+    "new_failed_names": [],
+    "missing_known_failed_names": []
+  },
+  "analyze": {"exit": 0, "result": "No issues found"},
+  "apk": {
+    "file": "build/apk-candidate/ares-e2c0b43d-localdebug.apk",
+    "bytes": 188843432,
+    "sha256": "0069d8c5baa85703744e365cfe1f09246ffa73069aac30cb0cd82be613e28fdc",
+    "installed_sha256_matches": true,
+    "package": "com.hermesagent.ares.localdebug",
+    "label": "Ares Local Test",
+    "abis": ["arm64-v8a"],
+    "signature_exit": 0,
+    "zipalign_16kb_exit": 0,
+    "elf_objects": 91,
+    "elf_below_16kb": 0,
+    "runtime_sha256": "0635e913cbece3bf6fdc27d99a9cb375a7e6146e0fccadb6ad23cadfa7618d9a",
+    "runtime_matches_lock": true,
+    "manifest_fork_commit": "ac696a8de263828fa40047385c11de8338bd24db",
+    "gguf_entries": 0
+  },
+  "full_mixed_e2e": {
+    "session_title": "Full Hermes proof #7",
+    "same_chat_all_three_turns": true,
+    "local": {"prompt": "Reply with only LOCAL-OK.", "answer": "LOCAL-OK.", "last_tok_s": 0.1, "unconfirmed": false},
+    "cloud_tool": {"approval": "Allow once", "output": "1024", "exit_code": 0, "last_tok_s": 96.5, "unconfirmed": false},
+    "long_plain": {"prompt": "slow demo", "parts": "part0 through part29", "ending": "SLOW-DONE", "last_tok_s": 1.4, "unconfirmed": false},
+    "durable_row_count": 9,
+    "durable_roles": ["user", "assistant", "user model-switch pivot", "user", "assistant", "tool", "assistant", "user", "assistant"],
+    "terminal_tool_rows": 1,
+    "local_user_rows": 1,
+    "local_final_rows": 1,
+    "cloud_tool_user_rows": 1,
+    "cloud_tool_final_rows": 1,
+    "long_user_rows": 1,
+    "long_final_rows": 1,
+    "duplicates_after_each_turn": false,
+    "unconfirmed_after_history_reload": false,
+    "unconfirmed_after_cold_process_and_fresh_socket_reconnect": false,
+    "duplicates_after_reload_or_reconnect": false
+  },
+  "background_e2e": {
+    "fresh_cloud_only_session_title": "Full Hermes proof #8",
+    "fgs_foreground_while_visible": true,
+    "fgs_foreground_while_launcher_top_resumed": true,
+    "notification_id": 18501,
+    "foreground_service_type": "specialUse / 0x40000000",
+    "notification_channel": "hermes_runtime_work",
+    "notification_title": "Hermes is working",
+    "notification_body": "Hermes is working",
+    "database_completed_while_backgrounded": true,
+    "durable_rows": 2,
+    "final_text": "Working slowly: part0 through part29 SLOW-DONE",
+    "post_completion_lmk_event": {
+      "occurred": true,
+      "process": "com.hermesagent.ares.localdebug:local_hermes",
+      "pid": 30859,
+      "rss_kb": 836456,
+      "swap_kb": 930140,
+      "oom_score_adj": 100,
+      "reason": "min watermark breached even after kill",
+      "service_restart_delay_ms": 149710,
+      "ui_observation": "connection refused while runtime process was absent",
+      "fatal_exception_or_native_fatal_signal": false
+    }
+  },
+  "native_crypto_selftest": {
+    "ok": true,
+    "returncode": 0,
+    "openssl": "3.5.9",
+    "cffi_buffer_roundtrip": true,
+    "rsa_pkcs8_load_sign_verify": true,
+    "fernet_roundtrip": true,
+    "google_service_account_jwt_assertion": true,
+    "azure_client_secret_credential_constructed": true,
+    "rpds_map_operation": true,
+    "network_requests": 0
+  },
+  "cleanup": {"ares_force_stopped": true, "adb_reverse_mappings": 0, "stub_stopped": true},
+  "committed_images": [
+    "docs/mobile-full-integration-images/e2c0b43d-mixed-tool.png",
+    "docs/mobile-full-integration-images/e2c0b43d-full-reconnect.png",
+    "docs/mobile-full-integration-images/e2c0b43d-background-notification.png"
+  ],
+  "remaining_limits": [
+    "No real cloud account, OAuth/token refresh or billable provider request; the cloud model was scripted.",
+    "No physical phone, thermal, battery or Play-policy validation.",
+    "The shared emulator low-memory killer terminated the runtime after the successful background completion when the local model was reloaded on return; physical-device memory behavior remains unverified.",
+    "Targeted Flutter selection only, not the entire Flutter repository suite; the same 14 documented failures remain.",
+    "Autonomous post-process-death wake, always-on cron and complete MCP-extra support remain unproven."
+  ]
+}
