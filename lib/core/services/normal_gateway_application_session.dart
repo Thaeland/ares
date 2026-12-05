@@ -439,6 +439,10 @@ class NormalGatewayApplicationSession {
       owner = _coalesce(owner, other, stored);
     }
     final changed = owner.storedSessionId != stored || !identical(other, owner);
+    // Revoke only not-yet-admitted preparation intent on an identity change.
+    // A later A→B→A binding must not revive the original gesture. Ordinary
+    // reservations, emitted turns and alias winner policy remain untouched.
+    if (changed) owner._preparationIntent = null;
     owner.storedSessionId = stored;
     _aliases[stored] = owner;
     unawaited(
@@ -1922,11 +1926,55 @@ class NormalGatewayChatOwner {
     }
   }
 
+  // Pre-readiness intent belongs to this retained owner, not a route's busy
+  // flag. It grants no turn, WAL, allocation or emission authority. Restoration
+  // must settle before it can become an ordinary reservation.
+  Object? _preparationIntent;
+  bool get hasPendingPreparation =>
+      _root._preparationIntent != null || _root._reservation != null;
+
+  Future<Object?> reserveWhenReady({
+    required bool Function() mayReserve,
+  }) async {
+    if (_redirect != null) {
+      return _root.reserveWhenReady(mayReserve: mayReserve);
+    }
+    if (_session._closed ||
+        !_session.hasCurrentAccount ||
+        _preparationIntent != null ||
+        !mayReserve()) {
+      return null;
+    }
+    if (_session._initialized) return reserve();
+    final intent = _preparationIntent = Object();
+    final generation = _generation;
+    final stored = storedSessionId;
+    try {
+      await _session.ready;
+      // An alias handoff or restored receipt must win, even if the original
+      // owner is now idle again. Never lend a successor this captured gesture.
+      if (!identical(_preparationIntent, intent) ||
+          _redirect != null ||
+          generation != _generation ||
+          stored != storedSessionId ||
+          !_session.hasCurrentAccount ||
+          !mayReserve()) {
+        return null;
+      }
+      _preparationIntent = null;
+      return reserve();
+    } finally {
+      if (identical(_preparationIntent, intent)) _preparationIntent = null;
+    }
+  }
+
   /// Synchronous admission across duplicate routes and both durable/local ids.
   Object? reserve() {
     if (_redirect != null) return _root.reserve();
     if (_session._closed ||
+        !_session.hasCurrentAccount ||
         !_session._initialized ||
+        _preparationIntent != null ||
         snapshot.hasActiveTurn ||
         _steerFlight != null) {
       return null;

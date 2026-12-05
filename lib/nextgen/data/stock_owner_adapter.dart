@@ -164,14 +164,32 @@ class NgStockOwnerAdapter {
   }) async {
     await ready; // receipt restoration must win before any route can reserve
     _check();
-    final chat = session.chatFor(
+    return chatForPreparation(
       localSessionId,
       storedSessionId: storedSessionId,
       title: title,
       workingDirectory: workingDirectory,
       lineageRootId: lineageRootId,
     );
-    return chat;
+  }
+
+  /// Obtains identity only. The core's reserveWhenReady keeps restoration
+  /// ahead of real reservation; callers cannot emit or allocate from intent.
+  NormalGatewayChatOwner chatForPreparation(
+    String localSessionId, {
+    String? storedSessionId,
+    required String title,
+    String? workingDirectory,
+    String? lineageRootId,
+  }) {
+    _check();
+    return session.chatFor(
+      localSessionId,
+      storedSessionId: storedSessionId,
+      title: title,
+      workingDirectory: workingDirectory,
+      lineageRootId: lineageRootId,
+    );
   }
 
   Future<WsClient> _connected() async {
@@ -210,9 +228,8 @@ class NgStockOwnerAdapter {
     _uncertainCreates.add(localSessionId);
     try {
       final cwd =
-          (_allocationParams[localSessionId]?['cwd'] as String? ??
-                  workingDirectory)
-              ?.trim();
+          _allocationParams[localSessionId]?['cwd'] as String? ??
+          workingDirectory;
       final result = await gateway.call('session.create', {
         ...?_allocationParams[localSessionId],
         'source': gateway.sessionAuthority ? 'gui' : 'desktop',

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/screens/projects_root_screen.dart';
 import 'package:hermes_android/core/utils/android_prompt_context.dart';
+import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -453,6 +454,120 @@ void main() {
       expect(await send, true);
       expect(chat.startIn(null), false);
       expect(gateway.reads('session.create'), 1);
+    },
+  );
+
+  test(
+    'first-tick double send admits only the unchanged initial allocation',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..connectionGate = Completer<void>()
+        ..createGate = Completer<void>();
+      final chat = NgChatController(gateway, workingDirectory: '/srv/initial/');
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      final first = chat.send('first');
+      final second = chat.send('second');
+      first.ignore();
+      second.ignore();
+      final picked = chat.startIn('/stolen'); // No yield before this assertion.
+      gateway.connectionGate!.complete();
+      await gateway.created.future.timeout(const Duration(seconds: 5));
+      gateway.createGate!.complete();
+      expect(await first, true);
+      expect(await second, false);
+      expect(picked, false);
+      expect(gateway.reads('session.create'), 1);
+      expect(gateway.reads('prompt.submit'), 1);
+      expect(
+        gateway.wireCalls
+            .singleWhere((c) => c.method == 'session.create')
+            .params['cwd'],
+        '/srv/initial/',
+      );
+    },
+  );
+
+  test(
+    'first-tick disposal before owner readiness emits no allocation',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..connectionGate = Completer<void>();
+      final chat = NgChatController(gateway, workingDirectory: '/srv/disposed');
+      final send = chat.send('never dispatch');
+      chat.dispose();
+      gateway.connectionGate!.complete();
+      expect(await send, false);
+      await gateway.connected();
+      expect(gateway.reads('session.create'), 0);
+      expect(gateway.reads('prompt.submit'), 0);
+      await gateway.close();
+    },
+  );
+
+  test(
+    'account epoch revocation during held ready emits no create or prompt',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..connectionGate = Completer<void>();
+      final chat = NgChatController(gateway, workingDirectory: '/old-account');
+      addTearDown(() async {
+        chat.dispose();
+        await gateway.close();
+      });
+      final send = chat.send('old authority');
+      ConnectionMutationBarrier.begin([gateway.connection.id]).release();
+      gateway.connectionGate!.complete();
+      expect(await send, false);
+      expect(gateway.reads('session.create'), 0);
+      expect(gateway.reads('prompt.submit'), 0);
+    },
+  );
+
+  test('allocation preserves raw cwd whitespace and slash bytes', () async {
+    final gateway = await _Gateway.launch(_connection());
+    final chat = NgChatController(gateway, workingDirectory: ' /srv/exact// ');
+    addTearDown(() async {
+      chat.dispose();
+      await gateway.close();
+    });
+    expect(await chat.send('pwd'), true);
+    expect(
+      gateway.wireCalls
+          .singleWhere((c) => c.method == 'session.create')
+          .params['cwd'],
+      ' /srv/exact// ',
+    );
+    expect(gateway.reads('prompt.submit'), 1);
+  });
+
+  test(
+    'fallback warning survives accepted owner projection and stays route scoped',
+    () async {
+      final gateway = (await _Gateway.launch(_connection()))
+        ..actualCwd = '/fallback';
+      final chat = NgChatController(gateway, workingDirectory: '/requested');
+      final other = NgChatController(gateway);
+      addTearDown(() async {
+        chat.dispose();
+        other.dispose();
+        await gateway.close();
+      });
+      expect(await chat.send('pwd'), true);
+      expect(chat.error, contains('/fallback'));
+      expect(await other.send('home'), true);
+      expect(other.error, isNull);
+      expect(chat.error, contains('/fallback'));
+      chat.error = 'real independent failure';
+      expect(chat.error, 'real independent failure');
+      chat.error = null;
+      expect(chat.error, contains('/fallback'));
+      ConnectionMutationBarrier.begin([gateway.connection.id]).release();
+      expect(chat.error, isNull, reason: 'warning cannot cross account epoch');
+      expect(gateway.reads('session.create'), 2);
+      expect(gateway.reads('prompt.submit'), 2);
     },
   );
 

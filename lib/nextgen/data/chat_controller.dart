@@ -799,16 +799,25 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   int _stockHistoryRefreshRevision = 0;
   final Set<StreamEvent> _stockAuxiliary = Set.identity();
 
-  Future<NormalGatewayChatOwner> _owner() => _stockOpening ??= () async {
-    final chat = await _stock.chatFor(
+  String? _stockCwdWarning;
+  String? _stockCwdWarningSession;
+
+  NormalGatewayChatOwner _openStockOwner() {
+    if (_stockChat case final chat?) return chat;
+    final chat = _stock.chatForPreparation(
       draftKey,
       storedSessionId: storedId,
       title: title,
       workingDirectory: workingDirectory,
     );
-    if (_disposed) return chat;
     _stockChat = chat;
-    _stockSubscription = chat.subscribe(_showStock);
+    if (!_disposed) _stockSubscription = chat.subscribe(_showStock);
+    return chat;
+  }
+
+  Future<NormalGatewayChatOwner> _owner() => _stockOpening ??= () async {
+    final chat = _openStockOwner();
+    await _stock.ready;
     return chat;
   }();
 
@@ -842,6 +851,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       onCreated?.call(storedId!);
     }
     status = snapshot.status?.text;
+    if (!draftOwnerCurrent || _stockCwdWarningSession != storedId) {
+      _stockCwdWarning = null;
+      _stockCwdWarningSession = null;
+    }
     error =
         snapshot.error ??
         snapshot.responseFailure ??
@@ -974,6 +987,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       !_disposed &&
       !_creatingSession &&
       !_createUncertain &&
+      !(_stockChat?.hasPendingPreparation ?? false) &&
       runtimeId == null &&
       storedId == null &&
       items.isEmpty &&
@@ -1188,7 +1202,13 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   @override
   String? status;
   String? thinkingFrame;
-  String? error;
+  String? _error;
+  String? get error =>
+      _error ??
+      (draftOwnerCurrent && _stockCwdWarningSession == storedId
+          ? _stockCwdWarning
+          : null);
+  set error(String? value) => _error = value;
   FailureSurface? turnFailure;
   NgInputRequest? request;
 
@@ -3513,9 +3533,18 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         (composerImageText.trim() != trimmed || shown.isNotEmpty)) {
       return false;
     }
-    final stockChat = retainedStockOwnerActive ? await _owner() : null;
-    if (_disposed) return false;
-    final reservation = stockChat?.reserve();
+    if (!draftOwnerCurrent) return false;
+    final allocationIntent = Map<String, Object?>.unmodifiable(
+      _stockAllocationParams,
+    );
+    final stockChat = retainedStockOwnerActive ? _openStockOwner() : null;
+    final reservation = stockChat == null
+        ? null
+        : await stockChat.reserveWhenReady(mayReserve: () => draftOwnerCurrent);
+    if (!draftOwnerCurrent) {
+      if (reservation != null) stockChat?.cancelPreparation(reservation);
+      return false;
+    }
     if (stockChat != null && reservation == null) return false;
     final effectiveSubmissionId = submissionId ?? const Uuid().v4();
     final NgUserItem? item = hidden
@@ -3551,10 +3580,22 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     bool Function()? sameUploadOwner;
     try {
       if (stockChat != null) {
-        _stock.configureAllocation(stockChat, _stockAllocationParams);
-        final pickedModel = _pickedModel;
+        _stock.configureAllocation(stockChat, allocationIntent);
+        final pickedModel = allocationIntent['model'] as String?;
+        final allocating = stockChat.storedSessionId == null;
         await stockChat.prepareSession(reservation!);
+        if (!draftOwnerCurrent) throw StateError('Project owner was replaced.');
         final info = _stock.bindingSnapshot(stockChat)['info'];
+        final requestedCwd = allocationIntent['cwd'] as String?;
+        final actualCwd = info is Map ? info['cwd']?.toString() : null;
+        if (allocating &&
+            requestedCwd != null &&
+            actualCwd != null &&
+            requestedCwd.replaceFirst(RegExp(r'[/\\]+$'), '') !=
+                actualCwd.replaceFirst(RegExp(r'[/\\]+$'), '')) {
+          _stockCwdWarning = ngL.ng_project_cwd_fallback(actualCwd);
+          _stockCwdWarningSession = stockChat.storedSessionId;
+        }
         if (pickedModel != null &&
             info is Map &&
             info['model'] is String &&

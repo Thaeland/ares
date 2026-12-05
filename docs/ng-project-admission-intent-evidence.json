@@ -1,0 +1,3269 @@
+{
+  "base_commit": "8dc961e42b5246ae13b7a7d38bb51c1d125d1f3b",
+  "adopted_notification_or_later_fixture_commits": false,
+  "selection": {
+    "files": [
+      "test/android_prompt_admission_test.dart",
+      "test/android_prompt_context_test.dart",
+      "test/background_work_settings_test.dart",
+      "test/chat_background_report_test.dart",
+      "test/chat_density_settings_card_test.dart",
+      "test/chat_presentation_state_test.dart",
+      "test/chat_verbose_mode_test.dart",
+      "test/client_held_queue_uncertain_test.dart",
+      "test/client_held_rest_refusal_test.dart",
+      "test/composer_recheck_regression_ng_test.dart",
+      "test/context_composer_spacing_test.dart",
+      "test/deployment_token_transport_test.dart",
+      "test/desktop_os_network_settings_test.dart",
+      "test/duplicate_review_owner_context_test.dart",
+      "test/duplicate_review_persisted_turn_wire_test.dart",
+      "test/independent_core78_stock_received_status_test.dart",
+      "test/local_runtime_integration_test.dart",
+      "test/mobile_push_settings_scope_test.dart",
+      "test/model_admin_contract_test.dart",
+      "test/more_capabilities_test.dart",
+      "test/more_pane_test.dart",
+      "test/nextgen_brand_test.dart",
+      "test/nextgen_legacy_rest_parity_test.dart",
+      "test/nextgen_model_switch_test.dart",
+      "test/nextgen_models_controller_test.dart",
+      "test/nextgen_models_page_test.dart",
+      "test/nextgen_notification_approval_root_test.dart",
+      "test/nextgen_only_migration_test.dart",
+      "test/nextgen_pane_resume_test.dart",
+      "test/nextgen_profile_step_back_test.dart",
+      "test/nextgen_projects_test.dart",
+      "test/nextgen_remote_answered_request_test.dart",
+      "test/ng_native_client_context_test.dart",
+      "test/ng_receipt_history_coordination_test.dart",
+      "test/ng_rest_older_read_fence_test.dart",
+      "test/ng_rest_pane_isolation_test.dart",
+      "test/ng_rest_reply_retention_test.dart",
+      "test/ng_stock_controller_integration_test.dart",
+      "test/ng_stock_owner_adapter_test.dart",
+      "test/normal_gateway_alias_authority_wire_test.dart",
+      "test/normal_gateway_alias_handoff_wire_test.dart",
+      "test/normal_gateway_alias_received_history_test.dart",
+      "test/normal_gateway_alias_retirement_test.dart",
+      "test/normal_gateway_alias_viewer_wire_test.dart",
+      "test/normal_gateway_application_session_test.dart",
+      "test/normal_gateway_binding_observation_test.dart",
+      "test/normal_gateway_epoch_boundary_test.dart",
+      "test/normal_gateway_history_presentation_owner_test.dart",
+      "test/normal_gateway_operational_activity_test.dart",
+      "test/normal_gateway_persisted_turn_wire_test.dart",
+      "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+      "test/normal_gateway_remote_answered_request_test.dart",
+      "test/normal_gateway_response_presentation_test.dart",
+      "test/normal_gateway_stock_idle_settlement_test.dart",
+      "test/normal_gateway_submission_epoch_test.dart",
+      "test/normal_gateway_terminal_ownership_test.dart",
+      "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+      "test/normal_gateway_unknown_floor_wire_test.dart",
+      "test/normal_gateway_wire_test.dart",
+      "test/notification_settings_narrow_layout_test.dart",
+      "test/prepared_image_composers_test.dart",
+      "test/prepared_image_recovery_test.dart",
+      "test/presentation_settings_test.dart",
+      "test/profile_presentation_test.dart",
+      "test/project_settings_view_test.dart",
+      "test/projects_root_settings_card_test.dart",
+      "test/provider_account_usage_test.dart",
+      "test/reasoning_visit_main81d_test.dart",
+      "test/received_scope_outcome_export_test.dart",
+      "test/received_scope_outcome_test.dart",
+      "test/rest_chat_reply_retention_test.dart",
+      "test/selected_profile_model_routing_test.dart",
+      "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+      "test/server_profile_parent_regression_test.dart",
+      "test/server_profile_state_isolation_test.dart",
+      "test/server_profile_switcher_wire_test.dart",
+      "test/session_archive_navigation_test.dart",
+      "test/session_files_navigation_test.dart",
+      "test/settings_licenses_test.dart",
+      "test/theme_ui_colors_test.dart",
+      "test/windows_clipboard_image_test.dart",
+      "test/workspace_profiles_navigation_test.dart",
+      "test/workspace_screen_test.dart",
+      "test/ws_server_requests_test.dart"
+    ],
+    "new_core_controls": [
+      "test/normal_gateway_preparation_intent_test.dart"
+    ],
+    "parent_selection": {
+      "source_commit": "1459e8e28455834392e32963411a4553fb03c193",
+      "files": [
+        "test/android_prompt_admission_test.dart",
+        "test/android_prompt_context_test.dart",
+        "test/background_work_settings_test.dart",
+        "test/chat_background_report_test.dart",
+        "test/chat_density_settings_card_test.dart",
+        "test/chat_presentation_state_test.dart",
+        "test/chat_verbose_mode_test.dart",
+        "test/client_held_queue_uncertain_test.dart",
+        "test/client_held_rest_refusal_test.dart",
+        "test/composer_recheck_regression_ng_test.dart",
+        "test/context_composer_spacing_test.dart",
+        "test/deployment_token_transport_test.dart",
+        "test/desktop_os_network_settings_test.dart",
+        "test/duplicate_review_owner_context_test.dart",
+        "test/duplicate_review_persisted_turn_wire_test.dart",
+        "test/independent_core78_stock_received_status_test.dart",
+        "test/local_runtime_integration_test.dart",
+        "test/mobile_push_settings_scope_test.dart",
+        "test/model_admin_contract_test.dart",
+        "test/more_capabilities_test.dart",
+        "test/more_pane_test.dart",
+        "test/nextgen_legacy_rest_parity_test.dart",
+        "test/nextgen_model_switch_test.dart",
+        "test/nextgen_models_controller_test.dart",
+        "test/nextgen_models_page_test.dart",
+        "test/nextgen_notification_approval_root_test.dart",
+        "test/nextgen_profile_step_back_test.dart",
+        "test/nextgen_remote_answered_request_test.dart",
+        "test/ng_native_client_context_test.dart",
+        "test/ng_receipt_history_coordination_test.dart",
+        "test/ng_rest_older_read_fence_test.dart",
+        "test/ng_rest_pane_isolation_test.dart",
+        "test/ng_rest_reply_retention_test.dart",
+        "test/ng_stock_controller_integration_test.dart",
+        "test/ng_stock_owner_adapter_test.dart",
+        "test/normal_gateway_alias_authority_wire_test.dart",
+        "test/normal_gateway_alias_handoff_wire_test.dart",
+        "test/normal_gateway_alias_received_history_test.dart",
+        "test/normal_gateway_alias_retirement_test.dart",
+        "test/normal_gateway_alias_viewer_wire_test.dart",
+        "test/normal_gateway_application_session_test.dart",
+        "test/normal_gateway_binding_observation_test.dart",
+        "test/normal_gateway_epoch_boundary_test.dart",
+        "test/normal_gateway_history_presentation_owner_test.dart",
+        "test/normal_gateway_operational_activity_test.dart",
+        "test/normal_gateway_persisted_turn_wire_test.dart",
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+        "test/normal_gateway_remote_answered_request_test.dart",
+        "test/normal_gateway_response_presentation_test.dart",
+        "test/normal_gateway_stock_idle_settlement_test.dart",
+        "test/normal_gateway_submission_epoch_test.dart",
+        "test/normal_gateway_terminal_ownership_test.dart",
+        "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+        "test/normal_gateway_unknown_floor_wire_test.dart",
+        "test/normal_gateway_wire_test.dart",
+        "test/notification_settings_narrow_layout_test.dart",
+        "test/prepared_image_composers_test.dart",
+        "test/prepared_image_recovery_test.dart",
+        "test/presentation_settings_test.dart",
+        "test/profile_presentation_test.dart",
+        "test/project_settings_view_test.dart",
+        "test/projects_root_settings_card_test.dart",
+        "test/provider_account_usage_test.dart",
+        "test/reasoning_visit_main81d_test.dart",
+        "test/received_scope_outcome_export_test.dart",
+        "test/received_scope_outcome_test.dart",
+        "test/rest_chat_reply_retention_test.dart",
+        "test/selected_profile_model_routing_test.dart",
+        "test/server_profile_parent_regression_test.dart",
+        "test/server_profile_state_isolation_test.dart",
+        "test/server_profile_switcher_wire_test.dart",
+        "test/session_archive_navigation_test.dart",
+        "test/session_files_navigation_test.dart",
+        "test/settings_licenses_test.dart",
+        "test/theme_ui_colors_test.dart",
+        "test/windows_clipboard_image_test.dart",
+        "test/workspace_profiles_navigation_test.dart",
+        "test/workspace_screen_test.dart",
+        "test/ws_server_requests_test.dart"
+      ],
+      "scope": "Prior70 + complete native53 + viewer union, known RED included; not full suite"
+    }
+  },
+  "runs": {
+    "base-final-projects": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/nextgen_projects_test.dart"
+        ],
+        "exit": 1,
+        "seconds": 97.29609704017639,
+        "freeze_equal": true,
+        "manifest_sha256": "58da1f9e0e2dd238bbb61f7d1d87250d2c7ddb2d9ed49a21898c350b3887268e",
+        "starts": 73,
+        "testDone": 73,
+        "visible_pass": 65,
+        "hidden_pass": 1,
+        "skips": 0,
+        "failed_names": [
+          "creation locks picks before connection wait and throughout held create",
+          "first-tick double send admits only the unchanged initial allocation",
+          "account epoch revocation during held ready emits no create or prompt",
+          "allocation preserves raw cwd whitespace and slash bytes",
+          "fallback warning survives accepted owner projection and stays route scoped",
+          "gateway cwd mismatch is visible but equivalent trailing slash is not",
+          "physical create records first-tick cwd theft while connection ACK is held"
+        ],
+        "error_events": 7,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 95498
+          }
+        ],
+        "report_sha256": "6bade7d4907fe4f501de2a4717f19647db6a797d02bf0c09232cf46a6101f449"
+      },
+      "by_suite": {
+        "test/nextgen_projects_test.dart": {
+          "starts": 73,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 65,
+          "failure_visible": 6,
+          "error_visible": 1
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 1,
+        "('success', 'visible')": 65,
+        "('failure', 'visible')": 6,
+        "('error', 'visible')": 1
+      },
+      "failed_keys": [
+        [
+          "test/nextgen_projects_test.dart",
+          "account epoch revocation during held ready emits no create or prompt"
+        ],
+        [
+          "test/nextgen_projects_test.dart",
+          "allocation preserves raw cwd whitespace and slash bytes"
+        ],
+        [
+          "test/nextgen_projects_test.dart",
+          "creation locks picks before connection wait and throughout held create"
+        ],
+        [
+          "test/nextgen_projects_test.dart",
+          "fallback warning survives accepted owner projection and stays route scoped"
+        ],
+        [
+          "test/nextgen_projects_test.dart",
+          "first-tick double send admits only the unchanged initial allocation"
+        ],
+        [
+          "test/nextgen_projects_test.dart",
+          "gateway cwd mismatch is visible but equivalent trailing slash is not"
+        ],
+        [
+          "test/nextgen_projects_test.dart",
+          "physical create records first-tick cwd theft while connection ACK is held"
+        ]
+      ],
+      "error_isFailure_counts": {
+        "True": 6,
+        "False": 1
+      },
+      "visible_names_count": 72,
+      "visible_names_sha256": "c3d1f543bfcfa1927b7225bafe5cd9b9539ca4c246e9f14a12fe5240892a9768"
+    },
+    "final-projects-complete": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/nextgen_projects_test.dart"
+        ],
+        "exit": 0,
+        "seconds": 91.17582988739014,
+        "freeze_equal": true,
+        "manifest_sha256": "fdebbf7ac8ac604b4eb89a7bd9e441dba2818a8f69e068a9dd572537bbef1ab7",
+        "starts": 73,
+        "testDone": 73,
+        "visible_pass": 72,
+        "hidden_pass": 1,
+        "skips": 0,
+        "failed_names": [],
+        "error_events": 0,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": true,
+            "type": "done",
+            "time": 90257
+          }
+        ],
+        "report_sha256": "8590511253c0ef9752f37da710ab68f6a647bee2aac4ba5dfc9951768977029e"
+      },
+      "by_suite": {
+        "test/nextgen_projects_test.dart": {
+          "starts": 73,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 72
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 1,
+        "('success', 'visible')": 72
+      },
+      "failed_keys": [],
+      "error_isFailure_counts": {},
+      "visible_names_count": 72,
+      "visible_names_sha256": "c3d1f543bfcfa1927b7225bafe5cd9b9539ca4c246e9f14a12fe5240892a9768"
+    },
+    "base-union": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/android_prompt_admission_test.dart",
+          "test/android_prompt_context_test.dart",
+          "test/background_work_settings_test.dart",
+          "test/chat_background_report_test.dart",
+          "test/chat_density_settings_card_test.dart",
+          "test/chat_presentation_state_test.dart",
+          "test/chat_verbose_mode_test.dart",
+          "test/client_held_queue_uncertain_test.dart",
+          "test/client_held_rest_refusal_test.dart",
+          "test/composer_recheck_regression_ng_test.dart",
+          "test/context_composer_spacing_test.dart",
+          "test/deployment_token_transport_test.dart",
+          "test/desktop_os_network_settings_test.dart",
+          "test/duplicate_review_owner_context_test.dart",
+          "test/duplicate_review_persisted_turn_wire_test.dart",
+          "test/independent_core78_stock_received_status_test.dart",
+          "test/local_runtime_integration_test.dart",
+          "test/mobile_push_settings_scope_test.dart",
+          "test/model_admin_contract_test.dart",
+          "test/more_capabilities_test.dart",
+          "test/more_pane_test.dart",
+          "test/nextgen_brand_test.dart",
+          "test/nextgen_legacy_rest_parity_test.dart",
+          "test/nextgen_model_switch_test.dart",
+          "test/nextgen_models_controller_test.dart",
+          "test/nextgen_models_page_test.dart",
+          "test/nextgen_notification_approval_root_test.dart",
+          "test/nextgen_only_migration_test.dart",
+          "test/nextgen_pane_resume_test.dart",
+          "test/nextgen_profile_step_back_test.dart",
+          "test/nextgen_remote_answered_request_test.dart",
+          "test/ng_native_client_context_test.dart",
+          "test/ng_receipt_history_coordination_test.dart",
+          "test/ng_rest_older_read_fence_test.dart",
+          "test/ng_rest_pane_isolation_test.dart",
+          "test/ng_rest_reply_retention_test.dart",
+          "test/ng_stock_controller_integration_test.dart",
+          "test/ng_stock_owner_adapter_test.dart",
+          "test/normal_gateway_alias_authority_wire_test.dart",
+          "test/normal_gateway_alias_handoff_wire_test.dart",
+          "test/normal_gateway_alias_received_history_test.dart",
+          "test/normal_gateway_alias_retirement_test.dart",
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "test/normal_gateway_application_session_test.dart",
+          "test/normal_gateway_binding_observation_test.dart",
+          "test/normal_gateway_epoch_boundary_test.dart",
+          "test/normal_gateway_history_presentation_owner_test.dart",
+          "test/normal_gateway_operational_activity_test.dart",
+          "test/normal_gateway_persisted_turn_wire_test.dart",
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "test/normal_gateway_remote_answered_request_test.dart",
+          "test/normal_gateway_response_presentation_test.dart",
+          "test/normal_gateway_stock_idle_settlement_test.dart",
+          "test/normal_gateway_submission_epoch_test.dart",
+          "test/normal_gateway_terminal_ownership_test.dart",
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "test/normal_gateway_unknown_floor_wire_test.dart",
+          "test/normal_gateway_wire_test.dart",
+          "test/notification_settings_narrow_layout_test.dart",
+          "test/prepared_image_composers_test.dart",
+          "test/prepared_image_recovery_test.dart",
+          "test/presentation_settings_test.dart",
+          "test/profile_presentation_test.dart",
+          "test/project_settings_view_test.dart",
+          "test/projects_root_settings_card_test.dart",
+          "test/provider_account_usage_test.dart",
+          "test/reasoning_visit_main81d_test.dart",
+          "test/received_scope_outcome_export_test.dart",
+          "test/received_scope_outcome_test.dart",
+          "test/rest_chat_reply_retention_test.dart",
+          "test/selected_profile_model_routing_test.dart",
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "test/server_profile_parent_regression_test.dart",
+          "test/server_profile_state_isolation_test.dart",
+          "test/server_profile_switcher_wire_test.dart",
+          "test/session_archive_navigation_test.dart",
+          "test/session_files_navigation_test.dart",
+          "test/settings_licenses_test.dart",
+          "test/theme_ui_colors_test.dart",
+          "test/windows_clipboard_image_test.dart",
+          "test/workspace_profiles_navigation_test.dart",
+          "test/workspace_screen_test.dart",
+          "test/ws_server_requests_test.dart"
+        ],
+        "exit": 1,
+        "seconds": 519.9944698810577,
+        "freeze_equal": true,
+        "manifest_sha256": "58da1f9e0e2dd238bbb61f7d1d87250d2c7ddb2d9ed49a21898c350b3887268e",
+        "starts": 1324,
+        "testDone": 1324,
+        "visible_pass": 1189,
+        "hidden_pass": 86,
+        "skips": 0,
+        "failed_names": [
+          "profile-unqualified legacy parallel entry refuses cross-profile history",
+          "brand + project picker + sparkle 393.0 Brightness.dark, keyboard and cwd send",
+          "brand + project picker + sparkle 393.0 Brightness.light, keyboard and cwd send",
+          "brand + project picker + sparkle 1440.0 Brightness.dark, keyboard and cwd send",
+          "brand + project picker + sparkle 1440.0 Brightness.light, keyboard and cwd send",
+          "a NextGen pane lists the connection's chats and, outside a workspace, opens the pick in place of its chat",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=false",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=true",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=false",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=true",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=false",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=true",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=false",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=true",
+          "real create retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-missing-fields retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-nonempty-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-malformed-count retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-malformed-messages retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real resume-held-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real resume-unavailable-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real NextGen local create and bind does not duplicate the first canonical turn",
+          "nextgen-first: real composer tap and stock submission identity",
+          "nextgen-restore: real composer tap and stock submission identity",
+          "nextgen-edited: real composer tap and stock submission identity",
+          "NextGen preserves running turn across A->B->A with held event delivery, approval, and foreground work aggregation",
+          "NextGen disposes idle profiles immediately and revokes all retained siblings on sign-out",
+          "Retained parked NextGen gateway posts one background notification without duplicates on return",
+          "archive failure remains retryable without success feedback",
+          "late archive after chat disposal updates the parent projection",
+          "a pending chat archive cannot be duplicated from the sidebar",
+          "confirmed sidebar archive fences an older list response",
+          "chat row preserves server project label and owner instead of inventing membership",
+          "folderless project cannot create an unfiled chat and explains refusal",
+          "REST-only Projects explains unsupported gateway without hanging forever",
+          "returning to chats refreshes the current history authority",
+          "Assets opens exact source chat and remains reachable after returning",
+          "global New retains Quick and Project choices with 0 projects",
+          "global New retains Quick and Project choices with 1 projects",
+          "global New retains Quick and Project choices with 2 projects",
+          "dismissing New choice sheet creates and submits nothing",
+          "global New refuses a folderless project instead of silently opening unassigned",
+          "shared text requires review then applies Summarize without sending",
+          "shared text can be reviewed directly into a selected Project",
+          "shared file requires safe-area confirmation before becoming composer attachment",
+          "Activity opens only an existing owner; deleted chat=false",
+          "Activity opens only an existing owner; deleted chat=true",
+          "actionable Inbox excludes running/completed work and opens blocked owner",
+          "launcher Quick Chat retains its lifecycle record after real session binding"
+        ],
+        "error_events": 53,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 508479
+          }
+        ],
+        "report_sha256": "e8a46d38aeb836635dfac8add7d3839a1be2e7c5473b3fc6e98ef2e4b988bca5"
+      },
+      "by_suite": {
+        "test/android_prompt_admission_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 3
+        },
+        "test/android_prompt_context_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/background_work_settings_test.dart": {
+          "starts": 20,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 19
+        },
+        "test/chat_background_report_test.dart": {
+          "starts": 121,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 120
+        },
+        "test/chat_density_settings_card_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/chat_presentation_state_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/chat_verbose_mode_test.dart": {
+          "starts": 55,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 54
+        },
+        "test/client_held_queue_uncertain_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/client_held_rest_refusal_test.dart": {
+          "starts": 11,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 10
+        },
+        "test/composer_recheck_regression_ng_test.dart": {
+          "starts": 28,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 27
+        },
+        "test/context_composer_spacing_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/deployment_token_transport_test.dart": {
+          "starts": 6,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 5
+        },
+        "test/desktop_os_network_settings_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/duplicate_review_owner_context_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/duplicate_review_persisted_turn_wire_test.dart": {
+          "starts": 11,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 10
+        },
+        "test/independent_core78_stock_received_status_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/local_runtime_integration_test.dart": {
+          "starts": 14,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 13
+        },
+        "test/mobile_push_settings_scope_test.dart": {
+          "starts": 29,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 28
+        },
+        "test/model_admin_contract_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/more_capabilities_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/more_pane_test.dart": {
+          "starts": 70,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 68,
+          "error_visible": 1
+        },
+        "test/nextgen_brand_test.dart": {
+          "starts": 22,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 17,
+          "error_visible": 4
+        },
+        "test/nextgen_legacy_rest_parity_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/nextgen_model_switch_test.dart": {
+          "starts": 11,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 10
+        },
+        "test/nextgen_models_controller_test.dart": {
+          "starts": 50,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 49
+        },
+        "test/nextgen_models_page_test.dart": {
+          "starts": 27,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 26
+        },
+        "test/nextgen_notification_approval_root_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/nextgen_only_migration_test.dart": {
+          "starts": 6,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 5
+        },
+        "test/nextgen_pane_resume_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 1,
+          "success_visible": 2
+        },
+        "test/nextgen_profile_step_back_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/nextgen_remote_answered_request_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/ng_native_client_context_test.dart": {
+          "starts": 17,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 16
+        },
+        "test/ng_receipt_history_coordination_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/ng_rest_older_read_fence_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/ng_rest_pane_isolation_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/ng_rest_reply_retention_test.dart": {
+          "starts": 13,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 12
+        },
+        "test/ng_stock_controller_integration_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/ng_stock_owner_adapter_test.dart": {
+          "starts": 19,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 18
+        },
+        "test/normal_gateway_alias_authority_wire_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/normal_gateway_alias_handoff_wire_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/normal_gateway_alias_received_history_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/normal_gateway_alias_retirement_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/normal_gateway_alias_viewer_wire_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4
+        },
+        "test/normal_gateway_application_session_test.dart": {
+          "starts": 48,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 47
+        },
+        "test/normal_gateway_binding_observation_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/normal_gateway_epoch_boundary_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/normal_gateway_history_presentation_owner_test.dart": {
+          "starts": 12,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 11
+        },
+        "test/normal_gateway_operational_activity_test.dart": {
+          "starts": 18,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 17
+        },
+        "test/normal_gateway_persisted_turn_wire_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4
+        },
+        "test/normal_gateway_remote_answered_request_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/normal_gateway_response_presentation_test.dart": {
+          "starts": 51,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 50
+        },
+        "test/normal_gateway_stock_idle_settlement_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/normal_gateway_submission_epoch_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/normal_gateway_terminal_ownership_test.dart": {
+          "starts": 12,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 11
+        },
+        "test/normal_gateway_unknown_floor_lifecycle_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 7
+        },
+        "test/normal_gateway_unknown_floor_wire_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 1
+        },
+        "test/normal_gateway_wire_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/notification_settings_narrow_layout_test.dart": {
+          "starts": 13,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 12
+        },
+        "test/prepared_image_composers_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1,
+          "error_visible": 3
+        },
+        "test/prepared_image_recovery_test.dart": {
+          "starts": 14,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 13
+        },
+        "test/presentation_settings_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/profile_presentation_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/project_settings_view_test.dart": {
+          "starts": 15,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 14
+        },
+        "test/projects_root_settings_card_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/provider_account_usage_test.dart": {
+          "starts": 30,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 29
+        },
+        "test/reasoning_visit_main81d_test.dart": {
+          "starts": 25,
+          "skips": 0,
+          "success_hidden": 2,
+          "success_visible": 23
+        },
+        "test/received_scope_outcome_export_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/received_scope_outcome_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/rest_chat_reply_retention_test.dart": {
+          "starts": 48,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 47
+        },
+        "test/selected_profile_model_routing_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/server_profile_nextgen_turn_preservation_regression_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 3
+        },
+        "test/server_profile_parent_regression_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/server_profile_state_isolation_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/server_profile_switcher_wire_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/session_archive_navigation_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4,
+          "success_visible": 2
+        },
+        "test/session_files_navigation_test.dart": {
+          "starts": 14,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 13
+        },
+        "test/settings_licenses_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 3,
+          "success_visible": 2
+        },
+        "test/theme_ui_colors_test.dart": {
+          "starts": 63,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 62
+        },
+        "test/windows_clipboard_image_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/workspace_profiles_navigation_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/workspace_screen_test.dart": {
+          "starts": 60,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 42,
+          "error_visible": 17
+        },
+        "test/ws_server_requests_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 86,
+        "('success', 'visible')": 1189,
+        "('error', 'visible')": 49
+      },
+      "failed_keys": [
+        [
+          "test/more_pane_test.dart",
+          "profile-unqualified legacy parallel entry refuses cross-profile history"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 1440.0 Brightness.dark, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 1440.0 Brightness.light, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 393.0 Brightness.dark, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 393.0 Brightness.light, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_pane_resume_test.dart",
+          "a NextGen pane lists the connection's chats and, outside a workspace, opens the pick in place of its chat"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=false"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=true"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=false"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=true"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=false"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=true"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=false"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=true"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-malformed-count retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-malformed-messages retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-missing-fields retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-nonempty-history retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real resume-held-history retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real resume-unavailable-history retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_wire_test.dart",
+          "real NextGen local create and bind does not duplicate the first canonical turn"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-edited: real composer tap and stock submission identity"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-first: real composer tap and stock submission identity"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-restore: real composer tap and stock submission identity"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "NextGen disposes idle profiles immediately and revokes all retained siblings on sign-out"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "NextGen preserves running turn across A->B->A with held event delivery, approval, and foreground work aggregation"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "Retained parked NextGen gateway posts one background notification without duplicates on return"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "a pending chat archive cannot be duplicated from the sidebar"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "archive failure remains retryable without success feedback"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "confirmed sidebar archive fences an older list response"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "late archive after chat disposal updates the parent projection"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "Activity opens only an existing owner; deleted chat=false"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "Activity opens only an existing owner; deleted chat=true"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "Assets opens exact source chat and remains reachable after returning"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "REST-only Projects explains unsupported gateway without hanging forever"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "actionable Inbox excludes running/completed work and opens blocked owner"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "chat row preserves server project label and owner instead of inventing membership"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "dismissing New choice sheet creates and submits nothing"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "folderless project cannot create an unfiled chat and explains refusal"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New refuses a folderless project instead of silently opening unassigned"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New retains Quick and Project choices with 0 projects"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New retains Quick and Project choices with 1 projects"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New retains Quick and Project choices with 2 projects"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "launcher Quick Chat retains its lifecycle record after real session binding"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "returning to chats refreshes the current history authority"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "shared file requires safe-area confirmation before becoming composer attachment"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "shared text can be reviewed directly into a selected Project"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "shared text requires review then applies Summarize without sending"
+        ]
+      ],
+      "error_isFailure_counts": {
+        "False": 53
+      },
+      "visible_names_count": 1238,
+      "visible_names_sha256": "993042191a11494797db267d24504df772ee06321e7a2d25beda7be00d3e0481"
+    },
+    "final-union": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/android_prompt_admission_test.dart",
+          "test/android_prompt_context_test.dart",
+          "test/background_work_settings_test.dart",
+          "test/chat_background_report_test.dart",
+          "test/chat_density_settings_card_test.dart",
+          "test/chat_presentation_state_test.dart",
+          "test/chat_verbose_mode_test.dart",
+          "test/client_held_queue_uncertain_test.dart",
+          "test/client_held_rest_refusal_test.dart",
+          "test/composer_recheck_regression_ng_test.dart",
+          "test/context_composer_spacing_test.dart",
+          "test/deployment_token_transport_test.dart",
+          "test/desktop_os_network_settings_test.dart",
+          "test/duplicate_review_owner_context_test.dart",
+          "test/duplicate_review_persisted_turn_wire_test.dart",
+          "test/independent_core78_stock_received_status_test.dart",
+          "test/local_runtime_integration_test.dart",
+          "test/mobile_push_settings_scope_test.dart",
+          "test/model_admin_contract_test.dart",
+          "test/more_capabilities_test.dart",
+          "test/more_pane_test.dart",
+          "test/nextgen_brand_test.dart",
+          "test/nextgen_legacy_rest_parity_test.dart",
+          "test/nextgen_model_switch_test.dart",
+          "test/nextgen_models_controller_test.dart",
+          "test/nextgen_models_page_test.dart",
+          "test/nextgen_notification_approval_root_test.dart",
+          "test/nextgen_only_migration_test.dart",
+          "test/nextgen_pane_resume_test.dart",
+          "test/nextgen_profile_step_back_test.dart",
+          "test/nextgen_remote_answered_request_test.dart",
+          "test/ng_native_client_context_test.dart",
+          "test/ng_receipt_history_coordination_test.dart",
+          "test/ng_rest_older_read_fence_test.dart",
+          "test/ng_rest_pane_isolation_test.dart",
+          "test/ng_rest_reply_retention_test.dart",
+          "test/ng_stock_controller_integration_test.dart",
+          "test/ng_stock_owner_adapter_test.dart",
+          "test/normal_gateway_alias_authority_wire_test.dart",
+          "test/normal_gateway_alias_handoff_wire_test.dart",
+          "test/normal_gateway_alias_received_history_test.dart",
+          "test/normal_gateway_alias_retirement_test.dart",
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "test/normal_gateway_application_session_test.dart",
+          "test/normal_gateway_binding_observation_test.dart",
+          "test/normal_gateway_epoch_boundary_test.dart",
+          "test/normal_gateway_history_presentation_owner_test.dart",
+          "test/normal_gateway_operational_activity_test.dart",
+          "test/normal_gateway_persisted_turn_wire_test.dart",
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "test/normal_gateway_remote_answered_request_test.dart",
+          "test/normal_gateway_response_presentation_test.dart",
+          "test/normal_gateway_stock_idle_settlement_test.dart",
+          "test/normal_gateway_submission_epoch_test.dart",
+          "test/normal_gateway_terminal_ownership_test.dart",
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "test/normal_gateway_unknown_floor_wire_test.dart",
+          "test/normal_gateway_wire_test.dart",
+          "test/notification_settings_narrow_layout_test.dart",
+          "test/prepared_image_composers_test.dart",
+          "test/prepared_image_recovery_test.dart",
+          "test/presentation_settings_test.dart",
+          "test/profile_presentation_test.dart",
+          "test/project_settings_view_test.dart",
+          "test/projects_root_settings_card_test.dart",
+          "test/provider_account_usage_test.dart",
+          "test/reasoning_visit_main81d_test.dart",
+          "test/received_scope_outcome_export_test.dart",
+          "test/received_scope_outcome_test.dart",
+          "test/rest_chat_reply_retention_test.dart",
+          "test/selected_profile_model_routing_test.dart",
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "test/server_profile_parent_regression_test.dart",
+          "test/server_profile_state_isolation_test.dart",
+          "test/server_profile_switcher_wire_test.dart",
+          "test/session_archive_navigation_test.dart",
+          "test/session_files_navigation_test.dart",
+          "test/settings_licenses_test.dart",
+          "test/theme_ui_colors_test.dart",
+          "test/windows_clipboard_image_test.dart",
+          "test/workspace_profiles_navigation_test.dart",
+          "test/workspace_screen_test.dart",
+          "test/ws_server_requests_test.dart",
+          "test/normal_gateway_preparation_intent_test.dart"
+        ],
+        "exit": 1,
+        "seconds": 522.9848709106445,
+        "freeze_equal": true,
+        "manifest_sha256": "fdebbf7ac8ac604b4eb89a7bd9e441dba2818a8f69e068a9dd572537bbef1ab7",
+        "starts": 1336,
+        "testDone": 1336,
+        "visible_pass": 1200,
+        "hidden_pass": 87,
+        "skips": 0,
+        "failed_names": [
+          "profile-unqualified legacy parallel entry refuses cross-profile history",
+          "brand + project picker + sparkle 393.0 Brightness.dark, keyboard and cwd send",
+          "brand + project picker + sparkle 393.0 Brightness.light, keyboard and cwd send",
+          "brand + project picker + sparkle 1440.0 Brightness.dark, keyboard and cwd send",
+          "brand + project picker + sparkle 1440.0 Brightness.light, keyboard and cwd send",
+          "a NextGen pane lists the connection's chats and, outside a workspace, opens the pick in place of its chat",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=false",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=true",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=false",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=true",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=false",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=true",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=false",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=true",
+          "real create retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-missing-fields retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-nonempty-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-malformed-count retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real create-malformed-messages retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real resume-held-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real resume-unavailable-history retains write-ahead receipt and both received/canonical provenance through route recreation",
+          "real NextGen local create and bind does not duplicate the first canonical turn",
+          "nextgen-first: real composer tap and stock submission identity",
+          "nextgen-restore: real composer tap and stock submission identity",
+          "nextgen-edited: real composer tap and stock submission identity",
+          "NextGen preserves running turn across A->B->A with held event delivery, approval, and foreground work aggregation",
+          "NextGen disposes idle profiles immediately and revokes all retained siblings on sign-out",
+          "Retained parked NextGen gateway posts one background notification without duplicates on return",
+          "archive failure remains retryable without success feedback",
+          "late archive after chat disposal updates the parent projection",
+          "a pending chat archive cannot be duplicated from the sidebar",
+          "confirmed sidebar archive fences an older list response",
+          "chat row preserves server project label and owner instead of inventing membership",
+          "folderless project cannot create an unfiled chat and explains refusal",
+          "REST-only Projects explains unsupported gateway without hanging forever",
+          "returning to chats refreshes the current history authority",
+          "Assets opens exact source chat and remains reachable after returning",
+          "global New retains Quick and Project choices with 0 projects",
+          "global New retains Quick and Project choices with 1 projects",
+          "global New retains Quick and Project choices with 2 projects",
+          "dismissing New choice sheet creates and submits nothing",
+          "global New refuses a folderless project instead of silently opening unassigned",
+          "shared text requires review then applies Summarize without sending",
+          "shared text can be reviewed directly into a selected Project",
+          "shared file requires safe-area confirmation before becoming composer attachment",
+          "Activity opens only an existing owner; deleted chat=false",
+          "Activity opens only an existing owner; deleted chat=true",
+          "actionable Inbox excludes running/completed work and opens blocked owner",
+          "launcher Quick Chat retains its lifecycle record after real session binding"
+        ],
+        "error_events": 53,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 521221
+          }
+        ],
+        "report_sha256": "9f85acaccb263a2fa7f462620732b5a38c7b75d52b487b89cc4cf0e4c04fafa9"
+      },
+      "by_suite": {
+        "test/android_prompt_admission_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 3
+        },
+        "test/android_prompt_context_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/background_work_settings_test.dart": {
+          "starts": 20,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 19
+        },
+        "test/chat_background_report_test.dart": {
+          "starts": 121,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 120
+        },
+        "test/chat_density_settings_card_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/chat_presentation_state_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/chat_verbose_mode_test.dart": {
+          "starts": 55,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 54
+        },
+        "test/client_held_queue_uncertain_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/client_held_rest_refusal_test.dart": {
+          "starts": 11,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 10
+        },
+        "test/composer_recheck_regression_ng_test.dart": {
+          "starts": 28,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 27
+        },
+        "test/context_composer_spacing_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/deployment_token_transport_test.dart": {
+          "starts": 6,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 5
+        },
+        "test/desktop_os_network_settings_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/duplicate_review_owner_context_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/duplicate_review_persisted_turn_wire_test.dart": {
+          "starts": 11,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 10
+        },
+        "test/independent_core78_stock_received_status_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/local_runtime_integration_test.dart": {
+          "starts": 14,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 13
+        },
+        "test/mobile_push_settings_scope_test.dart": {
+          "starts": 29,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 28
+        },
+        "test/model_admin_contract_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/more_capabilities_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/more_pane_test.dart": {
+          "starts": 70,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 68,
+          "error_visible": 1
+        },
+        "test/nextgen_brand_test.dart": {
+          "starts": 22,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 17,
+          "error_visible": 4
+        },
+        "test/nextgen_legacy_rest_parity_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/nextgen_model_switch_test.dart": {
+          "starts": 11,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 10
+        },
+        "test/nextgen_models_controller_test.dart": {
+          "starts": 50,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 49
+        },
+        "test/nextgen_models_page_test.dart": {
+          "starts": 27,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 26
+        },
+        "test/nextgen_notification_approval_root_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/nextgen_only_migration_test.dart": {
+          "starts": 6,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 5
+        },
+        "test/nextgen_pane_resume_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 1,
+          "success_visible": 2
+        },
+        "test/nextgen_profile_step_back_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/nextgen_remote_answered_request_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/ng_native_client_context_test.dart": {
+          "starts": 17,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 16
+        },
+        "test/ng_receipt_history_coordination_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/ng_rest_older_read_fence_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/ng_rest_pane_isolation_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/ng_rest_reply_retention_test.dart": {
+          "starts": 13,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 12
+        },
+        "test/ng_stock_controller_integration_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/ng_stock_owner_adapter_test.dart": {
+          "starts": 19,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 18
+        },
+        "test/normal_gateway_alias_authority_wire_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/normal_gateway_alias_handoff_wire_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/normal_gateway_alias_received_history_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/normal_gateway_alias_retirement_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/normal_gateway_alias_viewer_wire_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4
+        },
+        "test/normal_gateway_application_session_test.dart": {
+          "starts": 48,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 47
+        },
+        "test/normal_gateway_binding_observation_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 7
+        },
+        "test/normal_gateway_epoch_boundary_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/normal_gateway_history_presentation_owner_test.dart": {
+          "starts": 12,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 11
+        },
+        "test/normal_gateway_operational_activity_test.dart": {
+          "starts": 18,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 17
+        },
+        "test/normal_gateway_persisted_turn_wire_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4
+        },
+        "test/normal_gateway_remote_answered_request_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/normal_gateway_response_presentation_test.dart": {
+          "starts": 51,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 50
+        },
+        "test/normal_gateway_stock_idle_settlement_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/normal_gateway_submission_epoch_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/normal_gateway_terminal_ownership_test.dart": {
+          "starts": 12,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 11
+        },
+        "test/normal_gateway_unknown_floor_lifecycle_test.dart": {
+          "starts": 8,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 7
+        },
+        "test/normal_gateway_unknown_floor_wire_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 1
+        },
+        "test/normal_gateway_wire_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/notification_settings_narrow_layout_test.dart": {
+          "starts": 13,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 12
+        },
+        "test/prepared_image_composers_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1,
+          "error_visible": 3
+        },
+        "test/prepared_image_recovery_test.dart": {
+          "starts": 14,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 13
+        },
+        "test/presentation_settings_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 6
+        },
+        "test/profile_presentation_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/project_settings_view_test.dart": {
+          "starts": 15,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 14
+        },
+        "test/projects_root_settings_card_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/provider_account_usage_test.dart": {
+          "starts": 30,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 29
+        },
+        "test/reasoning_visit_main81d_test.dart": {
+          "starts": 25,
+          "skips": 0,
+          "success_hidden": 2,
+          "success_visible": 23
+        },
+        "test/received_scope_outcome_export_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/received_scope_outcome_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/rest_chat_reply_retention_test.dart": {
+          "starts": 48,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 47
+        },
+        "test/selected_profile_model_routing_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/server_profile_nextgen_turn_preservation_regression_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 3
+        },
+        "test/server_profile_parent_regression_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/server_profile_state_isolation_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 4
+        },
+        "test/server_profile_switcher_wire_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/session_archive_navigation_test.dart": {
+          "starts": 7,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4,
+          "success_visible": 2
+        },
+        "test/session_files_navigation_test.dart": {
+          "starts": 14,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 13
+        },
+        "test/settings_licenses_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 3,
+          "success_visible": 2
+        },
+        "test/theme_ui_colors_test.dart": {
+          "starts": 63,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 62
+        },
+        "test/windows_clipboard_image_test.dart": {
+          "starts": 23,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 22
+        },
+        "test/workspace_profiles_navigation_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/workspace_screen_test.dart": {
+          "starts": 60,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 42,
+          "error_visible": 17
+        },
+        "test/ws_server_requests_test.dart": {
+          "starts": 10,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 9
+        },
+        "test/normal_gateway_preparation_intent_test.dart": {
+          "starts": 12,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 11
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 87,
+        "('success', 'visible')": 1200,
+        "('error', 'visible')": 49
+      },
+      "failed_keys": [
+        [
+          "test/more_pane_test.dart",
+          "profile-unqualified legacy parallel entry refuses cross-profile history"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 1440.0 Brightness.dark, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 1440.0 Brightness.light, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 393.0 Brightness.dark, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_brand_test.dart",
+          "brand + project picker + sparkle 393.0 Brightness.light, keyboard and cwd send"
+        ],
+        [
+          "test/nextgen_pane_resume_test.dart",
+          "a NextGen pane lists the connection's chats and, outside a workspace, opens the pick in place of its chat"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=false"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (1000.0) viewer=true"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=false"
+        ],
+        [
+          "test/normal_gateway_alias_viewer_wire_test.dart",
+          "already-open real task viewer survives idle alias convergence and parent hydration (400.0) viewer=true"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=false"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=true"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=false"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=true"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-malformed-count retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-malformed-messages retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-missing-fields retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real create-nonempty-history retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real resume-held-history retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_lifecycle_test.dart",
+          "real resume-unavailable-history retains write-ahead receipt and both received/canonical provenance through route recreation"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_wire_test.dart",
+          "real NextGen local create and bind does not duplicate the first canonical turn"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-edited: real composer tap and stock submission identity"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-first: real composer tap and stock submission identity"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-restore: real composer tap and stock submission identity"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "NextGen disposes idle profiles immediately and revokes all retained siblings on sign-out"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "NextGen preserves running turn across A->B->A with held event delivery, approval, and foreground work aggregation"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "Retained parked NextGen gateway posts one background notification without duplicates on return"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "a pending chat archive cannot be duplicated from the sidebar"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "archive failure remains retryable without success feedback"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "confirmed sidebar archive fences an older list response"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "late archive after chat disposal updates the parent projection"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "Activity opens only an existing owner; deleted chat=false"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "Activity opens only an existing owner; deleted chat=true"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "Assets opens exact source chat and remains reachable after returning"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "REST-only Projects explains unsupported gateway without hanging forever"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "actionable Inbox excludes running/completed work and opens blocked owner"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "chat row preserves server project label and owner instead of inventing membership"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "dismissing New choice sheet creates and submits nothing"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "folderless project cannot create an unfiled chat and explains refusal"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New refuses a folderless project instead of silently opening unassigned"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New retains Quick and Project choices with 0 projects"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New retains Quick and Project choices with 1 projects"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "global New retains Quick and Project choices with 2 projects"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "launcher Quick Chat retains its lifecycle record after real session binding"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "returning to chats refreshes the current history authority"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "shared file requires safe-area confirmation before becoming composer attachment"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "shared text can be reviewed directly into a selected Project"
+        ],
+        [
+          "test/workspace_screen_test.dart",
+          "shared text requires review then applies Summarize without sending"
+        ]
+      ],
+      "error_isFailure_counts": {
+        "False": 53
+      },
+      "visible_names_count": 1249,
+      "visible_names_sha256": "1ead64bbc7b6049cfb41ae781f2281f5d3f1aed949e5b157c332ea42c7ebe8ba"
+    },
+    "final-core-complete": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/normal_gateway_preparation_intent_test.dart"
+        ],
+        "exit": 0,
+        "seconds": 2.8173859119415283,
+        "freeze_equal": true,
+        "manifest_sha256": "fdebbf7ac8ac604b4eb89a7bd9e441dba2818a8f69e068a9dd572537bbef1ab7",
+        "starts": 12,
+        "testDone": 12,
+        "visible_pass": 11,
+        "hidden_pass": 1,
+        "skips": 0,
+        "failed_names": [],
+        "error_events": 0,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": true,
+            "type": "done",
+            "time": 2129
+          }
+        ],
+        "report_sha256": "d5b257e90cfc0909664e7a1f24dc2032eb9f17c2c078817a0415c1e9e086e542"
+      },
+      "by_suite": {
+        "test/normal_gateway_preparation_intent_test.dart": {
+          "starts": 12,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 11
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 1,
+        "('success', 'visible')": 11
+      },
+      "failed_keys": [],
+      "error_isFailure_counts": {},
+      "visible_names_count": 11,
+      "visible_names_sha256": "a79e7c5befeac70b6cde2d2592b136b00638e71e4caac4e61eefca5118e2727f"
+    },
+    "binding-aba-red": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/normal_gateway_preparation_intent_test.dart",
+          "--name",
+          "binding-aba"
+        ],
+        "exit": 1,
+        "seconds": 24.684666872024536,
+        "freeze_equal": true,
+        "manifest_sha256": "b7d6bd46c20c1f6dd9b5b3023175bfb3eaa2ce0f6184f8f4a316ee578be423eb",
+        "starts": 2,
+        "testDone": 2,
+        "visible_pass": 0,
+        "hidden_pass": 1,
+        "skips": 0,
+        "failed_names": [
+          "binding-aba replacement while restoring cannot borrow captured intent"
+        ],
+        "error_events": 1,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 2640
+          }
+        ],
+        "report_sha256": "81e1b10a5ec3f4990e83e9cb6d1b6d589c8c77f83824a99cbabcbc810a28b1e9"
+      },
+      "by_suite": {
+        "test/normal_gateway_preparation_intent_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "failure_visible": 1
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 1,
+        "('failure', 'visible')": 1
+      },
+      "failed_keys": [
+        [
+          "test/normal_gateway_preparation_intent_test.dart",
+          "binding-aba replacement while restoring cannot borrow captured intent"
+        ]
+      ],
+      "error_isFailure_counts": {
+        "True": 1
+      },
+      "visible_names_count": 1,
+      "visible_names_sha256": "ce15429eb5df3b5f8f7391d75ed67ecab72cfa71fffff5ccdfea5cd4bd8e6017"
+    },
+    "base-extra": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/normal_gateway_fresh_chat_test.dart",
+          "test/normal_gateway_presentation_authority_test.dart",
+          "test/normal_gateway_review_regression_test.dart",
+          "test/normal_gateway_route_reattachment_test.dart",
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "test/normal_gateway_unreconciled_policy_test.dart",
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "test/normal_gateway_unreconciled_wire_test.dart",
+          "test/shared_attachment_preparer_test.dart",
+          "test/rest_legacy_turn_keepalive_test.dart",
+          "test/rest_run_approval_test.dart"
+        ],
+        "exit": 1,
+        "seconds": 58.77724313735962,
+        "freeze_equal": true,
+        "manifest_sha256": "e7201f52c4c02c8c6745c1ab79878d2fed15173e45f22773249346859a47d9f5",
+        "starts": 131,
+        "testDone": 131,
+        "visible_pass": 62,
+        "hidden_pass": 11,
+        "skips": 0,
+        "failed_names": [
+          "fresh local NextGen chat waits for canonical baseline after initial 404 and settles one stock turn",
+          "NextGen pre-wire rejection never posts a turn error",
+          "NextGen live error alerts once as failure while absent",
+          "NextGen live failed alerts once as failure while absent",
+          "NextGen live interrupted alerts once as failure while absent",
+          "NextGen live cancelled alerts once as failure while absent",
+          "NextGen live canceled alerts once as failure while absent",
+          "NextGen absent-route success alerts once with canonical link",
+          "NextGen recovered completed remains authoritative",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=false",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=true",
+          "NextGen next draft survives canonical reopen; restart=false",
+          "NextGen next draft survives canonical reopen; restart=true",
+          "owner task aliases and final child history preserve parent following=true width=400.0",
+          "owner task aliases and final child history preserve parent following=false width=400.0",
+          "owner task aliases and final child history preserve parent following=true width=1000.0",
+          "owner task aliases and final child history preserve parent following=false width=1000.0",
+          "notification-style push keeps both actual NextGen visits mounted without build-time notifications",
+          "pop/reopen restores owner deltas and tools, terminal while absent settles",
+          "canonical reopen resets reasoning disclosure completesAway=false",
+          "canonical reopen resets reasoning disclosure completesAway=true",
+          "canonical reopen resets tool disclosure completesAway=false",
+          "canonical reopen resets tool disclosure completesAway=true",
+          "covered canonical visit retains its own tool pin while another closes",
+          "late latest history reconciles a settled optimistic timeline on route reopen",
+          "canonical reopen preserves independent completed wire output after delayed persistence",
+          "older-only paging preserves completed wire chronology",
+          "canonical parent hydration preserves open child observation width=400.0",
+          "canonical parent hydration preserves open child observation width=1000.0",
+          "retained owner preserves timeline order across snapshots and route reattachment",
+          "duplicate stored-alias route cannot send a second turn",
+          "pre-wire rejection after pop restores only owned draft: null",
+          "dispose before handoff cancels admission and preserves draft: null",
+          "pre-wire rejection after pop restores only owned draft: A newer draft",
+          "pre-wire rejection after pop restores only owned draft: ",
+          "NextGen canonical hydration does not duplicate materialized reply: stored-held-initial",
+          "NextGen canonical hydration does not duplicate materialized reply: local-initial-404",
+          "NextGen canonical hydration does not duplicate materialized reply: known-empty-control",
+          "NextGen canonical hydration does not duplicate materialized reply: known-context-unknown-floor",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose false",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose true",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose false",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose true",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 400.0",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 1000.0",
+          "NextGen completed live output survives empty/unavailable history loading at 400.0",
+          "NextGen completed live output survives empty/unavailable history 404 at 400.0",
+          "NextGen completed live output survives empty/unavailable history 500 at 400.0",
+          "NextGen completed live output survives empty/unavailable history loading at 1000.0",
+          "NextGen completed live output survives empty/unavailable history 404 at 1000.0",
+          "NextGen completed live output survives empty/unavailable history 500 at 1000.0",
+          "repeated saved rows retain one live unread and do not duplicate it",
+          "current NextGen completion is auto-read once, never the latest saved text",
+          "real REST chat approval: captured generation",
+          "real REST chat approval: held preflight blocks Back",
+          "real REST chat approval: failed preflight restores Back denial",
+          "real REST chat approval: Back leaves inline approval unanswered",
+          "real REST chat approval: explicit denial"
+        ],
+        "error_events": 58,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 57757
+          }
+        ],
+        "report_sha256": "bcc98265fd7cbf47a440245addb779efbd4e436297fb9f6075f7e42e1a20a67e"
+      },
+      "by_suite": {
+        "test/normal_gateway_fresh_chat_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 1
+        },
+        "test/normal_gateway_presentation_authority_test.dart": {
+          "starts": 13,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 12
+        },
+        "test/normal_gateway_review_regression_test.dart": {
+          "starts": 17,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 12,
+          "success_visible": 4
+        },
+        "test/normal_gateway_route_reattachment_test.dart": {
+          "starts": 25,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 22,
+          "success_visible": 2
+        },
+        "test/normal_gateway_unknown_floor_route_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4
+        },
+        "test/normal_gateway_unreconciled_policy_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/normal_gateway_unreconciled_widget_test.dart": {
+          "starts": 19,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 14,
+          "success_visible": 4
+        },
+        "test/normal_gateway_unreconciled_wire_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/shared_attachment_preparer_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/rest_legacy_turn_keepalive_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 3
+        },
+        "test/rest_run_approval_test.dart": {
+          "starts": 32,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 26,
+          "error_visible": 5
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 11,
+        "('error', 'visible')": 58,
+        "('success', 'visible')": 62
+      },
+      "failed_keys": [
+        [
+          "test/normal_gateway_fresh_chat_test.dart",
+          "fresh local NextGen chat waits for canonical baseline after initial 404 and settles one stock turn"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen absent-route success alerts once with canonical link"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live canceled alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live cancelled alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live error alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live failed alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live interrupted alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen next draft survives canonical reopen; restart=false"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen next draft survives canonical reopen; restart=true"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen pre-wire rejection never posts a turn error"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen recovered completed remains authoritative"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=false"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=true"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical parent hydration preserves open child observation width=1000.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical parent hydration preserves open child observation width=400.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen preserves independent completed wire output after delayed persistence"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets reasoning disclosure completesAway=false"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets reasoning disclosure completesAway=true"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets tool disclosure completesAway=false"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets tool disclosure completesAway=true"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "covered canonical visit retains its own tool pin while another closes"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "dispose before handoff cancels admission and preserves draft: null"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "duplicate stored-alias route cannot send a second turn"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "late latest history reconciles a settled optimistic timeline on route reopen"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "notification-style push keeps both actual NextGen visits mounted without build-time notifications"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "older-only paging preserves completed wire chronology"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=false width=1000.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=false width=400.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=true width=1000.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=true width=400.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pop/reopen restores owner deltas and tools, terminal while absent settles"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pre-wire rejection after pop restores only owned draft: "
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pre-wire rejection after pop restores only owned draft: A newer draft"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pre-wire rejection after pop restores only owned draft: null"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "retained owner preserves timeline order across snapshots and route reattachment"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: known-context-unknown-floor"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: known-empty-control"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: local-initial-404"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: stored-held-initial"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 404 at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 404 at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 500 at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 500 at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history loading at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history loading at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose false"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose true"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose false"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose true"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "current NextGen completion is auto-read once, never the latest saved text"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "repeated saved rows retain one live unread and do not duplicate it"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: Back leaves inline approval unanswered"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: captured generation"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: explicit denial"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: failed preflight restores Back denial"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: held preflight blocks Back"
+        ]
+      ],
+      "error_isFailure_counts": {
+        "False": 58
+      },
+      "visible_names_count": 120,
+      "visible_names_sha256": "de7bddfcf35d242037a3a17c5e90add598776259562dda833895a88d22f2f95e"
+    },
+    "final-extra": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/normal_gateway_fresh_chat_test.dart",
+          "test/normal_gateway_presentation_authority_test.dart",
+          "test/normal_gateway_review_regression_test.dart",
+          "test/normal_gateway_route_reattachment_test.dart",
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "test/normal_gateway_unreconciled_policy_test.dart",
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "test/normal_gateway_unreconciled_wire_test.dart",
+          "test/shared_attachment_preparer_test.dart",
+          "test/rest_legacy_turn_keepalive_test.dart",
+          "test/rest_run_approval_test.dart"
+        ],
+        "exit": 1,
+        "seconds": 58.269585847854614,
+        "freeze_equal": true,
+        "manifest_sha256": "fdebbf7ac8ac604b4eb89a7bd9e441dba2818a8f69e068a9dd572537bbef1ab7",
+        "starts": 131,
+        "testDone": 131,
+        "visible_pass": 62,
+        "hidden_pass": 11,
+        "skips": 0,
+        "failed_names": [
+          "fresh local NextGen chat waits for canonical baseline after initial 404 and settles one stock turn",
+          "NextGen pre-wire rejection never posts a turn error",
+          "NextGen live error alerts once as failure while absent",
+          "NextGen live failed alerts once as failure while absent",
+          "NextGen live interrupted alerts once as failure while absent",
+          "NextGen live cancelled alerts once as failure while absent",
+          "NextGen live canceled alerts once as failure while absent",
+          "NextGen absent-route success alerts once with canonical link",
+          "NextGen recovered completed remains authoritative",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=false",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=true",
+          "NextGen next draft survives canonical reopen; restart=false",
+          "NextGen next draft survives canonical reopen; restart=true",
+          "owner task aliases and final child history preserve parent following=true width=400.0",
+          "owner task aliases and final child history preserve parent following=false width=400.0",
+          "owner task aliases and final child history preserve parent following=true width=1000.0",
+          "owner task aliases and final child history preserve parent following=false width=1000.0",
+          "notification-style push keeps both actual NextGen visits mounted without build-time notifications",
+          "pop/reopen restores owner deltas and tools, terminal while absent settles",
+          "canonical reopen resets reasoning disclosure completesAway=false",
+          "canonical reopen resets reasoning disclosure completesAway=true",
+          "canonical reopen resets tool disclosure completesAway=false",
+          "canonical reopen resets tool disclosure completesAway=true",
+          "covered canonical visit retains its own tool pin while another closes",
+          "late latest history reconciles a settled optimistic timeline on route reopen",
+          "canonical reopen preserves independent completed wire output after delayed persistence",
+          "older-only paging preserves completed wire chronology",
+          "canonical parent hydration preserves open child observation width=400.0",
+          "canonical parent hydration preserves open child observation width=1000.0",
+          "retained owner preserves timeline order across snapshots and route reattachment",
+          "duplicate stored-alias route cannot send a second turn",
+          "pre-wire rejection after pop restores only owned draft: null",
+          "dispose before handoff cancels admission and preserves draft: null",
+          "pre-wire rejection after pop restores only owned draft: A newer draft",
+          "pre-wire rejection after pop restores only owned draft: ",
+          "NextGen canonical hydration does not duplicate materialized reply: stored-held-initial",
+          "NextGen canonical hydration does not duplicate materialized reply: local-initial-404",
+          "NextGen canonical hydration does not duplicate materialized reply: known-empty-control",
+          "NextGen canonical hydration does not duplicate materialized reply: known-context-unknown-floor",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose false",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose true",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose false",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose true",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 400.0",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 1000.0",
+          "NextGen completed live output survives empty/unavailable history loading at 400.0",
+          "NextGen completed live output survives empty/unavailable history 404 at 400.0",
+          "NextGen completed live output survives empty/unavailable history 500 at 400.0",
+          "NextGen completed live output survives empty/unavailable history loading at 1000.0",
+          "NextGen completed live output survives empty/unavailable history 404 at 1000.0",
+          "NextGen completed live output survives empty/unavailable history 500 at 1000.0",
+          "repeated saved rows retain one live unread and do not duplicate it",
+          "current NextGen completion is auto-read once, never the latest saved text",
+          "real REST chat approval: captured generation",
+          "real REST chat approval: held preflight blocks Back",
+          "real REST chat approval: failed preflight restores Back denial",
+          "real REST chat approval: Back leaves inline approval unanswered",
+          "real REST chat approval: explicit denial"
+        ],
+        "error_events": 58,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 57238
+          }
+        ],
+        "report_sha256": "ecd54b5ca2a27bd9ab7569fe5ab4e975835cef10bae5847ba831bdf38d728ad9"
+      },
+      "by_suite": {
+        "test/normal_gateway_fresh_chat_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 1
+        },
+        "test/normal_gateway_presentation_authority_test.dart": {
+          "starts": 13,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 12
+        },
+        "test/normal_gateway_review_regression_test.dart": {
+          "starts": 17,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 12,
+          "success_visible": 4
+        },
+        "test/normal_gateway_route_reattachment_test.dart": {
+          "starts": 25,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 22,
+          "success_visible": 2
+        },
+        "test/normal_gateway_unknown_floor_route_test.dart": {
+          "starts": 5,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 4
+        },
+        "test/normal_gateway_unreconciled_policy_test.dart": {
+          "starts": 3,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 2
+        },
+        "test/normal_gateway_unreconciled_widget_test.dart": {
+          "starts": 19,
+          "skips": 0,
+          "success_hidden": 1,
+          "error_visible": 14,
+          "success_visible": 4
+        },
+        "test/normal_gateway_unreconciled_wire_test.dart": {
+          "starts": 9,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 8
+        },
+        "test/shared_attachment_preparer_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 1
+        },
+        "test/rest_legacy_turn_keepalive_test.dart": {
+          "starts": 4,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 3
+        },
+        "test/rest_run_approval_test.dart": {
+          "starts": 32,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 26,
+          "error_visible": 5
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 11,
+        "('error', 'visible')": 58,
+        "('success', 'visible')": 62
+      },
+      "failed_keys": [
+        [
+          "test/normal_gateway_fresh_chat_test.dart",
+          "fresh local NextGen chat waits for canonical baseline after initial 404 and settles one stock turn"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen absent-route success alerts once with canonical link"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live canceled alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live cancelled alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live error alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live failed alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen live interrupted alerts once as failure while absent"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen next draft survives canonical reopen; restart=false"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen next draft survives canonical reopen; restart=true"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen pre-wire rejection never posts a turn error"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "NextGen recovered completed remains authoritative"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=false"
+        ],
+        [
+          "test/normal_gateway_review_regression_test.dart",
+          "authoritative idle releases an unknown turn and keeps send usable; baseline=true"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical parent hydration preserves open child observation width=1000.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical parent hydration preserves open child observation width=400.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen preserves independent completed wire output after delayed persistence"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets reasoning disclosure completesAway=false"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets reasoning disclosure completesAway=true"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets tool disclosure completesAway=false"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "canonical reopen resets tool disclosure completesAway=true"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "covered canonical visit retains its own tool pin while another closes"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "dispose before handoff cancels admission and preserves draft: null"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "duplicate stored-alias route cannot send a second turn"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "late latest history reconciles a settled optimistic timeline on route reopen"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "notification-style push keeps both actual NextGen visits mounted without build-time notifications"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "older-only paging preserves completed wire chronology"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=false width=1000.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=false width=400.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=true width=1000.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "owner task aliases and final child history preserve parent following=true width=400.0"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pop/reopen restores owner deltas and tools, terminal while absent settles"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pre-wire rejection after pop restores only owned draft: "
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pre-wire rejection after pop restores only owned draft: A newer draft"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "pre-wire rejection after pop restores only owned draft: null"
+        ],
+        [
+          "test/normal_gateway_route_reattachment_test.dart",
+          "retained owner preserves timeline order across snapshots and route reattachment"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: known-context-unknown-floor"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: known-empty-control"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: local-initial-404"
+        ],
+        [
+          "test/normal_gateway_unknown_floor_route_test.dart",
+          "NextGen canonical hydration does not duplicate materialized reply: stored-held-initial"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 404 at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 404 at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 500 at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history 500 at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history loading at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen completed live output survives empty/unavailable history loading at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose false"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 1000.0 with verbose true"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose false"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen live output has no retired Classic NOTICE chrome at 400.0 with verbose true"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 1000.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "NextGen transcript keeps controller, draft, live reasoning/tools and ordered export at 400.0"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "current NextGen completion is auto-read once, never the latest saved text"
+        ],
+        [
+          "test/normal_gateway_unreconciled_widget_test.dart",
+          "repeated saved rows retain one live unread and do not duplicate it"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: Back leaves inline approval unanswered"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: captured generation"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: explicit denial"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: failed preflight restores Back denial"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: held preflight blocks Back"
+        ]
+      ],
+      "error_isFailure_counts": {
+        "False": 58
+      },
+      "visible_names_count": 120,
+      "visible_names_sha256": "de7bddfcf35d242037a3a17c5e90add598776259562dda833895a88d22f2f95e"
+    }
+  },
+  "final_byte_mutation_and_restore": {
+    "final-binding-aba-mutation-red": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/normal_gateway_preparation_intent_test.dart",
+          "--name",
+          "binding-aba"
+        ],
+        "exit": 1,
+        "seconds": 3.986889123916626,
+        "freeze_equal": true,
+        "manifest_sha256": "cd41f3ff447db3aabfd2c0874fbd8b2af1d5896acc887ffcd52dbe5e59d37d83",
+        "starts": 2,
+        "testDone": 2,
+        "visible_pass": 0,
+        "hidden_pass": 1,
+        "skips": 0,
+        "failed_names": [
+          "binding-aba replacement while restoring cannot borrow captured intent"
+        ],
+        "error_events": 1,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": false,
+            "type": "done",
+            "time": 2468
+          }
+        ],
+        "report_sha256": "93bbcaac47f8394184cbf2e67b6480f9a48c33ee408381ad5443f591ce819692"
+      },
+      "by_suite": {
+        "test/normal_gateway_preparation_intent_test.dart": {
+          "starts": 2,
+          "skips": 0,
+          "success_hidden": 1,
+          "failure_visible": 1
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 1,
+        "('failure', 'visible')": 1
+      },
+      "failed_keys": [
+        [
+          "test/normal_gateway_preparation_intent_test.dart",
+          "binding-aba replacement while restoring cannot borrow captured intent"
+        ]
+      ],
+      "error_isFailure_counts": {
+        "True": 1
+      },
+      "visible_names_count": 1,
+      "visible_names_sha256": "ce15429eb5df3b5f8f7391d75ed67ecab72cfa71fffff5ccdfea5cd4bd8e6017"
+    },
+    "final-core-restored-green": {
+      "summary": {
+        "command": [
+          "env",
+          "-u",
+          "PYTHONPATH",
+          "python3",
+          "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+          "--",
+          "flutter",
+          "test",
+          "--no-pub",
+          "-j1",
+          "--reporter",
+          "json",
+          "test/normal_gateway_preparation_intent_test.dart"
+        ],
+        "exit": 0,
+        "seconds": 2.9043960571289062,
+        "freeze_equal": true,
+        "manifest_sha256": "fdebbf7ac8ac604b4eb89a7bd9e441dba2818a8f69e068a9dd572537bbef1ab7",
+        "starts": 12,
+        "testDone": 12,
+        "visible_pass": 11,
+        "hidden_pass": 1,
+        "skips": 0,
+        "failed_names": [],
+        "error_events": 0,
+        "unfinished": [],
+        "terminal": [
+          {
+            "success": true,
+            "type": "done",
+            "time": 2057
+          }
+        ],
+        "report_sha256": "0ef4eaf0852450e5716e5d4c5930b153547b113ecb70052cae9dc5335dbaeac4"
+      },
+      "by_suite": {
+        "test/normal_gateway_preparation_intent_test.dart": {
+          "starts": 12,
+          "skips": 0,
+          "success_hidden": 1,
+          "success_visible": 11
+        }
+      },
+      "result_counts": {
+        "('success', 'hidden')": 1,
+        "('success', 'visible')": 11
+      },
+      "failed_keys": [],
+      "error_isFailure_counts": {},
+      "visible_names_count": 11,
+      "visible_names_sha256": "a79e7c5befeac70b6cde2d2592b136b00638e71e4caac4e61eefca5118e2727f"
+    }
+  },
+  "analysis": {
+    "command": [
+      "env",
+      "-u",
+      "PYTHONPATH",
+      "python3",
+      "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+      "--",
+      "flutter",
+      "analyze",
+      "--no-pub",
+      "--fatal-infos"
+    ],
+    "exit": 0,
+    "seconds": 17.708800077438354,
+    "freeze_equal": true,
+    "manifest_sha256": "fdebbf7ac8ac604b4eb89a7bd9e441dba2818a8f69e068a9dd572537bbef1ab7",
+    "starts": 0,
+    "testDone": 0,
+    "visible_pass": 0,
+    "hidden_pass": 0,
+    "skips": 0,
+    "failed_names": [],
+    "error_events": 0,
+    "unfinished": [],
+    "terminal": [],
+    "report_sha256": "0d70d47192c6aa6f5c782a5310894cdd8e738d5c3bad96123492f5f6d536119b"
+  },
+  "new_failed_keys": [],
+  "recovered_regression_keys": [],
+  "selected_test_hashes_equal": true,
+  "project_expanded_names_equal": true,
+  "manifests": {
+    "base": "ng-project-admission-intent-base-manifest.json",
+    "final": "ng-project-admission-intent-final-manifest.json"
+  },
+  "note": "Base union excludes new preparation API tests because the base production has no such API. All other selected test bytes are identical. Final union adds the complete 11-case new core file. All original Projects assertions and 67 names retained plus five new wire cases. Binding-ABA RED is an enabled newly-added test against pre-invalidation candidate, not a baseline-production claim.",
+  "extra_selection": {
+    "files": [
+      "test/normal_gateway_fresh_chat_test.dart",
+      "test/normal_gateway_presentation_authority_test.dart",
+      "test/normal_gateway_review_regression_test.dart",
+      "test/normal_gateway_route_reattachment_test.dart",
+      "test/normal_gateway_unknown_floor_route_test.dart",
+      "test/normal_gateway_unreconciled_policy_test.dart",
+      "test/normal_gateway_unreconciled_widget_test.dart",
+      "test/normal_gateway_unreconciled_wire_test.dart",
+      "test/shared_attachment_preparer_test.dart",
+      "test/rest_legacy_turn_keepalive_test.dart",
+      "test/rest_run_approval_test.dart"
+    ]
+  },
+  "extra_new_failed_keys": [],
+  "extra_recovered_failed_keys": [],
+  "aggregate_final": {
+    "starts": 1540,
+    "testDone": 1540,
+    "visible_pass": 1334,
+    "hidden_pass": 99,
+    "skips": 0,
+    "error_events": 111,
+    "nonpassing": 107,
+    "test_files": 96
+  }
+}
