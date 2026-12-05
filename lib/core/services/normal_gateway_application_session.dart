@@ -1260,28 +1260,29 @@ class NormalGatewayChatOwner {
     return pending.isEmpty ? null : pending.join(':');
   }
 
-  void _capturePersistedTurn(Map<String, dynamic> data) {
+  bool _capturePersistedTurn(Map<String, dynamic> data) {
     final id = turnId;
-    if (id == null) return;
+    if (id == null) return false;
     // A later invalid completion cannot retain an earlier claim for this turn.
     _persistedTurns.remove(id);
-    if (!isSuccessfulResponseReceipt(data)) return;
+    if (!isSuccessfulResponseReceipt(data)) return false;
     final receipt = NormalGatewayPersistedTurn.fromWire(data['persisted_turn']);
     if (receipt == null ||
         _display.where((row) => row['role'] == 'user').length > 1) {
-      return;
+      return false;
     }
     final scopes = _display
         .map((row) => row['_normal_projection_id'])
         .whereType<String>()
         .toSet();
-    if (scopes.isEmpty || scopes.length != _display.length) return;
+    if (scopes.isEmpty || scopes.length != _display.length) return false;
     _persistedTurns[id] = _ReceivedTurnPersistence(
       receipt: receipt,
       scopes: scopes,
       tools: _tools,
       afterObservation: _historyObservation,
     );
+    return true;
   }
 
   void _reconcilePersistedTurns() {
@@ -2464,30 +2465,41 @@ class NormalGatewayChatOwner {
         // Generation-scoped receipt for recovery: stock resume reports idle,
         // never a terminal status, so an owned successful completion is the
         // wire-side evidence that this turn finished. Reset in reserve() and
-        // revoked by later body activity or confirmed steering. An ID-less
-        // completion carries no in-band generation identity, so its receipt
+        // revoked by later body activity or confirmed steering. With neither
+        // wire identity nor a complete persisted receipt, an ID-less completion
         // only counts when its payload carries the exact, non-empty text this
         // turn already streamed — a consistency check, not an identity proof:
         // absent/empty payloads and foreign text are refused, while an
         // identical-text replay from another generation remains
         // indistinguishable in-band (documented residual ambiguity).
         // Wire-ID-matched completions are exempt: the server vouched for the
-        // turn identity.
+        // turn identity. With a complete persisted_turn, stock's trimming of
+        // streaming-only leading/trailing whitespace is also safe: the receipt
+        // addresses this scope's committed user/final rows and entire tool-round
+        // suffix, while the trimmed text still has to select this observed
+        // stream. An unrelated delayed receipt cannot settle another body.
+        // Byte equality remains the fallback for legacy completions without
+        // either stronger identity.
         // The gate compares the payload's streamed representation — 'text';
         // 'rendered' is display formatting of the same content and only
         // stands in when 'text' is absent.
+        final capturedPersistedTurn =
+            !observingRemote && _capturePersistedTurn(event.data);
         final completionText =
             event.data['text']?.toString() ??
             event.data['rendered']?.toString() ??
             '';
         final provenCompletion =
             wireTurn != null ||
-            (completionText.isNotEmpty && completionText == observedStream);
+            (completionText.isNotEmpty && completionText == observedStream) ||
+            (capturedPersistedTurn &&
+                completionText.isNotEmpty &&
+                completionText.trim() == observedStream.trim());
         _ownedSuccessfulCompletion =
             provenCompletion &&
             ownsResponse &&
             isSuccessfulResponseReceipt(event.data);
-        _capturePersistedTurn(event.data);
+
         // This is the admitted operation's live completion, not a history row.
         // Preserve explicit empty/hidden public delivery instead of borrowing
         // an older same-text assistant from a retained presentation.
