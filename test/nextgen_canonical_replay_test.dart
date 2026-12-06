@@ -204,7 +204,7 @@ void main() {
 
       o.gateway.debugEmit(fixtureEvent(frames[3]));
       await _settle();
-      expect(_assistantTexts(o.chat).last, ' continues');
+      expect(_assistantTexts(o.chat).last, 'Before release continues');
       expect(o.gateway.callsTo('session.events.since'), hasLength(1));
     },
   );

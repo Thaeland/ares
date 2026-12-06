@@ -164,7 +164,7 @@ void main() {
             await h.send(
               verbose
                   ? 'Received prompt'
-                  : 'Received prompt\n\n${'Visible user line.\n\n' * 200}'
+                  : 'Received prompt\n\n${'Visible user line.\n\n' * 140}'
                         .trimRight(),
               1,
             );

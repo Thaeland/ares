@@ -260,10 +260,15 @@ void main() {
       await pumpEventQueue();
       expect(chat.running, isTrue);
       expect(chat.status, 'running ls');
-      final reply = chat.items.single as NgAssistantItem;
-      expect(reply.reasoning, 'Thinking ');
-      expect(reply.tools.single.running, isTrue);
-      expect(reply.tools.single.detail, 'ls -la');
+      final reasoning = chat.items.whereType<NgAssistantItem>().singleWhere(
+        (item) => item.reasoning == 'Thinking ',
+      );
+      expect(reasoning.reasoning, 'Thinking ');
+      final toolReply = chat.items.whereType<NgAssistantItem>().singleWhere(
+        (item) => item.tools.isNotEmpty,
+      );
+      expect(toolReply.tools.single.running, isTrue);
+      expect(toolReply.tools.single.detail, 'ls -la');
 
       gateway.debugEmit(
         ev('tool.complete', {
@@ -279,11 +284,15 @@ void main() {
           'usage': {'input_tokens': 10, 'output_tokens': 4},
         }),
       );
+      gateway.debugEmit(ev('turn.end'));
       await pumpEventQueue();
+      final reply = chat.items.whereType<NgAssistantItem>().singleWhere(
+        (item) => item.text == 'Done here.',
+      );
       expect(reply.text, 'Done here.');
-      expect(reply.tools.single.running, isFalse);
-      expect(reply.tools.single.output, 'two files');
-      expect(reply.tools.single.durationSeconds, 0.4);
+      expect(toolReply.tools.single.running, isFalse);
+      expect(toolReply.tools.single.output, 'two files');
+      expect(toolReply.tools.single.durationSeconds, 0.4);
       expect(reply.outputTokens, 4);
       expect(chat.running, isFalse);
       expect(reply.open, isFalse);
@@ -341,7 +350,7 @@ void main() {
         final sends = <String>[];
         final legacy = await _WireChatFixture.open((method, params) async {
           if (method == 'prompt.submit') {
-            sends.add(AndroidPromptContext.userText(params['text']) as String);
+            sends.add(AndroidPromptContext.userText(params['text']));
           }
           return {'status': 'queued'};
         });
@@ -399,7 +408,7 @@ void main() {
         final sends = <String>[];
         final legacy = await _WireChatFixture.open((method, params) async {
           if (method == 'prompt.submit') {
-            sends.add(AndroidPromptContext.userText(params['text']) as String);
+            sends.add(AndroidPromptContext.userText(params['text']));
           }
           return {'status': 'queued'};
         });
@@ -427,6 +436,9 @@ void main() {
             data: const {},
             sessionId: 'runtime',
           ),
+        );
+        legacy.gateway.debugEmit(
+          StreamEvent(type: 'turn.end', data: const {}, sessionId: 'runtime'),
         );
         await pumpEventQueue();
         expect(sends, ['second']);

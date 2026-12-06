@@ -1504,6 +1504,17 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         ],
       );
       final wasRunning = running;
+      if (_attachedReplayEpoch != null &&
+          result['replay_epoch'] != null &&
+          result['replay_epoch'] != _attachedReplayEpoch) {
+        final previous = _lastTurnItem;
+        if (previous is NgAssistantItem && previous.open) {
+          previous.open = false;
+        }
+      }
+      if (result['replay_epoch'] != null) {
+        _attachedReplayEpoch = result['replay_epoch'].toString();
+      }
       running = result['running'] == true;
       if (!running && retainedStockOwnerActive) {
         _stockSettledTurn = _stockChat?.snapshot.turnId ?? 'nextgen-local';
@@ -1752,6 +1763,18 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         ..addAll(_restInFlight);
     } else {
       final projected = _itemsFrom(rows, keyFor: _durableRowKeyFor());
+      bool sameProse(NgItem a, NgItem b) {
+        if (a is NgUserItem && b is NgUserItem) {
+          return a.text == b.text && a.steered == b.steered;
+        }
+        if (a is NgAssistantItem && b is NgAssistantItem) {
+          return a.text.isNotEmpty &&
+              b.text.isNotEmpty &&
+              (a.text.startsWith(b.text) || b.text.startsWith(a.text));
+        }
+        return false;
+      }
+
       final replacements = {for (final item in projected) item.key: item};
       if (_stockHistoryKnown &&
           projected.length == _stockProjectedItems.length &&
@@ -1762,7 +1785,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           for (final item in items)
             if (_stockProjectedItems.contains(item))
               replacements[item.key]!
-            else
+            else if (!projected.any((saved) => sameProse(item, saved)))
               item,
         ];
         items
@@ -1777,26 +1800,17 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         for (final item in items)
           if (!_stockProjectedItems.contains(item)) item,
       ];
-      bool sameProse(NgItem a, NgItem b) {
-        if (a is NgUserItem && b is NgUserItem) {
-          return a.text == b.text && a.steered == b.steered;
-        }
-        if (a is NgAssistantItem && b is NgAssistantItem) {
-          return a.text.isNotEmpty && a.text == b.text;
-        }
-        return false;
-      }
-
-      final canonical = [
-        for (final saved in projected)
-          if (!received.any((live) => sameProse(live, saved))) saved,
+      final canonical = projected;
+      final receivedToAppend = [
+        for (final live in received)
+          if (!projected.any((saved) => sameProse(live, saved))) live,
       ];
       final appendReceived =
           _stockHistoryKnown && _stockProjectedItems.isNotEmpty;
       items
         ..clear()
-        ..addAll(appendReceived ? canonical : received)
-        ..addAll(appendReceived ? received : canonical);
+        ..addAll(appendReceived ? canonical : receivedToAppend)
+        ..addAll(appendReceived ? receivedToAppend : canonical);
       _stockProjectedItems
         ..clear()
         ..addAll(projected);
@@ -2226,6 +2240,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// unrelated to the process epoch in `gateway.ready`: the position of the
   /// last event applied, or of the snapshot accepted in its place.
   NgReplayCursor? _cursor;
+  String? _attachedReplayEpoch;
 
   /// This session's earlier event streams (a restart, a released stream):
   /// their late frames are dropped, never read as a new stream.
