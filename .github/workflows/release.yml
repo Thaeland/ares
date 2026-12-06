@@ -118,9 +118,15 @@ jobs:
           if os.environ.get("GITHUB_REF_TYPE") == "tag":
               expected_tag = f"v{version_name}"
               actual_tag = os.environ.get("GITHUB_REF_NAME")
-              if actual_tag != expected_tag:
+              stable_match = actual_tag == expected_tag
+              test_match = re.fullmatch(
+                  re.escape(expected_tag) + r"-test\.[1-9]\d*",
+                  actual_tag or "",
+              )
+              if not stable_match and not test_match:
                   raise SystemExit(
-                      f"Release tag {actual_tag} does not match {expected_tag}"
+                      f"Release tag {actual_tag} does not match {expected_tag} "
+                      "or a numbered test prerelease"
                   )
 
           print(
