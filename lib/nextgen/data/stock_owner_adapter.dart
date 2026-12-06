@@ -10,10 +10,11 @@ import '../../core/services/operational_activity_store.dart';
 import '../../core/services/ws_client.dart';
 import 'nextgen_gateway.dart';
 
-/// Transport only. The retained stock owner remains admission, WAL, history
-/// correlation, receipt/presentation and completion authority. No controller,
-/// notification observer, prompt journal or second socket is created here.
-/// Obtain through [NextGenGateway.stockOwner], once per gateway/account/profile.
+/// Transport/admission adapter. The retained stock owner remains WAL,
+/// recovery and completion authority; NextGen owns its visible transcript.
+/// No controller, notification observer, prompt journal or second socket is
+/// created here. Obtain through [NextGenGateway.stockOwner], once per
+/// gateway/account/profile.
 class NgStockOwnerAdapter {
   factory NgStockOwnerAdapter(
     NextGenGateway gateway, {
@@ -89,6 +90,59 @@ class NgStockOwnerAdapter {
       _attaches[chat] ??= _attachBinding(chat).whenComplete(() {
         _attaches.remove(chat);
       });
+
+  /// Initializes the retained owner from the resume NextGen already performed.
+  /// Sharing that observation keeps admission/WAL fencing intact without a
+  /// second RPC consuming the canonical replay watermark or changing its order.
+  void adoptResume(NormalGatewayChatOwner chat, Map<String, dynamic> snapshot) {
+    final stored = chat.storedSessionId;
+    final runtime = snapshot['session_id'];
+    final socket = gateway.socket;
+    if (stored == null ||
+        runtime is! String ||
+        runtime.isEmpty ||
+        socket == null) {
+      return;
+    }
+    _check(socket);
+    final rawRequests = snapshot['open_requests'];
+    final rawPending = snapshot['pending'];
+    final result = ResumedGatewaySession(
+      runtimeSessionId: runtime,
+      running: snapshot['running'] as bool?,
+      status: snapshot['status']?.toString(),
+      inflight: snapshot['inflight'] is Map
+          ? Map<String, dynamic>.from(snapshot['inflight'] as Map)
+          : null,
+      openRequests: rawRequests is List ? rawRequests : const [],
+      executionGeneration: snapshot['execution_generation'] is num
+          ? (snapshot['execution_generation'] as num).toInt()
+          : null,
+      replayEpoch: snapshot['replay_epoch']?.toString(),
+      lastSequence: snapshot['last_sequence'] is num
+          ? (snapshot['last_sequence'] as num).toInt()
+          : null,
+      pending: rawPending is List
+          ? [
+              for (final row in rawPending)
+                if (row is Map) Map<String, dynamic>.from(row),
+            ]
+          : const [],
+      snapshot: Map<String, dynamic>.unmodifiable(snapshot),
+    );
+    _remember(socket, runtime, stored, snapshot: result.snapshot);
+    final epoch = socket.socketEpoch;
+    final read = chat.beginBindingObservation(
+      storedSessionId: stored,
+      transportCurrent: () =>
+          _current &&
+          identical(socket, gateway.socket) &&
+          socket.isConnected &&
+          socket.socketEpoch == epoch,
+    );
+    if (read.isCurrent) chat.observeBinding(read, result);
+    chat.requestRecovery();
+  }
 
   Future<void> _attachBinding(NormalGatewayChatOwner chat) async {
     final stored = chat.storedSessionId;

@@ -176,6 +176,28 @@ void main() {
   });
 
   group('canonical Steer', () {
+    test(
+      'shows guidance immediately at its send position before the ack',
+      () async {
+        final hold = Completer<void>();
+        final o = await canonicalChat(
+          serverGeneration: () => 3,
+          holdControl: hold,
+        );
+        final steering = o.chat.steer('Focus now');
+        final guidance = o.chat.items.whereType<NgUserItem>().single;
+        expect(guidance.text, 'Focus now');
+        expect(guidance.steered, isTrue);
+        expect(guidance.pending, isTrue);
+        expect(o.chat.items.last, same(guidance));
+        hold.complete();
+        await steering;
+        expect(guidance.pending, isFalse);
+        expect(guidance.failure, isNull);
+        expect(o.chat.items.whereType<NgUserItem>(), hasLength(1));
+      },
+    );
+
     test('sends the exact generation, then shows the guidance', () async {
       final o = await canonicalChat(serverGeneration: () => 4);
       for (final frame in turnFrames.skip(2)) {

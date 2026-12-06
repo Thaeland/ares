@@ -186,6 +186,10 @@ class _Fixture {
             'session_id': params['session_id'],
           };
         }
+        if (method == 'session.steer') {
+          steerParams.add(Map<String, dynamic>.from(params));
+          return steerRead?.call() ?? {'status': 'queued'};
+        }
         return switch (method) {
           'gateway.ping' => {'pong': true},
           'client.capabilities' => {'client_activity': false},
@@ -209,6 +213,8 @@ class _Fixture {
   bool autoStart = true;
   int resumeReads = 0;
   Future<Map<String, dynamic>> Function()? resumeRead;
+  Future<Map<String, dynamic>> Function()? steerRead;
+  final steerParams = <Map<String, dynamic>>[];
   Map<String, dynamic> resumeResult = {
     'session_id': 'rt-stored-chat',
     'running': true,
@@ -1754,6 +1760,116 @@ void main() {
       },
     );
   }
+
+  test('verbose preference is off on a fresh install', () async {
+    SharedPreferences.setMockInitialValues({});
+    verboseModeEnabled.value = true;
+    await VerboseModePreferenceStore.load();
+    expect(verboseModeEnabled.value, isFalse);
+  });
+
+  liveTranscriptTestWidgets(
+    'NextGen keeps prompt steer tool and reply in receipt order with quiet tools',
+    (tester) async {
+      await surface(tester);
+      final f = _Fixture();
+      f.resumeResult['execution_generation'] = 1;
+      await f.open(tester);
+      await f.send(tester, 'Original request');
+      f.emit('message.delta', {'text': 'Commentary before steering'});
+      await _frames(tester);
+
+      f.steerRead = () async => {'status': 'queued'};
+      await tester.runAsync(() => f.chat.steer('Focus on the timeline'));
+      await _frames(tester);
+      _shown(['Focus on the timeline']);
+      final steer = f.chat.items.whereType<NgUserItem>().singleWhere(
+        (item) => item.steered,
+      );
+
+      f.emit('tool.start', {
+        'name': 'read_file',
+        'tool_id': 'ordered-tool',
+        'args_text': 'private tool arguments',
+      });
+      f.emit('tool.complete', {
+        'name': 'read_file',
+        'tool_id': 'ordered-tool',
+        'result_text': 'private tool output',
+        'summary': 'Safe tool summary',
+      });
+      await f.complete(tester, 'Final ordered reply');
+
+      final original = f.chat.items.whereType<NgUserItem>().singleWhere(
+        (item) => item.text == 'Original request',
+      );
+      final commentary = f.chat.items.whereType<NgAssistantItem>().singleWhere(
+        (item) => item.text.contains('Commentary before steering'),
+      );
+      final toolOwner = f.chat.items.whereType<NgAssistantItem>().singleWhere(
+        (item) => item.tools.any((tool) => tool.id == 'ordered-tool'),
+      );
+      final reply = f.chat.items.whereType<NgAssistantItem>().singleWhere(
+        (item) => item.text.contains('Final ordered reply'),
+      );
+      final positions = [
+        f.chat.items.indexOf(original),
+        f.chat.items.indexOf(commentary),
+        f.chat.items.indexOf(steer),
+        f.chat.items.indexOf(toolOwner),
+        f.chat.items.indexOf(reply),
+      ];
+      expect(
+        positions,
+        orderedEquals([...positions]..sort()),
+        reason: 'one source must retain actual receipt order',
+      );
+      expect(f.steerParams.single['text'], 'Focus on the timeline');
+      expect(steer.pending, isFalse);
+      expect(steer.failure, isNull);
+
+      _shown([
+        'Original request',
+        'Commentary before steering',
+        'Focus on the timeline',
+        'Final ordered reply',
+      ]);
+      _hidden(['private tool arguments', 'private tool output']);
+      final originalY = tester.getTopLeft(_inTranscript('Original request')).dy;
+      final steerY = tester
+          .getTopLeft(_inTranscript('Focus on the timeline'))
+          .dy;
+      final replyY = tester.getTopLeft(_inTranscript('Final ordered reply')).dy;
+      expect(originalY, lessThan(steerY));
+      expect(steerY, lessThan(replyY));
+
+      final steerRow = find.byKey(ValueKey('ng-user-item-${steer.key}'));
+      expect(
+        find.descendant(
+          of: steerRow,
+          matching: find.byKey(const Key('ng-user-edit')),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: steerRow,
+          matching: find.byKey(const Key('ng-user-restore')),
+        ),
+        findsNothing,
+      );
+
+      await _tapDisclosure(tester, Icons.build_outlined);
+      _hidden(['private tool arguments', 'private tool output']);
+      final tool = find.ancestor(
+        of: find.text('read_file'),
+        matching: find.byType(InkWell),
+      );
+      await tester.tap(tool.first);
+      await _frames(tester);
+      _shown(['private tool arguments', 'private tool output']);
+    },
+  );
 }
 
 class _TerminalReceiptPlatform extends InMemorySharedPreferencesStore {

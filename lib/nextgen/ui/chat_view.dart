@@ -23,7 +23,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
@@ -297,22 +296,6 @@ class _NgChatViewState extends State<NgChatView>
       pins.remove(pins.keys.first);
     }
     if (mounted) setState(() {});
-  }
-
-  bool _isTranscriptItemVisible(NgItem item, {required bool verbose}) {
-    if (verbose) return true;
-    return switch (item) {
-      NgSystemItem() => item.kind == NgSystemKind.note,
-      NgCommandItem() => !item.backgroundNotice,
-      NgAssistantItem() =>
-        item.quietVisible ||
-            (item.receivedOutcome != null &&
-                item.receivedOutcome != ReceivedLifecycleOutcome.completed) ||
-            item.tools.any(
-              (t) => t.running || (!t.failed && t.deliveredFiles.isNotEmpty),
-            ),
-      _ => true,
-    };
   }
 
   Future<void> _showReceivedOutputInfo() async {
@@ -4530,12 +4513,12 @@ class _NgChatViewState extends State<NgChatView>
       );
     }
     _syncPresentationVisit();
-    final verbose = verboseModeEnabled.value;
-    final items = [
-      for (final item in chat.items)
-        if (_isTranscriptItemVisible(item, verbose: verbose)) item,
-    ];
-    final lastUserIndex = items.lastIndexWhere((i) => i is NgUserItem);
+    // NextGen's controller already owns the public, chronologically ordered
+    // transcript. Never run it through the Classic quiet/source partitioner.
+    final items = chat.items;
+    final lastUserIndex = items.lastIndexWhere(
+      (item) => item is NgUserItem && !item.steered,
+    );
     final lead = chat.running ? 1 : 0;
     final older = chat.hasOlder || chat.loadingOlder ? 1 : 0;
     // Stable keys let rows keep their state (open tool rows, thinking) and
@@ -4642,35 +4625,24 @@ class _NgChatViewState extends State<NgChatView>
         onRetry: i == lastUserIndex && !chat.running && !item.recoverInComposer
             ? () => unawaited(_retry())
             : null,
-        onEdit: !item.pending && item.failure == null
+        onEdit: !item.steered && !item.pending && item.failure == null
             ? () => unawaited(_editTurn(item))
             : null,
-        onRestore: !item.pending && item.failure == null
+        onRestore: !item.steered && !item.pending && item.failure == null
             ? () => unawaited(_restoreTurn(item))
             : null,
       ),
       NgAssistantItem() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (item.receivedUnconfirmed && (!item.open || verbose))
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(
-                [
-                  _receivedOutcomeLabel(item.receivedOutcome),
-                  context.sharedL10n.received_output_badge,
-                ].whereType<String>().join(' · '),
-                style: NgType.caption.copyWith(color: c.text3),
-              ),
-            ),
           _AssistantBlock(
             item: item,
             density: density,
             verbose: verbose,
-            showThinking: _reasoningExpansions[item.key] ?? verbose,
+            showThinking: _reasoningExpansions[item.key] ?? false,
             onToggleThinking: (next) =>
                 _pinExpansion(_reasoningExpansions, item.key, next),
-            showTools: _toolsGroupExpansions[item.key] ?? verbose,
+            showTools: _toolsGroupExpansions[item.key] ?? false,
             onToggleTools: (next) =>
                 _pinExpansion(_toolsGroupExpansions, item.key, next),
             isToolOpen: (toolId) =>
@@ -4680,10 +4652,7 @@ class _NgChatViewState extends State<NgChatView>
             files: _filesClient,
             filesIdentity: (NgScope.of(context).gateway, chat.storedId),
             last: i == items.length - 1,
-            onRetry:
-                i == items.length - 1 &&
-                    !chat.running &&
-                    (verbose || item.quietVisible)
+            onRetry: i == items.length - 1 && !chat.running
                 ? () => unawaited(_regenerateResponse(item))
                 : null,
             readAloud: _readAloud,
@@ -5555,6 +5524,7 @@ class _UserBubble extends StatelessWidget {
     return transcriptDirection(
       context,
       Padding(
+        key: ValueKey('ng-user-item-${item.key}'),
         padding: compact
             ? const EdgeInsets.only(top: 6, bottom: 2, left: 32)
             : const EdgeInsets.only(top: 14, bottom: 4, left: 48),
@@ -6204,13 +6174,9 @@ class _AssistantBlockState extends State<_AssistantBlock> {
     final showThinking = widget.showThinking;
     final showTools = widget.showTools;
     final compact = widget.density.isCompact;
-    final showProse =
-        (widget.verbose || item.quietVisible) && item.text.isNotEmpty;
-    final showReasoning =
-        (widget.verbose || item.quietVisible) &&
-        item.reasoning.trim().isNotEmpty;
-    final showToolsDisclosure =
-        tools.isNotEmpty && (widget.verbose || runningTool != null);
+    final showProse = item.text.isNotEmpty;
+    final showReasoning = item.reasoning.trim().isNotEmpty;
+    final showToolsDisclosure = tools.isNotEmpty;
     final deliveredTools = [
       for (final tool in tools)
         if (!tool.running && !tool.failed) ...tool.deliveredFiles,

@@ -805,17 +805,19 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     }
   }
 
+  /// The stock owner remains the transport/WAL authority. It is deliberately
+  /// not a second transcript: NextGen projects live events and saved rows into
+  /// [items] itself, in receipt order, so Classic presentation cannot reorder
+  /// prompts, steering guidance, tools and replies into separate source runs.
   bool get retainedStockOwnerActive => !gateway.isRestOnly;
   NgStockOwnerAdapter get _stock => gateway.stockOwner();
   NormalGatewayChatOwner? _stockChat;
   Future<NormalGatewayChatOwner>? _stockOpening;
   Object? _stockSubscription;
   final _stockPresenter = _NgStockPresenter();
+  final _stockUsers = <Object, NgUserItem>{};
+  String? _stockSettledTurn;
   Map<String, dynamic>? _stockBindingSnapshot;
-  String? _stockTerminal;
-  int _stockHistoryRefreshRevision = 0;
-  final Set<StreamEvent> _stockAuxiliary = Set.identity();
-
   String? _stockCwdWarning;
   String? _stockCwdWarningSession;
 
@@ -838,6 +840,64 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     return chat;
   }();
 
+  /// Mirrors only the owner's explicit user actions into this NextGen
+  /// controller. This keeps a second pane on the same chat in sync without
+  /// importing the Classic assistant/tool projection or its source ordering.
+  void _syncStockUsers(NormalGatewayChatSnapshot state) {
+    for (final row in state.displayRows) {
+      if (row['role'] != 'user' || !isPublicDeliveryMessage(row)) continue;
+      final scope = row['_normal_projection_id'];
+      if (scope == null) continue;
+      final mapped = _stockUsers[scope];
+      if (mapped != null && items.contains(mapped)) {
+        mapped.pending = !state.wireEmitted && state.hasActiveTurn;
+        continue;
+      }
+      final metadata = row['local_metadata'];
+      final local = metadata is Map ? metadata : const <Object?, Object?>{};
+      if (local['hidden'] == true) continue;
+      final text = _plain(row['display_content'] ?? row['content']).trim();
+      if (text.isEmpty) continue;
+      final steered = row['display_kind'] == 'steer';
+      final submissionId = local['submission_id']?.toString();
+      NgUserItem? item;
+      for (final candidate in items.whereType<NgUserItem>().toList().reversed) {
+        if (submissionId != null && submissionId.isNotEmpty) {
+          if (candidate.submissionId == submissionId) {
+            item = candidate;
+            break;
+          }
+        } else if (candidate.steered == steered && candidate.text == text) {
+          item = candidate;
+          break;
+        }
+      }
+      if (item == null) {
+        final messageTime = ChatMessageTime.fromRow(row);
+        final rawParams = local['prompt_params'];
+        final rawAttachments = local['attachments'];
+        item = NgUserItem(
+          'stock-user-$scope',
+          text,
+          time: messageTime?.at ?? DateTime.now(),
+          steered: steered,
+          pending: !state.wireEmitted && state.hasActiveTurn,
+          submissionId: submissionId,
+          composerImageText: local['composer_image_text']?.toString(),
+          sentText: local['sent_text']?.toString(),
+          promptParams: rawParams is Map
+              ? Map<String, Object>.from(rawParams)
+              : const {},
+          attachments: rawAttachments is List<AttachmentDraft>
+              ? List<AttachmentDraft>.unmodifiable(rawAttachments)
+              : const [],
+        )..timeSource = messageTime?.source ?? ChatMessageTimeSource.sent;
+        items.add(item);
+      }
+      _stockUsers[scope] = item;
+    }
+  }
+
   /// Fresh source-local public projection for an explicit export action.
   /// No row correspondence, admission authority or parallel transcript cache.
   List<ChatDisplaySection>? get stockExportSections {
@@ -848,7 +908,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   void _showStock(NormalGatewayChatSnapshot snapshot) {
     if (_disposed) return;
-    final wasRunning = running;
     final oldStored = storedId;
     storedId = snapshot.storedSessionId ?? storedId;
     runtimeId = _stock.runtimeFor(_stockChat!) ?? runtimeId;
@@ -859,9 +918,16 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _withInfo(binding['info']);
       _withTodos(NgTodoList.parse(binding['todo_state']));
     }
-    // Admission may remain fenced while the failure receipt is persisted.
-    // That durable lock is not continuing visible execution.
-    running = snapshot.hasActiveTurn && snapshot.responseFailure == null;
+    // Owner activity can wake another pane, but it cannot settle NextGen's
+    // event-owned turn (a lineage alias may not adopt the owner's observation).
+    if (snapshot.hasActiveTurn &&
+        snapshot.responseFailure == null &&
+        (_stockSettledTurn == null ||
+            snapshot.turnId == null ||
+            snapshot.turnId != _stockSettledTurn)) {
+      running = true;
+      turnStartedAt ??= DateTime.now();
+    }
     if (oldStored == null && storedId != null) {
       gateway.draftPresentation.bind(draftKey, storedId!);
       kanban.setChat(primaryId: storedId, discover: false);
@@ -883,47 +949,12 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         frame.data['surface'] ?? frame.data['error_surface'] ?? frame.data,
       );
     }
-    _stockPresenter.present(this, snapshot);
-    final refreshRevision = _stock.historyRefreshRevision(_stockChat!);
-    if (refreshRevision != _stockHistoryRefreshRevision) {
-      _stockHistoryRefreshRevision = refreshRevision;
-      hasOlder = _stock.hasOlder(_stockChat!);
-    }
-    for (final event in snapshot.auxiliaryEvents) {
-      if (_stockAuxiliary.add(event)) _applyEvent(event);
-    }
-    if (_stockAuxiliary.length > 512) _stockAuxiliary.clear();
-    final terminal = snapshot.terminal;
-    if (terminal != null && terminal.turnId != _stockTerminal) {
-      _stockTerminal = terminal.turnId;
-      lastTurnFailed = terminal.completed == false;
-      lastTurnInterrupted = terminal.completed == null;
-      turnStartedAt = null;
-      todosLive = false;
-      thinkingFrame = null;
-      kanban.turnEnded();
-      onTurnFinished?.call();
-      if (lastTurnFailed && queued.isNotEmpty) localQueuePaused = true;
-      _scheduleLocalDrain();
-    } else if (wasRunning && !running) {
-      _scheduleLocalDrain();
-    }
+    _syncStockUsers(snapshot);
+    // Turn bodies, tools and terminal presentation stay in the original
+    // NextGen event path. Only binding metadata and explicit user actions are
+    // mirrored from the owner; projecting its whole snapshot here would append
+    // a second copy of the turn and destroy the live chronology.
     _changed();
-  }
-
-  Future<void> _refreshStockHistory() async {
-    try {
-      final chat = await _owner();
-      if (_disposed || chat.storedSessionId == null) return;
-      await _stock.refreshHistory(chat);
-      if (!_disposed) {
-        historyError = null;
-        hasOlder = _stock.hasOlder(chat);
-      }
-    } catch (e) {
-      if (!_disposed) historyError = ngL.ng_couldn_t_load_this_chat(e);
-    }
-    if (!_disposed) _changed();
   }
 
   final NextGenGateway gateway;
@@ -1368,28 +1399,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   /// Loads the transcript, then attaches to the live session.
   Future<void> open() async {
-    if (retainedStockOwnerActive) {
-      try {
-        await _owner();
-      } catch (e) {
-        if (!_disposed) {
-          error = _clean(e);
-          _changed();
-        }
-        return;
-      }
-      if (_disposed) return;
-      if (storedId != null) {
-        loadingHistory = true;
-        await _refreshStockHistory();
-        loadingHistory = false;
-        await _attach();
-      } else {
-        unawaited(_ensureInfo());
-      }
-      _changed();
-      return;
-    }
     final id = storedId;
     if (id == null) {
       unawaited(_ensureInfo());
@@ -1445,27 +1454,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   Future<void> _attach() async {
     if (gateway.isRestOnly) return;
-    if (retainedStockOwnerActive) {
-      try {
-        final chat = await _owner();
-        if (_disposed || chat.storedSessionId == null) return;
-        await _stock.attach(chat);
-        if (_disposed) return;
-        runtimeId = _stock.runtimeFor(chat);
-        _showStock(chat.snapshot);
-        _attachedOnce = true;
-        kanban.setChat(primaryId: storedId);
-        for (final pending in gateway.openRequests.values) {
-          _onServerRequest(pending);
-        }
-        unawaited(refreshControl());
-        unawaited(refreshSubagents());
-      } catch (e) {
-        if (!_disposed) error = ngL.ng_live_updates_are_unavailable(_clean(e));
-      }
-      _changed();
-      return;
-    }
     final id = storedId;
     if (id == null || _disposed) return;
     if (_attaching) {
@@ -1513,6 +1501,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       }
       _withInfo(result['info']);
       _withTodos(NgTodoList.parse(result['todo_state']));
+      if (retainedStockOwnerActive) {
+        _stock.adoptResume(_openStockOwner(), result);
+      }
       _attachedOnce = true;
       unawaited(refreshControl());
       unawaited(refreshSubagents());
@@ -1684,7 +1675,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   /// Re-read the transcript after a compression. Does not open a new session.
   Future<void> reloadTranscript() async {
-    if (retainedStockOwnerActive) return _refreshStockHistory();
     final id = storedId;
     if (id == null || _disposed) return;
     if (gateway.isRestOnly) _ensureRestRetentionScope();
@@ -1767,33 +1757,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// Loads the page of rows before the oldest one shown, as Kyllene does
   /// when the transcript is scrolled near its top.
   Future<void> loadOlder() async {
-    if (retainedStockOwnerActive) {
-      final id = storedId;
-      final chat = _stockChat;
-      if (id == null ||
-          chat == null ||
-          !hasOlder ||
-          loadingOlder ||
-          loadingHistory) {
-        return;
-      }
-      loadingOlder = true;
-      final fence = chat.historyReadFence(id);
-      final offset = _stockPresenter.canonicalCount(chat.snapshot);
-      try {
-        final rows = await _fetchRows(id, limit: ngHistoryPage, offset: offset);
-        if (_disposed || !fence.isCurrent) return;
-        _stockPresenter.olderRows.insertAll(0, rows);
-        hasOlder = rows.length >= ngHistoryPage;
-        _stockPresenter.present(this, chat.snapshot);
-      } catch (_) {
-        // Scrolling to the top or manual Refresh retries.
-      } finally {
-        loadingOlder = false;
-        _changed();
-      }
-      return;
-    }
     final id = storedId;
     if (id == null || !hasOlder || loadingOlder || loadingHistory) return;
     loadingOlder = true;
@@ -2189,34 +2152,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   void _onEvent(StreamEvent event) {
     if (_disposed || !_isMine(event)) return;
-    if (retainedStockOwnerActive) {
-      _adoptExecutionGeneration(
-        event.envelope['execution_generation'] ??
-            event.data['execution_generation'],
-      );
-      // Rendering/request metadata only. Turn bodies and terminal evidence
-      // enter once, through the adapter's original-object raw ingress.
-      if (const {
-        'session.usage',
-        'session.info',
-        'session.updated',
-        'session.title',
-        'session.control.update',
-        'todo.updated',
-        'notice',
-        'request.cancel',
-        'subagent.spawn_requested',
-        'subagent.start',
-        'subagent.progress',
-        'subagent.update',
-        'subagent.thinking',
-        'subagent.tool',
-        'subagent.complete',
-      }.contains(event.type)) {
-        _applyEvent(event);
-      }
-      return;
-    }
     _deliver(event);
   }
 
@@ -2321,15 +2256,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// misses live events, and a socket that never reported a drop stays
   /// "connected", so nothing else would fetch what was missed.
   void resync() {
-    if (retainedStockOwnerActive) {
-      if (!_disposed) {
-        unawaited(() async {
-          await _attach();
-          await _refreshStockHistory();
-        }());
-      }
-      return;
-    }
     if (_disposed || runtimeId == null || storedId == null) return;
     if (_held != null || _attaching) return;
     if (!(gateway.socket?.isConnected ?? false)) return;
@@ -2339,14 +2265,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   /// Re-attaches after the socket came back, then fills what was missed.
   Future<void> _reattach() async {
-    if (retainedStockOwnerActive) {
-      if (!_disposed) {
-        final firstAttach = !_attachedOnce;
-        await _attach();
-        if (!firstAttach) await _refreshStockHistory();
-      }
-      return;
-    }
     try {
       if (_disposed) return;
       // The first connect is the chat opening, which reads everything anyway.
@@ -2993,6 +2911,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     // Drop the empty reply a cancelled turn leaves behind.
     final last = _lastTurnItem;
     if (last is NgAssistantItem && last.isEmpty) items.remove(last);
+    _stockSettledTurn = _stockChat?.snapshot.turnId ?? 'nextgen-local';
     running = false;
     _replyGap = false;
     todosLive = false;
@@ -3583,6 +3502,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           );
     if (item != null) items.add(item);
     error = null;
+    _stockSettledTurn = null;
     running = true;
     turnStartedAt = DateTime.now();
     _changed();
@@ -3721,7 +3641,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _clearRetainedModelMutation();
       mayHaveSubmitted = true;
       if (stockChat != null) {
-        _stockPresenter.adoptUser(stockChat.snapshot.turnId, item);
         final ack = Completer<Map<String, dynamic>>();
         bool samePreparedOwner() {
           if (!gateway.draftAccountCurrent ||
@@ -3910,20 +3829,14 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// (`stale_generation`). Never sent again: it has no idempotency key, and
   /// a newer turn must not get guidance meant for another.
   Future<void> steer(String text) async {
-    if (retainedStockOwnerActive) {
-      try {
-        if (!await (await _owner()).steer(text)) error = ngL.ng_steer_rejected;
-      } catch (e) {
-        error = _controlFailure(e);
-      }
-      _changed();
-      return;
-    }
     final trimmed = text.trim();
     final id = runtimeId;
     if (trimmed.isEmpty || id == null) return;
     final canonical = gateway.sessionAuthority;
     final generation = _executionGeneration;
+    // Guidance is a visible user action, not a hidden owner-side display row.
+    // Insert it before awaiting the RPC so it stays at the actual send point
+    // even while subsequent tool and message events extend the running turn.
     final item = NgUserItem(
       _key('u'),
       trimmed,
@@ -4256,15 +4169,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       if (running && !_disposed) {
         _finishTurn();
         _changedNow();
-      }
-      return;
-    }
-    if (_stockChat?.snapshot.observedRemoteWork == true) {
-      try {
-        await _stockChat!.interrupt();
-      } catch (e) {
-        error = ngL.ng_couldn_t_stop(_controlFailure(e));
-        _changed();
       }
       return;
     }
@@ -4615,7 +4519,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// Reads the shown window of the stored transcript again (after `/undo`
   /// and the like), keeping the command cards since the last turn.
   Future<void> _reloadShownHistory() async {
-    if (retainedStockOwnerActive) return _refreshStockHistory();
     final id = storedId;
     if (id == null || running || _disposed) return;
     try {
