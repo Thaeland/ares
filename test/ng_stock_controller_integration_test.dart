@@ -30,6 +30,7 @@ void main() {
         await server.close();
       });
       await chat.open();
+      expect(server.resumes, 1, reason: 'NextGen and WAL share one resume');
       expect(await chat.send('ordinary text'), isTrue);
       final owner = gateway.stockOwner().session.findChat('stored');
       expect(owner, isNotNull);
