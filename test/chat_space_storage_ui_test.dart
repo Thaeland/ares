@@ -223,7 +223,7 @@ void main() {
         await tester.tap(
           find.byKey(const Key('project-actions-existing-project')),
         );
-        await tester.pump();
+        await pumpNgNav(tester);
         await tester.tap(find.text(l10n.rename_project));
         await pumpNgNav(tester);
         expect(find.byKey(const Key('rename-project-name')), findsOneWidget);

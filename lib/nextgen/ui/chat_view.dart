@@ -4368,7 +4368,19 @@ class _NgChatViewState extends State<NgChatView>
     double available = double.infinity,
   }) {
     final owner = chat;
-    final message = owner.error ?? '';
+    final rawMessage = owner.error ?? '';
+    final sendFailurePrefix = ngL.send_failed('');
+    final message =
+        shouldExplainApiOnlyPermissionDenial(
+          owner.gateway.connection,
+          rawMessage,
+        )
+        ? ngL.send_failed_api_only_permission_denied(
+            rawMessage.startsWith(sendFailurePrefix)
+                ? rawMessage.substring(sendFailurePrefix.length)
+                : rawMessage,
+          )
+        : rawMessage;
     if (!expanded && (keyboardHeightOf(context) > 0 || available < 600)) {
       final warningVisit = _breakdownGeneration;
       // Keep a real, readable warning beside a usable editor. The entire
@@ -4480,7 +4492,7 @@ class _NgChatViewState extends State<NgChatView>
         identical(owner.turnStartedAt, turn) &&
         identical(owner.items.whereType<NgUserItem>().lastOrNull, lastUser) &&
         identical(owner.turnFailure, consumed ? null : surface) &&
-        owner.error == (consumed ? null : message);
+        owner.error == (consumed ? null : rawMessage);
     void dismiss() {
       if (!current()) return;
       setState(() {
@@ -4492,7 +4504,9 @@ class _NgChatViewState extends State<NgChatView>
 
     final aligned =
         surface != null &&
-            (surface.message == null || surface.message == message)
+            (surface.message == null ||
+                surface.message == rawMessage ||
+                surface.message == message)
         ? surface
         : null;
     final now = DateTime.now().millisecondsSinceEpoch;

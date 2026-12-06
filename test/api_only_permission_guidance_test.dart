@@ -234,7 +234,9 @@ void main() {
         restClient: http.Client(),
         sessionId: 'S1',
       );
-      addTearDown(fixture.dispose);
+      addTearDown(() {
+        if (!fixture.gateway.isDisposed) fixture.dispose();
+      });
       await tester.runAsync(fixture.chat.open);
       await fixture.pump(tester);
       await _flush(tester);
@@ -286,6 +288,7 @@ void main() {
       expect(gateway.completions, hasLength(1));
 
       await tester.pumpWidget(const SizedBox.shrink());
+      fixture.dispose();
       await _flush(tester);
     },
   );

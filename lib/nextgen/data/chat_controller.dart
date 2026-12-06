@@ -58,6 +58,17 @@ import '../nextgen_l10n.dart';
 
 part 'stock_owner_presenter.dart';
 
+/// Whether an access refusal was made by an API-key-only principal and therefore
+/// benefits from conditional Dashboard-credential guidance. Presentation only:
+/// this never changes transport selection or retries the refused write.
+bool shouldExplainApiOnlyPermissionDenial(
+  SavedConnection connection,
+  Object error,
+) =>
+    connection.apiKey.trim().isNotEmpty &&
+    NextGenGateway.isRestOnlyConnection(connection) &&
+    '$error'.toLowerCase().contains('permission_denied');
+
 /// The gateway outcome for a per-chat model pick.
 sealed class NgModelSwitchResult {
   const NgModelSwitchResult();

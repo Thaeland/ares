@@ -194,14 +194,21 @@ class _ProjectsPaneState extends State<ProjectsPane>
   }
 
   Future<void> _createProject() async {
-    final l10n = context.sharedL10n;
     final repository = widget.repository;
     final spec = await showDialog<({String name, String idea})>(
       context: context,
       builder: (dialogContext) => const _CreateProjectDialog(),
     );
     if (spec == null || !mounted || widget.repository != repository) return;
+    await _createProjectFromSpec(repository, spec);
+  }
 
+  Future<void> _createProjectFromSpec(
+    ProjectsRepository repository,
+    ({String name, String idea}) spec,
+  ) async {
+    if (!mounted || widget.repository != repository) return;
+    final l10n = context.sharedL10n;
     try {
       final created = await repository.create(spec.name, idea: spec.idea);
       if (mounted &&
@@ -217,8 +224,12 @@ class _ProjectsPaneState extends State<ProjectsPane>
         );
       }
     } catch (error) {
-      if (!mounted) return;
-      _showMutationError('create', error);
+      if (!mounted || widget.repository != repository) return;
+      _showMutationError(
+        'create',
+        error,
+        onRetry: () => unawaited(_createProjectFromSpec(repository, spec)),
+      );
     }
   }
 
@@ -259,10 +270,21 @@ class _ProjectsPaneState extends State<ProjectsPane>
       builder: (_) => _RenameProjectDialog(project: project),
     );
     if (name == null || !mounted || name == project.name) return;
+    await _renameProjectTo(project, name);
+  }
+
+  Future<void> _renameProjectTo(HermesProject project, String name) async {
+    if (!mounted) return;
     try {
       await widget.repository.rename(project.id, name);
     } catch (error) {
-      if (mounted) _showMutationError('rename', error);
+      if (mounted) {
+        _showMutationError(
+          'rename',
+          error,
+          onRetry: () => unawaited(_renameProjectTo(project, name)),
+        );
+      }
     }
   }
 
@@ -302,7 +324,11 @@ class _ProjectsPaneState extends State<ProjectsPane>
     }
   }
 
-  void _showMutationError(String action, Object error) {
+  void _showMutationError(
+    String action,
+    Object error, {
+    VoidCallback? onRetry,
+  }) {
     final actionLabel = switch (action) {
       'create' => context.l10n.action_create,
       'rename' => context.l10n.action_rename,
@@ -313,6 +339,9 @@ class _ProjectsPaneState extends State<ProjectsPane>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(context.l10n.could_not_the_project(actionLabel, error)),
+        action: onRetry == null
+            ? null
+            : SnackBarAction(label: context.l10n.retry, onPressed: onRetry),
       ),
     );
   }
