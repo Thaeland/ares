@@ -173,6 +173,7 @@ class FleetFixture {
         };
         if (msg['method'] == 'prompt.submit') {
           prompts.add(params['text'] as String);
+          event('message.start', const {});
         }
         ws.add(jsonEncode({'jsonrpc': '2.0', 'id': msg['id'], 'result': data}));
       });
