@@ -6,6 +6,7 @@ import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
 import 'package:hermes_android/core/services/gateway_fleet.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/remote_workspace.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -240,8 +241,8 @@ void main() {
         ha.send(ra, ca, 'stale', ta),
         throwsA(isA<WorkspaceException>()),
       );
-      expect(a.prompts, ['alpha']);
-      expect(b.prompts, ['beta']);
+      expect(a.prompts.map(AndroidPromptContext.userText), ['alpha']);
+      expect(b.prompts.map(AndroidPromptContext.userText), ['beta']);
       final lease = ConnectionMutationBarrier.begin([ha.gateway.connection.id]);
       lease.release();
       expect(ha.current, isFalse);

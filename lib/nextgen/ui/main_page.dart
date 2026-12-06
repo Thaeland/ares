@@ -26,6 +26,7 @@ import '../data/chat_controller.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'capabilities_page.dart';
+import 'activity_page.dart';
 import 'brand.dart';
 import 'chat_view.dart';
 import 'insights_page.dart';
@@ -420,7 +421,7 @@ class _NgMainPageState extends State<_NgMainContent>
       chat?.resync();
       unawaited(NgScope.of(context).gateway.revalidateOpenRequests());
     }
-    if (_foreground) {
+    if (_foreground && !wasForeground) {
       _sessions?.currentId = chat?.storedId;
       final scope = NgScope.of(context);
       if (!scope.gateway.state.isConnected) scope.gateway.retry();
@@ -1105,8 +1106,10 @@ class _NgMainPageState extends State<_NgMainContent>
             path == '/crons' ||
             path == '/cron') {
           _go(NgDestination.scheduled);
-        } else if (path == '/insights' || path == '/activity') {
+        } else if (path == '/insights') {
           _go(NgDestination.insights);
+        } else if (path == '/activity') {
+          _openActivity();
         } else if (path == '/capabilities' ||
             path == '/skills' ||
             path == '/plugins' ||
@@ -1210,6 +1213,18 @@ class _NgMainPageState extends State<_NgMainContent>
     _openId(null, '', workingDirectory: cwd);
   }
 
+  void _openActivity({bool inbox = false}) {
+    _scaffold.currentState?.closeDrawer();
+    final model = _sessions;
+    if (model == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            NgActivityPage(model: model, onOpenSession: _open, inbox: inbox),
+      ),
+    );
+  }
+
   void _go(NgDestination d, {SettingsCategory? settingsCategory}) {
     _scaffold.currentState?.closeDrawer();
     final Widget page = switch (d) {
@@ -1264,6 +1279,7 @@ class _NgMainPageState extends State<_NgMainContent>
             onNewChat: _newChat,
             onOpen: _open,
             onOpenChats: toggleSidebar,
+            onOpenInbox: () => _openActivity(inbox: true),
           )
         : chat == null
         ? const SizedBox.shrink()

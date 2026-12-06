@@ -7347,6 +7347,7 @@
   "whats_new_dismiss": "Verstanden",
   "whats_new_501_sidebar": "Die Zurück-Geste vom linken Rand öffnet jetzt die Seitenleiste und lässt sie geöffnet.",
   "whats_new_501_popup": "Nach jedem Update zeigt Ares jetzt, was sich geändert hat.",
+  "whats_new_510_nextgen": "NextGen ist jetzt die einzige Oberfläche. Classic wurde entfernt. Hermes kann auf diesem Telefon ausgeführt werden, mit oder ohne heruntergeladenes Modell, und du kannst die bereits von Hermes unterstützten Cloud-Anbieter verbinden. Chats können Tools verwenden, im Hintergrund weiterarbeiten und das Telefon steuern, wenn du „Telefonnutzung“ aktivierst.",
   "whats_new_506_play_packaging": "Die Play-Version für Smartphones enthält keine Android Auto-Unterstützung mehr.",
   "whats_new_505_context_meter": "Ständig sichtbare Live-Kontextanzeige direkt am Eingabefeld in Classic und NextGen. Zeigt die aktuelle Auslastung des Kontextfensters in Prozent (Grün, Gelb oder Rot je nach Füllstand, ~ für Schätzungen und — wenn nicht verfügbar) und öffnet per Tipp eine Kategorienaufschlüsselung.",
   "whats_new_504_profiles": "Wechsle Serverprofile direkt in Classic und NextGen mit einem Login auf Dashboard-gestützten Hosts, die Profile auflisten. Entwürfe, angeheftete Chats, Projekte, Ungelesen-Status und Wiederherstellung bleiben pro Profil getrennt; laufende Antworten und Benachrichtigungsquellen bleiben erhalten.",

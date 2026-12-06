@@ -26,6 +26,8 @@ import '../../core/screens/provider_oauth_screen.dart';
 import '../../core/screens/provider_screen.dart';
 import '../../core/screens/skills_screen.dart';
 import '../../core/services/provider_oauth_flow_store.dart';
+import '../../core/services/quick_chat_store.dart';
+import '../../core/services/server_profile_switcher.dart';
 import '../../core/capabilities/capability_admin.dart';
 import '../../core/capabilities/capability_pages.dart';
 import '../../core/screens/workspace_profiles_screen.dart';
@@ -38,7 +40,9 @@ import '../../core/screens/memory_graph_screen.dart';
 import '../../core/screens/schedule_desk_screen.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/remote_files_client.dart';
+import '../../core/utils/session_sources.dart';
 import '../data/more_capabilities.dart';
+import '../data/nextgen_gateway.dart';
 import '../data/model_capabilities.dart';
 import '../theme/nextgen_theme.dart';
 import 'cli_page.dart';
@@ -650,26 +654,166 @@ class NgArchivedPage extends StatefulWidget {
   State<NgArchivedPage> createState() => _NgArchivedPageState();
 }
 
-class _NgArchivedPageState extends State<NgArchivedPage> {
+class _NgArchivedPageState extends State<NgArchivedPage>
+    with WidgetsBindingObserver {
   List<Session>? _sessions;
   String? _error;
+  NextGenGateway? _gateway;
+  Timer? _poll;
+  int _generation = 0;
+  bool _loading = false;
+  bool _resumed = true;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addObserver(this);
+    _poll = Timer.periodic(const Duration(seconds: 10), (_) {
+      final route = mounted ? ModalRoute.of(context) : null;
+      if (_resumed && route?.isCurrent != false) _load();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final gateway = NgScope.of(context).gateway;
+    if (identical(gateway, _gateway)) return;
+    _gateway = gateway;
+    _generation++;
+    _sessions = null;
+    _error = null;
+    _loading = false;
+    _load();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    if (_resumed) _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
+    _generation++;
+    super.dispose();
+  }
+
+  Future<List<Session>> _read(NextGenGateway gateway) async {
+    final quickStore = QuickChatStore(
+      NgScope.of(context).prefs,
+      connectionId: connectionProfileScopeKey(
+        gateway.connection.id,
+        gateway.profile,
+      ),
+    );
+    final rows = await _readArchived(gateway);
+    final quickIds = (await quickStore.load()).archivedAt(DateTime.now());
+    if (quickIds.isEmpty) return rows;
+
+    // Expiry is not deletion. Supplement the server's archive with expired
+    // Quick rows still present in the live list, never with machine runs.
+    final indices = <String, int>{
+      for (var i = 0; i < rows.length; i++) rows[i].id: i,
+    };
+    var offset = 0;
+    for (var page = 0; page < 5; page++) {
+      final data = await gateway.dashboard.apiGet(
+        'sessions',
+        queryParameters: {
+          'archived': 'exclude',
+          'order': 'recent',
+          'limit': '100',
+          'offset': '$offset',
+          'profile': ?gateway.profile,
+        },
+      );
+      final raw = data['sessions'] ?? data['data'];
+      final pageRows = [
+        for (final row in raw is List ? raw : const [])
+          if (row is Map<String, dynamic>) Session.fromJson(row),
+      ];
+      offset += pageRows.length;
+      for (final row in pageRows) {
+        if (!quickIds.contains(row.id) || isMachineSession(row)) continue;
+        final previous = indices[row.id];
+        if (previous == null) {
+          indices[row.id] = rows.length;
+          rows.add(row);
+        } else {
+          rows[previous] = row;
+        }
+      }
+      if (data['has_more'] != true || pageRows.isEmpty) break;
+    }
+    return rows;
+  }
+
+  Future<List<Session>> _readArchived(NextGenGateway gateway) async {
+    final rows = <Session>[];
+    final indices = <String, int>{};
+    var offset = 0;
+    for (var page = 0; page < 5; page++) {
+      final data = await gateway.dashboard.apiGet(
+        'sessions',
+        queryParameters: {
+          'archived': 'only',
+          'order': 'recent',
+          'limit': '100',
+          'offset': '$offset',
+          'profile': ?gateway.profile,
+        },
+      );
+      final raw = data['sessions'] ?? data['data'];
+      final pageRows = [
+        for (final row in raw is List ? raw : const [])
+          if (row is Map<String, dynamic>) Session.fromJson(row),
+      ];
+      offset += pageRows.length;
+      for (final row in pageRows) {
+        if (isMachineSession(row)) continue;
+        final previous = indices[row.id];
+        if (previous == null) {
+          indices[row.id] = rows.length;
+          rows.add(row);
+        } else {
+          rows[previous] = row;
+        }
+      }
+      if (data['has_more'] != true || pageRows.isEmpty) return rows;
+    }
+    throw StateError('Archived session scan exceeded its page bound');
   }
 
   Future<void> _load() async {
-    final g = NgScope.of(context).gateway;
+    final gateway = _gateway;
+    if (!mounted || _loading || gateway == null) return;
+    final generation = ++_generation;
+    _loading = true;
     try {
-      final rows = await g.dashboard.getArchivedSessions(
-        maxPages: 5,
-        gatewayProfile: g.profile,
-      );
-      if (mounted) setState(() => _sessions = rows);
+      final rows = await _read(gateway);
+      if (!mounted ||
+          generation != _generation ||
+          !identical(gateway, _gateway) ||
+          !identical(NgScope.of(context).gateway, gateway)) {
+        return;
+      }
+      setState(() {
+        _sessions = rows;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted &&
+          generation == _generation &&
+          identical(gateway, _gateway)) {
+        setState(() => _error = '$e');
+      }
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -690,43 +834,68 @@ class _NgArchivedPageState extends State<NgArchivedPage> {
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
     final rows = _sessions;
+    final retry = TextButton(
+      onPressed: _loading ? null : _load,
+      child: Text(context.sharedL10n.retry),
+    );
     return NgPage(
       title: ngL.ng_archived,
-      body: _error != null
-          ? NgEmpty(
-              icon: Icons.cloud_off,
-              title: ngL.ng_couldn_t_load_archived_chats,
-              body: _error,
-            )
-          : rows == null
+      body: rows == null && _error == null
           ? const Center(child: CircularProgressIndicator())
-          : rows.isEmpty
-          ? NgEmpty(
-              icon: Icons.archive_outlined,
-              title: ngL.ng_nothing_archived,
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-              itemCount: rows.length,
-              itemBuilder: (context, i) {
-                final s = rows[i];
-                return NgRow(
-                  icon: Icons.chat_bubble_outline,
-                  title: ngSessionTitle(s),
-                  subtitle: ngWhen(ngSessionTime(s)),
-                  trailing: TextButton(
-                    onPressed: () => _restore(s),
-                    child: Text(
-                      ngL.ng_restore,
-                      style: TextStyle(color: c.accentText),
+          : Column(
+              children: [
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Text(
+                          ngL.ng_couldn_t_load_archived_chats,
+                          style: NgType.body.copyWith(color: c.danger),
+                        ),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: NgType.bodySmall.copyWith(color: c.text3),
+                        ),
+                        retry,
+                      ],
                     ),
                   ),
-                  onTap: () {
-                    Navigator.of(context).popUntil((r) => r.isFirst);
-                    widget.onOpenSession(s);
-                  },
-                );
-              },
+                if (rows != null && rows.isNotEmpty)
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                      itemCount: rows.length,
+                      itemBuilder: (context, i) {
+                        final s = rows[i];
+                        return NgRow(
+                          icon: Icons.chat_bubble_outline,
+                          title: ngSessionTitle(s),
+                          subtitle: ngWhen(ngSessionTime(s)),
+                          trailing: TextButton(
+                            onPressed: () => _restore(s),
+                            child: Text(
+                              ngL.ng_restore,
+                              style: TextStyle(color: c.accentText),
+                            ),
+                          ),
+                          onTap: () {
+                            Navigator.of(context).popUntil((r) => r.isFirst);
+                            widget.onOpenSession(s);
+                          },
+                        );
+                      },
+                    ),
+                  )
+                else if (_error == null)
+                  Expanded(
+                    child: NgEmpty(
+                      icon: Icons.archive_outlined,
+                      title: ngL.ng_nothing_archived,
+                    ),
+                  ),
+              ],
             ),
     );
   }

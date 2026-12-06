@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../composer/generation_speed.dart';
+import '../theme/hermes_theme.dart';
 
 class GenerationSpeedScope extends InheritedWidget {
   const GenerationSpeedScope({super.key, this.speed, required super.child});
@@ -20,16 +21,16 @@ class GenerationSpeedLabel extends StatelessWidget {
     final active = speed?.live != null && !speed!.live!.closed;
     final rate = active ? current?.rate : speed?.latest?.rate;
     final band = speedBand(rate);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tokens = HermesTokens.of(context);
     final color = rate == null
-        ? Theme.of(context).colorScheme.onSurfaceVariant
+        ? tokens.muted
         : rate < 5
-        ? (dark ? Colors.red.shade200 : Colors.red.shade800)
+        ? tokens.danger
         : rate < 15
-        ? (dark ? Colors.orange.shade200 : Colors.orange.shade900)
+        ? tokens.warning
         : rate < 40
-        ? (dark ? Colors.green.shade200 : Colors.green.shade800)
-        : (dark ? Colors.blue.shade200 : Colors.blue.shade800);
+        ? tokens.success
+        : tokens.running;
     final label = rate == null
         ? generationRateLabel(null)
         : '${current != null ? 'Current' : 'Last'} ${generationRateLabel(rate)}';

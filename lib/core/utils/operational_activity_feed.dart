@@ -279,5 +279,6 @@ ActivityFeed buildOperationalActivityFeed({
     blockedCount: buckets[ActivityGroupKind.needsYou]!.length,
     runningCount: buckets[ActivityGroupKind.running]!.length,
     isPartial: isPartial || journalFeed.isPartial,
+    isStale: journalFeed.isStale,
   );
 }

@@ -15952,7 +15952,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get whats_new_510_nextgen =>
-      'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.';
+      'NextGen agora é a única interface. O Classic deixou de existir. O Hermes pode ser executado neste telemóvel, com ou sem um modelo descarregado, e pode ligar os fornecedores de nuvem que o Hermes já suporta. As conversas podem usar ferramentas, continuar em segundo plano e controlar o telemóvel quando ativar «Utilização do telemóvel».';
 
   @override
   String get whats_new_506_play_packaging =>
@@ -32283,6 +32283,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_501_popup =>
       'Após cada atualização, o Ares agora mostra o que mudou.';
+
+  @override
+  String get whats_new_510_nextgen =>
+      'NextGen agora é a única interface. O Classic deixou de existir. O Hermes pode ser executado neste celular, com ou sem um modelo baixado, e você pode conectar os provedores de nuvem que o Hermes já suporta. As conversas podem usar ferramentas, continuar em segundo plano e controlar o celular quando você ativar «Uso do celular».';
 
   @override
   String get whats_new_506_play_packaging =>

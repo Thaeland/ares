@@ -2861,6 +2861,23 @@ class DownloadSizeLimitException implements Exception {
 ///    on a dashboard started with `--insecure`.
 ///
 /// Used for Dashboard-only features: cron, memory, skills, settings.
+/// Defers certificate/file loading until a request is made. A missing or
+/// replaced identity therefore becomes a retryable request failure instead of
+/// preventing every Dashboard-dependent page from being constructed.
+final class _DeferredRestClient extends http.BaseClient {
+  _DeferredRestClient(this._create);
+
+  final http.Client Function() _create;
+  http.Client? _delegate;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      (_delegate ??= _create()).send(request);
+
+  @override
+  void close() => _delegate?.close();
+}
+
 class DashboardClient {
   final HttpClient Function() _upgradeClient;
   final http.Client _http;
@@ -2932,7 +2949,10 @@ class DashboardClient {
          pathPrefix,
        ),
        _http = NoGatewayRedirects(
-         httpClient ?? tlsClientFactory.createRestClient(clientCertificate),
+         httpClient ??
+             _DeferredRestClient(
+               () => tlsClientFactory.createRestClient(clientCertificate),
+             ),
        );
 
   /// Builds every dashboard consumer from the same origin as the WebSocket.
@@ -4511,8 +4531,9 @@ class DashboardClient {
       for (final row in endpoints)
         if (row['is_current'] == true) row,
     ];
-    // A named endpoint in use: safe only at its own address.
-    if (named.isNotEmpty) return address.isNotEmpty && !named.every(same);
+    // A named endpoint in use: safe only at its own address. If model/info
+    // omitted that address, fail closed rather than guessing it is standard.
+    if (named.isNotEmpty) return address.isEmpty || !named.every(same);
     if (address.isEmpty) return isUnnamedEndpointProvider(provider);
     if (isUnnamedEndpointProvider(provider)) return true;
     if (key.startsWith('custom:')) {

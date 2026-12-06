@@ -15997,7 +15997,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get whats_new_510_nextgen =>
-      'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.';
+      'NextGen est désormais la seule interface. Classic a disparu. Hermes peut fonctionner sur ce téléphone, avec ou sans modèle téléchargé, et vous pouvez connecter les fournisseurs cloud déjà pris en charge par Hermes. Les conversations peuvent utiliser des outils, continuer en arrière-plan et contrôler le téléphone lorsque vous activez « Utilisation du téléphone ».';
 
   @override
   String get whats_new_506_play_packaging =>

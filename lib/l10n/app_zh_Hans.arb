@@ -7347,6 +7347,7 @@
   "whats_new_dismiss": "知道了",
   "whats_new_501_sidebar": "从左边缘滑动返回现在会打开侧边栏并保持打开。",
   "whats_new_501_popup": "每次更新后，Ares 现在会显示更新内容。",
+  "whats_new_510_nextgen": "NextGen 现在是唯一界面，Classic 已移除。无论是否下载模型，Hermes 都可以在这部手机上运行，也可以连接 Hermes 已支持的云服务提供商。聊天可以使用工具、在后台继续工作，并在你开启“手机使用”后控制手机。",
   "whats_new_506_play_packaging": "Play 手机版不再包含 Android Auto 支持。",
   "whats_new_505_context_meter": "Classic 和 NextGen 输入框旁新增常驻实时上下文用量条。以百分比显示当前上下文窗口占用（随占用升高依次显示绿、琥珀、红，估算值带 ~，不可用时显示 —），点按可展开分类明细。",
   "whats_new_504_profiles": "在支持列出配置文件的 Dashboard 宿主机上，可通过单个登录在 Classic 和 NextGen 中直接切换服务器配置文件。草稿、置顶、项目、未读状态和回合恢复均按配置文件隔离，同时保留正在进行的回合与通知来源。",

@@ -323,6 +323,9 @@ void main() {
       (await quick.load()).expiries.keys,
       unorderedEquals(['quick-human', 'quick-cron']),
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+    fixture.dispose();
+    await tester.pump(const Duration(seconds: 21));
   });
 
   test('refresh preserves rows through error and a later retry', () async {

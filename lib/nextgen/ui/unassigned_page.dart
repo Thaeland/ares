@@ -126,7 +126,6 @@ class _BrowserState extends State<_Browser> {
       if (_current && generation == _generation) {
         setState(() {
           _error = error;
-          _sessions = [];
         });
       }
     } finally {

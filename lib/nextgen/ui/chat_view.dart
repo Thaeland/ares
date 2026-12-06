@@ -5669,6 +5669,13 @@ MarkdownStyleSheet _userMarkdownStyle(
   );
 }
 
+class _UserMarkdownCache {
+  int? look;
+  final blocks = <String, Widget>{};
+}
+
+final _userMarkdownCache = Expando<_UserMarkdownCache>();
+
 class _UserBubble extends StatelessWidget {
   const _UserBubble({
     required this.item,
@@ -5691,6 +5698,51 @@ class _UserBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
     final compact = density.isCompact;
+    final theme = Theme.of(context);
+    final reading = ReadingControls.maybeOf(context);
+    final look = Object.hash(
+      theme.brightness,
+      theme.textTheme.bodyMedium,
+      c.text,
+      c.text3,
+      c.accentText,
+      c.well,
+      c.stroke,
+      c.strokeStrong,
+      c.onUserBubble,
+      reading?.chatFont,
+      reading?.terminalFont,
+      reading?.embedMode,
+      item.pending,
+      item.text,
+    );
+    final cache = _userMarkdownCache[item] ??= _UserMarkdownCache();
+    if (cache.look != look) {
+      cache.blocks.clear();
+      cache.look = look;
+    }
+    Widget markdown(String text) => cache.blocks.putIfAbsent(
+      text,
+      () => transcriptBody(
+        MarkdownBody(
+          data: text,
+          selectable: false,
+          sizedImageBuilder: (image) => externalEmbed(
+            context,
+            uri: '${image.uri}',
+            alt: image.alt ?? image.title,
+            blocked: Text(
+              image.alt ?? image.title ?? '',
+              style: TextStyle(color: c.onUserBubble),
+            ),
+            linkColor: c.onUserBubble,
+          ),
+          onTapLink: (_, href, _) =>
+              unawaited(openMarkdownWebLink(context, href)),
+          styleSheet: _userMarkdownStyle(context, c, item.pending),
+        ),
+      ),
+    );
     return transcriptDirection(
       context,
       Padding(
@@ -5742,30 +5794,7 @@ class _UserBubble extends StatelessWidget {
                           if (block is Widget)
                             block
                           else
-                            transcriptBody(
-                              MarkdownBody(
-                                data: block as String,
-                                selectable: false,
-                                sizedImageBuilder: (image) => externalEmbed(
-                                  context,
-                                  uri: '${image.uri}',
-                                  alt: image.alt ?? image.title,
-                                  blocked: Text(
-                                    image.alt ?? image.title ?? '',
-                                    style: TextStyle(color: c.onUserBubble),
-                                  ),
-                                  linkColor: c.onUserBubble,
-                                ),
-                                onTapLink: (_, href, _) => unawaited(
-                                  openMarkdownWebLink(context, href),
-                                ),
-                                styleSheet: _userMarkdownStyle(
-                                  context,
-                                  c,
-                                  item.pending,
-                                ),
-                              ),
-                            ),
+                            markdown(block as String),
                       ],
                     ),
                   ),

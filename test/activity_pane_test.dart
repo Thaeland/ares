@@ -363,6 +363,12 @@ void main() {
         expect(f.activeReads.length, paused);
         if (hide == 'background') {
           tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.hidden,
+          );
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+          tester.binding.handleAppLifecycleStateChanged(
             AppLifecycleState.resumed,
           );
         } else {

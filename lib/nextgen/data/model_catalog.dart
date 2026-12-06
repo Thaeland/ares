@@ -274,7 +274,10 @@ class NgModelCatalog {
               : models.length,
           gatewayOnly:
               isUnnamedEndpointProvider(slug) ||
-              slug.trim().toLowerCase().startsWith('custom:'),
+              slug.trim().toLowerCase().startsWith('custom:') ||
+              row['is_user_defined'] == true ||
+              (row['api_url'] is String &&
+                  (row['api_url'] as String).trim().isNotEmpty),
           warning: warning.isEmpty ? null : warning,
           windows: usage is Map
               ? NgUsageWindow.parseAll(usage['windows'])

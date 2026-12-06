@@ -1,6 +1,11 @@
 import '../models/session.dart';
 
-const Set<String> kMachineSessionSources = {'cron', 'kanban', 'oneshot'};
+const Set<String> kMachineSessionSources = {
+  'cron',
+  'kanban',
+  'oneshot',
+  'tool',
+};
 
 /// Desktop's recents shape. The server may re-admit subagents when the
 /// selected profile enables sessions.show_subagents; never exclude cron here

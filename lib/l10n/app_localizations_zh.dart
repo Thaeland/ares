@@ -14991,7 +14991,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get whats_new_510_nextgen =>
-      'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.';
+      'NextGen 现在是唯一界面，Classic 已移除。无论是否下载模型，Hermes 都可以在这部手机上运行，也可以连接 Hermes 已支持的云服务提供商。聊天可以使用工具、在后台继续工作，并在你开启“手机使用”后控制手机。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
@@ -30352,6 +30352,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
+
+  @override
+  String get whats_new_510_nextgen =>
+      'NextGen 现在是唯一界面，Classic 已移除。无论是否下载模型，Hermes 都可以在这部手机上运行，也可以连接 Hermes 已支持的云服务提供商。聊天可以使用工具、在后台继续工作，并在你开启“手机使用”后控制手机。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
@@ -45720,6 +45724,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
+
+  @override
+  String get whats_new_510_nextgen =>
+      'NextGen 現在是唯一介面，Classic 已移除。無論是否下載模型，Hermes 都可以在這部手機上執行，也可以連接 Hermes 已支援的雲端服務供應商。聊天可以使用工具、在背景繼續工作，並在你開啟「手機使用」後控制手機。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手機版不再包含 Android Auto 支援。';

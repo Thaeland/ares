@@ -32,7 +32,7 @@ import 'nextgen_scope.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
 
-enum NgSidebarFilter { all, running, needsYou, crons }
+enum NgSidebarFilter { all, recent, running, needsYou, crons }
 
 /// How a chat row is highlighted, most urgent first: orange while the agent
 /// waits on a question or approval, green when it finished with a reply
@@ -149,6 +149,7 @@ class NgSessionsModel extends ChangeNotifier {
     rewrittenQuery = null;
     error = null;
     _browseRows = [];
+    _localReplacements.clear();
     excerpts = {};
     sessions = [];
     _serverOffset = 0;
@@ -159,6 +160,7 @@ class NgSessionsModel extends ChangeNotifier {
   List<Session> sessions = [];
   List<Session> _browseRows = [];
   Map<String, String> excerpts = {};
+  final _localReplacements = <String, Session>{};
 
   // Only older reads need this overlay. A later physical read can observe a
   // legitimate unarchive, so start a fresh set with each request generation.
@@ -184,6 +186,10 @@ class NgSessionsModel extends ChangeNotifier {
   /// filling share one policy, including badges and attention summaries.
   bool includesChat(Session session) =>
       !isCronSession(session) &&
+      (!session.hasKnownMessageCount ||
+          session.messageCount > 0 ||
+          session.isLocalDraft ||
+          session.isActive) &&
       (query.isNotEmpty ||
           (!_excludedSources.contains(session.source) &&
               !isInternalListingSession(
@@ -194,6 +200,13 @@ class NgSessionsModel extends ChangeNotifier {
   void browseCrons(bool value) {
     if (_browsingCrons == value) return;
     _browsingCrons = value;
+    // A page already in flight is the shared physical authority. Reproject it
+    // for the newly selected view instead of discarding it and reading page
+    // zero a second time.
+    if (_refreshing != null) {
+      notifyListeners();
+      return;
+    }
     _generation++;
     unawaited(refresh());
   }
@@ -371,7 +384,6 @@ class NgSessionsModel extends ChangeNotifier {
         identical(access, searchAccess) &&
         access.isActive &&
         access.value;
-    final browsingCrons = _browsingCrons;
     loading = true;
     error = null;
     notifyListeners();
@@ -425,7 +437,7 @@ class NgSessionsModel extends ChangeNotifier {
       } else {
         // A profile-local read preserves the gateway's Show subagents choice
         // even on servers that ignore exclude_sources. Never write config.
-        if (!browsingCrons && api is DashboardApiClient) {
+        if (!_browsingCrons && api is DashboardApiClient) {
           final showSubagents = await api.showSubagentSessions();
           if (generation != _generation) return;
           _showSubagents = showSubagents;
@@ -434,16 +446,26 @@ class NgSessionsModel extends ChangeNotifier {
         // advance through raw windows so machine-heavy pages cannot starve
         // real chats (#297, #362). Crons retains its unfiltered transport.
         final collected = <Session>[];
-        final seenIds = <String>{};
+        final collectedIndices = <String, int>{};
         var offset = 0;
         var pages = 0;
         var more = false;
+        void publish() {
+          _browseRows = sessions = [
+            for (final row in collected)
+              if (!_removed(row)) _localReplacements[row.id] ?? row,
+          ];
+          _serverOffset = offset;
+          hasMore = more;
+          notifyListeners();
+        }
+
         while (pages < _maxRefreshPages) {
           final page = api is DashboardApiClient
               ? await api.getSessionsPage(
                   limit: _pageSize,
                   offset: offset,
-                  excludeSources: browsingCrons
+                  excludeSources: _browsingCrons
                       ? null
                       : kChatListingExcludedSources,
                 )
@@ -452,20 +474,33 @@ class NgSessionsModel extends ChangeNotifier {
           pages++;
           offset += page.sessions.length;
           for (final s in page.sessions) {
-            if (s.isUntitledCronShell || !seenIds.add(s.id)) continue;
-            collected.add(s);
+            if (s.isUntitledCronShell) continue;
+            final previous = collectedIndices[s.id];
+            if (previous == null) {
+              collectedIndices[s.id] = collected.length;
+              collected.add(s);
+            } else {
+              // Pinned back-fill can serve an id again. The later physical
+              // row is newer metadata, not another session.
+              collected[previous] = s;
+            }
           }
-          more = page.hasMore;
-          if (!more || page.sessions.isEmpty) break;
+          final full = page.sessions.length >= _pageSize;
+          more = page.sessions.isNotEmpty && (page.hasMore || full);
+          publish();
+          if (!more) break;
           final visible = collected
-              .where(browsingCrons ? isCronSession : includesChat)
+              .where(_browsingCrons ? isCronSession : includesChat)
               .length;
           if (visible >= _targetChats) break;
+          // A full page with has_more=false can be an older gateway's bad
+          // signal. Hedge a bounded number of times, but retain continuation
+          // authority rather than claiming that the filtered list is empty.
+          if (!page.hasMore && pages >= 3) break;
         }
         if (generation != _generation) return;
-        _browseRows = sessions = collected.where((s) => !_removed(s)).toList();
-        _serverOffset = offset;
-        hasMore = more;
+        publish();
+        _localReplacements.clear();
       }
       // The chat on screen is read through whatever the list now says.
       final current = currentId;
@@ -573,6 +608,7 @@ class NgSessionsModel extends ChangeNotifier {
   }
 
   void replace(Session updated) {
+    _localReplacements[updated.id] = updated;
     final browseIndex = _browseRows.indexWhere((s) => s.id == updated.id);
     if (browseIndex >= 0) _browseRows[browseIndex] = updated;
     final i = sessions.indexWhere((s) => s.id == updated.id);
@@ -583,6 +619,7 @@ class NgSessionsModel extends ChangeNotifier {
   }
 
   void remove(String id) {
+    _localReplacements.remove(id);
     final removed = _removedDuringRead;
     if (removed != null) {
       removed.add(id);
@@ -977,8 +1014,13 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           final needsYou = scope.gateway.needsYou;
           final all = widget.model.sessions;
           final chats = all.where(widget.model.includesChat).toList();
+          final recentFloor = DateTime.now().subtract(const Duration(days: 7));
           final filtered = widget.model.sort.apply(switch (_filter) {
             NgSidebarFilter.all => chats,
+            NgSidebarFilter.recent => chats.where((s) {
+              final at = ngSessionTime(s);
+              return at != null && !at.isBefore(recentFloor);
+            }).toList(),
             NgSidebarFilter.running => chats.where((s) => s.isActive).toList(),
             NgSidebarFilter.needsYou =>
               chats
@@ -999,6 +1041,16 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
               ? filtered.where(widget.model.isSessionPinned).toList()
               : <Session>[];
           final rest = filtered.where((s) => !pinned.contains(s)).toList();
+          final organisation = SessionOrganisationMenu(
+            sort: widget.model.sort,
+            group: widget.model.group,
+            rows: filtered,
+            details: widget.model.details,
+            onSort: (s) => setState(() => widget.model.sort = s),
+            onGroup: (g) => setState(() => widget.model.group = g),
+            onDetails: () =>
+                setState(() => widget.model.details = !widget.model.details),
+          );
           return Column(
             children: [
               Padding(
@@ -1054,9 +1106,11 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                             }
                           : null,
                     ),
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_search.text.isNotEmpty)
+                          IconButton(
                             key: const Key('ng-clear-search'),
                             tooltip: ngL.clear_search,
                             icon: const Icon(Icons.clear, size: 18),
@@ -1072,6 +1126,9 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                               setState(() {});
                             },
                           ),
+                        organisation,
+                      ],
+                    ),
                     hintText: ngL.ng_search_chats,
                     hintStyle: NgType.body.copyWith(color: c.textMuted),
                     border: OutlineInputBorder(
@@ -1099,35 +1156,15 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                         ),
                       _tiles(c),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _filters(
-                              c,
-                              chats
-                                  .where(
-                                    (s) =>
-                                        needsYou.contains(s.id) ||
-                                        widget.model.isUnread(s),
-                                  )
-                                  .length,
-                            ),
-                          ),
-                          SessionOrganisationMenu(
-                            sort: widget.model.sort,
-                            group: widget.model.group,
-                            rows: filtered,
-                            details: widget.model.details,
-                            onSort: (s) =>
-                                setState(() => widget.model.sort = s),
-                            onGroup: (g) =>
-                                setState(() => widget.model.group = g),
-                            onDetails: () => setState(
-                              () =>
-                                  widget.model.details = !widget.model.details,
-                            ),
-                          ),
-                        ],
+                      _filters(
+                        c,
+                        chats
+                            .where(
+                              (s) =>
+                                  needsYou.contains(s.id) ||
+                                  widget.model.isUnread(s),
+                            )
+                            .length,
                       ),
                       if (pinned.isNotEmpty) ...[
                         NgSectionLabel(ngL.ng_pinned),
@@ -1152,6 +1189,8 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                               _ when widget.model.query.isNotEmpty =>
                                 ngL.ng_no_chats_match,
                               NgSidebarFilter.all => ngL.ng_no_chats_yet,
+                              NgSidebarFilter.recent =>
+                                ngL.activity_empty_title,
                               NgSidebarFilter.running =>
                                 ngL.ng_nothing_is_running,
                               NgSidebarFilter.needsYou =>
@@ -1239,11 +1278,11 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
             borderRadius: BorderRadius.circular(NgRadii.md),
             onTap: () => widget.onDestination(d),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(
                 children: [
                   Icon(icon, size: 20, color: c.text2),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
                     label,
                     maxLines: 1,
@@ -1300,6 +1339,10 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         label: Text(label),
         selected: _filter == f,
         showCheckmark: false,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         labelStyle: NgType.label.copyWith(
           color: _filter == f ? c.text : c.text3,
         ),
@@ -1313,13 +1356,13 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         },
       ),
     );
-    // Scrolls sideways when translated labels don't fit the drawer.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    // Compact chips wrap in narrow drawers so no operation is off-screen.
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
+      child: Wrap(
         children: [
           chip(NgSidebarFilter.all, ngL.ng_all),
+          chip(NgSidebarFilter.recent, ngL.ng_recent),
           chip(NgSidebarFilter.running, ngL.ng_running),
           chip(
             NgSidebarFilter.needsYou,

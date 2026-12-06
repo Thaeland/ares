@@ -800,7 +800,11 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// has re-attached and caught up after the pause ([_reattach]).
   void _onSleepGate() {
     if (_disposed) return;
-    if (SystemSleepGate.instance.value && running) {
+    // A retained stock owner already holds its turn. Holding its NextGen
+    // projection too would count one running chat twice.
+    if (SystemSleepGate.instance.value &&
+        running &&
+        !retainedStockOwnerActive) {
       SystemSleepGate.instance.holdReconcile(this);
     }
   }
@@ -2108,14 +2112,22 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         if (text.trim().isEmpty && reasoning.trim().isEmpty && !hasCalls) {
           continue;
         }
-        final r = NgAssistantItem(projectionKey('a'), open: false)
+        final continuingToolReply =
+            reply != null &&
+            reply.text.isEmpty &&
+            reply.reasoning.isEmpty &&
+            reply.tools.isNotEmpty;
+        final r = continuingToolReply
+            ? reply
+            : NgAssistantItem(projectionKey('a'), open: false);
+        r
           ..quietVisible = isQuietFinal
           ..model = rowModel != null && rowModel.isNotEmpty ? rowModel : null
           ..reasoning = reasoning
           ..text = text
           ..time = isCompletedChatResponse(m) ? messageTime?.at : null
           ..timeSource = messageTime?.source ?? ChatMessageTimeSource.recorded;
-        items.add(r);
+        if (!continuingToolReply) items.add(r);
         reply = r;
         if (calls is List) {
           for (final call in calls) {

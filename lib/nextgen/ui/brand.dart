@@ -232,6 +232,7 @@ class NgBrandLanding extends StatelessWidget {
     required this.onNewChat,
     required this.onOpen,
     required this.onOpenChats,
+    this.onOpenInbox,
     this.recentCount = 4,
   });
 
@@ -243,6 +244,7 @@ class NgBrandLanding extends StatelessWidget {
   final VoidCallback onNewChat;
   final ValueChanged<Session> onOpen;
   final VoidCallback onOpenChats;
+  final VoidCallback? onOpenInbox;
   final int recentCount;
 
   @override
@@ -309,6 +311,18 @@ class NgBrandLanding extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onOpenInbox case final openInbox?)
+                PositionedDirectional(
+                  top: 4,
+                  end: 4,
+                  child: IconButton(
+                    key: const ValueKey('ng-inbox-button'),
+                    tooltip: ngL.open_inbox_2(sessions.unreadCount),
+                    color: c.text2,
+                    icon: const Icon(Icons.inbox_outlined),
+                    onPressed: openInbox,
+                  ),
+                ),
               if (!docked)
                 PositionedDirectional(
                   top: 4,
