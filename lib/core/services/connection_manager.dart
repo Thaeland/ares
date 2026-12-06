@@ -4155,6 +4155,8 @@ class DashboardClient {
     String method,
     String path, {
     bool retried = false,
+    Object? body,
+    Map<String, String>? queryParameters,
   }) async {
     if (providerOAuthUnavailableReason != null) {
       throw StateError('OAuth transport unavailable');
@@ -4163,16 +4165,26 @@ class DashboardClient {
     final headers = await _authHeaders();
     final uri = Uri.parse(
       '$_baseUrl/api/providers/oauth$path',
-    ).replace(queryParameters: _modelQuery());
+    ).replace(queryParameters: {...?_modelQuery(), ...?queryParameters});
     final request = http.Request(method, uri)
       ..followRedirects = false
       ..headers.addAll(headers);
+    if (body != null) {
+      request.headers['content-type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
     final response = await (() async => http.Response.fromStream(
       await _http.send(request),
     ))().timeout(ApiClient.requestTimeout);
     if (response.statusCode == 401 && !retried && _deploymentToken == null) {
       _resetAuth(ifGeneration: generation);
-      return _oauthRequest(method, path, retried: true);
+      return _oauthRequest(
+        method,
+        path,
+        retried: true,
+        body: body,
+        queryParameters: queryParameters,
+      );
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       // Never expose provider response bodies, codes, tokens or auth errors.
@@ -4184,9 +4196,35 @@ class DashboardClient {
   Future<Map<String, dynamic>> getProviderOAuthCatalog() =>
       _oauthRequest('GET', '');
 
-  Future<Map<String, dynamic>> startProviderOAuth(String providerId) {
+  Future<Map<String, dynamic>> startProviderOAuth(
+    String providerId, {
+    bool mobileBrowserReturn = false,
+  }) {
     _validateOAuthId(providerId);
-    return _oauthRequest('POST', '/$providerId/start');
+    return _oauthRequest(
+      'POST',
+      '/$providerId/start',
+      queryParameters: mobileBrowserReturn
+          ? const {'mobile_return': 'true'}
+          : null,
+    );
+  }
+
+  Future<Map<String, dynamic>> submitProviderOAuth(
+    String providerId,
+    String sessionId,
+    String codeOrCallback,
+  ) {
+    _validateOAuthId(providerId);
+    _validateOAuthId(sessionId);
+    if (codeOrCallback.isEmpty || codeOrCallback.length > 16384) {
+      throw ArgumentError('Invalid OAuth callback');
+    }
+    return _oauthRequest(
+      'POST',
+      '/$providerId/submit',
+      body: {'session_id': sessionId, 'code': codeOrCallback},
+    );
   }
 
   Future<Map<String, dynamic>> pollProviderOAuth(

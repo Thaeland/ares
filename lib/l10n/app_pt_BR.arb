@@ -1048,6 +1048,27 @@
   "provider_oauth_more_subtitle": "Gerenciar o login nos provedores no seu servidor Hermes",
   "provider_oauth_settings_subtitle": "Entre no seu servidor Hermes; os tokens do provedor não ficam neste dispositivo",
   "provider_oauth_intro": "Entre no provedor em um navegador externo. Os tokens são armazenados apenas no seu servidor Hermes, não neste dispositivo. O login não seleciona um modelo de chat neste aplicativo.",
+  "provider_oauth_browser_instruction": "Autorize {provider} no navegador. Se o Ares não reabrir automaticamente, copie a URL de redirecionamento completa ou o código de autorização e cole abaixo.",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "Depois de autorizar, copie o código completo mostrado pela Anthropic, incluindo # e todo o texto seguinte, e cole abaixo.",
+  "provider_oauth_paste_label": "URL de redirecionamento ou código de autorização",
+  "provider_oauth_submit_code": "Concluir login",
+  "provider_oauth_connected": "Conectado. Lista de modelos atualizada.",
+  "provider_oauth_model_refresh_failed": "Conectado, mas não foi possível atualizar a lista de modelos. Tentar novamente.",
+  "provider_oauth_code_required": "Cole primeiro a URL de redirecionamento ou o código de autorização.",
+  "provider_oauth_done": "Concluído",
+  "provider_oauth_computer_required": "Este provedor exige sua CLI em um computador: {command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "O login OAuth da CLI antiga do Qwen foi descontinuado. Neste telefone, adicione uma chave de API do Qwen em Provedores de nuvem → Chaves de API e depois escolha um modelo Qwen.",
+  "provider_oauth_claude_code_required": "Este cartão exige a CLI do Claude Code em um computador. Execute claude setup-token nele para criar suas credenciais. Para login pelo navegador no telefone, use Anthropic Account.",
   "provider_oauth_defaults_notice": "Alguns processos do servidor, incluindo a substituição de contas gratuitas Nous, podem alterar os padrões do servidor. Revise as configurações do servidor após o login.",
   "provider_oauth_transport_init_failed": "Não foi possível inicializar a conexão segura com o painel selecionado. Verifique a identidade TLS e as configurações de conexão.",
   "provider_oauth_https_required": "O login no provedor exige uma conexão HTTPS com o painel Hermes.",

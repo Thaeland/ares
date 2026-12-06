@@ -11,12 +11,14 @@ class OAuthProvider {
   final String flow;
   final bool loggedIn;
   final bool statusKnown;
+  final String? cliCommand;
   const OAuthProvider({
     required this.id,
     required this.name,
     required this.flow,
     this.loggedIn = false,
     this.statusKnown = false,
+    this.cliCommand,
   });
 
   static bool validId(String value) =>
@@ -34,12 +36,20 @@ class OAuthProvider {
       throw const FormatException('Invalid provider catalog');
     }
     final status = json['status'];
+    final cliCommand = json['cli_command'];
     return OAuthProvider(
       id: id,
       name: name,
       flow: flow,
       loggedIn: status is Map && status['logged_in'] == true,
       statusKnown: status is Map && status['logged_in'] is bool,
+      cliCommand:
+          cliCommand is String &&
+              cliCommand.isNotEmpty &&
+              cliCommand.length <= 512 &&
+              !cliCommand.contains(RegExp(r'[\x00-\x1f\x7f]'))
+          ? cliCommand
+          : null,
     );
   }
 

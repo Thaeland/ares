@@ -81,7 +81,10 @@ class OAuthDashboard extends DashboardClient {
   }
 
   @override
-  Future<Map<String, dynamic>> startProviderOAuth(String providerId) async {
+  Future<Map<String, dynamic>> startProviderOAuth(
+    String providerId, {
+    bool mobileBrowserReturn = false,
+  }) async {
     starts++;
     if (heldStart != null) return heldStart!.future;
     if (failStart) throw StateError('secret start detail');

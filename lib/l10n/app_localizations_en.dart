@@ -3691,6 +3691,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in with your provider in an external browser. Tokens are stored only on your Hermes host, not this device. Signing in does not select a chat model in this app.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Authorize $provider in the browser. If Ares does not reopen automatically, copy the full redirect URL or authorization code and paste it below.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'After authorizing, copy the complete code shown by Anthropic, including # and all text after it, and paste it below.';
+
+  @override
+  String get provider_oauth_paste_label => 'Redirect URL or authorization code';
+
+  @override
+  String get provider_oauth_submit_code => 'Complete sign-in';
+
+  @override
+  String get provider_oauth_connected => 'Connected. Model list refreshed.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Connected, but the model list could not be refreshed. Retry.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Paste the redirect URL or authorization code first.';
+
+  @override
+  String get provider_oauth_done => 'Done';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'This provider requires its CLI on a computer: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'This card requires the Claude Code CLI on a computer. Run claude setup-token there to create its credentials. For phone browser sign-in, use Anthropic Account instead.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Some host flows, including Nous free-tier account replacement, may update host defaults. Review your host settings after signing in.';
 

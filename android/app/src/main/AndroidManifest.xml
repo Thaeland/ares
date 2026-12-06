@@ -51,7 +51,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
-            <!-- hermes:// links. MainActivity hands the whole link to Dart's
+            <!-- hermes:// links, including OAuth's session-bound hermes://oauth/callback
+                 return. MainActivity hands the whole link to Dart's
                  validated router on com.hermesagent.ares/deeplink (cold:
                  getInitialLink, warm: onNewIntent). A link can navigate and
                  prefill a draft; it never sends, approves or installs. -->

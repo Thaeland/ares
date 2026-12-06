@@ -1048,6 +1048,27 @@
   "provider_oauth_more_subtitle": "Hermesホストでプロバイダーへのログインを管理",
   "provider_oauth_settings_subtitle": "Hermesホストにログインします。プロバイダーのトークンはこの端末に保存されません",
   "provider_oauth_intro": "外部ブラウザーでプロバイダーにログインします。トークンはHermesホストにのみ保存され、この端末には保存されません。ログインしても、このアプリのチャットモデルは選択されません。",
+  "provider_oauth_browser_instruction": "ブラウザで {provider} を認証してください。Ares が自動的に開かない場合は、完全なリダイレクト URL または認証コードをコピーして下に貼り付けてください。",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "認証後、Anthropic に表示される完全なコード（# とその後のすべての文字を含む）をコピーして下に貼り付けてください。",
+  "provider_oauth_paste_label": "リダイレクト URL または認証コード",
+  "provider_oauth_submit_code": "サインインを完了",
+  "provider_oauth_connected": "接続しました。モデル一覧を更新しました。",
+  "provider_oauth_model_refresh_failed": "接続しましたが、モデル一覧を更新できませんでした。再試行してください。",
+  "provider_oauth_code_required": "最初にリダイレクト URL または認証コードを貼り付けてください。",
+  "provider_oauth_done": "完了",
+  "provider_oauth_computer_required": "このプロバイダーにはコンピューター上の CLI が必要です: {command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "Qwen の旧 CLI OAuth ログインは廃止されました。このスマートフォンでは、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。",
+  "provider_oauth_claude_code_required": "このカードにはコンピューター上の Claude Code CLI が必要です。そのコンピューターで claude setup-token を実行して認証情報を作成してください。スマートフォンのブラウザでサインインするには、代わりに Anthropic Account を使用してください。",
   "provider_oauth_defaults_notice": "Nousの無料アカウントの置き換えなど、一部のホスト側の処理でホストの既定値が変更される場合があります。ログイン後にホストの設定を確認してください。",
   "provider_oauth_transport_init_failed": "選択した安全なダッシュボード接続を初期化できませんでした。TLS IDと接続設定を確認してください。",
   "provider_oauth_https_required": "プロバイダーへのログインには、HermesダッシュボードへのHTTPS接続が必要です。",

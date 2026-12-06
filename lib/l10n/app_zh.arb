@@ -1048,6 +1048,27 @@
   "provider_oauth_more_subtitle": "管理 Hermes 主机上的提供商登录",
   "provider_oauth_settings_subtitle": "在 Hermes 主机上登录；提供商令牌不会保存在此设备上",
   "provider_oauth_intro": "在外部浏览器中登录提供商。令牌仅存储在 Hermes 主机上，不会保存在此设备上。登录不会选择此应用中的聊天模型。",
+  "provider_oauth_browser_instruction": "在浏览器中授权 {provider}。如果 Ares 没有自动重新打开，请复制完整的重定向 URL 或授权代码并粘贴到下方。",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "provider_oauth_anthropic_instruction": "授权后，复制 Anthropic 显示的完整代码（包括 # 及其后的所有文本），并粘贴到下方。",
+  "provider_oauth_paste_label": "重定向 URL 或授权代码",
+  "provider_oauth_submit_code": "完成登录",
+  "provider_oauth_connected": "已连接。模型列表已刷新。",
+  "provider_oauth_model_refresh_failed": "已连接，但无法刷新模型列表。请重试。",
+  "provider_oauth_code_required": "请先粘贴重定向 URL 或授权代码。",
+  "provider_oauth_done": "完成",
+  "provider_oauth_computer_required": "此提供方需要在计算机上使用其 CLI：{command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {"type": "String"}
+    }
+  },
+  "provider_oauth_qwen_discontinued": "Qwen 旧版 CLI OAuth 登录已停用。在此手机上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。",
+  "provider_oauth_claude_code_required": "此卡片需要计算机上的 Claude Code CLI。请在该计算机上运行 claude setup-token 来创建其凭据。如需通过手机浏览器登录，请改用 Anthropic Account。",
   "provider_oauth_defaults_notice": "某些主机流程（包括替换 Nous 免费套餐账户）可能会更新主机默认设置。登录后请检查主机设置。",
   "provider_oauth_transport_init_failed": "无法初始化所选的安全仪表板连接。请检查其 TLS 身份和连接设置。",
   "provider_oauth_https_required": "提供商登录需要通过 HTTPS 连接到 Hermes 仪表板。",
