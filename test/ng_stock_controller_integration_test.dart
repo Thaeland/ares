@@ -227,6 +227,32 @@ void main() {
   );
 
   test(
+    'unknown owner outcomes never become recurring NextGen errors',
+    () async {
+      final server = (await BindingServer.start())
+        ..creates = 1
+        ..running = true;
+      final gateway = NextGenGateway(server.connection);
+      final chat = NgChatController(gateway, sessionId: 'stored');
+      addTearDown(() async {
+        chat.dispose();
+        gateway.dispose();
+        await server.close();
+      });
+      await chat.open();
+      expect(chat.running, isTrue);
+      server.running = false;
+      server.event('turn.end', {'status': 'interrupted'});
+      for (var i = 0; i < 100 && chat.running; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await pumpEventQueue();
+      expect(chat.running, isFalse);
+      expect(chat.error, isNull);
+    },
+  );
+
+  test(
     'BLOCKER: preexisting remote running binding must veto local admission',
     () async {
       final server = (await BindingServer.start())

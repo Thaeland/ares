@@ -923,8 +923,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (snapshot.hasActiveTurn &&
         snapshot.responseFailure == null &&
         (_stockSettledTurn == null ||
-            snapshot.turnId == null ||
-            snapshot.turnId != _stockSettledTurn)) {
+            snapshot.turnId != null && snapshot.turnId != _stockSettledTurn)) {
       running = true;
       turnStartedAt ??= DateTime.now();
     }
@@ -938,12 +937,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _stockCwdWarning = null;
       _stockCwdWarningSession = null;
     }
-    error =
-        snapshot.error ??
-        snapshot.responseFailure ??
-        (snapshot.terminal != null && snapshot.terminal!.completed == null
-            ? ngL.activity_outcome_unknown
-            : null);
+    final ownerError = snapshot.error ?? snapshot.responseFailure;
+    if (ownerError != null) error = ownerError;
     if (snapshot.failureFrame case final frame?) {
       turnFailure = FailureSurface.parse(
         frame.data['surface'] ?? frame.data['error_surface'] ?? frame.data,

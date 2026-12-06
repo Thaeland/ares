@@ -404,7 +404,8 @@ See [4.0.0 release notes](docs/releases/4.0.0.md).
   replies keep their receipt order. Tool details start collapsed and verbose
   mode defaults off.
 - **Immediate steer messages.** Guidance appears at its send position and no
-  longer offers normal-turn edit/restore actions.
+  longer offers normal-turn edit/restore actions. Recurring unconfirmed-outcome
+  warnings and their retained-owner error fallback are removed.
 
 See [5.1.0 release notes](docs/releases/5.1.0.md).
 
