@@ -172,7 +172,7 @@ jobs:
       - name: Run test-prerelease regression suites
         if: ${{ contains(github.ref_name, '-test.') }}
         run: |
-          flutter test --no-pub -j1 \
+          for test in \
             test/chat_large_paste_test.dart \
             test/chat_verbose_mode_test.dart \
             test/chat_retained_recovery_history_test.dart \
@@ -196,6 +196,9 @@ jobs:
             test/api_only_permission_guidance_test.dart \
             test/chat_space_storage_ui_test.dart \
             test/appearance_review_regression_test.dart
+          do
+            flutter test --no-pub -j1 "$test" || exit 1
+          done
 
       - name: Verify Play distribution behaviour
         run: flutter test --no-pub --dart-define=ARES_PLAY_BUILD=true test_play/play_distribution_test.dart
