@@ -677,6 +677,23 @@ class LocalRuntimeController extends ChangeNotifier {
     return connection.port == _livePort && connection.deploymentToken == token;
   }
 
+  /// Re-reads the native worker and returns the same stable local account bound
+  /// to its current live endpoint. Never starts/stops the worker or changes
+  /// account identity. The token remains only in the in-memory connection.
+  Future<SavedConnection?> refreshLiveConnection(
+    SavedConnection connection,
+  ) async {
+    if (!connection.isLocalDevice) return null;
+    if (!_initialized) {
+      await refresh();
+    } else {
+      _onStatusEvent(await _platform.getStatus());
+    }
+    final token = _liveToken;
+    if (!isRunning || token == null || token.isEmpty) return null;
+    return connection.copyWith(port: _livePort, deploymentToken: token);
+  }
+
   /// Foreground/Retry check for the bound on-device account. Re-reads the
   /// native runtime state (Android may have stopped or frozen the worker while
   /// Ares was in the background) and, only when it still claims this exact

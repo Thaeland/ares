@@ -276,9 +276,8 @@ void main() {
       expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
       expect(route.closes, 0);
       await tester.pumpWidget(const SizedBox());
-      expect(route.closes, 0);
+      expect(route.closes, 1);
       expect(parent.closes, 1);
-      route.close();
     },
   );
 
@@ -328,6 +327,53 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       oldClient.close();
       newClient.close();
+    },
+  );
+
+  testWidgets(
+    'browser resume re-resolves the live embedded endpoint before polling',
+    (tester) async {
+      final oldClient = pkceClient();
+      final newClient = pkceClient()
+        ..loggedIn = true
+        ..pollStatus = 'approved';
+      const provider = OAuthProvider(
+        id: 'example-pkce',
+        name: 'Example PKCE',
+        flow: 'pkce',
+      );
+      final rotated = localConnection.copyWith(port: 8643);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ProviderBrowserOAuthScreen(
+            connection: localConnection,
+            clientFactory: (connection) =>
+                connection.port == localConnection.port ? oldClient : newClient,
+            refreshConnection: (connection) async => rotated,
+            provider: provider,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(oldClient.starts, 1);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+
+      expect(oldClient.cancels, 0);
+      expect(oldClient.closes, 1);
+      expect(newClient.starts, 0);
+      expect(newClient.polls, 1);
+      expect(newClient.models, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      expect(newClient.closes, 1);
     },
   );
 
