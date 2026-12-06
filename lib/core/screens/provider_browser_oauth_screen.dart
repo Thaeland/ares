@@ -80,24 +80,54 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
   @override
   void didUpdateWidget(covariant ProviderBrowserOAuthScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.dashboardClient != widget.dashboardClient ||
-        oldWidget.connection != widget.connection ||
-        oldWidget.provider.id != widget.provider.id) {
+    final providerChanged = oldWidget.provider.id != widget.provider.id;
+    final clientChanged =
+        oldWidget.dashboardClient != widget.dashboardClient ||
+        oldWidget.connection != widget.connection;
+    final embeddedEndpointRotation =
+        clientChanged &&
+        !providerChanged &&
+        oldWidget.connection.isLocalDevice &&
+        widget.connection.isLocalDevice &&
+        oldWidget.connection.id == widget.connection.id;
+    if (providerChanged || (clientChanged && !embeddedEndpointRotation)) {
       _retire();
       if (oldWidget.dashboardClient == null) _client.close();
       _client =
           widget.dashboardClient ??
           DashboardClient.fromConnection(widget.connection);
-      if (oldWidget.deepLinks != widget.deepLinks) {
-        (oldWidget.deepLinks ?? HermesDeepLinkService.shared).pendingOAuthReturn
-            .removeListener(_consumeReturn);
-        _deepLinks = widget.deepLinks ?? HermesDeepLinkService.shared;
-        _deepLinks.pendingOAuthReturn.addListener(_consumeReturn);
-      }
       _code.clear();
       _approved = false;
       _connected = false;
       unawaited(_start());
+    } else if (embeddedEndpointRotation) {
+      // The stable on-device account survives loopback port/token rotation. Keep
+      // its Hermes-owned session, fence old I/O, and resume on the new endpoint.
+      _generation++;
+      _pollTimer?.cancel();
+      _expiryTimer?.cancel();
+      final oldClient = _client;
+      _client =
+          widget.dashboardClient ??
+          DashboardClient.fromConnection(widget.connection);
+      if (oldWidget.dashboardClient == null) oldClient.close();
+      _polling = false;
+      _submitting = false;
+      if (_approved) {
+        unawaited(_readback(_generation));
+      } else if (_session case final session?) {
+        _consumeReturn();
+        unawaited(_poll(_generation, session));
+      } else {
+        unawaited(_start());
+      }
+    }
+    if (oldWidget.deepLinks != widget.deepLinks) {
+      (oldWidget.deepLinks ?? HermesDeepLinkService.shared).pendingOAuthReturn
+          .removeListener(_consumeReturn);
+      _deepLinks = widget.deepLinks ?? HermesDeepLinkService.shared;
+      _deepLinks.pendingOAuthReturn.addListener(_consumeReturn);
+      _consumeReturn();
     }
   }
 
@@ -216,7 +246,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
         await _finish(_BrowserNotice.pollFailed, cancel: true);
       }
     } finally {
-      _polling = false;
+      if (generation == _generation) _polling = false;
     }
   }
 
@@ -340,10 +370,12 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
         _schedulePoll(generation);
       }
     } finally {
-      _submitting = false;
-      if (_current(generation) && _session != null) {
-        setState(() => _busy = false);
-        _schedulePoll(generation);
+      if (generation == _generation) {
+        _submitting = false;
+        if (_current(generation) && _session != null) {
+          setState(() => _busy = false);
+          _schedulePoll(generation);
+        }
       }
     }
   }
