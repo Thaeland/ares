@@ -1480,7 +1480,7 @@ void main() {
       ];
       await _refresh(tester, f);
       _shown(['Received answer', 'Different saved answer']);
-      expect(_text('Received · match unconfirmed'), findsWidgets);
+      expect(_text('Received · match unconfirmed'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('ng-chat-actions-menu')));
       await _frames(tester);
       await tester.tap(find.text('About received output'));

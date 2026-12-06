@@ -161,20 +161,20 @@ Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Each
 
 ## Current release
 
-**5.0.5** (base build **5005**) is the target release in preparation for Android, iOS, iPadOS, macOS and Windows. 5.0.5 adds an always-on live context meter near the composer in Classic and NextGen—showing live context-window usage as a percentage with theme-aware colour bands, tap-to-open category breakdown and bounded observational polling—and updates the optional mobile-push server companion (installed separately on your Hermes host) for older supported FastAPI versions and quiet SQLite contention handling. 5.0.4 lets you switch logged-in Hermes server profiles directly in Classic and NextGen via a **Server profile** picker from one connection and login on Dashboard-backed single-login hosts that list profiles, isolating per-profile drafts, pins, projects, unread state and turn recovery while preserving running turns and notification origins. 5.0.3 keeps dictated text when speech recognition ends and offers Continue so you can add more before sending. 5.0.2 keeps unsent text as a draft, including in a new chat. 5.0.1 added a What's new screen after each update and fixed the left-edge back swipe on Android. The 5.0 line adds the parallel workspace, terminals and the Hermes CLI, the gateway fleet, remote profiles, Bots and Kanban, GPT-Live voice, session history and rewind, Model picker settings and native Windows notifications. Linux is planned for a later release.
+**5.1.0** (base build **5100**) is the Android release in preparation. **Do not update if you want to keep Classic mode: 5.1 permanently removes Classic, so stay on 5.0.6.** NextGen is the only interface. Hermes can run on the phone with or without a downloaded model, connect supported cloud providers, use tools and background cloud chats, and optionally control the phone through Phone use. The release also restores chronological NextGen chat and immediate steer-message bubbles. Apple and Windows remain on 5.0.5; Linux is planned for a later release.
 
-The stores are the easiest way to install and update. Once `v5.0.5` is published, its GitHub release carries direct downloads (until then, the latest published stable release is [5.0.4](https://github.com/rusty4444/ares/releases/tag/v5.0.4)):
+Once `v5.1.0` is published, its GitHub release carries direct Android downloads (until then, the latest published stable Android release is [5.0.6](https://github.com/rusty4444/ares/releases/tag/v5.0.6)):
 
 | Download | For | Notes |
 | --- | --- | --- |
-| [ARM64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-arm64-v8a-release.apk) | Most Android phones and tablets | Version code `50052` |
-| [ARMv7 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-armeabi-v7a-release.apk) | Older 32-bit Android devices | Version code `50051` |
-| [x86_64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-x86_64-release.apk) | x86_64 Android devices and emulators | Version code `50053` |
-| [Windows installer](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-windows-x64-setup.exe) | Windows 10 (1809) or 11, x64 | Installs for the current user, no admin rights. Unsigned, so SmartScreen asks before it runs. Same files as the Store build. |
-| [macOS DMG](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-macOS.dmg) | macOS 13.0 or later, Apple silicon | Signed with Developer ID and notarised by Apple. |
-| [iOS IPA](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-iOS-unsigned.ipa) | iPhone and iPad, iOS 15.0 or later | Unsigned, for sideloading with AltStore or Sideloadly, which sign it with your own Apple ID. Most people should use the App Store. |
+| [ARM64 APK](https://github.com/rusty4444/ares/releases/download/v5.1.0/app-arm64-v8a-release.apk) | Most Android phones and tablets | Version code `51002` |
+| [ARMv7 APK](https://github.com/rusty4444/ares/releases/download/v5.1.0/app-armeabi-v7a-release.apk) | Older 32-bit Android devices | Version code `51001` |
+| [x86_64 APK](https://github.com/rusty4444/ares/releases/download/v5.1.0/app-x86_64-release.apk) | x86_64 Android devices and emulators | Version code `51003` |
+| [Windows installer](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-windows-x64-setup.exe) | Windows 10 (1809) or 11, x64 | Remains on 5.0.5. Installs for the current user, no admin rights. |
+| [macOS DMG](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-macOS.dmg) | macOS 13.0 or later, Apple silicon | Remains on 5.0.5. Signed with Developer ID and notarised by Apple. |
+| [iOS IPA](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-iOS-unsigned.ipa) | iPhone and iPad, iOS 15.0 or later | Remains on 5.0.5. Unsigned, for sideloading with AltStore or Sideloadly. |
 
-[Release and checksums](https://github.com/rusty4444/ares/releases/tag/v5.0.5) · [5.0.5 release notes](docs/releases/5.0.5.md) · [Full changelog](CHANGELOG.md)
+[Release and checksums](https://github.com/rusty4444/ares/releases/tag/v5.1.0) · [5.1.0 release notes](docs/releases/5.1.0.md) · [Full changelog](CHANGELOG.md)
 
 The Android package `com.hermesagent.hermes_android` and its signing key are unchanged since Hermes Android, so every update installs over the existing app. Do not uninstall or clear app data first.
 
@@ -393,6 +393,21 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.1.0
+
+- **Do not update if you want to keep Classic mode.** Classic is permanently
+  removed; stay on 5.0.6 if you need it. NextGen is the only interface.
+- **Hermes on your phone.** Run with or without a downloaded local model,
+  connect supported cloud providers, use tools and background cloud chats, and
+  opt into Phone use.
+- **Chronological chat.** Prompts, commentary, tools, steering guidance and
+  replies keep their receipt order. Tool details start collapsed and verbose
+  mode defaults off.
+- **Immediate steer messages.** Guidance appears at its send position and no
+  longer offers normal-turn edit/restore actions.
+
+See [5.1.0 release notes](docs/releases/5.1.0.md).
+
 ## What's new in v5.0.6
 
 - **Play phone compatibility.** The Google Play phone build no longer advertises
@@ -420,18 +435,6 @@ See [5.0.6 release notes](docs/releases/5.0.6.md).
   outbox worker.
 
 See [5.0.5 release notes](docs/releases/5.0.5.md).
-
-## What's new in v5.0.4
-
-- **Switch server profiles directly.** On Dashboard-backed single-login hosts
-  that list profiles, use the **Server profile** picker in Classic and NextGen
-  to switch profiles on one saved connection without duplicating connections or
-  changing the server's global CLI default. Drafts, pins, projects, unread
-  state and turn recovery stay isolated per profile, while running turns and
-  notification origins are preserved. Legacy API-key-only servers continue
-  working unchanged.
-
-See [5.0.4 release notes](docs/releases/5.0.4.md).
 
 ## Features
 

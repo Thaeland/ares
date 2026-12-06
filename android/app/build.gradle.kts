@@ -42,6 +42,10 @@ require(localRuntimeEnvironment in setOf(null, "false", "true")) {
     "ARES_LOCAL_RUNTIME must be true or false"
 }
 val localRuntime = localRuntimeEnvironment == "true"
+val githubUpgrade = providers.environmentVariable("ARES_GITHUB_UPGRADE").orNull == "true"
+require(!githubUpgrade || localRuntime) {
+    "ARES_GITHUB_UPGRADE is only for the on-phone Hermes build that replaces the GitHub app"
+}
 require(localRuntime == dartFlag("ARES_LOCAL_RUNTIME")) {
     "ARES_LOCAL_RUNTIME environment and Dart define must agree; set both for an experimental local-runtime debug build"
 }
@@ -86,16 +90,16 @@ android {
            "versionCode ${flutter.versionCode} must be greater than " +
                "$minimumInstalledVersionCode to upgrade the accepted Hermes APK"
        }
-       applicationId = if (localRuntime) "com.hermesagent.ares.localdebug" else "com.hermesagent.hermes_android"
+       applicationId = if (localRuntime && !githubUpgrade) "com.hermesagent.ares.localdebug" else "com.hermesagent.hermes_android"
        minSdk = if (parked) 33 else 24
        targetSdk = 36
        versionCode = if (parkedPlay) automotiveCodeOffset + flutter.versionCode else flutter.versionCode
        versionName = flutter.versionName
-       manifestPlaceholders["appLabel"] = if (localRuntime) "Ares Local Test" else "Ares"
+       manifestPlaceholders["appLabel"] = if (localRuntime && !githubUpgrade) "Ares Local Test" else "Ares"
        buildConfigField("boolean", "PLAY_BUILD", playBuild.toString())
        buildConfigField("boolean", "PARKED_AUTOMOTIVE", parked.toString())
        buildConfigField("boolean", "LOCAL_RUNTIME_ENABLED", localRuntime.toString())
-       if (localRuntime) {
+       if (localRuntime && !githubUpgrade) {
            ndk {
                abiFilters += listOf("arm64-v8a")
            }
@@ -139,14 +143,18 @@ android {
        release {
            isMinifyEnabled = true
            isShrinkResources = true
-           proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "voice-proguard-rules.pro")
+           proguardFiles(
+               getDefaultProguardFile("proguard-android-optimize.txt"),
+               "voice-proguard-rules.pro",
+               "reflection-proguard-rules.pro",
+           )
            // CI/local analysis may build a release artifact without access to
            // the private distribution keystore. Never fall back to the debug
            // key: leave the APK explicitly unsigned until the real
            // key.properties file is supplied.
            if (keystorePath.exists()) {
                signingConfig = signingConfigs.getByName("release")
-           } else if (localRuntime) {
+           } else if (localRuntime && !githubUpgrade) {
                // Pre-store test APK only. It stays on the side-by-side id and
                // uses the debug certificate so a phone can install it.
                signingConfig = signingConfigs.getByName("debug")

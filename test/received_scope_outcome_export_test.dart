@@ -260,7 +260,7 @@ void main() {
               find.text('Turn failed · Received · match unconfirmed'),
               ChatDisplaySource.received,
             ),
-            findsOneWidget,
+            findsNothing,
           );
           expect(
             _inSource(
@@ -268,7 +268,7 @@ void main() {
               find.text('Turn completed · Received · match unconfirmed'),
               ChatDisplaySource.received,
             ),
-            findsOneWidget,
+            findsNothing,
           );
           expect(
             output,
