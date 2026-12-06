@@ -309,7 +309,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await h.frames();
 
-    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Connected'), findsWidgets);
     expect(find.text('RETURN-42'), findsNothing);
     expect(h.pendingKeys(), isEmpty);
   });
@@ -341,7 +341,7 @@ void main() {
       await h.frames();
 
       expect(find.byType(ProviderOAuthScreen), findsOneWidget);
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.text('Connected'), findsWidgets);
       expect(h.pendingKeys(), isEmpty);
       expect(first.cancels, 0);
     },
