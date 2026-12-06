@@ -9,6 +9,7 @@ import '../models/provider_oauth.dart';
 import '../l10n/l10n.dart';
 import '../services/connection_manager.dart';
 import '../services/desktop_gateway_client.dart';
+import '../services/local_runtime_platform.dart';
 import '../services/provider_oauth_flow_store.dart';
 import 'provider_browser_oauth_screen.dart';
 
@@ -65,6 +66,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
   Future<void>? _starting;
   OAuthDeviceSession? _polling;
   Timer? _pollTimer;
+  int _pollTransportFailures = 0;
   Timer? _expiryTimer;
   int _generation = 0;
   bool _loading = true;
@@ -133,6 +135,36 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
   @override
   void didUpdateWidget(covariant ProviderOAuthScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final sameDevice =
+        oldWidget.connection.isLocalDevice &&
+        widget.connection.isLocalDevice &&
+        oldWidget.connection.id == widget.connection.id;
+    if (sameDevice) {
+      // A parent rebuild, including a loopback port/token rotation while the
+      // browser is open, must not cancel the device session. The credential
+      // is often already saved by the time this screen hears about it.
+      final endpointMoved =
+          oldWidget.connection.port != widget.connection.port ||
+          oldWidget.connection.deploymentToken !=
+              widget.connection.deploymentToken;
+      final clientMoved = !identical(
+        oldWidget.dashboardClient,
+        widget.dashboardClient,
+      );
+      if (clientMoved && widget.dashboardClient != null) {
+        _generation++;
+        _pollTimer?.cancel();
+        _polling = null;
+        _client = widget.dashboardClient;
+      } else if (endpointMoved) {
+        _bindOwnedClient(widget.connection);
+      }
+      final session = _session;
+      if (_foreground && session != null) {
+        unawaited(_poll(_generation, session));
+      }
+      return;
+    }
     if (oldWidget.connection != widget.connection ||
         oldWidget.dashboardClient != widget.dashboardClient) {
       final oldKey = oldWidget.flowStore?.keyFor(oldWidget.connection);
@@ -211,13 +243,51 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
-    if (!_foreground) _pollTimer?.cancel();
-    // Opening the external browser pauses the app: retain the bounded session,
-    // but never poll in background or restart authorization on resume. Read the
-    // status immediately on return; otherwise a long provider interval makes an
-    // already-approved phone sign-in look stalled after every browser round trip.
-    if (_foreground && _session != null && !identical(_polling, _session)) {
-      unawaited(_poll(_generation, _session!));
+    if (!_foreground) {
+      _pollTimer?.cancel();
+      return;
+    }
+    // Opening the external browser pauses the app. Read the live loopback
+    // endpoint, then the status, immediately. A dropped poll is not a failed
+    // login: the host often finishes and stores the credential while this
+    // screen is paused.
+    unawaited(_resumeAfterBrowser());
+  }
+
+  Future<void> _resumeAfterBrowser() async {
+    if (widget.connection.isLocalDevice) {
+      try {
+        final current = await LocalRuntimeController.instance
+            .refreshLiveConnection(widget.connection);
+        if (!mounted) return;
+        if (current != null &&
+            (current.port != widget.connection.port ||
+                current.deploymentToken !=
+                    widget.connection.deploymentToken)) {
+          _bindOwnedClient(current);
+        }
+      } catch (_) {
+        // Keep the existing client. A later catalog read can still see a
+        // credential the host already stored.
+      }
+    }
+    final session = _session;
+    if (_foreground && session != null && !identical(_polling, session)) {
+      unawaited(_poll(_generation, session, fromResume: true));
+    }
+  }
+
+  void _bindOwnedClient(SavedConnection connection) {
+    final replacement = DashboardClient.fromConnection(connection);
+    final previous = _client;
+    _generation++;
+    _pollTimer?.cancel();
+    _polling = null;
+    _client = replacement;
+    if (widget.dashboardClient == null &&
+        previous != null &&
+        !identical(previous, replacement)) {
+      previous.close();
     }
   }
 
@@ -420,7 +490,11 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     );
   }
 
-  Future<void> _poll(int generation, OAuthDeviceSession session) async {
+  Future<void> _poll(
+    int generation,
+    OAuthDeviceSession session, {
+    bool fromResume = false,
+  }) async {
     if (!_current(generation) || !identical(_session, session)) return;
     if (identical(_polling, session)) return;
     _polling = session;
@@ -429,6 +503,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       if (identical(_polling, session)) _polling = null;
       if (!_current(generation) || !identical(_session, session)) return;
       final status = parseOAuthStatus(data, session.id);
+      _pollTransportFailures = 0;
       switch (status) {
         case OAuthLoginStatus.pending:
           _schedulePoll(generation);
@@ -441,10 +516,24 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
         case OAuthLoginStatus.cancelled:
           await _finish(_OAuthNotice.cancelled);
         case OAuthLoginStatus.error:
-          await _finish(_OAuthNotice.hostFailed, cancel: true);
+          // Nous can persist the credential and then report the device
+          // session as error (timeout, consumed code, a dropped poller).
+          // The saved login is the result; do not tell the user to start again.
+          if (!await _adoptSavedLogin(generation)) {
+            await _finish(_OAuthNotice.hostFailed, cancel: true);
+          }
       }
     } catch (_) {
       if (_current(generation) && identical(_session, session)) {
+        if (await _adoptSavedLogin(generation)) return;
+        // The check that runs as the browser closes is the one that drops.
+        // Retry it once. Any other failure still ends the attempt immediately.
+        if (fromResume && _pollTransportFailures < 1) {
+          _pollTransportFailures++;
+          _polling = null;
+          _schedulePoll(generation);
+          return;
+        }
         final restore = widget.flowStore != null;
         await _finish(
           _OAuthNotice.pollFailed,
@@ -455,6 +544,37 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
     } finally {
       if (identical(_polling, session)) _polling = null;
     }
+  }
+
+  /// The host's provider catalog is the durable result. A device session can
+  /// end in `error` or its status request can throw after Nous has already
+  /// stored the credential. That must show Connected, not "start again".
+  Future<bool> _adoptSavedLogin(int generation) async {
+    final providerId = _provider?.id;
+    final client = _client;
+    if (providerId == null || client == null || !_current(generation)) {
+      return false;
+    }
+    try {
+      final catalog = await client.getProviderOAuthCatalog();
+      if (!_current(generation) || _provider?.id != providerId) return false;
+      final rows = catalog['providers'];
+      if (rows is! List) return false;
+      final saved = rows.whereType<Map>().any((row) {
+        final provider = OAuthProvider.fromJson(
+          Map<String, dynamic>.from(row),
+        );
+        return provider.id == providerId &&
+            provider.statusKnown &&
+            provider.loggedIn;
+      });
+      if (!saved) return false;
+    } catch (_) {
+      return false;
+    }
+    if (!_current(generation)) return false;
+    await _refreshAfterApproval(generation);
+    return true;
   }
 
   Future<void> _refreshAfterApproval(int generation) async {
@@ -742,11 +862,13 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
                   ),
                   Text(
                     provider.loggedIn
-                        ? context.l10n.provider_oauth_credentials_unverified
+                        ? context.l10n.ng_connected
                         : provider.statusKnown
                         ? context.l10n.provider_oauth_signed_out
                         : context.l10n.provider_oauth_account_status_unknown,
                   ),
+                  if (provider.loggedIn)
+                    Text(context.l10n.provider_oauth_credentials_unverified),
                   if (_phoneRequirement(provider) case final requirement?)
                     Text(requirement)
                   else if (_disabled(provider))

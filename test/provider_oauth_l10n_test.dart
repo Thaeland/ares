@@ -209,7 +209,7 @@ void main() {
           client.loggedIn = true;
           await tester.pump(const Duration(seconds: 2));
           await tester.pumpAndSettle();
-          expect(find.text(l10n.ng_connected), findsOneWidget);
+          expect(find.text(l10n.ng_connected), findsWidgets);
           expect(
             find.text(l10n.provider_oauth_credentials_unverified),
             findsOneWidget,

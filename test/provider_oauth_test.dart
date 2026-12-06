@@ -230,6 +230,47 @@ void main() {
     client.close();
   });
   testWidgets(
+    'a host error after the credential is saved shows connected',
+    (tester) async {
+      final client = OAuthDashboard()
+        ..providerId = 'nous'
+        ..status = 'error'
+        ..loggedIn = true;
+      await start(tester, client);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Connected'), findsWidgets);
+      expect(find.textContaining('could not complete'), findsNothing);
+      expect(
+        find.textContaining('Could not check sign-in status'),
+        findsNothing,
+      );
+      expect(client.cancels, 0);
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
+  testWidgets(
+    'a dropped status poll keeps a credential the host already stored',
+    (tester) async {
+      final client = OAuthDashboard()
+        ..providerId = 'nous'
+        ..failPoll = true
+        ..loggedIn = true;
+      await start(tester, client);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Connected'), findsWidgets);
+      expect(
+        find.textContaining('Could not check sign-in status'),
+        findsNothing,
+      );
+      expect(client.cancels, 0);
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
+  testWidgets(
     'large text narrow layout keeps external providers noninteractive',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);
@@ -582,7 +623,7 @@ void main() {
       expect(client.inventories, 0);
       expect(client.usages, 0);
       expect(client.catalogs, 2);
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.text('Connected'), findsWidgets);
       expect(find.textContaining('Signed in'), findsNothing);
       expect(find.text('ABCD-EFGH'), findsNothing);
       expect(client.cancels, 0);
@@ -628,7 +669,7 @@ void main() {
       expect(client.hostCurrentEmail, 'account-b@example.test');
       expect(client.catalogs, 2);
       expect(client.polls, 1); // No identity verification by session replay.
-      expect(find.text('Connected'), findsOneWidget);
+      expect(find.text('Connected'), findsWidgets);
       expect(
         find.textContaining('Host reports credentials available'),
         findsOneWidget,
@@ -684,7 +725,7 @@ void main() {
       expect(find.textContaining('Signed in'), findsNothing);
       if (failure == 'no-identity') {
         // A host credential is enough for Connected; no email is inferred.
-        expect(find.text('Connected'), findsOneWidget);
+        expect(find.text('Connected'), findsWidgets);
       } else {
         expect(
           find.textContaining(
