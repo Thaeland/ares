@@ -233,6 +233,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
       return;
     }
     _polling = true;
+    var retainSession = false;
     try {
       final data = await _client.pollProviderOAuth(
         widget.provider.id,
@@ -254,12 +255,16 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
           await _finish(_BrowserNotice.hostFailed, cancel: true);
       }
     } catch (_) {
+      // A Custom Tab return can drop this status read while the host finishes
+      // the callback and rotates its loopback endpoint. Keep the same session
+      // for the next poll. Denial, expiry, and explicit host errors still end it.
       if (_current(generation) && identical(_session, session)) {
-        await _finish(_BrowserNotice.pollFailed, cancel: true);
+        retainSession = true;
       }
     } finally {
       if (generation == _generation) _polling = false;
     }
+    if (retainSession) _schedulePoll(generation);
   }
 
   Future<void> _approval(int generation) async {
