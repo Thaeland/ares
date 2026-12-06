@@ -74,6 +74,8 @@ void main() {
     });
 
     test('plain Enter sends, Shift+Enter inserts a newline', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final plain = KeyDownEvent(
         logicalKey: LogicalKeyboardKey.enter,
         physicalKey: PhysicalKeyboardKey.enter,

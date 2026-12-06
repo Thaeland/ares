@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/attachment_draft.dart';
 import 'package:hermes_android/core/screens/chat_screen.dart';
@@ -144,53 +145,65 @@ void main() {
     },
   );
 
-  testWidgets('Enter inserts a newline; only the send button submits', (
-    tester,
-  ) async {
-    final submitted = <String>[];
-    await _pumpChat(
-      tester,
-      remoteSubmit:
-          ({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            onSent();
-            submitted.add(text);
-          },
-    );
-    final composer = find.byKey(_composerKey);
-    await tester.enterText(composer, 'First paragraph');
-    expect(
-      tester.widget<TextField>(composer).textInputAction,
-      TextInputAction.newline,
-    );
-    expect(
-      tester.testTextInput.setClientArgs!['inputAction'],
-      'TextInputAction.newline',
-    );
-    // Android's IME inserts line breaks through editing updates, not raw keys.
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(
-        text: 'First paragraph\n',
-        selection: TextSelection.collapsed(offset: 16),
-      ),
-    );
-    await tester.pump();
-    expect(_draft(tester), 'First paragraph\n');
-    await tester.enterText(composer, 'First paragraph\nSecond paragraph');
-    await tester.testTextInput.receiveAction(TextInputAction.newline);
-    await tester.pump();
-    expect(submitted, isEmpty);
-    expect(tester.testTextInput.isVisible, isTrue);
+  testWidgets(
+    'Enter inserts a newline; only the send button submits',
+    (tester) async {
+      final submitted = <String>[];
+      await _pumpChat(
+        tester,
+        remoteSubmit:
+            ({
+              required sessionId,
+              required text,
+              required onEvent,
+              required onSent,
+            }) async {
+              onSent();
+              submitted.add(text);
+            },
+      );
+      final composer = find.byKey(_composerKey);
+      await tester.enterText(composer, 'First paragraph');
+      expect(
+        tester.widget<TextField>(composer).textInputAction,
+        TextInputAction.newline,
+      );
+      expect(
+        tester.testTextInput.setClientArgs!['inputAction'],
+        'TextInputAction.newline',
+      );
+      // Some Android IMEs dispatch raw Return keys instead of editing updates.
+      for (final key in [
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.numpadEnter,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+        expect(submitted, isEmpty);
+        expect(_draft(tester), 'First paragraph');
+      }
+      // IMEs can also insert line breaks through editing updates.
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'First paragraph\n',
+          selection: TextSelection.collapsed(offset: 16),
+        ),
+      );
+      await tester.pump();
+      expect(_draft(tester), 'First paragraph\n');
+      await tester.enterText(composer, 'First paragraph\nSecond paragraph');
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pump();
+      expect(submitted, isEmpty);
+      expect(tester.testTextInput.isVisible, isTrue);
 
-    await tester.tap(find.byTooltip('Send'));
-    await pumpChatUpdates(tester);
-    expect(submitted, ['First paragraph\nSecond paragraph']);
-    expect(_draft(tester), isEmpty);
-  });
+      await tester.tap(find.byTooltip('Send'));
+      await pumpChatUpdates(tester);
+      expect(submitted, ['First paragraph\nSecond paragraph']);
+      expect(_draft(tester), isEmpty);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets('typing during project setup survives submit and completion', (
     tester,
