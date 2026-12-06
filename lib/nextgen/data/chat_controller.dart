@@ -816,6 +816,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   Object? _stockSubscription;
   final _stockPresenter = _NgStockPresenter();
   final _stockUsers = <Object, NgUserItem>{};
+  final _stockProjectedItems = <NgItem>{};
+  bool _stockHistoryKnown = false;
   String? _stockSettledTurn;
   Map<String, dynamic>? _stockBindingSnapshot;
   String? _stockCwdWarning;
@@ -918,21 +920,29 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _withInfo(binding['info']);
       _withTodos(NgTodoList.parse(binding['todo_state']));
     }
-    // Owner activity can wake another pane, but it cannot settle NextGen's
-    // event-owned turn (a lineage alias may not adopt the owner's observation).
+    // Owner activity can wake another pane. Only a non-active owner snapshot
+    // settles it; active and reconciling snapshots cannot settle a live turn.
     if (snapshot.hasActiveTurn &&
+        snapshot.terminal == null &&
         snapshot.responseFailure == null &&
         (_stockSettledTurn == null ||
             snapshot.turnId != null && snapshot.turnId != _stockSettledTurn)) {
       running = true;
       turnStartedAt ??= DateTime.now();
+    } else if (running &&
+        snapshot.turnId != null &&
+        !snapshot.hasActiveTurn &&
+        snapshot.responseFailure == null) {
+      _finishTurn();
     }
     if (oldStored == null && storedId != null) {
       gateway.draftPresentation.bind(draftKey, storedId!);
       kanban.setChat(primaryId: storedId, discover: false);
       onCreated?.call(storedId!);
     }
-    status = snapshot.status?.text;
+    status = snapshot.status?.kind == 'reconciled_unknown'
+        ? null
+        : snapshot.status?.text;
     if (!draftOwnerCurrent || _stockCwdWarningSession != storedId) {
       _stockCwdWarning = null;
       _stockCwdWarningSession = null;
@@ -1490,6 +1500,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       );
       final wasRunning = running;
       running = result['running'] == true;
+      if (!running && retainedStockOwnerActive) {
+        _stockSettledTurn = _stockChat?.snapshot.turnId ?? 'nextgen-local';
+      }
       if (running && !wasRunning) {
         turnStartedAt ??= DateTime.now();
         _captureGitTurnBaseline();
@@ -1706,7 +1719,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (gateway.isRestOnly) {
       if (!draftOwnerCurrent) return;
       _ensureRestRetentionScope();
-      final shown = _restRetention.reconcile(rows);
+      final shown = _restRowsWithDelayedProse(
+        rows,
+        _restRetention.reconcile(rows),
+      );
       final keyFor = _durableRowKeyFor();
       final projected = <NgItem>[];
       final canonical = <Map<String, dynamic>>[];
@@ -1730,10 +1746,88 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         ..addAll(projected)
         ..addAll(_restInFlight);
     } else {
+      final projected = _itemsFrom(rows, keyFor: _durableRowKeyFor());
+      final replacements = {for (final item in projected) item.key: item};
+      if (_stockHistoryKnown &&
+          projected.length == _stockProjectedItems.length &&
+          _stockProjectedItems.every(
+            (item) => replacements.containsKey(item.key),
+          )) {
+        final merged = [
+          for (final item in items)
+            if (_stockProjectedItems.contains(item))
+              replacements[item.key]!
+            else
+              item,
+        ];
+        items
+          ..clear()
+          ..addAll(merged);
+        _stockProjectedItems
+          ..clear()
+          ..addAll(projected);
+        return;
+      }
+      final received = [
+        for (final item in items)
+          if (!_stockProjectedItems.contains(item)) item,
+      ];
+      bool sameProse(NgItem a, NgItem b) {
+        if (a is NgUserItem && b is NgUserItem) {
+          return a.text == b.text && a.steered == b.steered;
+        }
+        if (a is NgAssistantItem && b is NgAssistantItem) {
+          return a.text.isNotEmpty && a.text == b.text;
+        }
+        return false;
+      }
+
+      final canonical = [
+        for (final saved in projected)
+          if (!received.any((live) => sameProse(live, saved))) saved,
+      ];
+      final appendReceived =
+          _stockHistoryKnown && _stockProjectedItems.isNotEmpty;
       items
         ..clear()
-        ..addAll(_itemsFrom(rows, keyFor: _durableRowKeyFor()));
+        ..addAll(appendReceived ? canonical : received)
+        ..addAll(appendReceived ? received : canonical);
+      _stockProjectedItems
+        ..clear()
+        ..addAll(projected);
+      _stockHistoryKnown = true;
     }
+  }
+
+  List<Map<String, dynamic>> _restRowsWithDelayedProse(
+    List<Map<String, dynamic>> canonical,
+    List<Map<String, dynamic>> retained,
+  ) {
+    final delayed = <Map<String, dynamic>>[];
+    var candidate = <Map<String, dynamic>>[];
+    for (final row in canonical) {
+      if (retained.contains(row)) {
+        candidate = <Map<String, dynamic>>[];
+        continue;
+      }
+      candidate.add(row);
+      final role = row['role'];
+      if (role != 'assistant' && role != 'agent') continue;
+      final text = row['content']?.toString().trim() ?? '';
+      if (text.isNotEmpty &&
+          buildConversationDisplayItems(
+            messages: [row],
+            received: false,
+          ).isEmpty) {
+        delayed.addAll(candidate);
+      }
+      candidate = <Map<String, dynamic>>[];
+    }
+    if (delayed.isEmpty) return retained;
+    final prefix = retained
+        .takeWhile((row) => _restRetention.received(row) == null)
+        .toList();
+    return [...prefix, ...delayed, ...retained.skip(prefix.length)];
   }
 
   String Function(Map<String, dynamic> row, String prefix) _durableRowKeyFor() {
@@ -1798,7 +1892,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       _olderShift += page.length - unknown.length;
       if (fresh.isNotEmpty) {
         _rowIds.insertAll(0, fresh.map((r) => r['id']?.toString()));
-        items.insertAll(0, _itemsFrom(fresh, keyFor: _durableRowKeyFor()));
+        final projected = _itemsFrom(fresh, keyFor: _durableRowKeyFor());
+        items.insertAll(0, projected);
+        _stockProjectedItems.addAll(projected);
         if (gateway.isRestOnly) _restRetention.prepend(fresh);
       }
     } catch (_) {
@@ -2067,6 +2163,40 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     return reply;
   }
 
+  NgAssistantItem _replyForProse() {
+    final last = _lastTurnItem;
+    if (last is NgAssistantItem &&
+        last.open &&
+        (last.reasoning.isNotEmpty || last.tools.isNotEmpty)) {
+      last.open = false;
+    }
+    return _openReply();
+  }
+
+  NgAssistantItem _replyForReasoning() {
+    final last = _lastTurnItem;
+    if (last is NgAssistantItem &&
+        last.open &&
+        (last.text.isNotEmpty || last.tools.isNotEmpty)) {
+      last.open = false;
+    }
+    return _openReply();
+  }
+
+  NgAssistantItem _replyForTool() {
+    final last = _lastTurnItem;
+    if (last is NgAssistantItem &&
+        last.open &&
+        (last.text.isNotEmpty || last.reasoning.isNotEmpty)) {
+      last.open = false;
+    }
+    return _openReply();
+  }
+
+  String? _eventTurnId;
+  bool _awaitingTurnStart = false;
+  NgAssistantItem? _reasoningReceipt;
+
   bool _isMine(StreamEvent event) {
     final id = event.sessionId;
     if (id == null) return false;
@@ -2147,6 +2277,16 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
   void _onEvent(StreamEvent event) {
     if (_disposed || !_isMine(event)) return;
+    if (event.type == 'message.start' ||
+        _settledTurnFrames.contains(event.type)) {
+      final expectedTurn = _eventTurnId;
+      if (expectedTurn != null &&
+          event.turnId != null &&
+          event.turnId != expectedTurn) {
+        return;
+      }
+      if (_awaitingTurnStart && event.type != 'message.start') return;
+    }
     _deliver(event);
   }
 
@@ -2489,6 +2629,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
 
     switch (event.type) {
       case 'message.start':
+        _eventTurnId = event.turnId ?? _stockChat?.snapshot.turnId;
+        _awaitingTurnStart = false;
+        _reasoningReceipt = null;
         // A new turn hasn't planned yet; the last plan is from before.
         final starting = !running;
         todosLive = todosLive && running;
@@ -2506,7 +2649,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       case 'message.delta':
         final chunk = s('text');
         if (chunk != null && chunk.isNotEmpty) {
-          _openReply().text += chunk;
+          _replyForProse().text += chunk;
           running = true;
           thinkingFrame = null;
         }
@@ -2514,19 +2657,33 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         if (p['already_streamed'] != true) {
           final chunk = s('text');
           if (chunk != null && chunk.isNotEmpty) {
-            _openReply().text += '$chunk\n\n';
+            _replyForProse().text += '$chunk\n\n';
           }
         }
-      case 'reasoning.delta' || 'reasoning.available':
+      case 'reasoning.delta':
         final chunk = s('text');
-        if (chunk != null) _openReply().reasoning += chunk;
+        if (chunk != null) {
+          final reply = _replyForReasoning();
+          reply.reasoning += chunk;
+          _reasoningReceipt = reply;
+        }
+      case 'reasoning.available':
+        final snapshot = s('text');
+        if (snapshot != null) {
+          final retained = _reasoningReceipt;
+          final reply = retained != null && items.contains(retained)
+              ? retained
+              : _replyForReasoning();
+          reply.reasoning = snapshot;
+          _reasoningReceipt = reply;
+        }
       case 'thinking.delta':
         final frame = s('text')?.trim();
         if (frame != null && frame.isNotEmpty) thinkingFrame = frame;
       case 'tool.start':
         final id = s('tool_id');
         if (id == null) return;
-        final reply = _openReply();
+        final reply = _replyForTool();
         reply.tools.removeWhere((t) => t.id == id);
         reply.tools.add(
           NgTool(
@@ -2672,11 +2829,42 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         _finishTurn(failed: true);
       case 'message.complete' || 'turn.end':
         final live = running;
-        final reply = _openReply();
         final text = s('text');
-        if (text != null &&
-            (reply.text.isEmpty || _replyGap && text.trim().isNotEmpty)) {
-          reply.text = text;
+        NgAssistantItem? completed;
+        if (text != null && text.trim().isNotEmpty) {
+          final prompt = items.lastIndexWhere(
+            (item) => item is NgUserItem && !item.steered,
+          );
+          for (var i = items.length - 1; i > prompt; i--) {
+            final candidate = items[i];
+            if (candidate is NgAssistantItem &&
+                candidate.text.isNotEmpty &&
+                (text.startsWith(candidate.text) ||
+                    candidate.text.endsWith(text))) {
+              completed = candidate;
+              break;
+            }
+          }
+        }
+        var reply = completed ?? _openReply();
+        if (text != null && text.trim().isNotEmpty) {
+          if (completed == null &&
+              reply.text.isEmpty &&
+              (reply.reasoning.isNotEmpty || reply.tools.isNotEmpty)) {
+            reply.open = false;
+            reply = _openReply();
+          }
+          if (reply.text.isEmpty || _replyGap) {
+            reply.text = text;
+          } else if (text.startsWith(reply.text)) {
+            // A complete snapshot can extend the deltas received so far.
+            reply.text = text;
+          } else if (!reply.text.endsWith(text)) {
+            // Distinct prose is another receipt, not permission to discard or
+            // duplicate the earlier chronological run.
+            reply = NgAssistantItem(_key('a'))..text = text;
+            items.add(reply);
+          }
         }
         final u = NgUsage.parse(p['usage']);
         if (u != null) {
@@ -2685,17 +2873,20 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         }
         reply.time = DateTime.now();
         final outcome = s('status');
-        lastTurnFailed = outcome == 'error';
-        lastTurnInterrupted = outcome == 'interrupted';
-        _finishTurn(failed: lastTurnFailed);
-        // The in-app cue for a live reply that finished here (Desktop plays
-        // it on message.complete); a stopped or failed turn has none.
-        if (live && !lastTurnFailed && !lastTurnInterrupted) {
-          CompletionCuePlayer.instance.turnFinished(
-            '${gateway.connection.id}|${storedId ?? runtimeId}',
-          );
+        if (event.type == 'turn.end' ||
+            outcome != null && outcome != 'completed') {
+          lastTurnFailed = outcome == 'error';
+          lastTurnInterrupted = outcome == 'interrupted';
+          _finishTurn(failed: lastTurnFailed);
+          // The in-app cue for a live reply that finished here (Desktop plays
+          // it on message.complete); a stopped or failed turn has none.
+          if (live && !lastTurnFailed && !lastTurnInterrupted) {
+            CompletionCuePlayer.instance.turnFinished(
+              '${gateway.connection.id}|${storedId ?? runtimeId}',
+            );
+          }
+          unawaited(_adoptPersistedIds());
         }
-        unawaited(_adoptPersistedIds());
       case 'turn.error':
         error = s('message') ?? ngL.ng_the_turn_failed;
         lastTurnFailed = true;
@@ -3498,6 +3689,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (item != null) items.add(item);
     error = null;
     _stockSettledTurn = null;
+    _eventTurnId = null;
+    _reasoningReceipt = null;
+    _awaitingTurnStart = !gateway.isRestOnly;
     running = true;
     turnStartedAt = DateTime.now();
     _changed();

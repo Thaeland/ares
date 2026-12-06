@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
@@ -415,7 +416,7 @@ class RecoveryChat {
       'prompt.submit crosses real socket',
     );
     expect(wire.prompts.last['session_id'], chat.runtimeId);
-    expect(wire.prompts.last['text'], text);
+    expect(wire.prompts.last['text'], AndroidPromptContext.forModel(text));
     expect(wire.prompts.last['submission_id'], isNotEmpty);
   }
 

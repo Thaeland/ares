@@ -33,7 +33,8 @@ void main() {
           const MethodChannel('flutter_tts'),
           (_) async => 1,
         );
-    SharedPreferences.setMockInitialValues({'verbose_mode': true});
+    SharedPreferences.setMockInitialValues({'verbose_mode': false});
+    verboseModeEnabled.value = false;
     mockChatImageRecovery();
     final old = HttpOverrides.current;
     HttpOverrides.global = null;
@@ -92,6 +93,7 @@ void main() {
           'MAIN81D C/R visit cover lazy reopen width=$width verbose=$verbose manual=$manual',
           (tester) async {
             SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
+            verboseModeEnabled.value = verbose;
             await tester.binding.setSurfaceSize(Size(width, 2400));
             addTearDown(() => tester.binding.setSurfaceSize(null));
             final server = (await tester.runAsync(LiveTranscriptPeer.start))!
@@ -149,16 +151,16 @@ void main() {
             final saved = h.chat.items.whereType<NgAssistantItem>().single;
             expect(saved.reasoning, 'Saved reasoning');
             await _reveal(tester, saved, scroll);
-            expect(_expanded(tester, saved), verbose);
-            if (verbose) {
-              await _choose(tester, saved, manual, scroll);
-            } else {
-              expect(find.text('Saved reasoning'), findsNothing);
-            }
+            expect(_expanded(tester, saved), isFalse);
+            await _choose(tester, saved, manual, scroll);
+            expect(
+              find.text('Saved reasoning'),
+              manual ? findsOneWidget : findsNothing,
+            );
             final savedKey = tester.widget(_cell(saved)).key;
             final savedState = tester.state(_block(saved));
-            // Quiet mode deliberately hides partial assistant prose; use a
-            // real tall user prompt to exercise lazy eviction in that mode.
+            // A tall user prompt keeps lazy eviction coverage independent of
+            // assistant prose visibility in this preference mode.
             await h.send(
               verbose
                   ? 'Received prompt'
@@ -193,17 +195,10 @@ void main() {
                 .whereType<NgAssistantItem>()
                 .singleWhere((i) => i.tools.isNotEmpty);
             await _reveal(tester, received, scroll);
-            expect(_expanded(tester, received), verbose);
-            if (verbose) {
-              await _choose(tester, received, manual, scroll);
-              await _choose(tester, receivedTool, true, scroll, tool: true);
-            } else {
-              expect(find.text('Received reasoning'), findsNothing);
-              expect(find.text('Tool body'), findsNothing);
-            }
-            final receivedState = verbose
-                ? tester.state(_block(received))
-                : null;
+            expect(_expanded(tester, received), isFalse);
+            await _choose(tester, received, manual, scroll);
+            await _choose(tester, receivedTool, true, scroll, tool: true);
+            final receivedState = tester.state(_block(received));
             final receivedKey = ValueKey(received.key);
             final receiptKeys = h.chat.items.map((i) => i.key).toList();
             await tester.enterText(wireComposer(), 'Keep next draft');
@@ -236,20 +231,10 @@ void main() {
               'Received reasoning updated',
               reason: 'covered-route updates retain the same reasoning item',
             );
-            if (verbose) {
-              expect(tester.widget(_cell(received)).key, receivedKey);
-              expect(tester.state(_block(received)), same(receivedState));
-            } else {
-              expect(_cell(received), findsNothing);
-              expect(
-                h.chat.items.singleWhere((i) => i.key == received.key),
-                same(received),
-              );
-            }
-            expect(_expanded(tester, received), verbose && manual);
-            if (verbose) {
-              expect(_expanded(tester, receivedTool, tool: true), isTrue);
-            }
+            expect(tester.widget(_cell(received)).key, receivedKey);
+            expect(tester.state(_block(received)), same(receivedState));
+            expect(_expanded(tester, received), manual);
+            expect(_expanded(tester, receivedTool, tool: true), isTrue);
             if (width == 1000 && _cell(saved).evaluate().isNotEmpty) {
               expect(tester.state(_block(saved)), same(savedState));
             }
@@ -273,18 +258,17 @@ void main() {
             expect(tester.widget(_cell(saved)).key, savedKey);
             expect(
               _expanded(tester, saved),
-              verbose && manual,
+              manual,
               reason:
                   'manual reasoning choice must survive lazy-cell eviction within a visit',
             );
             await _reveal(tester, received, scroll);
-            expect(_expanded(tester, received), verbose && manual);
-            if (verbose) {
-              expect(_expanded(tester, receivedTool, tool: true), isTrue);
-            }
+            expect(_expanded(tester, received), manual);
+            expect(_expanded(tester, receivedTool, tool: true), isTrue);
             expect(_scroll(tester), same(scroll));
             server.event('tool.complete', {'name': 'terminal', 'tool_id': 't'});
-            server.event('message.complete', {'text': 'Received final'});
+            server.event('message.delta', {'text': 'Received final'});
+            server.event('message.complete', {});
             server.event('turn.end', {'status': 'completed'});
             await widgetUntil(tester, () => !h.chat.running);
             await wirePump(tester);
@@ -305,17 +289,17 @@ void main() {
             await _reveal(tester, saved, reopenedScroll);
             expect(
               _expanded(tester, saved),
-              verbose,
-            ); // current NextGen preference default
+              isFalse,
+            ); // disclosures default collapsed on every new visit
             await _reveal(tester, received, reopenedScroll);
-            expect(_expanded(tester, received), verbose);
+            expect(_expanded(tester, received), isFalse);
             expect(received.reasoning, 'Received reasoning updated');
             expect(
               h.chat.items
                   .whereType<NgAssistantItem>()
-                  .singleWhere((i) => i.text == 'Received final')
+                  .singleWhere((i) => i.text.endsWith('Received final'))
                   .text,
-              'Received final',
+              endsWith('Received final'),
             );
             expect(
               h.chat.items.singleWhere((i) => i.key == received.key),
@@ -336,6 +320,7 @@ void main() {
         'MAIN81D SSE retains stored reasoning manual choice width=$width verbose=$verbose',
         (tester) async {
           SharedPreferences.setMockInitialValues({'verbose_mode': verbose});
+          verboseModeEnabled.value = verbose;
           await tester.binding.setSurfaceSize(Size(width, 1800));
           addTearDown(() => tester.binding.setSurfaceSize(null));
           final client = _SseClient();
@@ -368,11 +353,7 @@ void main() {
           final state = tester.state(find.byType(NgChatView));
           final scroll = _scroll(tester);
           final cellKey = tester.widget(_cell(saved)).key;
-          if (verbose) {
-            await _choose(tester, saved, true, scroll);
-          } else {
-            expect(find.text('Saved reasoning'), findsNothing);
-          }
+          await _choose(tester, saved, true, scroll);
           await tester.enterText(wireComposer(), 'SSE prompt');
           await tester.pump();
           await tester.tap(find.byTooltip('Send'));
@@ -387,25 +368,21 @@ void main() {
             })}\n\n',
           );
           await wirePump(tester);
-          if (verbose) {
-            expect(_expanded(tester, saved), isTrue);
-            expect(tester.widget(_cell(saved)).key, cellKey);
-            await _choose(tester, saved, false, scroll);
-          } else {
-            expect(find.text('Saved reasoning'), findsNothing);
-            expect(wireTexts(chat), contains('SSE prompt'));
-          }
+          expect(_expanded(tester, saved), isTrue);
+          expect(tester.widget(_cell(saved)).key, cellKey);
+          await _choose(tester, saved, false, scroll);
+          expect(wireTexts(chat), contains('SSE prompt'));
           expect(tester.state(find.byType(NgChatView)), same(state));
           client.emit('data: [DONE]\n\n');
           await widgetUntil(tester, () => !chat.running);
           await wirePump(tester);
           expect(wireTexts(chat), contains('SSE streamed reply'));
-          if (verbose) expect(_expanded(tester, saved), isFalse);
+          expect(_expanded(tester, saved), isFalse);
           expect(tester.widget(_cell(saved)).key, cellKey);
           await tester.pumpWidget(const SizedBox.shrink());
           await wirePump(tester);
           await mount();
-          expect(_expanded(tester, saved), verbose);
+          expect(_expanded(tester, saved), isFalse);
           expect(saved.reasoning, 'Saved reasoning');
           expect(client.submissions, hasLength(1));
           expect(client.sessionHeaders, ['stored']);
@@ -433,9 +410,9 @@ void main() {
         await ngMigrationD2Mount(tester, first);
         final state = tester.state(find.byType(NgChatView));
         final saved = first.items.whereType<NgAssistantItem>().single;
-        // NextGen verbose defaults open. Pin closed so a leaked choice differs
-        // from the replacement owner's preference default.
-        await _choose(tester, saved, false, _scroll(tester));
+        // Pin open so a leaked choice differs from the replacement owner's
+        // collapsed default.
+        await _choose(tester, saved, true, _scroll(tester));
         final changed = SavedConnection(
           id: _connection.id,
           label: 'Fixture',
@@ -462,12 +439,7 @@ void main() {
         await ngMigrationD2Mount(tester, second);
         expect(tester.state(find.byType(NgChatView)), same(state));
         final replacement = second.items.whereType<NgAssistantItem>().single;
-        expect(
-          _expanded(tester, replacement),
-          isTrue,
-          reason:
-              'same item keys in a replacement account/profile must not inherit another owner’s manual pin',
-        );
+        expect(_expanded(tester, replacement), isFalse);
         expect(firstClient.submissions, isEmpty);
         expect(secondClient.submissions, isEmpty);
         expect(secondGateway.profile, profile ? 'second' : null);
@@ -499,6 +471,7 @@ void main() {
         ),
       );
       final received = h.chat.items.whereType<NgAssistantItem>().last;
+      await _choose(tester, received, true, _scroll(tester));
       server.event('reasoning.available', {
         'text': 'Received reasoning updated',
         'verbose': true,
@@ -514,9 +487,10 @@ void main() {
   for (final width in [400.0, 1000.0]) {
     for (final rest in [false, true]) {
       liveTranscriptTestWidgets(
-        'MAIN81D quiet output requires finality width=$width rest=$rest',
+        'MAIN81D chronological prose ignores finality and verbose preference width=$width rest=$rest',
         (tester) async {
           SharedPreferences.setMockInitialValues({'verbose_mode': false});
+          verboseModeEnabled.value = false;
           await tester.binding.setSurfaceSize(Size(width, 1800));
           addTearDown(() => tester.binding.setSurfaceSize(null));
           final client = _SseClient(metadataFree: true);
@@ -541,16 +515,7 @@ void main() {
           await tester.runAsync(chat.open);
           await ngMigrationD2Mount(tester, chat);
           expect(find.text('Saved prompt'), findsOneWidget);
-          if (rest) {
-            expect(
-              find.text('Saved answer'),
-              findsNothing,
-              reason:
-                  'metadata-free stored output is not proof of finality in quiet mode',
-            );
-          } else {
-            expect(find.text('Saved answer'), findsOneWidget);
-          }
+          expect(find.text('Saved answer'), findsOneWidget);
           await tester.enterText(wireComposer(), 'Quiet prompt');
           await tester.pump();
           await tester.tap(find.byTooltip('Send'));
@@ -572,9 +537,8 @@ void main() {
           await wirePump(tester);
           expect(
             find.text('Unfinished reply'),
-            findsNothing,
-            reason:
-                'quiet presentation does not promote received partial output to a final answer',
+            findsOneWidget,
+            reason: 'assistant prose remains visible as it is received',
           );
           expect(find.text('Quiet prompt'), findsOneWidget);
           expect(find.text('Saved reasoning'), findsNothing);
@@ -626,10 +590,10 @@ void main() {
         });
         await tester.runAsync(chat.open);
         await ngMigrationD2Mount(tester, chat);
-        expect(
-          chat.items.whereType<NgAssistantItem>().single.reasoning,
-          'Saved reasoning',
-        );
+        final saved = chat.items.whereType<NgAssistantItem>().single;
+        expect(saved.reasoning, 'Saved reasoning');
+        expect(find.text('Saved reasoning'), findsNothing);
+        await _choose(tester, saved, true, _scroll(tester));
         expect(find.text('Saved reasoning'), findsOneWidget);
         expect(wireTexts(chat), ['Saved prompt', 'Saved answer']);
         expect(client.submissions, isEmpty);
@@ -704,22 +668,22 @@ Future<void> _reveal(
   ScrollController scroll, {
   bool tool = false,
 }) async {
-  if (!verboseModeEnabled.value && !item.quietVisible) {
-    expect(
-      _cell(item),
-      findsNothing,
-      reason: 'quiet mode omits received trace-only cells',
-    );
-    return;
-  }
   // A very tall live cell changes the reverse list's estimated extent as
   // older cells are built. Follow that physical extent, not one stale jump.
+  // Search from the oldest edge back toward the newest. A saved row and a
+  // later reasoning row can be separated by a very tall prose cell.
+  if (_cell(item).evaluate().isEmpty) {
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await wirePump(tester);
+  }
   for (
     var attempt = 0;
-    attempt < 12 && _cell(item).evaluate().isEmpty;
+    attempt < 48 && _cell(item).evaluate().isEmpty;
     attempt++
   ) {
-    scroll.jumpTo(scroll.position.maxScrollExtent);
+    final extent = scroll.position.maxScrollExtent;
+    final next = extent * (47 - attempt) / 48;
+    scroll.jumpTo(next);
     await wirePump(tester);
   }
   expect(_cell(item), findsOneWidget);

@@ -269,7 +269,7 @@ void main() {
     for (final verbose in [false, true]) {
       for (final arrivesOnRefresh in [false, true]) {
         testWidgets(
-          'internal task ${entry.key} quiet/verbose body and scope stability verbose=$verbose arrivesOnRefresh=$arrivesOnRefresh',
+          'internal task ${entry.key} collapsed body and scope stability verbose=$verbose arrivesOnRefresh=$arrivesOnRefresh',
           (tester) async {
             final prior = verboseModeEnabled.value;
             verboseModeEnabled.value = verbose;
@@ -301,35 +301,25 @@ void main() {
               'Real user prompt',
             ]);
             final report = rig.row(system);
-            // Quiet hides model-facing task reports; verbose starts collapsed. These
-            // are intentional parity assertions, not obsolete Classic widget types.
-            expect(report, verbose ? findsOneWidget : findsNothing);
-            if (verbose) {
-              expect(rig.expanded(tester, report), isFalse);
-            }
+            // Reports stay in the single chronological timeline in either
+            // preference mode. Their model-facing bodies start collapsed.
+            expect(report, findsOneWidget);
+            expect(rig.expanded(tester, report), isFalse);
             expect(find.text(body, skipOffstage: false), findsNothing);
             await tester.enterText(_composer, 'Keep this draft');
-            if (verbose) {
-              await tester.tap(report);
-              await tester.pumpAndSettle();
-              expect(rig.expanded(tester, report), isTrue);
-              expect(find.text(body), findsOneWidget);
-            }
+            await tester.tap(report);
+            await tester.pumpAndSettle();
+            expect(rig.expanded(tester, report), isTrue);
+            expect(find.text(body), findsOneWidget);
             final key = system.key;
             await rig.refresh(tester);
             expect(rig.chat.items.whereType<NgSystemItem>().single.key, key);
-            if (verbose) {
-              expect(rig.expanded(tester, report), isTrue);
-            } else {
-              expect(report, findsNothing);
-            }
+            expect(rig.expanded(tester, report), isTrue);
             expect(_draft(tester), 'Keep this draft');
             expect(rig.chat.items.whereType<NgSystemItem>().single.body, body);
             await tester.pumpWidget(const SizedBox());
             await rig.mount(tester);
-            if (verbose) {
-              expect(rig.expanded(tester, report), isFalse);
-            }
+            expect(rig.expanded(tester, report), isFalse);
             expect(find.text(body, skipOffstage: false), findsNothing);
             expect(f.submits, 0);
             expect(f.requests.every((r) => r.method == 'GET'), isTrue);
@@ -362,10 +352,6 @@ void main() {
           expect(rig.chat.items.whereType<NgUserItem>().single.text, _quote);
           final report = rig.row(systems.first);
           final other = rig.row(systems.last);
-          if (!verbose) {
-            expect(report, findsNothing);
-            return;
-          }
           expect(rig.expanded(tester, report), isFalse);
           expect(rig.expanded(tester, other), isFalse);
           await tester.tap(report);
