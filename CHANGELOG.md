@@ -21,6 +21,15 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.1.0] - 2026-12-06
+
+NextGen-only release `5.1.0+5100`, with release APK codes `51001`, `51002`
+and `51003`. Classic is removed. Hermes can run on the phone, with or without
+a downloaded model, and can use the cloud providers Hermes already supports.
+Phone use, background cloud work, and the saved-login return after provider
+sign-in are in this build. Not published to the stores yet. See the
+[5.1.0 release notes](docs/releases/5.1.0.md).
+
 ## [5.0.5] - 2026-12-04
 
 Patch release `5.0.5+5005`, with release APK codes `50051`, `50052` and

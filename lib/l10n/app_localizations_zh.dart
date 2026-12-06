@@ -14990,6 +14990,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
+  String get whats_new_510_nextgen =>
+      'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.';
+
+  @override
   String get whats_new_505_context_meter =>
       'Classic 和 NextGen 输入框旁新增常驻实时上下文用量条。以百分比显示当前上下文窗口占用（随占用升高依次显示绿、琥珀、红，估算值带 ~，不可用时显示 —），点按可展开分类明细。';
 

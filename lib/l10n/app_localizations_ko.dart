@@ -15294,6 +15294,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_501_popup => '이제 업데이트할 때마다 변경된 내용을 보여 줍니다.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.';
+
+  @override
   String get whats_new_505_context_meter =>
       'Classic과 NextGen 입력창 근처에 항상 표시되는 실시간 컨텍스트 미터를 추가했습니다. 실시간 컨텍스트 창 사용률을 백분율로 표시하며(사용량에 따라 초록·주황·빨강, 추정치는 ~, 미제공 시 —), 탭하여 항목별 세부 내역을 열 수 있습니다.';
 

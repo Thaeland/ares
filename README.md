@@ -35,7 +35,7 @@
 
 ## NextGen-only development branch
 
-This branch removes the Classic interface and setup/settings switch. Saved connections, credentials and compatible appearance preferences are preserved. This migration is **not release-ready**: the full test migration and combined native/runtime gates remain open. See [the verified parity record](docs/nextgen-only-parity.md). Published-version notes and screenshot galleries below are historical, not evidence that this branch has shipped.
+Ares 5.1.0 is NextGen only. Classic is gone: there is no Classic interface, setup chooser, or settings switch. Saved connections, credentials and compatible appearance preferences are preserved. Published-version notes and screenshot galleries below that mention Classic are historical.
 
 ## One app, every screen
 
@@ -368,8 +368,8 @@ sanitized implementation and validation record.
 - **Ares name and icon.** Hermes Android is now Ares, with new launcher,
   adaptive, round, themed and store artwork. The package and signer are
   unchanged, and the app still connects to Hermes Agent.
-- **NextGen interface.** Choose Classic or NextGen during setup, or switch later
-  in Settings while sharing gateways and chats. NextGen includes the
+- **NextGen only.** Classic is gone. There is no interface chooser.
+  NextGen includes the
   Kyllene-style sidebar, pill composer, inline approvals, model controls,
   attachments, file cards, session dock, live tasks, subagents, unread chats and
   timestamps. Sidebar searches can be cleared with one tap. Cron-run

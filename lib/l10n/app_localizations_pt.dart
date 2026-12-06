@@ -15951,6 +15951,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Após cada atualização, o Ares mostra-lhe agora o que mudou.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.';
+
+  @override
   String get whats_new_505_context_meter =>
       'Medidor de contexto em tempo real sempre visível junto à caixa de mensagem no Classic e no NextGen. Mostra a utilização atual da janela de contexto em percentagem (verde, âmbar ou vermelho à medida que enche, ~ para estimativas e — quando indisponível) e abre a repartição por categorias ao tocar.';
 

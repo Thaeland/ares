@@ -23,6 +23,7 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
+String _nextgen510(AppLocalizations l) => l.whats_new_510_nextgen;
 String _contextMeter505(AppLocalizations l) => l.whats_new_505_context_meter;
 String _profiles504(AppLocalizations l) => l.whats_new_504_profiles;
 String _dictation503(AppLocalizations l) => l.whats_new_503_dictation;
@@ -39,6 +40,7 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.1.0', [ReleaseNoteItem(_nextgen510)]),
   ReleaseNote('5.0.5', [ReleaseNoteItem(_contextMeter505)]),
   ReleaseNote('5.0.4', [ReleaseNoteItem(_profiles504)]),
   ReleaseNote('5.0.3', [ReleaseNoteItem(_dictation503)]),

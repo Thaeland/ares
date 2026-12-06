@@ -1,0 +1,1 @@
+Ares 5.1.0 is NextGen only. Classic is gone. Run Hermes on this phone, with or without a downloaded model, and connect the cloud providers Hermes already supports. Use tools, keep cloud chats working in the background, and turn on Phone use when you want Ares to control the phone.
