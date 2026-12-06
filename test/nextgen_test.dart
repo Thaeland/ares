@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/main.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -10,6 +13,8 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/model_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/ng_migration_d2_wire_transport.dart';
 
 SavedConnection _singleLogin() => SavedConnection(
   id: 'c1',
@@ -28,27 +33,79 @@ NgServerRequest _request(String method, Map<String, dynamic> params) =>
       GatewayServerRequest.forTesting(id: 'r1', method: method, params: params),
     );
 
-class _FakeCallGateway extends NextGenGateway {
-  _FakeCallGateway(this.onCall) : super(_singleLogin());
+typedef _PromptCall =
+    Future<Map<String, dynamic>> Function(
+      String method,
+      Map<String, dynamic> params,
+    );
 
-  final Future<Map<String, dynamic>> Function(
-    String method,
-    Map<String, dynamic> params,
-  )
-  onCall;
+/// Real loopback WS plus the production retained-WAL admission path. Only the
+/// prompt RPC is stubbed; resume/history and socket ownership remain real.
+class _WireChatFixture {
+  _WireChatFixture._(this.server, this.gateway, this.chat);
 
-  @override
-  Future<Map<String, dynamic>> call(
-    String method,
-    Map<String, dynamic> params, {
-    Duration timeout = const Duration(seconds: 30),
-  }) => onCall(method, params);
+  final BindingServer server;
+  final NextGenGateway gateway;
+  final NgChatController chat;
+
+  static Future<_WireChatFixture> open(_PromptCall onPrompt) async {
+    final server = await BindingServer.start()
+      ..creates = 1
+      ..idleStatus = 'idle';
+    server.rpc = (frame) async {
+      if (frame['method'] != 'prompt.submit') return null;
+      final params = Map<String, dynamic>.from(frame['params'] as Map);
+      try {
+        return {'result': await onPrompt('prompt.submit', params)};
+      } on JsonRpcError catch (error) {
+        return {
+          'error': {
+            'code': error.code,
+            'message': error.message,
+            'data': error.data,
+          },
+        };
+      }
+    };
+    final gateway = NextGenGateway(server.connection);
+    final chat = NgChatController(gateway, sessionId: 'stored');
+    try {
+      await chat.open();
+      return _WireChatFixture._(server, gateway, chat);
+    } catch (_) {
+      chat.dispose();
+      gateway.dispose();
+      await server.close();
+      rethrow;
+    }
+  }
+
+  Future<void> waitForStockIdle([String label = '']) async {
+    final stock = gateway.stockOwner().session.findChat('stored')!;
+    for (var i = 0; i < 500 && stock.snapshot.hasActiveTurn; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      stock.snapshot.hasActiveTurn,
+      isFalse,
+      reason: '$label phase=${stock.snapshot.phase}, resumes=${server.resumes}',
+    );
+  }
+
+  Future<void> close() async {
+    chat.dispose();
+    gateway.dispose();
+    await server.close();
+  }
 }
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     HermesSignInVault.resetForTesting(MemorySignInSecretStore());
+    final old = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = old);
   });
 
   group('SavedConnection single login', () {
@@ -282,16 +339,14 @@ void main() {
       'pause wins a scheduled local drain; resume sends edited head once',
       () async {
         final sends = <String>[];
-        final legacy = _FakeCallGateway((method, params) async {
-          if (method == 'prompt.submit') sends.add(params['text'] as String);
+        final legacy = await _WireChatFixture.open((method, params) async {
+          if (method == 'prompt.submit') {
+            sends.add(AndroidPromptContext.userText(params['text']) as String);
+          }
           return {'status': 'queued'};
         });
-        final owner = NgChatController(legacy, sessionId: 'stored')
-          ..runtimeId = 'rt';
-        addTearDown(() {
-          owner.dispose();
-          legacy.dispose();
-        });
+        final owner = legacy.chat;
+        addTearDown(legacy.close);
         owner.enqueue('first');
         owner.enqueue('second');
         owner.setLocalQueuePaused(false);
@@ -342,18 +397,20 @@ void main() {
       'row send while busy unparks, promotes, and admits the row once',
       () async {
         final sends = <String>[];
-        final legacy = _FakeCallGateway((method, params) async {
-          if (method == 'prompt.submit') sends.add(params['text'] as String);
+        final legacy = await _WireChatFixture.open((method, params) async {
+          if (method == 'prompt.submit') {
+            sends.add(AndroidPromptContext.userText(params['text']) as String);
+          }
           return {'status': 'queued'};
         });
-        final owner = NgChatController(legacy, sessionId: 'stored')
-          ..runtimeId = 'rt';
-        addTearDown(() {
-          owner.dispose();
-          legacy.dispose();
-        });
-        legacy.debugEmit(
-          StreamEvent(type: 'message.start', data: const {}, sessionId: 'rt'),
+        final owner = legacy.chat;
+        addTearDown(legacy.close);
+        legacy.gateway.debugEmit(
+          StreamEvent(
+            type: 'message.start',
+            data: const {},
+            sessionId: 'runtime',
+          ),
         );
         await pumpEventQueue();
         owner.enqueue('first');
@@ -364,11 +421,11 @@ void main() {
         expect(owner.localQueuePaused, isFalse);
         expect(owner.queued.first.text, 'second');
         expect(sends, isEmpty);
-        legacy.debugEmit(
+        legacy.gateway.debugEmit(
           StreamEvent(
             type: 'message.complete',
             data: const {},
-            sessionId: 'rt',
+            sessionId: 'runtime',
           ),
         );
         await pumpEventQueue();
@@ -382,7 +439,10 @@ void main() {
       'send includes submission_id and retries without it on legacy gateway',
       () async {
         final calls = <Map<String, dynamic>>[];
-        final legacyGateway = _FakeCallGateway((method, params) async {
+        final legacyGateway = await _WireChatFixture.open((
+          method,
+          params,
+        ) async {
           calls.add({'method': method, ...params});
           if (method == 'prompt.submit' &&
               params.containsKey('submission_id')) {
@@ -394,12 +454,8 @@ void main() {
           }
           return {'ok': true};
         });
-        final localChat = NgChatController(legacyGateway, sessionId: 'stored');
-        localChat.runtimeId = 'rt';
-        addTearDown(() {
-          localChat.dispose();
-          legacyGateway.dispose();
-        });
+        final localChat = legacyGateway.chat;
+        addTearDown(legacyGateway.close);
 
         final accepted = await localChat.send('hello');
         expect(accepted, isTrue);
@@ -409,8 +465,8 @@ void main() {
         expect((calls[0]['submission_id'] as String).isNotEmpty, isTrue);
         expect(calls[1]['method'], 'prompt.submit');
         expect(calls[1].containsKey('submission_id'), isFalse);
-        expect(calls[1]['text'], 'hello');
-        expect(calls[1]['session_id'], 'rt');
+        expect(calls[1]['text'], AndroidPromptContext.forModel('hello'));
+        expect(calls[1]['session_id'], 'runtime');
       },
     );
 
@@ -419,30 +475,29 @@ void main() {
       () async {
         var shouldFail = true;
         final calls = <Map<String, dynamic>>[];
-        final errGateway = _FakeCallGateway((method, params) async {
+        final errGateway = await _WireChatFixture.open((method, params) async {
           calls.add({'method': method, ...params});
           if (method == 'prompt.submit' && shouldFail) {
             throw JsonRpcError('prompt.submit', 'Session busy', code: 4000);
           }
           return {'ok': true};
         });
-        final localChat = NgChatController(errGateway, sessionId: 'stored');
-        localChat.runtimeId = 'rt';
-        addTearDown(() {
-          localChat.dispose();
-          errGateway.dispose();
-        });
+        final localChat = errGateway.chat;
+        addTearDown(errGateway.close);
 
         final first = await localChat.send('hello');
         expect(first, isFalse);
         expect(calls, hasLength(1));
         final firstSubId = calls.single['submission_id'] as String;
 
+        await errGateway.waitForStockIdle('before retry');
         shouldFail = false;
         await localChat.retryLast();
         expect(calls, hasLength(2));
         expect(calls[1]['submission_id'], firstSubId);
 
+        errGateway.server.event('turn.end', {'status': 'interrupted'});
+        await errGateway.waitForStockIdle('before new send');
         await localChat.send('second message');
         expect(calls, hasLength(3));
         expect(calls[2]['submission_id'], isNot(firstSubId));

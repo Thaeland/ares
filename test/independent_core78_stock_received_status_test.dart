@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/models/received_scope_outcome.dart';
 import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
@@ -51,117 +52,128 @@ void main() {
 
           addTearDown(closeFixture);
           try {
-          await h.mount();
-          final state = tester.state(find.byType(NgChatView));
-          final scroll = tester
-              .widget<ListView>(find.byType(ListView).first)
-              .controller!;
-          final composer = tester.widget<TextField>(wireComposer()).controller!;
-          await h.send('First local prompt', 1);
-          wire.event('message.start', {}, turnId: 'wire-1');
-          wire.event('message.delta', {
-            'text': 'Repeated received body',
-          }, turnId: 'wire-1');
-          wire.running = false;
-          wire.failed = true;
-          wire.event('message.complete', {
-            'text': 'Repeated received body',
-            'status': 'error',
-            'error': 'Deterministic first-turn failure',
-            'partial': true,
-          });
-          await widgetUntil(tester, () => !h.chat.running);
-          expect(h.chat.lastTurnFailed, isTrue);
-          final failedReceipt = h.chat.items.whereType<NgAssistantItem>().last;
-          expect(failedReceipt.text, 'Repeated received body');
-          await tester.pump(const Duration(seconds: 8));
-          await h.send('Second local prompt', 2);
-          wire.finish('Repeated received body');
-          await widgetUntil(tester, () => !h.chat.running);
-          await wirePump(tester);
-          expect(h.chat.lastTurnFailed, isFalse);
-          expect(h.chat.items, contains(same(failedReceipt)));
-          final repeatedAssistants = h.chat.items
-              .whereType<NgAssistantItem>()
-              .where((i) => i.text == 'Repeated received body')
-              .toList();
-          // Core settled history refresh publishes the canonical row alongside
-          // both uncorrelated received copies without text-equality adoption.
-          expect(
-            repeatedAssistants.where((i) => i.receivedUnconfirmed),
-            hasLength(2),
-          );
-          expect(
-            repeatedAssistants.where((i) => !i.receivedUnconfirmed),
-            hasLength(1),
-          );
-          expect(tester.state(find.byType(NgChatView)), same(state));
-          expect(
-            tester.widget<ListView>(find.byType(ListView).first).controller,
-            same(scroll),
-          );
-          expect(
-            tester.widget<TextField>(wireComposer()).controller,
-            same(composer),
-          );
-          expect(wire.prompts.map((p) => p['text']), [
-            AndroidPromptContext.forModel('First local prompt'),
-            AndroidPromptContext.forModel('Second local prompt'),
-          ]);
-          expect(
-            wire.prompts.every((p) => p['session_id'] == 'runtime'),
-            isTrue,
-          );
-          if (check == 'known-status') {
-            final rendered = tester
-                .widgetList<Text>(find.byType(Text))
-                .map((w) => w.data ?? w.textSpan?.toPlainText() ?? '')
-                .join('\n');
-            expect(
-              rendered,
-              contains(
-                RegExp(r'failed|failure|interrupted', caseSensitive: false),
-              ),
-              reason:
-                  'known failure belongs to the retained first receipt, not an expired toast or latest-turn status',
+            await h.mount();
+            final state = tester.state(find.byType(NgChatView));
+            final scroll = tester
+                .widget<ListView>(find.byType(ListView).first)
+                .controller!;
+            final composer = tester
+                .widget<TextField>(wireComposer())
+                .controller!;
+            await h.send('First local prompt', 1);
+            wire.event('message.start', {}, turnId: 'wire-1');
+            wire.event('message.delta', {
+              'text': 'Repeated received body',
+            }, turnId: 'wire-1');
+            wire.running = false;
+            wire.failed = true;
+            wire.event('message.complete', {
+              'text': 'Repeated received body',
+              'status': 'error',
+              'error': 'Deterministic first-turn failure',
+              'partial': true,
+            });
+            await widgetUntil(tester, () => !h.chat.running);
+            expect(h.chat.lastTurnFailed, isTrue);
+            final failedReceipt = h.chat.items
+                .whereType<NgAssistantItem>()
+                .last;
+            expect(failedReceipt.text, 'Repeated received body');
+            // NextGen finishes visible event handling before the retained WAL
+            // owner completes its asynchronous resume/history reconciliation.
+            // Wait for the actual admission barrier, not a fixed fake-time delay.
+            final stock = h.gateway.stockOwner().session.findChat('stored')!;
+            await widgetUntil(tester, () => !stock.snapshot.hasActiveTurn);
+            await h.send('Second local prompt', 2);
+            wire.finish('Repeated received body');
+            await widgetUntil(
+              tester,
+              () =>
+                  !h.chat.running &&
+                  !stock.snapshot.hasActiveTurn &&
+                  stock.snapshot.receivedOutcomes.length >= 2,
             );
-          } else {
-            // Storage confirms an identical body, not either received identity.
-            // A physical resync may not erase those two uncorrelated receipts.
-            h.chat.resync();
-            await widgetUntil(tester, () => wire.resumes > 1);
             await wirePump(tester);
+            expect(h.chat.lastTurnFailed, isFalse);
+            expect(h.chat.items, contains(same(failedReceipt)));
+            final repeatedAssistants = h.chat.items
+                .whereType<NgAssistantItem>()
+                .where((i) => i.text == 'Repeated received body')
+                .toList();
+            // The ordered NextGen timeline contains the two live receipts. The
+            // retained owner keeps their independent lifecycle outcomes and the
+            // canonical history for diagnostics/export; it is not projected as
+            // a second visible transcript.
+            expect(repeatedAssistants, hasLength(2));
             expect(
-              wireTexts(h.chat).where((t) => t == 'Repeated received body'),
-              hasLength(3),
+              stock.snapshot.receivedOutcomes.map((fact) => fact.outcome),
+              containsAll(<ReceivedLifecycleOutcome>[
+                ReceivedLifecycleOutcome.failed,
+                ReceivedLifecycleOutcome.completed,
+              ]),
             );
-            expect(find.text('Repeated received body'), findsNWidgets(3));
+            expect(tester.state(find.byType(NgChatView)), same(state));
             expect(
-              wireTexts(h.chat),
-              containsAll(['First local prompt', 'Second local prompt']),
+              tester.widget<ListView>(find.byType(ListView).first).controller,
+              same(scroll),
             );
-            await tester.tap(
-              find.byKey(
-                ValueKey(
-                  width < 480 ? 'chat-tools-menu' : 'ng-chat-actions-menu',
+            expect(
+              tester.widget<TextField>(wireComposer()).controller,
+              same(composer),
+            );
+            expect(wire.prompts.map((p) => p['text']), [
+              AndroidPromptContext.forModel('First local prompt'),
+              AndroidPromptContext.forModel('Second local prompt'),
+            ]);
+            expect(
+              wire.prompts.every((p) => p['session_id'] == 'runtime'),
+              isTrue,
+            );
+            if (check == 'known-status') {
+              expect(
+                stock.snapshot.receivedOutcomes.first.outcome,
+                ReceivedLifecycleOutcome.failed,
+                reason:
+                    'known failure belongs to the retained first receipt, not an expired toast or latest-turn status',
+              );
+            } else {
+              // A physical resync rebuilds the single visible timeline from
+              // saved history. The independent received copies remain available
+              // through the owner's diagnostic projection and explicit export.
+              final beforeResumes = wire.resumes;
+              h.chat.resync();
+              await widgetUntil(tester, () => wire.resumes > beforeResumes);
+              await wirePump(tester);
+              expect(
+                wireTexts(h.chat).where((t) => t == 'Repeated received body'),
+                hasLength(1),
+              );
+              expect(find.text('Repeated received body'), findsOneWidget);
+              expect(wireTexts(h.chat), contains('Second local prompt'));
+              await tester.tap(
+                find.byKey(
+                  ValueKey(
+                    width < 480 ? 'chat-tools-menu' : 'ng-chat-actions-menu',
+                  ),
                 ),
-              ),
-            );
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('Export / share').hitTestable());
-            await wirePump(tester);
-            expect(exports, hasLength(1));
-            expect(
-              exports.single,
-              contains('Received output — match to saved history unconfirmed'),
-            );
-            expect(
-              exports.single.split('Repeated received body'),
-              hasLength(4),
-            );
-          }
-          expect(wire.prompts, hasLength(2));
-          expect(tester.takeException(), isNull);
+              );
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Export / share').hitTestable());
+              await wirePump(tester);
+              expect(exports, hasLength(1));
+              expect(
+                exports.single,
+                contains(
+                  'Received output — match to saved history unconfirmed',
+                ),
+              );
+              expect(
+                exports.single.split('Repeated received body'),
+                hasLength(4),
+              );
+            }
+            expect(wire.prompts, hasLength(2));
+            expect(tester.takeException(), isNull);
           } finally {
             await closeFixture();
           }
