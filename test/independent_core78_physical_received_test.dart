@@ -155,7 +155,13 @@ void main() {
                 'role': 'assistant',
                 'content': 'Never accepted stale canonical',
               });
-              final stale = chat.reloadTranscript().catchError((_) {});
+              late final Future<void> stale;
+              // Create the request in the real-async zone that awaits it below;
+              // a fake-zone response continuation is not pumped by runAsync.
+              await tester.runAsync(() {
+                stale = chat.reloadTranscript().catchError((_) {});
+                return Future<void>.value();
+              });
               await drainD6Wire(
                 tester,
                 until: () => hold?.entered.isCompleted ?? false,

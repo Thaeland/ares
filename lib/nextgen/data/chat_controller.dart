@@ -1708,11 +1708,12 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (gateway.isRestOnly) _ensureRestRetentionScope();
     final read = ++_restHistoryRead;
     final messages = await _fetchRows(id, limit: ngHistoryPage);
+    // Physical HTTP/WS reads race too: only the newest request for the same
+    // stored session may rebuild the visible timeline.
     if (_disposed ||
-        (gateway.isRestOnly &&
-            (!draftOwnerCurrent ||
-                storedId != id ||
-                read != _restHistoryRead))) {
+        storedId != id ||
+        read != _restHistoryRead ||
+        (gateway.isRestOnly && !draftOwnerCurrent)) {
       return;
     }
     _setRows(messages, ngHistoryPage);
