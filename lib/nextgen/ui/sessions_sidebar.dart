@@ -58,6 +58,12 @@ class NgSessionsModel extends ChangeNotifier {
     _listen();
   }
 
+  bool _disposed = false;
+
+  void _notifyListeners() {
+    if (!_disposed) notifyListeners();
+  }
+
   Set<String> _excludedSources = const <String>{};
   late LocalChatPinStore _localPinStore;
   Set<String> _localPinnedIds = <String>{};
@@ -75,7 +81,7 @@ class NgSessionsModel extends ChangeNotifier {
     final ids = await store.load();
     if (!identical(store, _localPinStore)) return;
     _localPinnedIds = ids.toSet();
-    notifyListeners();
+    _notifyListeners();
   }
 
   bool isPinnedLocally(String sessionId) => _localPinnedIds.contains(sessionId);
@@ -87,7 +93,7 @@ class NgSessionsModel extends ChangeNotifier {
     final next = !_localPinnedIds.contains(sessionId);
     final updated = await _localPinStore.setPinned(sessionId, pinned: next);
     _localPinnedIds = updated.toSet();
-    notifyListeners();
+    _notifyListeners();
     return next;
   }
 
@@ -105,7 +111,7 @@ class NgSessionsModel extends ChangeNotifier {
     final next = readExcludedSessionSources(_scope.prefs, _sourceScopeKey);
     if (setEquals(next, _excludedSources)) return;
     _excludedSources = next;
-    notifyListeners();
+    _notifyListeners();
     unawaited(refresh());
   }
 
@@ -123,7 +129,7 @@ class NgSessionsModel extends ChangeNotifier {
     if (query.isNotEmpty) {
       search(query);
     } else {
-      notifyListeners();
+      _notifyListeners();
     }
   }
 
@@ -149,6 +155,8 @@ class NgSessionsModel extends ChangeNotifier {
     rewrittenQuery = null;
     error = null;
     _browseRows = [];
+    projectLabels = <String, String>{};
+    _projectGeneration++;
     _localReplacements.clear();
     excerpts = {};
     sessions = [];
@@ -201,6 +209,7 @@ class NgSessionsModel extends ChangeNotifier {
   /// Search retains its existing source scope. Normal chat presentation and
   /// filling share one policy, including badges and attention summaries.
   bool includesChat(Session session) =>
+      !session.archived &&
       !isCronSession(session) &&
       (!session.hasKnownMessageCount ||
           session.messageCount > 0 ||
@@ -220,7 +229,7 @@ class NgSessionsModel extends ChangeNotifier {
     // for the newly selected view instead of discarding it and reading page
     // zero a second time.
     if (_refreshing != null) {
-      notifyListeners();
+      _notifyListeners();
       return;
     }
     _generation++;
@@ -318,7 +327,7 @@ class NgSessionsModel extends ChangeNotifier {
         unawaited(api.setSessionUnread(id, unread: false).catchError((_) {}));
       }
     }
-    notifyListeners();
+    _notifyListeners();
   }
 
   /// Marks [s] unread here and, when the gateway keeps read state, for every
@@ -333,7 +342,7 @@ class NgSessionsModel extends ChangeNotifier {
         unawaited(api.setSessionUnread(s.id, unread: true).catchError((_) {}));
       }
     }
-    notifyListeners();
+    _notifyListeners();
   }
 
   bool loading = false;
@@ -370,6 +379,7 @@ class NgSessionsModel extends ChangeNotifier {
   /// trailing read. Once a request is held by the server, a new refresh owns a
   /// fresh generation and physical read instead of borrowing that older I/O.
   Future<void> refresh() {
+    if (_disposed) return Future<void>.value();
     final current = _refreshing;
     if (current != null && !_refreshDispatched) {
       _refreshPending = true;
@@ -390,12 +400,13 @@ class NgSessionsModel extends ChangeNotifier {
 
   Future<void> _runRefresh(int generation) async {
     await _refreshOnce(generation);
-    if (generation != _generation || !_refreshPending) return;
+    if (_disposed || generation != _generation || !_refreshPending) return;
     _refreshPending = false;
     await _refreshOnce(++_generation);
   }
 
   Future<void> _refreshOnce(int generation) async {
+    if (_disposed || generation != _generation) return;
     _removedDuringRead = {};
     void beforePhysicalRead() {
       if (generation == _generation) _refreshDispatched = true;
@@ -417,7 +428,7 @@ class NgSessionsModel extends ChangeNotifier {
         access.value;
     loading = true;
     error = null;
-    notifyListeners();
+    _notifyListeners();
     try {
       if (query.isNotEmpty && searchAccess.value) {
         if (!maySearch()) return;
@@ -489,7 +500,7 @@ class NgSessionsModel extends ChangeNotifier {
           }
           _serverOffset = offset;
           hasMore = more;
-          notifyListeners();
+          _notifyListeners();
         }
 
         while (pages < _maxRefreshPages) {
@@ -563,17 +574,17 @@ class NgSessionsModel extends ChangeNotifier {
       if (generation == _generation) {
         _removedDuringRead = null;
         loading = false;
-        notifyListeners();
+        _notifyListeners();
       }
     }
   }
 
   Future<void> loadMore() async {
-    if (loading || !hasMore || query.isNotEmpty) return;
+    if (_disposed || loading || !hasMore || query.isNotEmpty) return;
     final generation = _generation;
     _removedDuringRead = {};
     loading = true;
-    notifyListeners();
+    _notifyListeners();
     try {
       final api = scope.gateway.sessionApi;
       final browsingCrons = _browsingCrons;
@@ -613,7 +624,7 @@ class NgSessionsModel extends ChangeNotifier {
       if (generation == _generation) {
         _removedDuringRead = null;
         loading = false;
-        notifyListeners();
+        _notifyListeners();
       }
     }
   }
@@ -633,7 +644,7 @@ class NgSessionsModel extends ChangeNotifier {
     } else {
       _projectLocalSearch();
     }
-    notifyListeners();
+    _notifyListeners();
     _debounce?.cancel();
     if (loading) _debounce = Timer(const Duration(milliseconds: 300), refresh);
   }
@@ -648,18 +659,50 @@ class NgSessionsModel extends ChangeNotifier {
     unawaited(refresh());
   }
 
+  Map<String, String> projectLabels = <String, String>{};
+  int _projectGeneration = 0;
+
+  Future<void> refreshProjects() async {
+    if (_disposed || scope.gateway.isRestOnly) return;
+    final generation = ++_projectGeneration;
+    final gateway = scope.gateway;
+    try {
+      final tree = await gateway
+          .projects(scope.prefs)
+          .repository
+          .overview(refresh: true);
+      if (_disposed ||
+          generation != _projectGeneration ||
+          !identical(gateway, scope.gateway)) {
+        return;
+      }
+      final labels = <String, String>{};
+      for (final id in tree.sessionProjects.keys) {
+        final label = tree.ownerLabelOf(id);
+        if (label != null) labels[id] = label;
+      }
+      projectLabels = labels;
+      _notifyListeners();
+    } catch (_) {
+      // Project labels are optional metadata; chats remain usable without them.
+    }
+  }
+
   void replace(Session updated) {
+    if (_disposed) return;
     _localReplacements[updated.id] = updated;
     final browseIndex = _browseRows.indexWhere((s) => s.id == updated.id);
     if (browseIndex >= 0) _browseRows[browseIndex] = updated;
     final i = sessions.indexWhere((s) => s.id == updated.id);
     if (i >= 0) {
       sessions[i] = updated;
-      notifyListeners();
+      _notifyListeners();
     }
+    if (group == SessionGroup.project) unawaited(refreshProjects());
   }
 
   void remove(String id) {
+    if (_disposed) return;
     _localReplacements.remove(id);
     final removed = _removedDuringRead;
     if (removed != null) {
@@ -673,11 +716,12 @@ class NgSessionsModel extends ChangeNotifier {
     excerpts.remove(id);
     _browseRows.removeWhere((s) => s.id == id);
     sessions.removeWhere((s) => s.id == id);
-    notifyListeners();
+    _notifyListeners();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     sessionSourceFilterChanges.removeListener(_onSourceFilterChanged);
     searchAccess.dispose();
     _generation++;
@@ -699,6 +743,62 @@ DateTime? ngSessionTime(Session s) {
   final t = s.lastActive > 0 ? s.lastActive : s.startedAt;
   if (t <= 0) return null;
   return DateTime.fromMillisecondsSinceEpoch((t * 1000).round());
+}
+
+int _ngDateGroupIndex(Session session, DateTime now) {
+  final activity = ngSessionTime(session);
+  if (activity == null) return 3;
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(activity.year, activity.month, activity.day);
+  final difference = today.difference(day).inDays;
+  if (difference <= 0) return 0;
+  if (difference == 1) return 1;
+  if (difference < 7) return 2;
+  return 3;
+}
+
+/// Files [session] through the gateway's real Projects repository. A null
+/// result means the user cancelled or the move could not be completed.
+Future<HermesProject?> ngMoveSessionToProject(
+  BuildContext context,
+  Session session, {
+  bool autoSelectSingle = false,
+}) async {
+  final scope = NgScope.of(context);
+  final gateway = scope.gateway;
+  final repository = gateway.projects(scope.prefs).repository;
+  if (repository.current.projects.isEmpty) await repository.refresh();
+  if (!context.mounted ||
+      !gateway.draftAccountCurrent ||
+      !identical(NgScope.of(context).gateway, gateway)) {
+    return null;
+  }
+  final projects = repository.current.projects
+      .where((project) => !project.archived)
+      .toList();
+  if (projects.isEmpty) {
+    ngToast(context, context.sharedL10n.no_projects_yet);
+    return null;
+  }
+  final picked = autoSelectSingle && projects.length == 1
+      ? projects.single
+      : await showModalBottomSheet<HermesProject>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => ProjectPickerSheet(projects: projects),
+        );
+  if (picked == null ||
+      !context.mounted ||
+      !gateway.draftAccountCurrent ||
+      !identical(NgScope.of(context).gateway, gateway)) {
+    return null;
+  }
+  final failure = await repository.moveSessionToProject(session.id, picked.id);
+  if (failure != null) {
+    if (context.mounted) ngToast(context, failure);
+    return null;
+  }
+  return picked;
 }
 
 /// One of a chat row's actions: the value [NgSessionsSidebarState] runs,
@@ -753,6 +853,8 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
   late SessionSearchAccess _searchOwner;
   final _searchFocus = FocusNode();
   final _scroll = ScrollController();
+  final _renaming = <String>{};
+  Timer? _silentRefresh;
   NgSidebarFilter _filter = NgSidebarFilter.all;
 
   @override
@@ -767,6 +869,12 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         : NgSidebarFilter.all;
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 400) widget.model.loadMore();
+    });
+    _silentRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted || widget.model.paused) return;
+      final route = ModalRoute.of(context);
+      if (route?.isCurrent == false) return;
+      unawaited(widget.model.refresh());
     });
   }
 
@@ -794,6 +902,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
 
   @override
   void dispose() {
+    _silentRefresh?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     _scroll.dispose();
@@ -899,12 +1008,15 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
               ),
               for (final a in _actionItems(s))
                 ListTile(
+                  enabled: a.value != 'rename' || !_renaming.contains(s.id),
                   leading: Icon(a.icon, color: a.danger ? c.danger : null),
                   title: Text(
                     a.label,
                     style: a.danger ? TextStyle(color: c.danger) : null,
                   ),
-                  onTap: () => Navigator.pop(context, a.value),
+                  onTap: a.value == 'rename' && _renaming.contains(s.id)
+                      ? null
+                      : () => Navigator.pop(context, a.value),
                 ),
             ],
           ),
@@ -934,6 +1046,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         for (final a in _actionItems(s))
           PopupMenuItem<String>(
             value: a.value,
+            enabled: a.value != 'rename' || !_renaming.contains(s.id),
             height: 40,
             child: Row(
               children: [
@@ -980,39 +1093,38 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
             await widget.model.toggleLocalPin(s.id);
           }
         case 'moveToProject':
-          final scope = widget.model.scope;
-          final repo = scope.gateway.projects(scope.prefs).repository;
-          if (repo.current.projects.isEmpty) {
-            await repo.refresh();
-          }
-          if (!currentOwner()) return;
-          final activeProjects = repo.current.projects
-              .where((p) => !p.archived)
-              .toList();
-          if (activeProjects.isEmpty) {
-            if (mounted) ngToast(context, context.sharedL10n.no_projects_yet);
-            return;
-          }
-          if (!mounted || !currentOwner()) return;
-          final picked = await showModalBottomSheet<HermesProject>(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => ProjectPickerSheet(projects: activeProjects),
-          );
+          final picked = await ngMoveSessionToProject(context, s);
           if (picked == null || !currentOwner()) return;
-          await repo.moveSessionToProject(s.id, picked.id);
-          if (mounted) ngToast(context, picked.name);
+          await widget.model.refreshProjects();
+          if (currentOwner() && mounted) ngToast(context, picked.name);
         case 'rename':
+          if (_renaming.contains(s.id)) return;
           final title = await ngPromptText(
             context,
             title: ngL.ng_rename_chat,
             initial: ngSessionTitle(s),
           );
-          if (title == null || title.trim().isEmpty || !currentOwner()) return;
-          final saved = await api.renameSession(sessionId: s.id, title: title);
-          if (!currentOwner()) return;
-          widget.model.replace(s.withTitle(saved));
-          await widget.model.refresh();
+          final trimmed = title?.trim() ?? '';
+          if (trimmed.isEmpty ||
+              trimmed == ngSessionTitle(s) ||
+              !currentOwner()) {
+            return;
+          }
+          _renaming.add(s.id);
+          try {
+            final saved = await api.renameSession(
+              sessionId: s.id,
+              title: trimmed,
+            );
+            if (!currentOwner()) return;
+            final latest = widget.model.sessions
+                .where((row) => row.id == s.id)
+                .firstOrNull;
+            widget.model.replace((latest ?? s).withTitle(saved));
+            await widget.model.refresh();
+          } finally {
+            _renaming.remove(s.id);
+          }
         case 'archive':
           await api.setSessionArchived(
             sessionId: s.id,
@@ -1040,7 +1152,9 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           widget.model.remove(s.id);
       }
     } catch (e) {
-      if (mounted) ngToast(context, '$e'.replaceFirst('Exception: ', ''));
+      if (currentOwner() && mounted) {
+        ngToast(context, '$e'.replaceFirst('Exception: ', ''));
+      }
     }
   }
 
@@ -1073,6 +1187,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
               all
                   .where(
                     (s) =>
+                        !s.archived &&
                         isCronSession(s) &&
                         !widget.model.isSourceExcluded(s.source),
                   )
@@ -1087,10 +1202,33 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
             group: widget.model.group,
             rows: filtered,
             details: widget.model.details,
+            projects: !scope.gateway.isRestOnly,
             onSort: (s) => setState(() => widget.model.sort = s),
-            onGroup: (g) => setState(() => widget.model.group = g),
+            onGroup: (g) {
+              setState(() => widget.model.group = g);
+              if (g == SessionGroup.project) {
+                unawaited(widget.model.refreshProjects());
+              }
+            },
             onDetails: () =>
                 setState(() => widget.model.details = !widget.model.details),
+          );
+          final now = DateTime.now();
+          final dateLabels = [
+            context.sharedL10n.date_today,
+            context.sharedL10n.date_yesterday,
+            context.sharedL10n.this_week,
+            context.sharedL10n.date_earlier,
+          ];
+          final dateGroups = labelledGroups(
+            rest,
+            (session) => dateLabels[_ngDateGroupIndex(session, now)],
+          );
+          final projectGroups = labelledGroups(
+            rest,
+            (session) =>
+                widget.model.projectLabels[session.id] ??
+                context.sharedL10n.unassigned,
           );
           return Column(
             children: [
@@ -1267,8 +1405,17 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                           NgSectionLabel(g.key),
                           for (final s in g.value) _tile(c, s, needsYou),
                         ]
+                      else if (widget.model.group == SessionGroup.project)
+                        for (final g in projectGroups.entries) ...[
+                          NgSectionLabel(g.key, uppercase: false),
+                          for (final s in g.value) _tile(c, s, needsYou),
+                        ]
                       else
-                        for (final s in rest) _tile(c, s, needsYou),
+                        for (final label in dateLabels)
+                          if (dateGroups[label] case final group?) ...[
+                            NgSectionLabel(label, uppercase: false),
+                            for (final s in group) _tile(c, s, needsYou),
+                          ],
                       // A short list has no scroll extent, so scroll-only
                       // paging cannot grow it; offer an explicit read on.
                       if (widget.model.hasMore &&
@@ -1459,6 +1606,14 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         fontWeight: marked ? FontWeight.w600 : null,
       ),
     );
+    final projectLabel = widget.model.projectLabels[s.id];
+    final details =
+        widget.model.group == SessionGroup.project && !widget.model.details
+        ? projectLabel ?? ''
+        : [
+            sessionDetails(s),
+            projectLabel ?? '',
+          ].where((value) => value.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: _NgRowActions(
@@ -1520,9 +1675,11 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                                     : FontWeight.w500,
                               ),
                             ),
-                            if (widget.model.details)
+                            if (widget.model.details ||
+                                (widget.model.group == SessionGroup.project &&
+                                    widget.model.projectLabels[s.id] != null))
                               Text(
-                                sessionDetails(s),
+                                details,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: NgType.caption.copyWith(color: c.text3),

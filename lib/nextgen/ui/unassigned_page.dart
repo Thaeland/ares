@@ -47,6 +47,7 @@ class _BrowserState extends State<_Browser> {
   bool _more = false;
   int _offset = 0;
   int _generation = 0;
+  final _moving = <String>{};
   bool get _current =>
       mounted &&
       widget.gateway.draftAccountCurrent &&
@@ -135,6 +136,33 @@ class _BrowserState extends State<_Browser> {
     }
   }
 
+  Future<void> _move(Session session) async {
+    if (!_current || _moving.contains(session.id)) return;
+    final gateway = widget.gateway;
+    _moving.add(session.id);
+    try {
+      final picked = await ngMoveSessionToProject(context, session);
+      if (picked == null ||
+          !_current ||
+          !identical(gateway, widget.gateway) ||
+          !mounted) {
+        return;
+      }
+      setState(() {
+        _sessions.removeWhere((row) => row.id == session.id);
+        _claimed.add(session.id);
+      });
+      ngToast(context, picked.name);
+    } catch (error) {
+      if (_current && identical(gateway, widget.gateway) && mounted) {
+        ngToast(context, '$error');
+      }
+    } finally {
+      _moving.remove(session.id);
+      if (mounted) setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.sharedL10n;
@@ -198,6 +226,13 @@ class _BrowserState extends State<_Browser> {
                     icon: Icons.chat_bubble_outline,
                     title: ngSessionTitle(session),
                     subtitle: session.preview,
+                    trailing: IconButton(
+                      tooltip: context.sharedL10n.move_to_project,
+                      onPressed: _moving.contains(session.id)
+                          ? null
+                          : () => _move(session),
+                      icon: const Icon(Icons.folder_outlined),
+                    ),
                     onTap: () {
                       if (!_current) return;
                       Navigator.of(context).popUntil((route) => route.isFirst);

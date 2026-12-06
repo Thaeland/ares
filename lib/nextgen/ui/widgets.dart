@@ -122,9 +122,15 @@ class NgCard extends StatelessWidget {
 
 /// Uppercase label above a group of rows.
 class NgSectionLabel extends StatelessWidget {
-  const NgSectionLabel(this.text, {super.key, this.trailing});
+  const NgSectionLabel(
+    this.text, {
+    super.key,
+    this.trailing,
+    this.uppercase = true,
+  });
   final String text;
   final Widget? trailing;
+  final bool uppercase;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +141,7 @@ class NgSectionLabel extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              text.toUpperCase(),
+              uppercase ? text.toUpperCase() : text,
               style: NgType.eyebrow.copyWith(color: c.text3),
             ),
           ),
@@ -155,6 +161,7 @@ class NgRow extends StatelessWidget {
     this.icon,
     this.trailing,
     this.onTap,
+    this.onLongPress,
     this.danger = false,
   });
 
@@ -163,6 +170,7 @@ class NgRow extends StatelessWidget {
   final IconData? icon;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final bool danger;
 
   @override
@@ -171,6 +179,7 @@ class NgRow extends StatelessWidget {
     final color = danger ? c.danger : c.text;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(NgRadii.md),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
@@ -595,32 +604,62 @@ Future<String?> ngPromptText(
   required String title,
   String initial = '',
   String? confirm,
-}) async {
-  final controller = TextEditingController(text: initial);
-  final result = await showDialog<String>(
-    context: context,
-    useRootNavigator: false,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        onSubmitted: (v) => Navigator.pop(context, v),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(ngL.ng_cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, controller.text),
-          child: Text(confirm ?? ngL.ng_save),
-        ),
-      ],
+}) => showDialog<String>(
+  context: context,
+  useRootNavigator: false,
+  builder: (_) =>
+      _NgPromptTextDialog(title: title, initial: initial, confirm: confirm),
+);
+
+class _NgPromptTextDialog extends StatefulWidget {
+  const _NgPromptTextDialog({
+    required this.title,
+    required this.initial,
+    required this.confirm,
+  });
+
+  final String title;
+  final String initial;
+  final String? confirm;
+
+  @override
+  State<_NgPromptTextDialog> createState() => _NgPromptTextDialogState();
+}
+
+class _NgPromptTextDialogState extends State<_NgPromptTextDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      onSubmitted: (value) => Navigator.pop(context, value),
     ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(ngL.ng_cancel),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: Text(widget.confirm ?? ngL.ng_save),
+      ),
+    ],
   );
-  controller.dispose();
-  return result;
 }
 
 /// Asks to confirm a destructive action.

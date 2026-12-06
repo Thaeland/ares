@@ -895,7 +895,13 @@ void _archiveParityContracts() {
       final search = find.byType(TextField);
       await tester.enterText(search, 'Unrelated');
       await pumpNgD5(tester);
-      expect(find.text('Unrelated'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.text('Unrelated'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Archived on server'), findsNothing);
     },
   );

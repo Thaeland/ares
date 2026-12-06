@@ -658,6 +658,9 @@ class _NgArchivedPageState extends State<NgArchivedPage>
     with WidgetsBindingObserver {
   List<Session>? _sessions;
   String? _error;
+  String _query = '';
+  final _renaming = <String>{};
+  final _promoting = <String>{};
   NextGenGateway? _gateway;
   Timer? _poll;
   int _generation = 0;
@@ -682,6 +685,7 @@ class _NgArchivedPageState extends State<NgArchivedPage>
     _gateway = gateway;
     _generation++;
     _sessions = null;
+    _query = '';
     _error = null;
     _loading = false;
     _load();
@@ -830,23 +834,147 @@ class _NgArchivedPageState extends State<NgArchivedPage>
     }
   }
 
-  Future<void> _restore(Session s) async {
+  QuickChatStore _quickStore(NextGenGateway gateway) => QuickChatStore(
+    NgScope.of(context).prefs,
+    connectionId: connectionProfileScopeKey(
+      gateway.connection.id,
+      gateway.profile,
+    ),
+  );
+
+  bool _currentGateway(NextGenGateway gateway) =>
+      mounted &&
+      identical(gateway, _gateway) &&
+      identical(NgScope.of(context).gateway, gateway);
+
+  Future<void> _rename(Session session) async {
+    final gateway = _gateway;
+    if (gateway == null || _renaming.contains(session.id)) return;
+    final title = await ngPromptText(
+      context,
+      title: ngL.ng_rename_chat,
+      initial: ngSessionTitle(session),
+    );
+    final trimmed = title?.trim() ?? '';
+    if (!_currentGateway(gateway) ||
+        trimmed.isEmpty ||
+        trimmed == ngSessionTitle(session)) {
+      return;
+    }
+    _renaming.add(session.id);
     try {
-      await NgScope.of(
+      final saved = await gateway.api.renameSession(
+        sessionId: session.id,
+        title: trimmed,
+      );
+      if (!_currentGateway(gateway)) return;
+      setState(() {
+        final rows = _sessions;
+        if (rows == null) return;
+        final index = rows.indexWhere((row) => row.id == session.id);
+        if (index >= 0) rows[index] = rows[index].withTitle(saved);
+      });
+    } catch (error) {
+      if (_currentGateway(gateway) && mounted) {
+        ngToast(context, '$error'.replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      _renaming.remove(session.id);
+    }
+  }
+
+  Future<void> _actions(Session session) async {
+    final choice = await showNgSheet<String>(
+      context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              enabled: !_renaming.contains(session.id),
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(ngL.ng_rename),
+              onTap: _renaming.contains(session.id)
+                  ? null
+                  : () => Navigator.pop(sheetContext, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.restore),
+              title: Text(ngL.ng_restore),
+              onTap: () => Navigator.pop(sheetContext, 'restore'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'rename') await _rename(session);
+    if (choice == 'restore') await _restore(session);
+  }
+
+  Future<void> _promote(Session session) async {
+    final gateway = _gateway;
+    if (gateway == null || _promoting.contains(session.id)) return;
+    final quickStore = _quickStore(gateway);
+    _promoting.add(session.id);
+    try {
+      final picked = await ngMoveSessionToProject(
         context,
-      ).gateway.api.setSessionArchived(sessionId: s.id, archived: false);
-      if (!mounted) return;
+        session,
+        autoSelectSingle: true,
+      );
+      if (picked == null || !_currentGateway(gateway) || !mounted) {
+        return;
+      }
+      await gateway.api.setSessionArchived(
+        sessionId: session.id,
+        archived: false,
+      );
+      await quickStore.promote(session.id);
+      if (!_currentGateway(gateway) || !mounted) return;
+      setState(() => _sessions?.removeWhere((row) => row.id == session.id));
+      ngToast(context, picked.name);
+    } catch (error) {
+      if (_currentGateway(gateway) && mounted) {
+        ngToast(context, '$error');
+      }
+    } finally {
+      _promoting.remove(session.id);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _restore(Session s) async {
+    final gateway = _gateway;
+    if (gateway == null) return;
+    final quickStore = _quickStore(gateway);
+    try {
+      await gateway.api.setSessionArchived(sessionId: s.id, archived: false);
+      await quickStore.promote(s.id);
+      if (!_currentGateway(gateway) || !mounted) return;
       setState(() => _sessions?.removeWhere((x) => x.id == s.id));
       ngToast(context, ngL.ng_restored);
     } catch (e) {
-      if (mounted) ngToast(context, '$e');
+      if (_currentGateway(gateway) && mounted) ngToast(context, '$e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
-    final rows = _sessions;
+    final needle = _query.trim().toLowerCase();
+    final rows = _sessions
+        ?.where(
+          (session) =>
+              needle.isEmpty ||
+              [
+                session.title,
+                session.preview,
+                session.id,
+                session.model,
+              ].any((value) => value.toLowerCase().contains(needle)),
+        )
+        .toList();
     final retry = TextButton(
       onPressed: _loading ? null : _load,
       child: Text(context.sharedL10n.retry),
@@ -859,6 +987,16 @@ class _NgArchivedPageState extends State<NgArchivedPage>
             ? const Center(child: CircularProgressIndicator())
             : Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: context.sharedL10n.search,
+                      ),
+                      onChanged: (value) => setState(() => _query = value),
+                    ),
+                  ),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.all(16),
@@ -888,13 +1026,27 @@ class _NgArchivedPageState extends State<NgArchivedPage>
                             icon: Icons.chat_bubble_outline,
                             title: ngSessionTitle(s),
                             subtitle: ngWhen(ngSessionTime(s)),
-                            trailing: TextButton(
-                              onPressed: () => _restore(s),
-                              child: Text(
-                                ngL.ng_restore,
-                                style: TextStyle(color: c.accentText),
-                              ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip:
+                                      context.sharedL10n.promote_to_project,
+                                  onPressed: _promoting.contains(s.id)
+                                      ? null
+                                      : () => _promote(s),
+                                  icon: const Icon(Icons.folder_outlined),
+                                ),
+                                TextButton(
+                                  onPressed: () => _restore(s),
+                                  child: Text(
+                                    ngL.ng_restore,
+                                    style: TextStyle(color: c.accentText),
+                                  ),
+                                ),
+                              ],
                             ),
+                            onLongPress: () => _actions(s),
                             onTap: () {
                               Navigator.of(context).popUntil((r) => r.isFirst);
                               widget.onOpenSession(s);
@@ -907,7 +1059,9 @@ class _NgArchivedPageState extends State<NgArchivedPage>
                     Expanded(
                       child: NgEmpty(
                         icon: Icons.archive_outlined,
-                        title: ngL.ng_nothing_archived,
+                        title: needle.isEmpty
+                            ? ngL.ng_nothing_archived
+                            : ngL.ng_no_chats_match,
                       ),
                     ),
                 ],

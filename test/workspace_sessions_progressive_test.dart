@@ -443,9 +443,10 @@ void main() {
   test('queued refresh coalesces and the trailing snapshot wins', () async {
     final f = await _model();
     final first = f.model.refresh();
+    expect(identical(first, f.model.refresh()), isTrue);
+    expect(identical(first, f.model.refresh()), isTrue);
     await pumpEventQueue();
-    expect(identical(first, f.model.refresh()), isTrue);
-    expect(identical(first, f.model.refresh()), isTrue);
+    expect(f.api.calls, hasLength(1));
     f.api.answer(0, [_chat('obsolete')]);
     await pumpEventQueue();
     expect(f.api.calls, hasLength(2));
@@ -718,6 +719,10 @@ void main() {
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await pumpNgNav(tester);
     expect(reads, 2);
@@ -796,6 +801,10 @@ void main() {
 
       fail = true;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await pumpNgNav(tester);
