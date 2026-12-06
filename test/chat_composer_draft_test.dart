@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
@@ -81,7 +82,11 @@ void _expectSinglePrompt(_DraftServer server, String text) {
   expect(server.postBodies, hasLength(1));
   final body = server.postBodies.single;
   expect(body['stream'], isTrue);
-  expect((body['messages'] as List).last, {'role': 'user', 'content': text});
+  final message = Map<String, dynamic>.from(
+    (body['messages'] as List).last as Map,
+  );
+  message['content'] = AndroidPromptContext.userText(message['content']);
+  expect(message, {'role': 'user', 'content': text});
 }
 
 Future<NgMigrationD4DraftChat> _mount(

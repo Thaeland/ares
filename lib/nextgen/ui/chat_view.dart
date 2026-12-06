@@ -107,6 +107,7 @@ import '../../core/services/voice_live_mode.dart';
 import '../../core/services/voice_transcription.dart';
 import '../../core/services/wake_voice_request.dart';
 import '../../core/utils/voice_stop_word.dart';
+import '../../core/utils/large_paste.dart';
 import '../../core/widgets/barge_in_indicator.dart';
 import '../../core/widgets/voice_recording_controls.dart';
 import '../../core/widgets/gateway_wake_controls.dart';
@@ -617,6 +618,27 @@ class _NgChatViewState extends State<NgChatView>
   String _lastText = '';
   bool _hydrating = false;
   Timer? _checkpoint;
+  int _composerRevision = 0;
+  int _clearedComposerRevision = 0;
+  bool _preparingPaste = false;
+  final Map<String, String> _pastedDraftTexts = {};
+
+  String _composerTextWithPastes(String text) => [
+    text,
+    for (final draft in _drafts) ?_pastedDraftTexts[draft.id],
+  ].where((part) => part.isNotEmpty).join('\n\n');
+
+  void _setRestoredComposer(String text) {
+    _hydrating = true;
+    try {
+      _input.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    } finally {
+      _hydrating = false;
+    }
+  }
 
   void _openDraft() {
     _draftWriter = chat.gateway.draftPresentation
@@ -714,6 +736,8 @@ class _NgChatViewState extends State<NgChatView>
   }
 
   void _onDraftEdit() {
+    _composerRevision++;
+    chat.invalidateDraftRecovery();
     _promptRecall.editorChanged();
     final paste = _pendingPaste;
     _pendingPaste = null;
@@ -732,7 +756,7 @@ class _NgChatViewState extends State<NgChatView>
     _lastText = text;
     if (_hydrating || !chat.draftOwnerCurrent) return;
     _draftWriter.draftHandle.newChat = chat.isNew && chat.items.isEmpty;
-    _draftWriter.edit(text);
+    _draftWriter.edit(_composerTextWithPastes(text));
     _checkpoint?.cancel();
     _checkpoint = Timer(
       const Duration(milliseconds: 300),
@@ -833,6 +857,7 @@ class _NgChatViewState extends State<NgChatView>
       !chat.running &&
       !_listening &&
       !_startingDictation &&
+      !_preparingPaste &&
       !_preparing &&
       _drafts.isEmpty &&
       _liveEngine?.active != true &&
@@ -2313,8 +2338,34 @@ class _NgChatViewState extends State<NgChatView>
   }
 
   Future<void> _removeDraft(AttachmentDraft draft) async {
+    final writer = _draftWriter;
     setState(() => _drafts.remove(draft));
+    if (_pastedDraftTexts.remove(draft.id) != null) {
+      _composerRevision++;
+      chat.invalidateDraftRecovery();
+      // Commit removal intent and reclaim draft authority before cache I/O.
+      // A late cleanup continuation must not overwrite a sibling's edit.
+      writer.edit(_composerTextWithPastes(_input.text));
+    }
     await chat.attachmentService.removeCachedFile(draft);
+  }
+
+  /// Keep a paste-inclusive durable draft while attachment upload is pending.
+  void _clearComposerForPasteSend(String recoveryText) {
+    _setRestoredComposer('');
+    _clearedComposerRevision = _composerRevision;
+    _draftWriter.edit(recoveryText);
+    unawaited(_draftWriter.save(recoveryText));
+  }
+
+  /// Restore only the submission's untouched revision. A newer edit or clear,
+  /// including one on a sibling route, always wins over rejection recovery.
+  void _restoreComposerAfterRejectedSend(String text) {
+    if (!mounted || !_draftWriter.isCurrent) return;
+    if (_composerRevision == _clearedComposerRevision) {
+      _setRestoredComposer(text);
+    }
+    unawaited(_draftWriter.save(_composerTextWithPastes(_input.text)));
   }
 
   /// Set while a sent `/command` waits to learn whether the gateway runs it,
@@ -2323,6 +2374,7 @@ class _NgChatViewState extends State<NgChatView>
 
   Future<void> _send() async {
     if (_decidingCommand ||
+        _preparingPaste ||
         _listening ||
         _startingDictation ||
         (_voiceComposerBound && _voiceComposer.starting)) {
@@ -2382,10 +2434,55 @@ class _NgChatViewState extends State<NgChatView>
       }
       final raw = _input.text;
       final drafts = List.of(_drafts);
-      _input.clear();
-      setState(_drafts.clear);
-      // A refused prompt keeps its files on the message for Retry.
-      await chat.send(text, attachments: drafts, composerImageText: raw);
+      final pastedIds = drafts
+          .where((draft) => _pastedDraftTexts.containsKey(draft.id))
+          .map((draft) => draft.id)
+          .toSet();
+      final hasPaste = pastedIds.isNotEmpty;
+      final recoveryText = _composerTextWithPastes(raw);
+      final source = chat;
+      final writer = _draftWriter;
+      if (hasPaste) {
+        _clearComposerForPasteSend(recoveryText);
+      } else {
+        _input.clear();
+      }
+      setState(() {
+        _drafts.clear();
+        _pastedDraftTexts.removeWhere((id, _) => pastedIds.contains(id));
+      });
+      bool canRestore() =>
+          identical(source, chat) &&
+          identical(writer, _draftWriter) &&
+          source.draftOwnerCurrent &&
+          _composerRevision == _clearedComposerRevision;
+      // A refused prompt keeps its files on the message for Retry. Paste text
+      // also crosses into the application owner before route state is consumed.
+      await source.sendWithDraftRecovery(
+        text,
+        attachments: drafts,
+        composerImageText: raw,
+        rawDraftText: hasPaste ? recoveryText : null,
+        draftHandle: hasPaste ? writer.draftHandle : null,
+        canRestoreDraft: hasPaste ? canRestore : null,
+        mayPrepareSubmission: hasPaste
+            ? () => mounted && identical(source, chat)
+            : null,
+        onSubmissionHandoff: hasPaste
+            ? () {
+                if (identical(writer, _draftWriter)) {
+                  unawaited(writer.save(_composerTextWithPastes(_input.text)));
+                }
+              }
+            : null,
+        onRejected: hasPaste
+            ? () {
+                if (canRestore()) {
+                  _restoreComposerAfterRejectedSend(recoveryText);
+                }
+              }
+            : null,
+      );
       return;
     }
     if (text.isEmpty) return;
@@ -2774,6 +2871,65 @@ class _NgChatViewState extends State<NgChatView>
   /// The paste the editor's formatter saw, handled once the text is in the
   /// controller (see [_onDraftEdit]): a formatter must not edit the field.
   PastedChunk? _pendingPaste;
+
+  void _onLargePaste(LargePasteEdit edit) {
+    if (chat.gateway.isRestOnly ||
+        _preparingPaste ||
+        chat.running ||
+        _decidingCommand ||
+        _startingDictation ||
+        _listening ||
+        _voiceComposer.starting ||
+        _voiceComposer.releasing ||
+        !chat.draftOwnerCurrent) {
+      return;
+    }
+    _pastedDraftTexts.removeWhere(
+      (id, _) => !_drafts.any((draft) => draft.id == id),
+    );
+    // The formatter runs immediately before the controller listener. Reserve
+    // the next edit revision and disable Send/mic before cache I/O starts.
+    final revision = _composerRevision + 1;
+    setState(() => _preparingPaste = true);
+    unawaited(_prepareLargePaste(edit, revision));
+  }
+
+  Future<void> _prepareLargePaste(LargePasteEdit edit, int revision) async {
+    final owner = chat;
+    AttachmentDraft? prepared;
+    try {
+      prepared = await owner.attachmentService.preparePastedText(
+        text: edit.text,
+        existingDrafts: List<AttachmentDraft>.of(_drafts),
+      );
+      if (!mounted ||
+          !identical(owner, chat) ||
+          _startingDictation ||
+          _listening ||
+          _voiceComposer.starting ||
+          !_draftWriter.isCurrent ||
+          _composerRevision != revision ||
+          _input.value != edit.insertedValue) {
+        return;
+      }
+      // Another intake may have added files while the paste was cached.
+      owner.attachmentService.validateRemoteDrafts([..._drafts, prepared]);
+      final draft = prepared;
+      setState(() {
+        _drafts.add(draft);
+        _pastedDraftTexts[draft.id] = edit.text;
+        _input.value = edit.withoutPaste;
+      });
+      prepared = null;
+    } catch (error) {
+      if (mounted) ngToast(context, ngL.ng_couldn_t_prepare_that_file(error));
+    } finally {
+      if (prepared != null) {
+        await owner.attachmentService.removeCachedFile(prepared);
+      }
+      if (mounted) setState(() => _preparingPaste = false);
+    }
+  }
 
   Future<void> _consumePaste(PastedChunk chunk) async {
     final owner = chat;
@@ -3219,7 +3375,7 @@ class _NgChatViewState extends State<NgChatView>
   }
 
   Future<void> _toggleDictation() async {
-    if (isParkedAutomotive) return;
+    if (isParkedAutomotive || _preparingPaste) return;
     if (_voiceComposer.listening) {
       await _voiceComposer.stop();
       return;
@@ -3229,6 +3385,7 @@ class _NgChatViewState extends State<NgChatView>
 
   Future<void> _startDictation() async {
     if (isParkedAutomotive ||
+        _preparingPaste ||
         _startingDictation ||
         _voiceComposer.listening ||
         _voiceComposer.starting ||
@@ -3249,6 +3406,7 @@ class _NgChatViewState extends State<NgChatView>
           lifecycle == AppLifecycleState.hidden ||
           lifecycle == AppLifecycleState.detached;
       if (!mounted ||
+          _preparingPaste ||
           intent != _dictationIntent ||
           !identical(owner, chat) ||
           ModalRoute.isCurrentOf(context) == false ||
@@ -4747,6 +4905,7 @@ class _NgChatViewState extends State<NgChatView>
         (chat.error != null || !state.isConnected);
     final hasText = _input.text.trim().isNotEmpty;
     final canSend =
+        !_preparingPaste &&
         !_listening &&
         !_startingDictation &&
         !_voiceComposer.starting &&
@@ -4949,6 +5108,7 @@ class _NgChatViewState extends State<NgChatView>
                 ],
                 editor: SendOnEnter(
                   enabled:
+                      !_preparingPaste &&
                       !_listening &&
                       !_startingDictation &&
                       !_voiceComposer.starting &&
@@ -5000,6 +5160,15 @@ class _NgChatViewState extends State<NgChatView>
                                   oldValue,
                                   newValue,
                                 ) {
+                                  final largePaste = LargePasteEdit.detect(
+                                    oldValue,
+                                    newValue,
+                                  );
+                                  if (largePaste != null) {
+                                    _pendingPaste = null;
+                                    _onLargePaste(largePaste);
+                                    return newValue;
+                                  }
                                   final selection = oldValue.selection;
                                   if (!selection.isValid) return newValue;
                                   _pendingPaste = PastedChunk.detect(
@@ -5131,7 +5300,8 @@ class _NgChatViewState extends State<NgChatView>
                             color: _listening ? c.accent : c.text2,
                           ),
                           onPressed:
-                              _startingDictation ||
+                              _preparingPaste ||
+                                  _startingDictation ||
                                   (!_listening &&
                                       (_voiceComposer.starting ||
                                           _voiceComposer.releasing))

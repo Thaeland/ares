@@ -51,6 +51,13 @@ class DraftReadOutagePreferences extends InMemorySharedPreferencesStore {
 
   @override
   Future<Map<String, Object>> getAll() => _enqueue('getAll', () async {
+    // Fleet/connection startup also reloads SharedPreferences. Only draft-store
+    // physical reads belong to this outage fixture's ordered failure plan.
+    final stack = StackTrace.current.toString();
+    final draftAccess =
+        stack.contains('ComposerDraftStore') &&
+        !stack.contains('readHeldPrompt');
+    if (!draftAccess) return super.getAll();
     final fail = failingReads.remove(++reads) || failNextRead;
     failNextRead = false;
     final snapshot = Map<String, Object>.of(await super.getAll());

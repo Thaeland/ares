@@ -38,7 +38,13 @@ class ChatPresentationRegistry {
 
   ChatPresentationState chatFor(String id) {
     if (_closed) throw StateError('Chat presentation registry is closed.');
-    return (_aliases[id] ??= ChatPresentationState._(this, id))._root;
+    final state = (_aliases[id] ??= ChatPresentationState._(this, id))._root;
+    if (state._writerClosed && state._deferredAliasTarget == id) {
+      // Retry only the exact canonical target whose physical publication
+      // failed, never an arbitrary older alias in the opposite direction.
+      bind(state._sessionId, id);
+    }
+    return state;
   }
 
   void bind(String local, String stored) {
@@ -56,6 +62,14 @@ class ChatPresentationRegistry {
           .._text = source._text ?? source._intentText
           .._intentText = source._intentText
           .._edit = source._edit;
+      } else if (target._text == null &&
+          target._edit == 0 &&
+          target._intentText == null) {
+        // A successful hydrate has chronology but no explicit edit. Preserve
+        // its source value until the physical alias actually publishes.
+        target
+          .._text = source._text ?? source._intentText
+          .._intentText = source._intentText;
       }
       if (source._authority > target._authority) {
         target
@@ -79,12 +93,11 @@ class ChatPresentationRegistry {
     }
     final state = target ?? source;
     final changed = state._sessionId != stored;
-    state._sessionId = stored;
     _aliases[local] = state;
     _aliases[stored] = state;
     if (changed || !identical(source, state)) {
       state._binding++;
-      if (state._edit == 0) state._text = null;
+      state._deferredAliasTarget = stored;
       state._pendingWrites++;
       unawaited(
         ComposerDraftStore.bind(
@@ -93,7 +106,10 @@ class ChatPresentationRegistry {
               storedSessionId: stored,
               isCurrent: () => !_closed,
             )
-            .then((_) async {
+            .then((published) async {
+              if (!published) return;
+              state._deferredAliasTarget = null;
+              state._sessionId = stored;
               final root = state._root;
               final writer = root._writer;
               if (writer != null) {
@@ -169,6 +185,7 @@ class ChatPresentationState {
 
   final ChatPresentationRegistry _registry;
   String _sessionId;
+  String? _deferredAliasTarget;
   ChatPresentationState? _redirect;
   ChatPresentationState get _root => _redirect?._root ?? this;
 

@@ -347,7 +347,9 @@ abstract final class ComposerDraftStore {
   /// Copy before publishing the alias, with best-effort physical rollback.
   /// Existing canonical text/clear wins; retain the public legacy source copy.
   /// This shares the same physical queue and writer ownership as normal saves.
-  static Future<void> bind({
+  /// Returns whether the alias was published (or was already resolved), so an
+  /// in-memory owner never advances past an unavailable physical migration.
+  static Future<bool> bind({
     required String connectionId,
     String? profile,
     required String localSessionId,
@@ -356,16 +358,16 @@ abstract final class ComposerDraftStore {
   }) async {
     final storageId = scopeId(connectionId, profile: profile);
     try {
-      await _serialized((prefs) async {
+      return await _serialized<bool>((prefs) async {
         // Activity/WAL reloads can roll back the speculative cache during a
         // draft write. Join draft writes, then read the physical source,
         // canonical value and clear marker before migrating.
         await prefs.reload();
-        if (isCurrent?.call() == false) return;
+        if (isCurrent?.call() == false) return false;
         await _ensureLegacyMigrated(prefs, storageId);
         final local = _resolve(prefs, storageId, localSessionId);
         final stored = _resolve(prefs, storageId, storedSessionId);
-        if (local == stored) return;
+        if (local == stored) return true;
         final targetMarker = _writtenKey(stored);
         final aliasKey = _aliasKey(local);
         final oldAlias = prefs.getString(aliasKey);
@@ -403,7 +405,7 @@ abstract final class ComposerDraftStore {
               await _restoreValue(prefs, targetMarker, oldMarker);
             }
             await prefs.reload();
-            return;
+            return false;
           }
         }
         // Never let an old local checkpoint/rejection steal a canonical draft.
@@ -417,9 +419,11 @@ abstract final class ComposerDraftStore {
             await prefs.setString(targetHeld, held);
           }
         }
+        return true;
       });
     } catch (_) {
       // Best-effort; the untouched source remains available to retry migration.
+      return false;
     }
   }
 

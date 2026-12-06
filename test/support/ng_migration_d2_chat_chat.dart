@@ -16,6 +16,7 @@ import 'package:http/testing.dart';
 import 'fake_voice_composer_adapter.dart';
 import 'fake_voice_recorder.dart';
 import 'ng_migration_d2_chat.dart';
+import 'ng_rpc_fixture_socket.dart';
 
 /// Controlled HTTP and JSON-RPC boundaries. All chat state, draft ownership,
 /// projection, send/upload sequencing and UI actions are production NextGen.
@@ -37,7 +38,7 @@ class NgD2ChatGateway extends NextGenGateway {
        );
 
   final ApiClient? mutations;
-  late final WsClient transport = WsClient(connection.desktopGatewayUrl!);
+  late final WsClient transport = NgRpcFixtureSocket(call);
   final calls = <({String method, Map<String, dynamic> params})>[];
   Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)? rpc;
 

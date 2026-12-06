@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_voice_composer_adapter.dart';
 import 'fake_voice_recorder.dart';
+import 'ng_rpc_fixture_socket.dart';
 
 typedef D6GatewayCall =
     Future<Map<String, dynamic>> Function(
@@ -37,7 +38,10 @@ class D6Gateway extends NextGenGateway {
   final bool forceConnected;
   final D6GatewayCall? onCall;
   final List<(String, Map<String, dynamic>)> calls = [];
-  WsClient? _fixtureSocket;
+  late final WsClient _fixtureSocket = NgRpcFixtureSocket(call);
+
+  @override
+  WsClient? get socket => _fixtureSocket;
 
   @override
   NgConnectionState get state => forceConnected
@@ -47,13 +51,12 @@ class D6Gateway extends NextGenGateway {
   @override
   Future<WsClient> connected({
     Duration timeout = const Duration(seconds: 20),
-  }) async => forceConnected
-      ? (_fixtureSocket ??= WsClient(connection.baseUrl))
-      : super.connected(timeout: timeout);
+  }) async =>
+      forceConnected ? _fixtureSocket : super.connected(timeout: timeout);
 
   @override
   void dispose() {
-    _fixtureSocket?.close();
+    _fixtureSocket.close();
     super.dispose();
   }
 

@@ -1008,6 +1008,11 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   }
 
   bool get draftOwnerCurrent => !_disposed && gateway.draftAccountCurrent;
+
+  /// An edit after submission handoff revokes only that submission's recovery
+  /// lease; it never cancels or rewrites the prompt itself.
+  void invalidateDraftRecovery() => _stockChat?.invalidateDraftRecovery();
+
   final Object? _imageEpoch;
   PreparedImageTarget? get imageTarget {
     final stored = storedId;
@@ -3627,6 +3632,38 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     Map<String, Object> promptParams = const {},
     VoidCallback? onRestFailure,
     NgQueued? heldPrompt,
+  }) => sendWithDraftRecovery(
+    text,
+    attachments: attachments,
+    composerImageText: composerImageText,
+    submissionId: submissionId,
+    display: display,
+    hidden: hidden,
+    fleetTarget: fleetTarget,
+    promptParams: promptParams,
+    onRestFailure: onRestFailure,
+    heldPrompt: heldPrompt,
+  );
+
+  /// Paste-aware variant of [send]. Keeping recovery separate preserves the
+  /// long-standing overridable [send] contract used by other composer owners.
+  Future<bool> sendWithDraftRecovery(
+    String text, {
+    List<AttachmentDraft> attachments = const [],
+    String? composerImageText,
+    String? submissionId,
+    String? display,
+    bool hidden = false,
+    WorkspaceTarget? fleetTarget,
+    Map<String, Object> promptParams = const {},
+    VoidCallback? onRestFailure,
+    NgQueued? heldPrompt,
+    String? rawDraftText,
+    ComposerDraftHandle? draftHandle,
+    bool Function()? canRestoreDraft,
+    VoidCallback? onSubmissionHandoff,
+    VoidCallback? onRejected,
+    bool Function()? mayPrepareSubmission,
   }) async {
     if (heldPrompt != null && !identical(_sendingLocal, heldPrompt)) {
       return false;
@@ -3756,7 +3793,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             _imageEpoch,
           );
       void checkOwner() {
-        if (!sameUploadOwner!() ||
+        if (mayPrepareSubmission?.call() == false ||
+            !sameUploadOwner!() ||
             (journal && (target == null || imageTarget?.key != target.key))) {
           throw const PreparedImageException();
         }
@@ -3911,7 +3949,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         }
 
         // The application owns the terminal future after route detachment;
-        // send() resolves at admission ACK, never at turn completion.
+        // send() resolves at admission ACK, never at turn completion. Persist
+        // the current composer now, while the paste-inclusive recovery copy is
+        // transferred with the prepared submission rather than a route callback.
+        onSubmissionHandoff?.call();
         unawaited(
           stockChat
               .submitPrepared(
@@ -3932,6 +3973,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
                 },
                 submit: ownedSubmit,
                 maySubmit: samePreparedOwner,
+                rawDraftText: rawDraftText,
+                canRestoreDraft: canRestoreDraft?.call() ?? false,
+                draftHandle: draftHandle,
               )
               .then(
                 (_) {
@@ -3982,6 +4026,18 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       }
       return true;
     } catch (e) {
+      final recoverRejectedDraft =
+          rawDraftText != null &&
+          draftHandle != null &&
+          (!mayHaveSubmitted ||
+              (stockChat != null && !stockChat.snapshot.wireEmitted));
+      if (recoverRejectedDraft) {
+        // The retained controller is the application owner even when its route
+        // has disposed. Handle ownership and the captured edit revision fence
+        // recovery; post-dispatch/unknown outcomes never enter this branch.
+        await draftHandle.save(rawDraftText, isCurrent: canRestoreDraft);
+        onRejected?.call();
+      }
       if (stockChat != null && reservation != null) {
         stockChat.cancelPreparation(reservation);
         error = _clean(e);

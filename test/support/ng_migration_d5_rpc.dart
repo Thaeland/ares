@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'ng_rpc_fixture_socket.dart';
 
 /// Controlled RPC boundary, not a replacement controller or shell. Callers
 /// explicitly model production RPC results and inspect exact wire parameters.
@@ -15,7 +16,10 @@ class NgD5RpcGateway extends NextGenGateway {
   final Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)
   respond;
   final calls = <(String, Map<String, dynamic>)>[];
-  final _socket = WsClient('http://fixture.invalid:9119');
+  late final _socket = NgRpcFixtureSocket(call);
+
+  @override
+  WsClient? get socket => _socket;
 
   @override
   Future<WsClient> connected({

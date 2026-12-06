@@ -12,8 +12,8 @@ import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/widgets/voice_composer_controls.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,6 +78,13 @@ typedef _Upload =
     });
 typedef _Submit = Future<void> Function(String text);
 
+class _RestGateway extends NextGenGateway {
+  _RestGateway(super.connection, {super.restHttpClient});
+
+  @override
+  bool get isRestOnly => true;
+}
+
 NgD2ChatGateway _owner() =>
     NgD2ChatGateway(connection: ngD2ChatConnection('paste-test'));
 
@@ -93,14 +100,8 @@ Future<void> _pumpChat(
 }) async {
   final gateway = remote
       ? (controller ?? _owner())
-      : NextGenGateway(
-          SavedConnection(
-            id: 'paste-test',
-            label: 'REST',
-            host: 'fixture.invalid',
-            port: 8642,
-            apiKey: 'fixture',
-          ),
+      : _RestGateway(
+          ngD2ChatConnection('paste-test'),
           restHttpClient: MockClient(
             (_) async => http.Response('{"data":[]}', 200),
           ),
@@ -122,7 +123,9 @@ Future<void> _pumpChat(
       }
       if (method == 'prompt.submit') {
         expect(params['session_id'], 'rt-paste-session');
-        if (submit != null) await submit(params['text'] as String);
+        if (submit != null) {
+          await submit(AndroidPromptContext.userText(params['text'] as String));
+        }
         gateway.event('message.start', 'rt-paste-session');
         gateway.event('message.complete', 'rt-paste-session', {
           'text': 'Done.',
