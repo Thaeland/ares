@@ -41,6 +41,7 @@ class PhoneOAuthDashboard extends DashboardClient {
   num expires = 30;
   bool failModels = false;
   int submitFailures = 0;
+  int pollFailures = 0;
   bool loggedIn = false;
   String submitStatus = 'approved';
   String pollStatus = 'pending';
@@ -112,6 +113,10 @@ class PhoneOAuthDashboard extends DashboardClient {
   ) async {
     _checkOpen();
     polls++;
+    if (pollFailures > 0) {
+      pollFailures--;
+      throw StateError('fixture poll socket failure');
+    }
     return {'session_id': sessionId, 'status': pollStatus};
   }
 
@@ -374,6 +379,38 @@ void main() {
       expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       expect(newClient.closes, 1);
+    },
+  );
+
+  testWidgets(
+    'a transient browser poll failure keeps the same session for the next poll',
+    (tester) async {
+      final client = pkceClient();
+      await startPkce(tester, client);
+      client.pollFailures = 1;
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(client.polls, 1);
+      expect(client.cancels, 0);
+      expect(client.starts, 1);
+      expect(find.text('Open provider in browser'), findsOneWidget);
+      expect(
+        find.text('Could not check sign-in status. Start again.'),
+        findsNothing,
+      );
+
+      client
+        ..loggedIn = true
+        ..pollStatus = 'approved';
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      expect(client.starts, 1);
+      expect(client.cancels, 0);
+      expect(client.models, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      client.close();
     },
   );
 
