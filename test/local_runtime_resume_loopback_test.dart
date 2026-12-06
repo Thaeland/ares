@@ -358,6 +358,12 @@ void main() {
     final second = (await ctrl.ensureRunningAndBind(manager))!;
     expect(second.port, b.port);
     expect(second.deploymentToken, 'token-b');
+    final refreshed = await ctrl.refreshLiveConnection(first);
+    expect(refreshed, isNotNull);
+    expect(refreshed!.id, first.id);
+    expect(refreshed.port, b.port);
+    expect(refreshed.deploymentToken, 'token-b');
+    expect(platform.startRuntimeCalls, 2);
     expect(
       (await manager.loadConnectionsWithSecrets())
           .singleWhere((c) => c.isLocalDevice)

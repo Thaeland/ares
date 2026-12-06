@@ -12,6 +12,7 @@ import '../models/provider_browser_oauth.dart';
 import '../models/provider_oauth.dart';
 import '../services/connection_manager.dart';
 import '../services/hermes_deeplink.dart';
+import '../services/local_runtime_platform.dart';
 
 enum _BrowserNotice {
   startFailed,
@@ -33,6 +34,8 @@ class ProviderBrowserOAuthScreen extends StatefulWidget {
   final OAuthProvider provider;
   final Future<bool> Function(Uri)? openBrowser;
   final HermesDeepLinkService? deepLinks;
+  final DashboardClient Function(SavedConnection)? clientFactory;
+  final Future<SavedConnection?> Function(SavedConnection)? refreshConnection;
 
   const ProviderBrowserOAuthScreen({
     required this.connection,
@@ -40,6 +43,8 @@ class ProviderBrowserOAuthScreen extends StatefulWidget {
     required this.provider,
     this.openBrowser,
     this.deepLinks,
+    this.clientFactory,
+    this.refreshConnection,
     super.key,
   });
 
@@ -53,6 +58,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
   final _code = TextEditingController();
   late final HermesDeepLinkService _deepLinks;
   late DashboardClient _client;
+  late SavedConnection _connection;
   OAuthBrowserSession? _session;
   Timer? _pollTimer;
   Timer? _expiryTimer;
@@ -68,14 +74,18 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
   @override
   void initState() {
     super.initState();
-    _client =
-        widget.dashboardClient ??
-        DashboardClient.fromConnection(widget.connection);
+    _connection = widget.connection;
+    _client = _makeClient(_connection);
     _deepLinks = widget.deepLinks ?? HermesDeepLinkService.shared;
     _deepLinks.pendingOAuthReturn.addListener(_consumeReturn);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_start());
   }
+
+  DashboardClient _makeClient(SavedConnection connection) =>
+      widget.dashboardClient ??
+      widget.clientFactory?.call(connection) ??
+      DashboardClient.fromConnection(connection);
 
   @override
   void didUpdateWidget(covariant ProviderBrowserOAuthScreen oldWidget) {
@@ -93,34 +103,15 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
     if (providerChanged || (clientChanged && !embeddedEndpointRotation)) {
       _retire();
       if (oldWidget.dashboardClient == null) _client.close();
-      _client =
-          widget.dashboardClient ??
-          DashboardClient.fromConnection(widget.connection);
+      _connection = widget.connection;
+      _client = _makeClient(_connection);
       _code.clear();
       _approved = false;
       _connected = false;
       unawaited(_start());
     } else if (embeddedEndpointRotation) {
-      // The stable on-device account survives loopback port/token rotation. Keep
-      // its Hermes-owned session, fence old I/O, and resume on the new endpoint.
-      _generation++;
-      _pollTimer?.cancel();
-      _expiryTimer?.cancel();
-      final oldClient = _client;
-      _client =
-          widget.dashboardClient ??
-          DashboardClient.fromConnection(widget.connection);
-      if (oldWidget.dashboardClient == null) oldClient.close();
-      _polling = false;
-      _submitting = false;
-      if (_approved) {
-        unawaited(_readback(_generation));
-      } else if (_session case final session?) {
-        _consumeReturn();
-        unawaited(_poll(_generation, session));
-      } else {
-        unawaited(_start());
-      }
+      _connection = widget.connection;
+      _rotateEmbeddedClient(closeOld: oldWidget.dashboardClient == null);
     }
     if (oldWidget.deepLinks != widget.deepLinks) {
       (oldWidget.deepLinks ?? HermesDeepLinkService.shared).pendingOAuthReturn
@@ -128,6 +119,27 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
       _deepLinks = widget.deepLinks ?? HermesDeepLinkService.shared;
       _deepLinks.pendingOAuthReturn.addListener(_consumeReturn);
       _consumeReturn();
+    }
+  }
+
+  void _rotateEmbeddedClient({required bool closeOld}) {
+    // The stable on-device account survives loopback port/token rotation. Keep
+    // its Hermes-owned session, fence old I/O, and resume on the new endpoint.
+    _generation++;
+    _pollTimer?.cancel();
+    _expiryTimer?.cancel();
+    final oldClient = _client;
+    _client = _makeClient(_connection);
+    if (closeOld) oldClient.close();
+    _polling = false;
+    _submitting = false;
+    if (_approved) {
+      unawaited(_readback(_generation));
+    } else if (_session case final session?) {
+      _consumeReturn();
+      unawaited(_poll(_generation, session));
+    } else {
+      unawaited(_start());
     }
   }
 
@@ -176,7 +188,7 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
     try {
       final data = await _client.startProviderOAuth(
         widget.provider.id,
-        mobileBrowserReturn: widget.connection.isLocalDevice,
+        mobileBrowserReturn: _connection.isLocalDevice,
       );
       final session = OAuthBrowserSession.fromJson(data);
       if (!_current(generation)) {
@@ -413,6 +425,30 @@ class _ProviderBrowserOAuthScreenState extends State<ProviderBrowserOAuthScreen>
     if (!_foreground) {
       _pollTimer?.cancel();
       return;
+    }
+    unawaited(_resume());
+  }
+
+  Future<void> _resume() async {
+    final captured = _connection;
+    if (captured.isLocalDevice) {
+      try {
+        final current =
+            await (widget.refreshConnection?.call(captured) ??
+                LocalRuntimeController.instance.refreshLiveConnection(
+                  captured,
+                ));
+        if (!mounted || !identical(_connection, captured)) return;
+        if (current != null &&
+            (current.port != captured.port ||
+                current.deploymentToken != captured.deploymentToken)) {
+          _connection = current;
+          _rotateEmbeddedClient(closeOld: widget.dashboardClient == null);
+          return;
+        }
+      } catch (_) {
+        // The bounded poll below retains the existing retry/failure behavior.
+      }
     }
     _consumeReturn();
     final generation = _generation;

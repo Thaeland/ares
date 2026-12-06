@@ -214,9 +214,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
           MaterialPageRoute(
             builder: (_) => ProviderBrowserOAuthScreen(
               connection: widget.connection,
-              dashboardClient: widget.browserClientFactory?.call(
-                widget.connection,
-              ),
+              clientFactory: widget.browserClientFactory,
               provider: provider,
               openBrowser: widget.openBrowser,
             ),
