@@ -146,6 +146,10 @@ android {
            // key.properties file is supplied.
            if (keystorePath.exists()) {
                signingConfig = signingConfigs.getByName("release")
+           } else if (localRuntime) {
+               // Pre-store test APK only. It stays on the side-by-side id and
+               // uses the debug certificate so a phone can install it.
+               signingConfig = signingConfigs.getByName("debug")
            }
        }
    }
@@ -185,10 +189,10 @@ android {
 }
 
 // No profile fallback, signed preview, or debug build with the production package.
-// Experimental local-runtime builds are strictly debug-only (never release/signed).
+// The side-by-side local runtime may be built as release for a pre-store test.
+// Store submission still uses the production package and the release key.
 androidComponents.beforeVariants { variant ->
     if (parked && variant.buildType != (if (parkedPlay) "release" else "debug")) variant.enable = false
-    if (localRuntime && variant.buildType != "debug") variant.enable = false
 }
 
 kotlin {
