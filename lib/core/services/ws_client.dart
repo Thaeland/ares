@@ -592,10 +592,14 @@ class WsClient {
       ..._customHeaders,
       ...accessHeaders,
     };
-    // Ticket-bearing upgrades require a no-redirect client even without mTLS.
+    // Ticket-bearing upgrades, mTLS, custom headers, and extra trust anchors
+    // (such as Android user-installed CAs) must go through TlsClientFactory.
     // Preserve platform trust and the exact configured client identity.
     final customClient =
-        useProtocol || _clientCertificate != null || upgradeHeaders.isNotEmpty
+        useProtocol ||
+            _clientCertificate != null ||
+            upgradeHeaders.isNotEmpty ||
+            _tlsClientFactory.hasCustomTrustAnchors
         ? _UpgradeClient(_tlsClientFactory.createHttpClient(_clientCertificate))
         : null;
     final dial = debugDial;

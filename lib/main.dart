@@ -42,6 +42,7 @@ import 'core/desktop/desktop_integration.dart';
 import 'core/desktop/desktop_os.dart';
 import 'core/desktop/quick_entry.dart' show quickEntryMarker;
 import 'core/desktop/quick_entry_window.dart';
+import 'core/services/android_user_ca_store.dart';
 import 'core/services/locale_preference.dart';
 import 'core/services/lan_discovery_service.dart';
 import 'core/services/text_size_preference.dart';
@@ -165,6 +166,7 @@ class _StartupAppState extends State<StartupApp> {
       }(),
       _shareIntents.initialize(),
       _launchIntents.initialize(),
+      AndroidUserCaStore.load(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -609,6 +611,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _background = false;
+      unawaited(AndroidUserCaStore.load());
       _restoreNormalSessions();
       if (_rootFrameReady) {
         if (!_backgroundPolicyReady) unawaited(_loadBackgroundPolicy());

@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var deepLinkReady = false
     private var attachmentPdfPreview: AttachmentPdfPreview? = null
     private var attachmentFileSaver: AttachmentFileSaver? = null
+    private var androidUserCaStore: AndroidUserCaStore? = null
     private var handsFreeVoice: HandsFreeVoicePlugin? = null
     private var localRuntimeBridge: LocalRuntimeBridgeHandle? = null
 
@@ -102,6 +103,8 @@ class MainActivity : FlutterActivity() {
         }
         attachmentFileSaver?.close()
         attachmentFileSaver = AttachmentFileSaver(this, flutterEngine.dartExecutor.binaryMessenger)
+        androidUserCaStore?.close()
+        androidUserCaStore = AndroidUserCaStore(flutterEngine.dartExecutor.binaryMessenger)
         BackgroundWorkPlatform.install(this, flutterEngine.dartExecutor.binaryMessenger)
         MobilePushPlugin.install(flutterEngine)
         if (!BuildConfig.PARKED_AUTOMOTIVE) {
@@ -179,6 +182,8 @@ class MainActivity : FlutterActivity() {
         deepLinkChannel?.setMethodCallHandler(null)
         deepLinkChannel = null
         deepLinkReady = false
+        androidUserCaStore?.close()
+        androidUserCaStore = null
         handsFreeVoice?.setForeground(false)
         handsFreeVoice = null
         localRuntimeBridge?.detach(isFinishing = isFinishing)
@@ -203,6 +208,8 @@ class MainActivity : FlutterActivity() {
         attachmentPdfPreview = null
         attachmentFileSaver?.close()
         attachmentFileSaver = null
+        androidUserCaStore?.close()
+        androidUserCaStore = null
         // Finishing with Back removes the Activity without calling the
         // service's onTaskRemoved. Stop natively before the Flutter engine
         // tears down: Dart's async "stop" message can otherwise be lost,
