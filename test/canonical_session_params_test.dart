@@ -72,7 +72,11 @@ Future<HttpServer> _gatewayServer({
     ws.listen((raw) {
       final frame = jsonDecode(raw as String) as Map<String, dynamic>;
       final method = frame['method'];
-      if (method != 'session.create' && method != 'session.resume') return;
+      if (method != 'session.create' &&
+          method != 'session.resume' &&
+          method != 'prompt.submit') {
+        return;
+      }
       final params = Map<String, dynamic>.from(frame['params'] as Map);
       recorded.add({'method': method, ...params});
       final id = frame['id'];
@@ -99,6 +103,20 @@ Future<HttpServer> _gatewayServer({
         );
         return;
       }
+      if (method == 'prompt.submit') {
+        ws.add(
+          jsonEncode({
+            'jsonrpc': '2.0',
+            'id': id,
+            'result': {
+              'submission_id': params['submission_id'],
+              'session_id': params['session_id'],
+              'status': 'started',
+            },
+          }),
+        );
+        return;
+      }
       ws.add(
         jsonEncode({
           'jsonrpc': '2.0',
@@ -114,6 +132,20 @@ Future<HttpServer> _gatewayServer({
     });
   });
   return server;
+}
+
+/// The retained WAL owner requires the same connected socket as production.
+Future<WsClient> _connectedSocket({required bool authority}) async {
+  final server = await _gatewayServer(
+    authority: authority,
+    recorded: <Map<String, dynamic>>[],
+  );
+  addTearDown(() => server.close(force: true));
+  final client = WsClient('http://127.0.0.1:${server.port}');
+  addTearDown(client.close);
+  await client.connect().timeout(const Duration(seconds: 5));
+  await client.waitForGatewayReady().timeout(const Duration(seconds: 5));
+  return client;
 }
 
 class _RecordedCall {
@@ -337,8 +369,10 @@ void main() {
     test(
       'new chat creates with a canonical source on authority gateways',
       () async {
+        final liveSocket = await _connectedSocket(authority: true);
         final gateway = _FakeGateway(
           _connection(),
+          liveSocket: liveSocket,
           ready: const {
             'params': {
               'type': 'gateway.ready',
@@ -365,6 +399,7 @@ void main() {
     test(
       'opening a chat resumes without inline_images on authority gateways',
       () async {
+        final liveSocket = await _connectedSocket(authority: true);
         final httpClient = _mockHttp();
         final dashboard = DashboardClient(
           host: '10.0.0.5',
@@ -374,6 +409,7 @@ void main() {
         final gateway = _FakeGateway(
           _connection(),
           dashboard: dashboard,
+          liveSocket: liveSocket,
           ready: const {
             'params': {
               'type': 'gateway.ready',
@@ -465,6 +501,7 @@ void main() {
     test(
       'legacy gateways keep desktop create and inline_images resume',
       () async {
+        final liveSocket = await _connectedSocket(authority: false);
         final httpClient = _mockHttp();
         final dashboard = DashboardClient(
           host: '10.0.0.5',
@@ -474,6 +511,7 @@ void main() {
         final gateway = _FakeGateway(
           _connection(),
           dashboard: dashboard,
+          liveSocket: liveSocket,
           ready: const {'replay_epoch': 'e1'},
           onCall: (method, params) async {
             if (method == 'session.create') {

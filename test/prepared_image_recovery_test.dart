@@ -177,6 +177,25 @@ class _LoopbackGateway {
     }
     await _server.close(force: true);
   }
+
+  /// NextGen's visible turn ends on the gateway event, independently of the
+  /// retained owner's admission recovery and WAL settlement.
+  void endTurn() {
+    for (final socket in _sockets) {
+      if (socket.readyState != WebSocket.open) continue;
+      socket.add(
+        jsonEncode({
+          'jsonrpc': '2.0',
+          'method': 'event',
+          'params': {
+            'type': 'turn.end',
+            'session_id': 'rt',
+            'payload': const <String, dynamic>{},
+          },
+        }),
+      );
+    }
+  }
 }
 
 class _GatedPending extends NormalGatewayPendingStore {
@@ -574,6 +593,7 @@ void main() {
         expect(removed, isNull);
         final copies = (await store.restore(entry, () => true))!;
         expect(g.calls, hasLength(1));
+        g.endTurn();
         for (var i = 0; i < 200 && chat.running; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
@@ -679,6 +699,7 @@ void main() {
       expect(live.calls, hasLength(1));
       live.serverRunning = false;
       live.gateway.stockOwner().session.findChat('stored')!.requestRecovery();
+      live.endTurn();
       for (var i = 0; i < 200 && liveChat.running; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }

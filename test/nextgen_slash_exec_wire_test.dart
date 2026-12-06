@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/utils/android_prompt_context.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/data/slash_exec.dart';
@@ -29,8 +30,10 @@ SavedConnection _connection() => SavedConnection(
 /// A reply frame body, or null to never answer.
 typedef _Reply = Map<String, dynamic>? Function(Map<String, dynamic> params);
 
-/// Loopback gateway: records every request frame and answers from [replies]
-/// (`{'result': …}` or `{'error': …}`), or `{}` for anything else.
+/// Loopback gateway: records command-path request frames and answers from
+/// [replies] (`{'result': …}` or `{'error': …}`), or `{}` for anything else.
+/// Auxiliary resume/control/catalog/config RPCs remain operational but are not
+/// part of the command sequence asserted by this suite.
 final _serverSockets = Expando<List<WebSocket>>('server sockets');
 
 /// Drops every upgraded socket [server] accepted (closing the server alone
@@ -65,7 +68,13 @@ Future<(HttpServer, List<Map<String, dynamic>>)> _server(
       final frame = jsonDecode(raw as String) as Map<String, dynamic>;
       final id = frame['id'];
       if (id == null) return;
-      frames.add(frame);
+      if (const {
+        'slash.exec',
+        'command.dispatch',
+        'prompt.submit',
+      }.contains(frame['method'])) {
+        frames.add(frame);
+      }
       final params = Map<String, dynamic>.from(frame['params'] as Map);
       final handler = replies[frame['method']];
       final reply = handler == null ? {'result': {}} : handler(params);
@@ -128,11 +137,21 @@ void main() {
   Future<(NgChatController, _LiveGateway, List<Map<String, dynamic>>)> open(
     Map<String, _Reply> replies,
   ) async {
-    final (server, frames) = await _server(replies);
+    final (server, frames) = await _server({
+      'session.resume': (p) => {
+        'result': {
+          'session_id': 'rt-1',
+          'stored_session_id': 'stored-1',
+          'running': false,
+          'status': 'idle',
+        },
+      },
+      ...replies,
+    });
     final ws = await _socket(server);
     final gateway = _LiveGateway(ws);
-    final chat = NgChatController(gateway, sessionId: 'stored-1')
-      ..runtimeId = 'rt-1';
+    final chat = NgChatController(gateway, sessionId: 'stored-1');
+    await chat.open();
     addTearDown(() async {
       chat.dispose();
       gateway.dispose();
@@ -199,7 +218,10 @@ void main() {
       'arg': 'the diff',
       'profile': 'work',
     });
-    expect(frames[2]['params']['text'], 'SKILL BODY');
+    expect(
+      frames[2]['params']['text'],
+      AndroidPromptContext.forModel('SKILL BODY'),
+    );
     expect(frames[2]['params']['profile'], 'work');
     final bubble = chat.items.whereType<NgUserItem>().single;
     expect(bubble.text, '/review the diff');
