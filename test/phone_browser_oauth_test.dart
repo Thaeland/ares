@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/l10n/l10n.dart';
 import 'package:hermes_android/core/models/provider_browser_oauth.dart';
+import 'package:hermes_android/core/models/provider_oauth.dart';
+import 'package:hermes_android/core/screens/provider_browser_oauth_screen.dart';
 import 'package:hermes_android/core/screens/provider_oauth_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_deeplink.dart';
@@ -277,6 +279,55 @@ void main() {
       expect(route.closes, 0);
       expect(parent.closes, 1);
       route.close();
+    },
+  );
+
+  testWidgets(
+    'embedded endpoint rotation preserves the session and resumes on the new client',
+    (tester) async {
+      final oldClient = pkceClient()..submitFailures = 1;
+      final newClient = pkceClient()
+        ..loggedIn = true
+        ..pollStatus = 'approved';
+      const provider = OAuthProvider(
+        id: 'example-pkce',
+        name: 'Example PKCE',
+        flow: 'pkce',
+      );
+      Widget screen(SavedConnection connection, DashboardClient client) =>
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ProviderBrowserOAuthScreen(
+              connection: connection,
+              dashboardClient: client,
+              provider: provider,
+            ),
+          );
+
+      await tester.pumpWidget(screen(localConnection, oldClient));
+      await tester.pump();
+      expect(oldClient.starts, 1);
+      HermesDeepLinkService.shared.handleRawLink(
+        'hermes://oauth/callback?session=pkce-session&code=before-rotation&state=fixture',
+      );
+      await tester.pump();
+      expect(oldClient.submissions, hasLength(1));
+
+      await tester.pumpWidget(
+        screen(localConnection.copyWith(port: 8643), newClient),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(oldClient.cancels, 0);
+      expect(newClient.starts, 0);
+      expect(newClient.polls, 1);
+      expect(newClient.models, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      oldClient.close();
+      newClient.close();
     },
   );
 

@@ -171,10 +171,17 @@ def start_pkce():
         return {{}}
     return {{"session": session, "on_complete": on_complete}}
 
+def account_status():
+    from agent.credential_pool import load_pool
+    entries = load_pool({PROVIDER!r}).entries()
+    return {{"logged_in": bool(entries), "source": "manual:loopback_pkce",
+             "source_label": "Scripted phone OAuth", "has_refresh_token": bool(entries)}}
+
 register_provider(ProviderProfile(
     name={PROVIDER!r}, display_name="Ares OAuth Fixture", description="Scripted on-device OAuth test",
     auth_type="oauth_external", base_url={inference_base!r} + "/v1", fallback_models=({MODEL!r},),
-    account_card={{"name": "Ares OAuth Fixture", "flow": "pkce"}}, start_pkce_login=start_pkce))
+    account_card={{"name": "Ares OAuth Fixture", "flow": "pkce"}}, account_status=account_status,
+    start_pkce_login=start_pkce))
 ''', encoding="utf-8")
 
 
