@@ -30,6 +30,23 @@ Phone use, background cloud work, and the saved-login return after provider
 sign-in are in this build. Not published to the stores yet. See the
 [5.1.0 release notes](docs/releases/5.1.0.md).
 
+## [5.0.6] - 2026-12-05
+
+Android-only patch `5.0.6+5006` for Play phone packaging compliance. No Apple
+or Windows release is needed: their native packaging and app behaviour are
+unchanged. The separate parked Android Automotive OS packaging is unchanged.
+
+### Fixed
+
+- Remove Android Auto projection metadata and its receiver from the Play phone
+  bundle because Ares is not a permitted Android Auto app category. Keep phone
+  notifications, taps, replies and mark-as-read through a private phone receiver
+  using the same sealed action validation, without car notification extensions.
+  Default/GitHub Android Auto support is unchanged.
+- The mobile Play bundle verifier now refuses Android Auto declarations; the
+  parked Automotive verifier keeps its existing requirements.
+- Add Android-only What's new notes in every app language.
+
 ## [5.0.5] - 2026-12-04
 
 Patch release `5.0.5+5005`, with release APK codes `50051`, `50052` and

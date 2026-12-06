@@ -25722,6 +25722,12 @@ abstract class AppLocalizations {
   /// **'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.'**
   String get whats_new_510_nextgen;
 
+  /// No description provided for @whats_new_506_play_packaging.
+  ///
+  /// In en, this message translates to:
+  /// **'The Play phone build no longer includes Android Auto support.'**
+  String get whats_new_506_play_packaging;
+
   /// No description provided for @whats_new_505_context_meter.
   ///
   /// In en, this message translates to:

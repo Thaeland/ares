@@ -60,9 +60,7 @@ class VerifyPlayBundleTest(unittest.TestCase):
         else:
             for name in ('RECORD_AUDIO', 'POST_NOTIFICATIONS'):
                 ET.SubElement(root, 'uses-permission', {a+'name': 'android.permission.'+name})
-            for name in ('application', 'notification.SmallIcon'):
-                ET.SubElement(app, 'meta-data', {a+'name': 'com.google.android.gms.car.'+name})
-            ET.SubElement(app, 'receiver', {a+'name': '.AutoMessageReceiver', a+'exported': 'false'})
+            ET.SubElement(app, 'receiver', {a+'name': '.PhoneMessageReceiver', a+'exported': 'false'})
         return root
 
     def pack(self, root):
@@ -106,10 +104,65 @@ class VerifyPlayBundleTest(unittest.TestCase):
                 if bad == 'sdk': child(root, 'uses-sdk').set(v.A+'targetSdkVersion', '34')
                 self.pack(root)
                 with self.assertRaises(ValueError): self.verify(True)
+
+    def test_previous_phone_manifest_with_android_auto_is_rejected(self):
+        # Exact projection declarations from the pre-5.0.6 mobile fixture.
         root = self.manifest(False)
-        child(root, 'application').remove(child(root, './application/receiver'))
+        app = child(root, 'application')
+        app.remove(child(app, 'receiver'))
+        for name in ('application', 'notification.SmallIcon'):
+            ET.SubElement(app, 'meta-data', {v.A+'name': 'com.google.android.gms.car.'+name})
+        ET.SubElement(app, 'receiver', {v.A+'name': '.AutoMessageReceiver', v.A+'exported': 'false'})
         self.pack(root)
-        with self.assertRaisesRegex(ValueError, 'reply receiver'): self.verify(False)
+        with self.assertRaisesRegex(ValueError, 'Android Auto'):
+            self.verify(False)
+
+    def test_each_android_auto_declaration_is_rejected_independently(self):
+        declarations = [
+            ('meta-data', 'com.google.android.gms.car.application'),
+            ('meta-data', 'com.google.android.gms.car.notification.SmallIcon'),
+            ('meta-data', 'com.google.android.gms.car.futureMetadata'),
+            ('receiver', '.AutoMessageReceiver'),
+            ('receiver', v.PLAY_PACKAGE + '.AutoMessageReceiver'),
+            ('service', '.CarService'),
+            ('receiver', 'android.support.car.CarReceiver'),
+            ('category', 'androidx.car.app.category.MESSAGING'),
+        ]
+        for tag, name in declarations:
+            with self.subTest(tag=tag, name=name):
+                root = self.manifest(False)
+                item = ET.SubElement(child(root, 'application'), tag, {v.A+'name': name})
+                if tag == 'service':
+                    intent = ET.SubElement(item, 'intent-filter')
+                    ET.SubElement(intent, 'action', {v.A+'name': 'androidx.car.app.CarAppService'})
+                self.pack(root)
+                with self.assertRaisesRegex(ValueError, 'Android Auto'):
+                    self.verify(False)
+
+    def test_phone_overlay_removes_every_main_auto_declaration(self):
+        tools = '{http://schemas.android.com/tools}'
+        main = ET.parse(ROOT / 'android/app/src/main/AndroidManifest.xml').getroot()
+        overlay = ET.parse(ROOT / 'android/app/src/play/AndroidManifest.xml').getroot()
+        app = child(overlay, 'application')
+        for item in child(main, 'application'):
+            name = item.get(v.A+'name', '')
+            if name.startswith('com.google.android.gms.car.') or name.endswith('.AutoMessageReceiver'):
+                removal = child(app, f"{item.tag}[@{v.A}name='{item.get(v.A+'name')}']")
+                self.assertEqual(removal.get(tools+'node'), 'remove')
+        phone = child(app, f"receiver[@{v.A}name='.PhoneMessageReceiver']")
+        self.assertEqual(phone.get(v.A+'exported'), 'false')
+
+    def test_mobile_phone_reply_receiver_must_be_private_and_present(self):
+        for missing in (True, False):
+            root = self.manifest(False)
+            app = child(root, 'application')
+            if missing:
+                app.remove(child(app, 'receiver'))
+            else:
+                child(app, 'receiver').set(v.A+'exported', 'true')
+            self.pack(root)
+            with self.assertRaisesRegex(ValueError, 'private phone reply receiver'):
+                self.verify(False)
 
     def test_update_install_authority_rejected_on_both_tracks(self):
         for car in (True, False):

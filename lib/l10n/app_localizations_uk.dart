@@ -15906,6 +15906,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'NextGen is now the only interface. Classic is gone. Hermes can run on this phone, with or without a downloaded model, and you can connect the cloud providers Hermes already supports. Chats can use tools, keep working in the background, and control the phone when you turn Phone use on.';
 
   @override
+  String get whats_new_506_play_packaging =>
+      'Версія для телефонів із Play більше не підтримує Android Auto.';
+
+  @override
   String get whats_new_505_context_meter =>
       'Постійний індикатор контексту в реальному часі поруч із полем введення в Classic і NextGen. Показує поточне заповнення вікна контексту у відсотках (зелений, бурштиновий або червоний у міру заповнення, ~ для оцінок і — коли дані недоступні) і відкриває розбивку за категоріями після натискання.';
 

@@ -8305,6 +8305,7 @@
   "whats_new_dismiss": "知道了",
   "whats_new_501_sidebar": "從左邊緣滑動返回現在會開啟側邊欄並保持開啟。",
   "whats_new_501_popup": "每次更新後，Ares 現在會顯示更新內容。",
+  "whats_new_506_play_packaging": "Play 手機版不再包含 Android Auto 支援。",
   "whats_new_505_context_meter": "Classic 與 NextGen 輸入框旁新增常駐即時上下文用量條。以百分比顯示目前上下文視窗使用率（隨使用量升高依序顯示綠、琥珀、紅，估算值加上 ~，無法取得時顯示 —），點按即可展開分類明細。",
   "whats_new_504_profiles": "在支援列出設定檔的 Dashboard 主機上，可透過單一登入在 Classic 與 NextGen 中直接切換伺服器設定檔。草稿、釘選、專案、未讀狀態與回合復原均依設定檔隔離，同時保留進行中的回合與通知來源。",
   "whats_new_503_dictation": "語音輸入結束後，文字會保留在草稿中。選擇「繼續」來補充內容，準備好後再傳送。語音服務仍可能在短暫停頓後停止。",

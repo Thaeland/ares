@@ -81,6 +81,23 @@ jobs:
       - name: Run native lifecycle, voice ownership and push tests
         working-directory: android
         run: gradle :app:testDebugUnitTest :flutter_tts:testDebugUnitTest --no-daemon --stacktrace
+      - name: Preserve default native result XML
+        run: |
+          mkdir -p build/native-default
+          cp -R build/app/test-results/testDebugUnitTest build/native-default/app
+          cp -R build/flutter_tts/test-results/testDebugUnitTest build/native-default/flutter_tts
+      - name: Run Play phone notification actions without Android Auto
+        working-directory: android
+        env:
+          ARES_PLAY_BUILD: 'true'
+        # AGP exposes only the debug unit-test component here. The Play define
+        # exercises PLAY_BUILD branches; the signed AAB verifier separately
+        # checks the actual release manifest and private phone receiver.
+        run: >-
+          gradle :app:testDebugUnitTest
+          --tests com.hermesagent.hermes_android.HermesAutoNotificationsTest
+          -Pdart-defines=QVJFU19QTEFZX0JVSUxEPXRydWU=
+          --no-daemon --stacktrace
       - name: Preserve native test reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -89,6 +106,7 @@ jobs:
           path: |
             build/app/reports/tests/testDebugUnitTest
             build/app/test-results/testDebugUnitTest
+            build/native-default
             build/flutter_tts/reports/tests/testDebugUnitTest
             build/flutter_tts/test-results/testDebugUnitTest
           if-no-files-found: warn

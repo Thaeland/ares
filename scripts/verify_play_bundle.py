@@ -71,10 +71,14 @@ def _manifest(root: ET.Element, version: str, code: int, automotive: bool) -> No
         raise ValueError("mobile Play manifest must retain minSdk 24")
     if not {"android.permission.RECORD_AUDIO", "android.permission.POST_NOTIFICATIONS"} <= permissions:
         raise ValueError("mobile Play manifest lost the phone microphone/notification permissions")
-    required_metadata = {"com.google.android.gms.car.application", "com.google.android.gms.car.notification.SmallIcon"}
-    if not required_metadata <= {item.get(A + "name") for item in app.findall("meta-data")}:
-        raise ValueError("mobile Play manifest lost Android Auto projection metadata")
-    if not any(item.get(A + "name") in (".AutoMessageReceiver", PLAY_PACKAGE + ".AutoMessageReceiver")
+    # Reject projection declarations wherever a dependency places them (including
+    # component metadata), not only the two keys formerly present in main.
+    for item in app.iter():
+        name = item.get(A + "name", "")
+        if (name.startswith(("com.google.android.gms.car.", "androidx.car.app.", "android.support.car."))
+                or item.tag in ("receiver", "service") and name.endswith(".AutoMessageReceiver")):
+            raise ValueError(f"mobile Play manifest declares Android Auto: {name}")
+    if not any(item.get(A + "name") in (".PhoneMessageReceiver", PLAY_PACKAGE + ".PhoneMessageReceiver")
                and item.get(A + "exported") == "false" for item in app.findall("receiver")):
         raise ValueError("mobile Play manifest lost its private phone reply receiver")
 

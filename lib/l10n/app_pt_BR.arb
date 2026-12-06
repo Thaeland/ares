@@ -7347,6 +7347,7 @@
   "whats_new_dismiss": "Entendi",
   "whats_new_501_sidebar": "O gesto de voltar a partir da borda esquerda agora abre a barra lateral e a mantém aberta.",
   "whats_new_501_popup": "Após cada atualização, o Ares agora mostra o que mudou.",
+  "whats_new_506_play_packaging": "A versão para celulares do Play não inclui mais suporte ao Android Auto.",
   "whats_new_505_context_meter": "Medidor de contexto em tempo real sempre visível perto da caixa de mensagem no Classic e no NextGen. Mostra o uso atual da janela de contexto em porcentagem (verde, âmbar ou vermelho conforme enche, ~ para estimativas e — quando indisponível) e abre o detalhamento por categorias ao tocar.",
   "whats_new_504_profiles": "Troque de perfil do servidor diretamente no Classic e no NextGen a partir de um único login em servidores com Dashboard que listem perfis. Rascunhos, conversas fixadas, projetos, status de não lidas e recuperação ficam separados por perfil, preservando turnos em andamento e a origem das notificações.",
   "whats_new_503_dictation": "Quando o ditado termina, o texto fica no rascunho. Escolha Continuar para adicionar mais e envie quando quiser. O serviço de voz ainda pode parar após uma pausa curta.",

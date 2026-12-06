@@ -15,10 +15,10 @@ void main() {
       expect(match!.group(1), '5.1.0');
       final baseCode = int.parse(match.group(2)!);
       expect(baseCode, 5100);
-      expect(baseCode, greaterThan(5005));
-      // Every split must upgrade the highest 5.0.5 split.
+      expect(baseCode, greaterThan(5006));
+      // Every split must upgrade the highest published 5.0.6 split.
       for (final abiCode in [1, 2, 3]) {
-        expect(baseCode * 10 + abiCode, greaterThan(50053));
+        expect(baseCode * 10 + abiCode, greaterThan(50063));
       }
       expect(
         [
