@@ -162,7 +162,7 @@ class _BrowserState extends State<_Browser> {
       actions: [
         IconButton(
           key: const Key('ng-unassigned-refresh'),
-          onPressed: _loading ? null : () => _load(),
+          onPressed: () => _load(),
           icon: const Icon(Icons.refresh),
         ),
       ],

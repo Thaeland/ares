@@ -642,7 +642,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'queued explicit refreshes share one trailing physical read and await its completion',
+    'held explicit refreshes own physical reads and await their completion',
     (tester) async {
       final w = _Wire();
       final f = await w.mount(tester);
@@ -656,11 +656,13 @@ void main() {
       final first = f.model.refresh();
       await pumpNgD5(tester);
       final a = f.model.refresh();
+      await pumpNgD5(tester);
       final b = f.model.refresh();
-      expect(identical(a, b), isTrue);
+      expect(identical(a, b), isFalse);
       var done = false;
       unawaited(a.then((_) => done = true));
-      expect(n, 1);
+      await pumpNgD5(tester);
+      expect(n, 3);
       expect(done, isFalse);
       old.complete(
         _json({
@@ -669,7 +671,6 @@ void main() {
         }),
       );
       await pumpNgD5(tester);
-      expect(n, 2);
       expect(done, isFalse);
       fresh.complete(
         _json({
@@ -682,7 +683,7 @@ void main() {
       await b;
       await pumpNgD5(tester);
       expect(done, isTrue);
-      expect(n, 2);
+      expect(n, 3);
       expect(find.text('Confirmed new title'), findsOneWidget);
     },
   );

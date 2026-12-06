@@ -179,6 +179,22 @@ class NgSessionsModel extends ChangeNotifier {
     excerpts = {for (final h in matches) h.session.id: h.snippet};
   }
 
+  void _projectLocalSearch() {
+    final needle = query.toLowerCase();
+    sessions = [
+      for (final row in _browseRows)
+        if (!row.isUntitledCronShell &&
+            !row.archived &&
+            [
+              row.title,
+              row.preview,
+              row.model,
+            ].any((value) => value.toLowerCase().contains(needle)))
+          row,
+    ];
+    excerpts = {};
+  }
+
   bool _browsingCrons = false;
   bool? _showSubagents;
 
@@ -348,28 +364,43 @@ class NgSessionsModel extends ChangeNotifier {
   int _generation = 0;
   Future<void>? _refreshing;
   bool _refreshPending = false;
+  bool _refreshDispatched = false;
 
-  /// Coalesces bursts from lifecycle, drawer and socket events into one active
-  /// request and at most one trailing request with the latest query.
+  /// Calls arriving before physical dispatch share one operation and one
+  /// trailing read. Once a request is held by the server, a new refresh owns a
+  /// fresh generation and physical read instead of borrowing that older I/O.
   Future<void> refresh() {
-    _refreshPending = true;
-    return _refreshing ??= _drainRefreshes();
-  }
-
-  Future<void> _drainRefreshes() async {
-    try {
-      while (_refreshPending) {
-        _refreshPending = false;
-        await _refreshOnce();
-      }
-    } finally {
-      _refreshing = null;
+    final current = _refreshing;
+    if (current != null && !_refreshDispatched) {
+      _refreshPending = true;
+      return current;
     }
+    _refreshPending = false;
+    _refreshDispatched = false;
+    late final Future<void> operation;
+    operation = _runRefresh(++_generation).whenComplete(() {
+      if (identical(_refreshing, operation)) {
+        _refreshing = null;
+        _refreshDispatched = false;
+      }
+    });
+    _refreshing = operation;
+    return operation;
   }
 
-  Future<void> _refreshOnce() async {
-    final generation = ++_generation;
+  Future<void> _runRefresh(int generation) async {
+    await _refreshOnce(generation);
+    if (generation != _generation || !_refreshPending) return;
+    _refreshPending = false;
+    await _refreshOnce(++_generation);
+  }
+
+  Future<void> _refreshOnce(int generation) async {
     _removedDuringRead = {};
+    void beforePhysicalRead() {
+      if (generation == _generation) _refreshDispatched = true;
+    }
+
     final api = scope.gateway.sessionApi;
     final access = searchAccess;
     final gateway = scope.gateway;
@@ -388,12 +419,7 @@ class NgSessionsModel extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      if (query.isNotEmpty) {
-        if (!searchAccess.value) {
-          _projectSearch(const []);
-          hasMore = false;
-          return;
-        }
+      if (query.isNotEmpty && searchAccess.value) {
         if (!maySearch()) return;
         var effectiveQuery = originalQuery;
         if (requestMode == SessionSearchMode.ai) {
@@ -410,6 +436,7 @@ class NgSessionsModel extends ChangeNotifier {
           if (!maySearch()) return;
         }
         // Search is one server-side read; it does not page.
+        beforePhysicalRead();
         final page = api is DashboardApiClient
             ? await api.getSessionsPage(
                 limit: _pageSize,
@@ -451,16 +478,22 @@ class NgSessionsModel extends ChangeNotifier {
         var pages = 0;
         var more = false;
         void publish() {
-          _browseRows = sessions = [
+          _browseRows = [
             for (final row in collected)
               if (!_removed(row)) _localReplacements[row.id] ?? row,
           ];
+          if (originalQuery.isNotEmpty) {
+            _projectLocalSearch();
+          } else {
+            sessions = _browseRows;
+          }
           _serverOffset = offset;
           hasMore = more;
           notifyListeners();
         }
 
         while (pages < _maxRefreshPages) {
+          beforePhysicalRead();
           final page = api is DashboardApiClient
               ? await api.getSessionsPage(
                   limit: _pageSize,
@@ -512,8 +545,14 @@ class NgSessionsModel extends ChangeNotifier {
       }
     } catch (e) {
       if (generation != _generation) return;
-      if (query.isNotEmpty) _projectSearch(const []);
-      error = query.isEmpty
+      if (query.isNotEmpty) {
+        if (searchAccess.value) {
+          _projectSearch(const []);
+        } else {
+          _projectLocalSearch();
+        }
+      }
+      error = query.isEmpty || !searchAccess.value
           ? '$e'.replaceFirst('Exception: ', '')
           : e is AiSearchRewriteException
           ? e.message
@@ -589,8 +628,10 @@ class NgSessionsModel extends ChangeNotifier {
     if (query.isEmpty) {
       sessions = _browseRows;
       excerpts = {};
-    } else {
+    } else if (searchAccess.value) {
       _projectSearch(const []);
+    } else {
+      _projectLocalSearch();
     }
     notifyListeners();
     _debounce?.cancel();
@@ -1176,9 +1217,21 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                           (widget.model.query.isNotEmpty || all.isEmpty))
                         Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Text(
-                            widget.model.error!,
-                            style: NgType.bodySmall.copyWith(color: c.danger),
+                          child: Column(
+                            children: [
+                              Text(
+                                widget.model.error!,
+                                style: NgType.bodySmall.copyWith(
+                                  color: c.danger,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: widget.model.loading
+                                    ? null
+                                    : widget.model.refresh,
+                                child: Text(context.sharedL10n.retry),
+                              ),
+                            ],
                           ),
                         )
                       else if (!widget.model.loading && filtered.isEmpty)

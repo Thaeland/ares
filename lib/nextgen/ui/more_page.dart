@@ -756,7 +756,8 @@ class _NgArchivedPageState extends State<NgArchivedPage>
     final indices = <String, int>{};
     var offset = 0;
     for (var page = 0; page < 5; page++) {
-      final data = await gateway.dashboard.apiGet(
+      final response = await gateway.dashboard.apiRequest(
+        'GET',
         'sessions',
         queryParameters: {
           'archived': 'only',
@@ -766,6 +767,18 @@ class _NgArchivedPageState extends State<NgArchivedPage>
           'profile': ?gateway.profile,
         },
       );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw DashboardRequestException(
+          response.statusCode,
+          dashboardErrorMessage(response),
+        );
+      }
+      final decoded = response.body.trim().isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(response.body);
+      final data = decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
       final raw = data['sessions'] ?? data['data'];
       final pageRows = [
         for (final row in raw is List ? raw : const [])
@@ -789,7 +802,7 @@ class _NgArchivedPageState extends State<NgArchivedPage>
 
   Future<void> _load() async {
     final gateway = _gateway;
-    if (!mounted || _loading || gateway == null) return;
+    if (!mounted || gateway == null) return;
     final generation = ++_generation;
     _loading = true;
     try {
@@ -840,63 +853,66 @@ class _NgArchivedPageState extends State<NgArchivedPage>
     );
     return NgPage(
       title: ngL.ng_archived,
-      body: rows == null && _error == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Text(
-                          ngL.ng_couldn_t_load_archived_chats,
-                          style: NgType.body.copyWith(color: c.danger),
-                        ),
-                        Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: NgType.bodySmall.copyWith(color: c.text3),
-                        ),
-                        retry,
-                      ],
-                    ),
-                  ),
-                if (rows != null && rows.isNotEmpty)
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                      itemCount: rows.length,
-                      itemBuilder: (context, i) {
-                        final s = rows[i];
-                        return NgRow(
-                          icon: Icons.chat_bubble_outline,
-                          title: ngSessionTitle(s),
-                          subtitle: ngWhen(ngSessionTime(s)),
-                          trailing: TextButton(
-                            onPressed: () => _restore(s),
-                            child: Text(
-                              ngL.ng_restore,
-                              style: TextStyle(color: c.accentText),
-                            ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: rows == null && _error == null
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          Text(
+                            ngL.ng_couldn_t_load_archived_chats,
+                            style: NgType.body.copyWith(color: c.danger),
                           ),
-                          onTap: () {
-                            Navigator.of(context).popUntil((r) => r.isFirst);
-                            widget.onOpenSession(s);
-                          },
-                        );
-                      },
+                          Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: NgType.bodySmall.copyWith(color: c.text3),
+                          ),
+                          retry,
+                        ],
+                      ),
                     ),
-                  )
-                else if (_error == null)
-                  Expanded(
-                    child: NgEmpty(
-                      icon: Icons.archive_outlined,
-                      title: ngL.ng_nothing_archived,
+                  if (rows != null && rows.isNotEmpty)
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                        itemCount: rows.length,
+                        itemBuilder: (context, i) {
+                          final s = rows[i];
+                          return NgRow(
+                            icon: Icons.chat_bubble_outline,
+                            title: ngSessionTitle(s),
+                            subtitle: ngWhen(ngSessionTime(s)),
+                            trailing: TextButton(
+                              onPressed: () => _restore(s),
+                              child: Text(
+                                ngL.ng_restore,
+                                style: TextStyle(color: c.accentText),
+                              ),
+                            ),
+                            onTap: () {
+                              Navigator.of(context).popUntil((r) => r.isFirst);
+                              widget.onOpenSession(s);
+                            },
+                          );
+                        },
+                      ),
+                    )
+                  else if (_error == null)
+                    Expanded(
+                      child: NgEmpty(
+                        icon: Icons.archive_outlined,
+                        title: ngL.ng_nothing_archived,
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }

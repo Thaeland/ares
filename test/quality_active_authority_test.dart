@@ -46,7 +46,7 @@ void main() {
           active: MockClient((request) async {
             if (request.url.path != '/api/sessions') return _page([]);
             physicalReads++;
-            expect(request.headers['Authorization'], 'Bearer fixture-key');
+            expectSync(request.headers['Authorization'], 'Bearer fixture-key');
             if (holdNext) {
               holdNext = false;
               captured = List.of(rows);

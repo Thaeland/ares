@@ -425,7 +425,8 @@ void main() {
                 workspaceRow(
                   'archive-$i',
                   'Fresh archive $i',
-                  source: source,
+                  // The generic Archived route is the human archive; only
+                  // the active half of this fixture follows the Crons filter.
                   archived: true,
                 ),
             ];
