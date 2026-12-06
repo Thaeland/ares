@@ -156,7 +156,6 @@ void main() {
         ChatDensity.preferenceKey: density.storageValue,
       });
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       await _pumpChat(tester);
       // Colour/alignment replaces Classic's visible sender header, but it
       // cannot replace the speaker identity for someone using a screen reader.
@@ -169,6 +168,7 @@ void main() {
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());
+      semantics.dispose();
     });
   }
 }

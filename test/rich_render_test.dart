@@ -270,6 +270,9 @@ void main() {
       history: [
         {'role': 'assistant', 'content': _reply, 'completed': true},
       ],
+      widgetIntentSender: (prompt) async {
+        await gateway.call('prompt.submit', {'text': prompt});
+      },
     );
     final prompts = gateway.prompts;
     await fixture.pump(tester);

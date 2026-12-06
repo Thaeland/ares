@@ -176,6 +176,7 @@ class NgChatView extends StatefulWidget {
     this.onResume,
     this.onOpenCommandPalette,
     this.readAloudFactory,
+    this.widgetIntentSender,
     this.wakeController,
     this.voiceModeController,
     this.voiceLiveEngineFactory,
@@ -209,6 +210,10 @@ class NgChatView extends StatefulWidget {
   /// Test hook: supplies the read-aloud controller (e.g. a fake speaker).
   @visibleForTesting
   final NgReadAloud Function()? readAloudFactory;
+
+  /// Test hook: delivers a sandboxed widget prompt without a live transport.
+  @visibleForTesting
+  final Future<void> Function(String prompt)? widgetIntentSender;
 
   /// Test hook: overrides `chat.gateway.wakeWord`.
   @visibleForTesting
@@ -1351,12 +1356,8 @@ class _NgChatViewState extends State<NgChatView>
       final scope = context.getInheritedWidgetOfExactType<NgScope>();
       if (scope != null) {
         final prefs = scope.prefs;
-        if (prefs.containsKey(ChatDensity.preferenceKey)) {
-          ChatDensityStore(prefs).read();
-        }
-        if (prefs.containsKey(VerboseModePreferenceStore.storageKey)) {
-          VerboseModePreferenceStore.read(prefs);
-        }
+        ChatDensityStore(prefs).read();
+        VerboseModePreferenceStore.read(prefs);
       }
     }
     // ModalRoute makes this depend on visibility. As Classic's _revokeVoice:
@@ -4811,14 +4812,14 @@ class _NgChatViewState extends State<NgChatView>
             item: item,
             density: density,
             verbose: verbose,
-            showThinking: _reasoningExpansions[item.key] ?? false,
+            showThinking: _reasoningExpansions[item.key] ?? verbose,
             onToggleThinking: (next) =>
                 _pinExpansion(_reasoningExpansions, item.key, next),
-            showTools: _toolsGroupExpansions[item.key] ?? false,
+            showTools: _toolsGroupExpansions[item.key] ?? verbose,
             onToggleTools: (next) =>
                 _pinExpansion(_toolsGroupExpansions, item.key, next),
             isToolOpen: (toolId) =>
-                _toolRowExpansions['${item.key}:$toolId'] ?? false,
+                _toolRowExpansions['${item.key}:$toolId'] ?? verbose,
             onToggleTool: (toolId, next) =>
                 _pinExpansion(_toolRowExpansions, '${item.key}:$toolId', next),
             files: _filesClient,
@@ -4829,7 +4830,7 @@ class _NgChatViewState extends State<NgChatView>
                 : null,
             readAloud: _readAloud,
             readHtml: _readWidgetHtml,
-            onIntent: _deliverWidgetIntent,
+            onIntent: widget.widgetIntentSender ?? _deliverWidgetIntent,
           ),
           if (!item.open &&
               _latestAssistant(items, item) &&
@@ -5795,21 +5796,30 @@ class _UserBubble extends StatelessWidget {
                       compact ? NgRadii.md : NgRadii.lg,
                     ),
                   ),
-                  child: SelectionArea(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final block in splitMarkdownCodeBlocks(
-                          ngCapShown(item.text),
-                          selectable: false,
-                          openTail: true,
-                        ))
-                          if (block is Widget)
-                            block
-                          else
-                            markdown(block as String),
-                      ],
+                  child: MergeSemantics(
+                    child: Semantics(
+                      container: true,
+                      label: context.l10n.you_heading.replaceFirst(
+                        RegExp(r'^#+\s*'),
+                        '',
+                      ),
+                      child: SelectionArea(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final block in splitMarkdownCodeBlocks(
+                              ngCapShown(item.text),
+                              selectable: false,
+                              openTail: true,
+                            ))
+                              if (block is Widget)
+                                block
+                              else
+                                markdown(block as String),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -6446,12 +6456,22 @@ class _AssistantBlockState extends State<_AssistantBlock> {
             if (showProse)
               // One SelectionArea spans the whole reply so a single drag can
               // select across paragraphs, lists and code fences — as much of
-              // the response as the user wants, not just one block.
-              SelectionArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: _content(c, item),
+              // the response as the user wants, not just one block. Merge its
+              // semantics with the speaker so alignment is not the only cue.
+              MergeSemantics(
+                child: Semantics(
+                  container: true,
+                  label: context.l10n.hermes_heading.replaceFirst(
+                    RegExp(r'^#+\s*'),
+                    '',
+                  ),
+                  child: SelectionArea(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: _content(c, item),
+                    ),
+                  ),
                 ),
               )
             else if (deliveredTools.isNotEmpty)

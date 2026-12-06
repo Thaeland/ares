@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 
 import '../models/hermes_project.dart';
 import '../models/projects_tree_overview.dart';
+import '../models/session.dart';
 import '../services/chat_space_store.dart';
 import '../services/project_folder_discovery.dart';
 import '../services/projects_repository.dart';
@@ -34,9 +35,12 @@ class ProjectsPane extends StatefulWidget {
 
   /// The legacy local Spaces store, when this connection still has one.
   ///
-  /// Supplying it surfaces the read-only migration preview; it is never
-  /// written to from here.
+  /// Supplying it surfaces the read-only migration preview. NextGen also
+  /// supplies [loadSessions] and [onOpenSession] to retain the interactive
+  /// local-space browser on gateways without server-owned Projects.
   final ChatSpaceStore? spaceStore;
+  final Future<List<Session>> Function()? loadSessions;
+  final ValueChanged<Session>? onOpenSession;
 
   /// Lists server folders that are not Projects yet, when this connection can
   /// be asked at all (issue #232).
@@ -52,6 +56,8 @@ class ProjectsPane extends StatefulWidget {
     this.workspace,
     this.onProjectSelected,
     this.spaceStore,
+    this.loadSessions,
+    this.onOpenSession,
     this.folderDiscovery,
     super.key,
   });
@@ -66,6 +72,7 @@ class _ProjectsPaneState extends State<ProjectsPane>
   ProjectsView? _view;
   ProjectsTreeOverview _overview = ProjectsTreeOverview.empty;
   ChatSpaceState? _spaces;
+  List<Session> _sessions = const [];
   int _refreshGeneration = 0;
   bool? _wasVisible;
 
@@ -113,6 +120,7 @@ class _ProjectsPaneState extends State<ProjectsPane>
     }
     await _refresh();
     await _loadSpaces();
+    await _loadLocalSessions();
   }
 
   Future<void> _refresh() async {
@@ -145,6 +153,168 @@ class _ProjectsPaneState extends State<ProjectsPane>
     } catch (_) {
       // A corrupt local store is not a reason to hide server projects.
     }
+  }
+
+  Future<void> _loadLocalSessions() async {
+    final loader = widget.loadSessions;
+    if (loader == null ||
+        widget.repository.current.support != ProjectsSupport.unsupported) {
+      return;
+    }
+    try {
+      final sessions = await loader();
+      if (mounted) setState(() => _sessions = sessions);
+    } catch (_) {
+      // Retain the last known projection if a refresh fails.
+    }
+  }
+
+  Future<void> _refreshCompatibility() async {
+    await _refresh();
+    await _loadSpaces();
+    await _loadLocalSessions();
+  }
+
+  Future<void> _createSpace() async {
+    final store = widget.spaceStore;
+    if (store == null) return;
+    var draft = '';
+    String? error;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(context.l10n.new_space),
+          content: TextField(
+            key: const Key('space-name'),
+            autofocus: true,
+            maxLength: 80,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: context.l10n.name,
+              errorText: error,
+            ),
+            onChanged: (value) => draft = value,
+            onSubmitted: (value) {
+              final normalized = value.trim();
+              if (normalized.isEmpty) {
+                setDialogState(() => error = context.l10n.enter_a_name);
+              } else {
+                Navigator.pop(dialogContext, normalized);
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(context.l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                final normalized = draft.trim();
+                if (normalized.isEmpty) {
+                  setDialogState(() => error = context.l10n.enter_a_name);
+                } else {
+                  Navigator.pop(dialogContext, normalized);
+                }
+              },
+              child: Text(context.l10n.create),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (name == null || !mounted) return;
+    try {
+      await store.createSpace(name);
+      await _loadSpaces();
+    } on StateError {
+      _showSpaceStorageFailure(_createSpace);
+    } on FormatException catch (exception) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(exception.message.toString())));
+    }
+  }
+
+  Future<void> _renameSpace(ChatSpace space) async {
+    final store = widget.spaceStore;
+    if (store == null) return;
+    var draft = space.name;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.l10n.rename_space),
+        content: TextFormField(
+          key: const Key('rename-space-name'),
+          initialValue: space.name,
+          autofocus: true,
+          maxLength: 80,
+          onChanged: (value) => draft = value,
+          onFieldSubmitted: (value) =>
+              Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, draft.trim()),
+            child: Text(context.l10n.save),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      await store.renameSpace(space.id, name);
+      await _loadSpaces();
+    } on StateError {
+      _showSpaceStorageFailure(() => _renameSpace(space));
+    } on FormatException catch (exception) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(exception.message.toString())));
+    }
+  }
+
+  void _showSpaceStorageFailure(Future<void> Function() retry) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(context.l10n.could_not_save_chat_spaces),
+        action: SnackBarAction(label: context.l10n.retry, onPressed: retry),
+      ),
+    );
+  }
+
+  Future<void> _openLocalScope(ChatSpaceScope scope) async {
+    final state = _spaces;
+    final openSession = widget.onOpenSession;
+    if (state == null || openSession == null) return;
+    final sessions = state.sessionsFor(_sessions, scope);
+    final title = switch (scope.kind) {
+      ChatSpaceScopeKind.all => context.l10n.all_chats,
+      ChatSpaceScopeKind.unassigned => context.l10n.unassigned,
+      ChatSpaceScopeKind.space =>
+        state.spaces
+                .where((space) => space.id == scope.spaceId)
+                .firstOrNull
+                ?.name ??
+            context.l10n.spaces,
+    };
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _LocalSpaceSessionsPage(
+          title: title,
+          sessions: sessions,
+          onOpenSession: openSession,
+        ),
+      ),
+    );
   }
 
   Future<void> _showMigrationPreview() async {
@@ -391,7 +561,15 @@ class _ProjectsPaneState extends State<ProjectsPane>
     }
 
     if (view.support == ProjectsSupport.unsupported) {
-      return _CompatibilityMode(spaces: _spaces, onRetry: _refresh);
+      final interactive = widget.loadSessions != null;
+      return _CompatibilityMode(
+        spaces: _spaces,
+        sessions: interactive ? _sessions : null,
+        onRetry: interactive ? _refreshCompatibility : _refresh,
+        onOpenScope: interactive ? _openLocalScope : null,
+        onCreateSpace: interactive ? _createSpace : null,
+        onRenameSpace: interactive ? _renameSpace : null,
+      );
     }
 
     if (view.projects.isEmpty && view.error != null) {
@@ -499,96 +677,173 @@ class _ProjectsPaneState extends State<ProjectsPane>
 ///
 /// The roadmap requires an older gateway to stay *usable* under a clearly
 /// labelled compatibility mode rather than hitting a dead-end error screen.
-/// So this keeps the local Spaces grouping visible and read-only: nothing here
-/// can create a server project, because the server has none to create.
+/// The shared fallback stays read-only. NextGen supplies session callbacks to
+/// retain local grouping and chat navigation without inventing server writes.
 class _CompatibilityMode extends StatelessWidget {
   final ChatSpaceState? spaces;
+  final List<Session>? sessions;
   final Future<void> Function() onRetry;
+  final ValueChanged<ChatSpaceScope>? onOpenScope;
+  final Future<void> Function()? onCreateSpace;
+  final ValueChanged<ChatSpace>? onRenameSpace;
 
-  const _CompatibilityMode({required this.spaces, required this.onRetry});
+  const _CompatibilityMode({
+    required this.spaces,
+    required this.onRetry,
+    this.sessions,
+    this.onOpenScope,
+    this.onCreateSpace,
+    this.onRenameSpace,
+  });
 
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
     final state = spaces;
     final localSpaces = state?.spaces ?? const <ChatSpace>[];
+    final localSessions = sessions;
 
     final counts = <String, int>{};
     for (final spaceId in state?.assignments.values ?? const <String>[]) {
       counts[spaceId] = (counts[spaceId] ?? 0) + 1;
     }
 
-    return RefreshIndicator(
-      onRefresh: onRetry,
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: HermesSpacing.xl),
-        children: [
-          SectionHeader(title: context.l10n.compatibility_mode),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              HermesSpacing.lg,
-              0,
-              HermesSpacing.lg,
-              HermesSpacing.md,
+    Widget padded(Widget child) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        HermesSpacing.lg,
+        0,
+        HermesSpacing.lg,
+        HermesSpacing.md,
+      ),
+      child: child,
+    );
+
+    return Scaffold(
+      backgroundColor: tokens.surface,
+      floatingActionButton: onCreateSpace == null
+          ? null
+          : FloatingActionButton(
+              key: const Key('create-space'),
+              onPressed: onCreateSpace,
+              tooltip: context.l10n.new_space,
+              child: const Icon(Icons.create_new_folder_outlined),
             ),
-            child: HermesCard(
-              status: HermesStatus.idle,
-              padding: const EdgeInsets.all(HermesSpacing.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 18, color: tokens.muted),
-                  const SizedBox(width: HermesSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      context.sharedL10n.release_core_projects_local_only,
-                      style: tokens.typography.body.copyWith(
-                        color: tokens.muted,
+      body: RefreshIndicator(
+        onRefresh: onRetry,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 96),
+          children: [
+            SectionHeader(title: context.l10n.compatibility_mode),
+            padded(
+              HermesCard(
+                status: HermesStatus.idle,
+                padding: const EdgeInsets.all(HermesSpacing.md),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, size: 18, color: tokens.muted),
+                    const SizedBox(width: HermesSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        context.sharedL10n.release_core_projects_local_only,
+                        style: tokens.typography.body.copyWith(
+                          color: tokens.muted,
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            if (localSessions != null) ...[
+              padded(
+                _LocalSpaceCard(
+                  title: context.l10n.all_chats,
+                  icon: Icons.forum_outlined,
+                  sessionCount: localSessions.length,
+                  localOnly: false,
+                  onTap: () => onOpenScope?.call(const ChatSpaceScope.all()),
+                ),
+              ),
+              padded(
+                _LocalSpaceCard(
+                  title: context.l10n.unassigned,
+                  icon: Icons.inbox_outlined,
+                  sessionCount:
+                      state
+                          ?.sessionsFor(
+                            localSessions,
+                            const ChatSpaceScope.unassigned(),
+                          )
+                          .length ??
+                      0,
+                  localOnly: false,
+                  onTap: () =>
+                      onOpenScope?.call(const ChatSpaceScope.unassigned()),
+                ),
+              ),
+            ],
+            if (localSpaces.isEmpty)
+              EmptyState(
+                icon: Icons.folder_outlined,
+                title: context.l10n.no_spaces_on_this_device,
+                message: context
+                    .l10n
+                    .chats_from_this_gateway_are_not_grouped_yet_grouping_stays,
+              )
+            else ...[
+              SectionHeader(
+                title: context.l10n.on_this_device,
+                count: localSpaces.length,
+              ),
+              for (final space in localSpaces)
+                padded(
+                  _LocalSpaceCard(
+                    title: space.name,
+                    sessionCount: counts[space.id] ?? 0,
+                    onTap: localSessions == null
+                        ? null
+                        : () =>
+                              onOpenScope?.call(ChatSpaceScope.space(space.id)),
+                    trailing: onRenameSpace == null
+                        ? null
+                        : PopupMenuButton<String>(
+                            key: Key('space-menu-${space.id}'),
+                            tooltip: context.l10n.space_actions,
+                            onSelected: (_) => onRenameSpace!(space),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'rename',
+                                child: Text(context.l10n.rename),
+                              ),
+                            ],
+                          ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          if (localSpaces.isEmpty)
-            EmptyState(
-              icon: Icons.folder_outlined,
-              title: context.l10n.no_spaces_on_this_device,
-              message: context
-                  .l10n
-                  .chats_from_this_gateway_are_not_grouped_yet_grouping_stays,
-            )
-          else ...[
-            SectionHeader(
-              title: context.l10n.on_this_device,
-              count: localSpaces.length,
-            ),
-            for (final space in localSpaces)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  HermesSpacing.lg,
-                  0,
-                  HermesSpacing.lg,
-                  HermesSpacing.md,
                 ),
-                child: _LocalSpaceCard(
-                  space: space,
-                  sessionCount: counts[space.id] ?? 0,
-                ),
-              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
 class _LocalSpaceCard extends StatelessWidget {
-  final ChatSpace space;
+  final String title;
   final int sessionCount;
+  final IconData icon;
+  final bool localOnly;
+  final VoidCallback? onTap;
+  final Widget? trailing;
 
-  const _LocalSpaceCard({required this.space, required this.sessionCount});
+  const _LocalSpaceCard({
+    required this.title,
+    required this.sessionCount,
+    this.icon = Icons.phone_android_rounded,
+    this.localOnly = true,
+    this.onTap,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -596,6 +851,7 @@ class _LocalSpaceCard extends StatelessWidget {
     final chats = context.l10n.chats_count(sessionCount);
 
     return HermesCard(
+      onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -606,11 +862,7 @@ class _LocalSpaceCard extends StatelessWidget {
               color: tokens.muted.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(HermesRadius.sm),
             ),
-            child: Icon(
-              Icons.phone_android_rounded,
-              size: 20,
-              color: tokens.muted,
-            ),
+            child: Icon(icon, size: 20, color: tokens.muted),
           ),
           const SizedBox(width: HermesSpacing.md),
           Expanded(
@@ -618,7 +870,7 @@ class _LocalSpaceCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  space.name,
+                  title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: tokens.typography.section.copyWith(
@@ -627,12 +879,47 @@ class _LocalSpaceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: HermesSpacing.xs),
                 Text(
-                  context.l10n.on_this_device_only(chats),
+                  localOnly ? context.l10n.on_this_device_only(chats) : chats,
                   style: tokens.typography.body.copyWith(color: tokens.muted),
                 ),
               ],
             ),
           ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class _LocalSpaceSessionsPage extends StatelessWidget {
+  final String title;
+  final List<Session> sessions;
+  final ValueChanged<Session> onOpenSession;
+
+  const _LocalSpaceSessionsPage({
+    required this.title,
+    required this.sessions,
+    required this.onOpenSession,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: ListView(
+        children: [
+          for (final session in sessions)
+            ListTile(
+              leading: const Icon(Icons.chat_bubble_outline),
+              title: Text(
+                session.title.trim().isEmpty
+                    ? context.l10n.untitled_chat
+                    : session.title,
+              ),
+              subtitle: session.preview.isEmpty ? null : Text(session.preview),
+              onTap: () => onOpenSession(session),
+            ),
         ],
       ),
     );

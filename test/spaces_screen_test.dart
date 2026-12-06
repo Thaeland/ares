@@ -210,7 +210,7 @@ void main() {
 
       expect(find.text('Compatibility mode'), findsOneWidget);
       expect(find.text('Hermes Android'), findsOneWidget);
-      expect(find.textContaining('1 chat'), findsOneWidget);
+      expect(find.textContaining('1 chat'), findsNWidgets(2));
       expect(
         rpc.calls.where((call) => call.method.startsWith('projects.')),
         hasLength(1),

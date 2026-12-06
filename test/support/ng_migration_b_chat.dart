@@ -14,17 +14,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// History is injected only for rendering tests; transport tests supply a real
 /// gateway/client and explicitly exercise its load/submit boundary instead.
 class NgMigrationBChat {
-  NgMigrationBChat._(this.prefs, this.gateway, this.chat);
+  NgMigrationBChat._(
+    this.prefs,
+    this.gateway,
+    this.chat,
+    this.widgetIntentSender,
+  );
 
   final SharedPreferences prefs;
   final NextGenGateway gateway;
   final NgChatController chat;
+  final Future<void> Function(String prompt)? widgetIntentSender;
 
   static Future<NgMigrationBChat> create({
     NextGenGateway? gateway,
     String connectionId = 'migration-b',
     String sessionId = 'stored',
     List<Map<String, dynamic>> history = const [],
+    Future<void> Function(String prompt)? widgetIntentSender,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final owner =
@@ -43,7 +50,7 @@ class NgMigrationBChat {
         );
     final chat = NgChatController(owner, sessionId: sessionId)
       ..runtimeId = 'rt-$sessionId';
-    final fixture = NgMigrationBChat._(prefs, owner, chat);
+    final fixture = NgMigrationBChat._(prefs, owner, chat, widgetIntentSender);
     addTearDown(() {
       chat.dispose();
       owner.dispose();
@@ -78,7 +85,11 @@ class NgMigrationBChat {
               alignment: Alignment.topLeft,
               child: SizedBox(
                 width: width,
-                child: NgChatView(key: ObjectKey(chat), chat: chat),
+                child: NgChatView(
+                  key: ObjectKey(chat),
+                  chat: chat,
+                  widgetIntentSender: widgetIntentSender,
+                ),
               ),
             ),
           ),

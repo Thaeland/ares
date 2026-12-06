@@ -110,6 +110,24 @@ class _ProjectsBrowserState extends State<_ProjectsBrowser> {
     widget.onNewProjectChat!(project);
   }
 
+  Future<List<Session>> _loadLocalSessions() async {
+    final sessions = <Session>[];
+    final known = <String>{};
+    var offset = 0;
+    for (var page = 0; page < 10; page++) {
+      final result = await widget.gateway.sessionApi.getSessionsPage(
+        offset: offset,
+        limit: 100,
+      );
+      sessions.addAll(
+        result.sessions.where((session) => known.add(session.id)),
+      );
+      offset += result.sessions.length;
+      if (!result.hasMore || result.sessions.isEmpty) break;
+    }
+    return sessions;
+  }
+
   Future<void> _openProject(String projectId) async {
     if (!_isCurrent) return;
     final project = _repository.current.projects
@@ -162,6 +180,8 @@ class _ProjectsBrowserState extends State<_ProjectsBrowser> {
               repository: _repository,
               folderDiscovery: _folderDiscovery,
               spaceStore: _spaceStore,
+              loadSessions: _loadLocalSessions,
+              onOpenSession: _openSession,
               onProjectSelected: _openProject,
             ),
           ),
