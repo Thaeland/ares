@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/received_scope_outcome.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
 import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
@@ -246,7 +245,7 @@ void main() {
   );
 
   test(
-    'failed automatic context bounds hasOlder to false until manual reload retries once',
+    'failed automatic context leaves the older page available after a manual reload',
     () async {
       final server = await _CoordinationPeer.start();
       final gateway = NextGenGateway(server.connection);
@@ -295,22 +294,19 @@ void main() {
       expect(
         chat.items
             .whereType<NgAssistantItem>()
-            .where((item) => item.receivedUnconfirmed)
+            .where((item) => !item.receivedUnconfirmed && item.text.isNotEmpty)
             .map((item) => item.text),
         ['Bounded answer'],
       );
 
       server.failOffsetGtZero = false;
       await chat.reloadTranscript();
-      expect(server.offsets.where((o) => o > 0), [
-        ngHistoryPage,
-        ngHistoryPage,
-      ]);
-      expect(chat.hasOlder, isFalse);
+      expect(server.offsets.where((o) => o > 0), [ngHistoryPage]);
+      expect(chat.hasOlder, isTrue);
       expect(
-        chat.items
-            .whereType<NgAssistantItem>()
-            .where((item) => item.receivedUnconfirmed),
+        chat.items.whereType<NgAssistantItem>().where(
+          (item) => item.receivedUnconfirmed,
+        ),
         isEmpty,
       );
       expect(
@@ -324,7 +320,7 @@ void main() {
   );
 
   test(
-    'presenter keeps immutable failed outcome and closed state on earlier received item across identical-body follow-up',
+    'NextGen preserves earlier reply identity and closed state across identical-body follow-up without source duplicates',
     () async {
       final server = await _CoordinationPeer.start();
       final gateway = NextGenGateway(server.connection);
@@ -345,8 +341,8 @@ void main() {
       final failedItem = chat.items.whereType<NgAssistantItem>().single;
       expect(failedItem.text, 'Same body');
       expect(failedItem.open, isFalse);
-      expect(failedItem.receivedUnconfirmed, isTrue);
-      expect(failedItem.receivedOutcome, ReceivedLifecycleOutcome.failed);
+      expect(failedItem.receivedUnconfirmed, isFalse);
+      expect(failedItem.receivedOutcome, isNull);
 
       // Starting a second live turn must neither replace failedItem nor reopen it.
       expect(await chat.send('Second prompt'), isTrue);
@@ -363,14 +359,13 @@ void main() {
 
       expect(chat.items, contains(same(failedItem)));
       expect(failedItem.open, isFalse);
-      expect(failedItem.receivedOutcome, ReceivedLifecycleOutcome.failed);
+      expect(failedItem.receivedOutcome, isNull);
       final activeItem = chat.items.whereType<NgAssistantItem>().last;
       expect(activeItem.open, isTrue);
       expect(activeItem.receivedOutcome, isNull);
 
-      // Settling turn 2 successfully with canonical persistence (no persisted_turn)
-      // leaves failedItem's identity and failed outcome intact alongside the
-      // second received item and the independent canonical copy.
+      // Settling turn 2 keeps both source-ordered replies and the first reply's
+      // identity without introducing a second canonical/received projection.
       server.rows.addAll([
         {'id': 1, 'role': 'user', 'content': 'Second prompt'},
         {'id': 2, 'role': 'assistant', 'content': 'Same body'},
@@ -384,23 +379,18 @@ void main() {
                     .whereType<NgAssistantItem>()
                     .where((item) => item.text == 'Same body')
                     .length ==
-                3,
+                2,
       );
 
       expect(chat.items, contains(same(failedItem)));
       expect(failedItem.open, isFalse);
-      expect(failedItem.receivedUnconfirmed, isTrue);
-      expect(failedItem.receivedOutcome, ReceivedLifecycleOutcome.failed);
+      expect(failedItem.receivedUnconfirmed, isFalse);
+      expect(failedItem.receivedOutcome, isNull);
       expect(chat.items, contains(same(activeItem)));
       expect(activeItem.open, isFalse);
-      expect(activeItem.receivedUnconfirmed, isTrue);
-      expect(activeItem.receivedOutcome, ReceivedLifecycleOutcome.completed);
-      final canonical = chat.items
-          .whereType<NgAssistantItem>()
-          .where((item) => !item.receivedUnconfirmed)
-          .single;
-      expect(canonical.text, 'Same body');
-      expect(canonical.receivedOutcome, isNull);
+      expect(activeItem.receivedUnconfirmed, isFalse);
+      expect(activeItem.receivedOutcome, isNull);
+      expect(chat.items.whereType<NgAssistantItem>(), hasLength(2));
     },
   );
 }
