@@ -373,25 +373,21 @@ class NgSessionsModel extends ChangeNotifier {
   int _generation = 0;
   Future<void>? _refreshing;
   bool _refreshPending = false;
-  bool _refreshDispatched = false;
 
-  /// Calls arriving before physical dispatch share one operation and one
-  /// trailing read. Once a request is held by the server, a new refresh owns a
-  /// fresh generation and physical read instead of borrowing that older I/O.
+  /// Calls share one operation and queue one trailing physical read. The
+  /// trailing read prevents an older response from becoming the final snapshot.
   Future<void> refresh() {
     if (_disposed) return Future<void>.value();
     final current = _refreshing;
-    if (current != null && !_refreshDispatched) {
+    if (current != null) {
       _refreshPending = true;
       return current;
     }
     _refreshPending = false;
-    _refreshDispatched = false;
     late final Future<void> operation;
     operation = _runRefresh(++_generation).whenComplete(() {
       if (identical(_refreshing, operation)) {
         _refreshing = null;
-        _refreshDispatched = false;
       }
     });
     _refreshing = operation;
@@ -408,9 +404,6 @@ class NgSessionsModel extends ChangeNotifier {
   Future<void> _refreshOnce(int generation) async {
     if (_disposed || generation != _generation) return;
     _removedDuringRead = {};
-    void beforePhysicalRead() {
-      if (generation == _generation) _refreshDispatched = true;
-    }
 
     final api = scope.gateway.sessionApi;
     final access = searchAccess;
@@ -447,7 +440,6 @@ class NgSessionsModel extends ChangeNotifier {
           if (!maySearch()) return;
         }
         // Search is one server-side read; it does not page.
-        beforePhysicalRead();
         final page = api is DashboardApiClient
             ? await api.getSessionsPage(
                 limit: _pageSize,
@@ -504,7 +496,6 @@ class NgSessionsModel extends ChangeNotifier {
         }
 
         while (pages < _maxRefreshPages) {
-          beforePhysicalRead();
           final page = api is DashboardApiClient
               ? await api.getSessionsPage(
                   limit: _pageSize,
