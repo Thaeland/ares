@@ -4812,7 +4812,7 @@ class _NgChatViewState extends State<NgChatView>
             item: item,
             density: density,
             verbose: verbose,
-            showThinking: _reasoningExpansions[item.key] ?? verbose,
+            showThinking: _reasoningExpansions[item.key] ?? false,
             onToggleThinking: (next) =>
                 _pinExpansion(_reasoningExpansions, item.key, next),
             showTools: _toolsGroupExpansions[item.key] ?? verbose,
@@ -6706,7 +6706,7 @@ class _ToolRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
     final t = tool;
-    final detail = t.summary ?? t.detail;
+    final detail = t.summary ?? (t.running || open ? t.detail : null);
     final hasBody =
         (t.input?.isNotEmpty ?? false) || (t.output?.isNotEmpty ?? false);
     return Column(

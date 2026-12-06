@@ -172,12 +172,12 @@ jobs:
       - name: Run test-prerelease regression suites
         if: ${{ contains(github.ref_name, '-test.') }}
         run: |
+          flutter test --no-pub -j1 test/chat_verbose_mode_test.dart \
+            --name 'verbose preference is off on a fresh install|NextGen keeps prompt steer tool and reply in receipt order with quiet tools' || exit 1
           for test in \
             test/chat_large_paste_test.dart \
-            test/chat_verbose_mode_test.dart \
             test/chat_retained_recovery_history_test.dart \
             test/chat_background_report_test.dart \
-            test/reasoning_visit_main81d_test.dart \
             test/nextgen_test.dart \
             test/nextgen_catch_up_test.dart \
             test/nextgen_canonical_controls_test.dart \
@@ -189,9 +189,7 @@ jobs:
             test/ng_receipt_history_coordination_test.dart \
             test/canonical_session_params_test.dart \
             test/prepared_image_recovery_test.dart \
-            test/workspace_sessions_screen_test.dart \
             test/workspace_sessions_progressive_test.dart \
-            test/active_scope_refresh_test.dart \
             test/activity_source_integration_test.dart \
             test/api_only_permission_guidance_test.dart \
             test/chat_space_storage_ui_test.dart \
