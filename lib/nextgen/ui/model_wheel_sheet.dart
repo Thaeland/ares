@@ -1,0 +1,932 @@
+part of 'model_sheet.dart';
+
+enum _WheelMode { providers, models }
+
+/// A compact two-level picker. The same inertial rainbow presents providers,
+/// then the selected provider's models; model IDs and selection stay canonical.
+class _NgModelWheelSheet extends StatefulWidget {
+  const _NgModelWheelSheet({required this.chat});
+  final NgChatController chat;
+
+  @override
+  State<_NgModelWheelSheet> createState() => _NgModelWheelSheetState();
+}
+
+class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
+    with SingleTickerProviderStateMixin {
+  static const _step = 34 * math.pi / 180;
+  static const _stageHeight = 250.0;
+
+  late final Ticker _ticker;
+  List<NgProviderModels> _providers = const [];
+  bool _loading = true;
+  bool _hiddenByUser = false;
+  Object? _error;
+  _WheelMode _mode = _WheelMode.providers;
+  int _provider = 0;
+  double _position = 0;
+  double _velocity = 0;
+  double? _target;
+  VoidCallback? _afterTarget;
+  Duration? _lastTick;
+  bool _dragging = false;
+  bool _switching = false;
+  Size _stageSize = Size.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await _loadNgModelPickerData(context);
+      if (!mounted) return;
+      final filtered = _visibleNgProviders(
+        data.providers,
+        data.configuredSlugs,
+        data.visibility,
+        widget.chat,
+      );
+      final current = filtered.providers.indexWhere(
+        (p) => p.slug == widget.chat.provider,
+      );
+      setState(() {
+        _providers = filtered.providers;
+        _hiddenByUser = filtered.hiddenByUser;
+        _loading = false;
+        if (current >= 0) {
+          _provider = current;
+          _position = current.toDouble();
+        }
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = error;
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  int get _count => switch (_mode) {
+    _WheelMode.providers => _providers.length,
+    _WheelMode.models => _providers[_provider].models.length,
+  };
+
+  int get _focus {
+    if (_count == 0) return 0;
+    return _position.round() % _count;
+  }
+
+  NgProviderModels get _currentProvider => _providers[_provider];
+
+  void _startTicker() {
+    _lastTick = null;
+    if (!_ticker.isActive) _ticker.start();
+  }
+
+  double _wrappedDelta(int index) {
+    var delta = index - _position;
+    while (delta > _count / 2) {
+      delta -= _count;
+    }
+    while (delta < -_count / 2) {
+      delta += _count;
+    }
+    return delta;
+  }
+
+  void _animateTo(int index, {VoidCallback? after}) {
+    if (_count == 0) return;
+    _velocity = 0;
+    _target = _position + _wrappedDelta(index);
+    _afterTarget = after;
+    _startTicker();
+  }
+
+  void _tapItem(int index) {
+    if (_switching || _count == 0) return;
+    if (_mode == _WheelMode.providers) {
+      _provider = index;
+      _animateTo(
+        index,
+        after: () {
+          if (!mounted) return;
+          final provider = _providers[_provider];
+          final current = provider.models.indexOf(widget.chat.model ?? '');
+          setState(() {
+            _mode = _WheelMode.models;
+            _position = current < 0 ? 0 : current.toDouble();
+            _target = null;
+            _velocity = 0;
+          });
+        },
+      );
+      return;
+    }
+    final provider = _currentProvider;
+    _animateTo(
+      index,
+      after: () => _pick(
+        NgModelChoice(provider.slug, provider.name, provider.models[index]),
+      ),
+    );
+  }
+
+  Future<void> _pick(NgModelChoice choice) async {
+    if (_switching) return;
+    setState(() => _switching = true);
+    try {
+      await _pickNgModelChoice(context, widget.chat, choice);
+    } finally {
+      if (mounted) setState(() => _switching = false);
+    }
+  }
+
+  void _tick(Duration elapsed) {
+    if (!mounted || _dragging || _count == 0) return;
+    final dt = math.min(
+      0.04,
+      (elapsed - (_lastTick ?? elapsed)).inMicroseconds / 1e6,
+    );
+    _lastTick = elapsed;
+    if (_target case final target?) {
+      _position += (target - _position) * math.min(1, dt * 15);
+      if ((target - _position).abs() < 0.001) {
+        _position = target;
+        _target = null;
+        final after = _afterTarget;
+        _afterTarget = null;
+        if (after != null) {
+          after();
+        } else if (_ticker.isActive) {
+          _ticker.stop();
+        }
+      }
+    } else {
+      _position += _velocity * dt;
+      _velocity *= math.pow(0.035, dt);
+      if (_velocity.abs() < 0.7) {
+        _target = _position.round().toDouble();
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _tapAt(Offset point) {
+    if (_count == 0 || _stageSize.isEmpty) return;
+    final cx = _stageSize.width / 2;
+    final outer = math.min(150.0, _stageSize.width * 0.39);
+    final inner = outer * 0.67;
+    final dx = point.dx - cx;
+    final dy = point.dy - 180;
+    final radius = math.sqrt(dx * dx + dy * dy);
+    if (radius < inner || radius > outer + 8) return;
+    final angle = math.atan2(dy, dx);
+    final relative = math.atan2(
+      math.sin(angle + math.pi / 2),
+      math.cos(angle + math.pi / 2),
+    );
+    final offset = relative / _step;
+    if (offset.abs() > 2.7) return;
+    final exact = _position + offset;
+    if ((exact - exact.round()).abs() > 0.58) return;
+    _tapItem(exact.round() % _count);
+  }
+
+  String _shortModel(String model, String provider) {
+    final key = providerLogoKey(provider, model);
+    var value = switch (key) {
+      'anthropic' => model.replaceFirst(RegExp(r'^claude[- ]'), ''),
+      'google' => model.replaceFirst(RegExp(r'^gemini[- ]'), ''),
+      'moonshot' => model.replaceFirst(RegExp(r'^kimi[- ]'), ''),
+      'deepseek' => model.replaceFirst(RegExp(r'^deepseek[- ]'), ''),
+      'mistral' => model.replaceFirst(RegExp(r'^mistral[- ]'), ''),
+      _ => model,
+    };
+    value = value
+        .replaceAll(RegExp(r'^(sonnet|opus|haiku)[- ]'), '')
+        .replaceAll('-', ' ');
+    const words = {
+      'sonnet': 'Sonnet',
+      'opus': 'Opus',
+      'haiku': 'Haiku',
+      'codex': 'Codex',
+      'thinking': 'Thinking',
+      'mini': 'mini',
+      'flash': 'Flash',
+      'pro': 'Pro',
+      'coder': 'Coder',
+      'max': 'Max',
+    };
+    final family = switch (key) {
+      'anthropic' when model.contains('sonnet') => 'Sonnet',
+      'anthropic' when model.contains('opus') => 'Opus',
+      'anthropic' when model.contains('haiku') => 'Haiku',
+      _ => '',
+    };
+    for (final entry in words.entries) {
+      value = value.replaceAll(
+        RegExp('\\b${entry.key}\\b', caseSensitive: false),
+        entry.value,
+      );
+    }
+    if (family.isNotEmpty &&
+        !value.toLowerCase().contains(family.toLowerCase())) {
+      value = '$family $value';
+    }
+    if (value.length <= 15) return value;
+    final split = value.indexOf(' ', value.length ~/ 3);
+    return split > 0
+        ? '${value.substring(0, split)}\n${value.substring(split + 1)}'
+        : value;
+  }
+
+  Widget _header(NgColors c) {
+    final provider = _currentProvider;
+    return SizedBox(
+      width: double.infinity,
+      height: 45,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Column(
+            children: [
+              Text(
+                provider.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: NgType.heading.copyWith(color: c.text),
+              ),
+              Text(
+                '${provider.models.length} ${ngL.ng_models.toUpperCase()}',
+                style: NgType.label.copyWith(
+                  color: c.text3,
+                  fontSize: 9,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
+          ),
+          if (_mode == _WheelMode.models)
+            Positioned(
+              left: 12,
+              top: 0,
+              width: 48,
+              height: 48,
+              child: Tooltip(
+                message: MaterialLocalizations.of(context).backButtonTooltip,
+                child: GestureDetector(
+                  key: const ValueKey('ng-wheel-back'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() {
+                    _mode = _WheelMode.providers;
+                    _position = _provider.toDouble();
+                    _target = null;
+                    _velocity = 0;
+                  }),
+                  child: Container(
+                    margin: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c.surface2,
+                    ),
+                    child: Icon(Icons.chevron_left, color: c.text2),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            right: 8,
+            top: 0,
+            width: 48,
+            height: 48,
+            child: IconButton(
+              key: const ValueKey('ng-model-sheet-management'),
+              tooltip: ngL.model_picker_settings_title,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ModelPickerSettingsScreen(
+                    connection: NgScope.of(context).connection,
+                    preferences: NgScope.of(context).prefs,
+                    nextGen: true,
+                  ),
+                ),
+              ),
+              icon: Icon(Icons.tune, color: c.text3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _wheel(NgColors c) {
+    final provider = _currentProvider;
+    return SizedBox(
+      height: _stageHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _stageSize = Size(constraints.maxWidth, _stageHeight);
+          final cx = _stageSize.width / 2;
+          final outer = math.min(150.0, _stageSize.width * 0.39);
+          final iconRadius = outer * 0.835;
+          final children = <Widget>[];
+          for (var i = 0; i < _count; i++) {
+            var relative = i - _position;
+            while (relative > _count / 2) {
+              relative -= _count;
+            }
+            while (relative < -_count / 2) {
+              relative += _count;
+            }
+            if (relative.abs() > 2.65) continue;
+            final angle = -math.pi / 2 + relative * _step;
+            final x = cx + math.cos(angle) * iconRadius;
+            final y = 180 + math.sin(angle) * iconRadius;
+            final active = i == _focus;
+            final isProvider = _mode == _WheelMode.providers;
+            final itemProvider = isProvider ? _providers[i] : provider;
+            final model = isProvider ? null : provider.models[i];
+            final label = isProvider ? itemProvider.name : model!;
+            final committed =
+                !isProvider &&
+                provider.slug == widget.chat.provider &&
+                model == widget.chat.model;
+            children.add(
+              Positioned(
+                left: x - 30,
+                top: y - 21,
+                width: 60,
+                height: 42,
+                child: Semantics(
+                  key: ValueKey(
+                    isProvider
+                        ? 'ng-wheel-provider-${itemProvider.slug}'
+                        : 'ng-wheel-model-${itemProvider.slug}-$model',
+                  ),
+                  button: true,
+                  selected: active || committed,
+                  label: label,
+                  onTap: () => _tapItem(i),
+                  child: Opacity(
+                    opacity: math.max(0.3, 1 - relative.abs() * 0.22),
+                    child: isProvider
+                        ? NgProviderLogo(provider: itemProvider.slug, size: 29)
+                        : Text(
+                            _shortModel(model!, provider.slug),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: NgType.bodySmall.copyWith(
+                              color: active ? c.text : c.text2,
+                              fontSize: 10,
+                              height: 1.05,
+                              fontWeight: active
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            );
+          }
+          final hubProvider = _mode == _WheelMode.providers
+              ? _providers[_focus]
+              : provider;
+          final hubName = _mode == _WheelMode.providers
+              ? hubProvider.name
+              : _shortModel(provider.models[_focus], provider.slug);
+          return GestureDetector(
+            key: const ValueKey('ng-wheel-stage'),
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) => _tapAt(details.localPosition),
+            onHorizontalDragStart: (_) {
+              _dragging = true;
+              _target = null;
+              _afterTarget = null;
+              _velocity = 0;
+              if (_ticker.isActive) _ticker.stop();
+            },
+            onHorizontalDragUpdate: (details) {
+              final delta = -details.primaryDelta! / 62;
+              setState(() {
+                _position += delta;
+                _velocity = 0;
+              });
+            },
+            onHorizontalDragEnd: (details) {
+              _dragging = false;
+              _velocity = -(details.primaryVelocity ?? 0) / 62;
+              if (_velocity.abs() < 0.2) {
+                _target = _position.round().toDouble();
+              }
+              _startTicker();
+            },
+            onHorizontalDragCancel: () {
+              _dragging = false;
+              _target = _position.round().toDouble();
+              _startTicker();
+            },
+            child: Listener(
+              onPointerSignal: (event) {
+                if (event is! PointerScrollEvent) return;
+                final delta =
+                    event.scrollDelta.dx.abs() > event.scrollDelta.dy.abs()
+                    ? -event.scrollDelta.dx
+                    : event.scrollDelta.dy;
+                setState(() {
+                  _target = null;
+                  _afterTarget = null;
+                  _velocity += delta * 0.018;
+                });
+                _startTicker();
+              },
+              child: Stack(
+                children: [
+                  CustomPaint(
+                    size: Size(constraints.maxWidth, _stageHeight),
+                    painter: _RainbowPainter(
+                      position: _position,
+                      count: _count,
+                      focus: _focus,
+                      center: Offset(cx, 180),
+                      outer: outer,
+                      colors: c,
+                      committed:
+                          _mode == _WheelMode.models &&
+                              provider.slug == widget.chat.provider
+                          ? provider.models.indexOf(widget.chat.model ?? '')
+                          : -1,
+                    ),
+                  ),
+                  ...children,
+                  Positioned(
+                    left: cx - 44,
+                    top: 136,
+                    width: 88,
+                    height: 88,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: c.well,
+                          border: Border.all(color: c.strokeStrong),
+                          boxShadow: [
+                            BoxShadow(
+                              color: c.text.withValues(alpha: 0.16),
+                              blurRadius: 18,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            NgProviderLogo(
+                              provider: hubProvider.slug,
+                              model: _mode == _WheelMode.models
+                                  ? provider.models[_focus]
+                                  : null,
+                              size: 22,
+                            ),
+                            const SizedBox(height: 4),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                              ),
+                              child: Text(
+                                hubName,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: NgType.bodySmall.copyWith(
+                                  color: c.text,
+                                  fontSize: 10,
+                                  height: 1.05,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    if (_loading) {
+      return const SizedBox(
+        height: 220,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_error != null) {
+      return SizedBox(
+        height: 220,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('$_error', textAlign: TextAlign.center),
+                TextButton(onPressed: _load, child: Text(ngL.ng_retry)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    if (_providers.isEmpty) {
+      return SizedBox(
+        height: 220,
+        child: Center(
+          child: Text(
+            _hiddenByUser
+                ? ngL.model_picker_all_hidden
+                : ngL.ng_no_models_match,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    final currentProvider = _providers.where(
+      (p) => p.slug == widget.chat.provider,
+    );
+    final pillProvider = currentProvider.isEmpty
+        ? _providers[_provider]
+        : currentProvider.first;
+    final pillModel = widget.chat.model ?? pillProvider.models.first;
+    return SizedBox(
+      key: const ValueKey('ng-model-wheel'),
+      height: 420,
+      child: Column(
+        children: [
+          _header(c),
+          _wheel(c),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 143,
+                  height: 44,
+                  child: NgCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      children: [
+                        NgProviderLogo(
+                          provider: pillProvider.slug,
+                          model: pillModel,
+                          size: 21,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            pillModel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: NgType.bodySmall.copyWith(color: c.text),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(child: _NgSpaceThinkingSlider(chat: widget.chat)),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 9),
+            child: Text(
+              _mode == _WheelMode.providers
+                  ? ngL.ng_wheel_providers_hint
+                  : ngL.ng_wheel_models_hint,
+              style: NgType.bodySmall.copyWith(color: c.textMuted, fontSize: 9),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RainbowPainter extends CustomPainter {
+  _RainbowPainter({
+    required this.position,
+    required this.count,
+    required this.focus,
+    required this.center,
+    required this.outer,
+    required this.colors,
+    required this.committed,
+  });
+
+  final double position;
+  final int count;
+  final int focus;
+  final Offset center;
+  final double outer;
+  final NgColors colors;
+  final int committed;
+  static const _step = 34 * math.pi / 180;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < count; i++) {
+      var relative = i - position;
+      while (relative > count / 2) {
+        relative -= count;
+      }
+      while (relative < -count / 2) {
+        relative += count;
+      }
+      if (relative.abs() > 2.65) continue;
+      final mid = -math.pi / 2 + relative * _step;
+      final start = mid - _step * 0.45;
+      final end = mid + _step * 0.45;
+      final path = Path()
+        ..addArc(
+          Rect.fromCircle(center: center, radius: outer),
+          start,
+          end - start,
+        )
+        ..arcTo(
+          Rect.fromCircle(center: center, radius: outer * 0.67),
+          end,
+          start - end,
+          false,
+        )
+        ..close();
+      final active = i == focus;
+      final fill = i == committed
+          ? colors.accentSoft
+          : active
+          ? colors.surface3
+          : colors.surface2;
+      final opacity = math.max(0.25, 1 - relative.abs() * 0.25);
+      canvas.drawPath(path, Paint()..color = fill.withValues(alpha: opacity));
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = active ? 1.1 : 0.7
+          ..color = (active ? colors.accentText : colors.stroke).withValues(
+            alpha: opacity,
+          ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RainbowPainter old) =>
+      old.position != position ||
+      old.focus != focus ||
+      old.committed != committed ||
+      old.colors != colors;
+}
+
+/// Off→Ultra effort slider with a continuously moving nebula and starfield.
+class _NgSpaceThinkingSlider extends StatefulWidget {
+  const _NgSpaceThinkingSlider({required this.chat});
+  final NgChatController chat;
+
+  @override
+  State<_NgSpaceThinkingSlider> createState() => _NgSpaceThinkingSliderState();
+}
+
+class _NgSpaceThinkingSliderState extends State<_NgSpaceThinkingSlider>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _space = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
+  );
+  late double _ratio = _effortRatio(widget.chat.reasoningEffort);
+
+  static double _effortRatio(String? wire) {
+    final index = ngEfforts.indexWhere((e) => e.$1 == wire);
+    return (index < 0 ? 4 : index) / (ngEfforts.length - 1);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _space.stop();
+    } else if (!_space.isAnimating) {
+      _space.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _space.dispose();
+    super.dispose();
+  }
+
+  void _change(double ratio) => setState(() => _ratio = ratio.clamp(0, 1));
+
+  void _commit() {
+    _ratio = (_ratio * (ngEfforts.length - 1)).round() / (ngEfforts.length - 1);
+    final wire = ngEfforts[(_ratio * (ngEfforts.length - 1)).round()].$1;
+    setState(() {});
+    unawaited(widget.chat.setReasoning(wire));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    final effort = ngEfforts[(_ratio * (ngEfforts.length - 1)).round()].$2;
+    return Semantics(
+      key: const ValueKey('ng-wheel-thinking'),
+      slider: true,
+      value: effort,
+      increasedValue: _ratio < 1
+          ? ngEfforts[(_ratio * (ngEfforts.length - 1)).round() + 1].$2
+          : null,
+      decreasedValue: _ratio > 0
+          ? ngEfforts[(_ratio * (ngEfforts.length - 1)).round() - 1].$2
+          : null,
+      onIncrease: _ratio >= 1
+          ? null
+          : () {
+              _change((_ratio + 1 / (ngEfforts.length - 1)).clamp(0, 1));
+              _commit();
+            },
+      onDecrease: _ratio <= 0
+          ? null
+          : () {
+              _change((_ratio - 1 / (ngEfforts.length - 1)).clamp(0, 1));
+              _commit();
+            },
+      child: LayoutBuilder(
+        builder: (context, constraints) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (details) {
+            _change(details.localPosition.dx / constraints.maxWidth);
+            _commit();
+          },
+          onHorizontalDragUpdate: (details) =>
+              _change(_ratio + details.primaryDelta! / constraints.maxWidth),
+          onHorizontalDragEnd: (_) => _commit(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    ngL.ng_thinking_2,
+                    style: NgType.bodySmall.copyWith(
+                      color: c.text3,
+                      fontSize: 9,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    effort,
+                    style: NgType.bodySmall.copyWith(
+                      color: c.text2,
+                      fontSize: 9,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              SizedBox(
+                height: 18,
+                child: TweenAnimationBuilder<double>(
+                  duration: const Duration(milliseconds: 100),
+                  tween: Tween(end: _ratio),
+                  builder: (_, value, _) => CustomPaint(
+                    size: Size(constraints.maxWidth, 18),
+                    painter: _SpaceSliderPainter(
+                      ratio: value,
+                      phase: _space,
+                      track: c.surface3,
+                      thumb: c.text,
+                      colors: c,
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    ngL.ng_off,
+                    style: NgType.bodySmall.copyWith(
+                      color: c.textMuted,
+                      fontSize: 8,
+                    ),
+                  ),
+                  Text(
+                    ngL.ng_ultra,
+                    style: NgType.bodySmall.copyWith(
+                      color: c.textMuted,
+                      fontSize: 8,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SpaceSliderPainter extends CustomPainter {
+  _SpaceSliderPainter({
+    required this.ratio,
+    required this.phase,
+    required this.track,
+    required this.thumb,
+    required this.colors,
+  }) : super(repaint: phase);
+
+  final double ratio;
+  final Animation<double> phase;
+  final Color track;
+  final Color thumb;
+  final NgColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset(0, 3) & Size(size.width, 12);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(99)),
+      Paint()..color = track,
+    );
+    final active = Rect.fromLTWH(0, 3, size.width * ratio, 12);
+    if (active.width > 0.5) {
+      canvas.save();
+      canvas.clipRRect(
+        RRect.fromRectAndRadius(active, const Radius.circular(99)),
+      );
+      final width = math.max(active.width, 1.0);
+      final shader = ui.Gradient.linear(
+        Offset(-width * phase.value, 0),
+        Offset(width * (1.4 - phase.value), 12),
+        [
+          Color.lerp(colors.well, colors.accent, 0.38)!,
+          colors.accent,
+          colors.accentText,
+        ],
+        const [0, 0.5, 1],
+      );
+      canvas.drawRect(active, Paint()..shader = shader);
+      final star = Paint()..color = colors.text.withValues(alpha: 0.9);
+      for (var i = 0; i < 12; i++) {
+        final x = (i * 37.0 + phase.value * 91) % math.max(size.width, 1);
+        if (x > active.width) continue;
+        final y = 5 + (i * 7 % 8);
+        canvas.drawCircle(Offset(x, y.toDouble()), i % 3 == 0 ? 1 : 0.65, star);
+      }
+      canvas.restore();
+    }
+    final center = Offset(size.width * ratio, 9);
+    canvas.drawCircle(
+      center,
+      8,
+      Paint()
+        ..color = thumb
+        ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 1),
+    );
+    canvas.drawCircle(center, 6.5, Paint()..color = thumb);
+  }
+
+  @override
+  bool shouldRepaint(_SpaceSliderPainter old) =>
+      old.ratio != ratio ||
+      old.track != track ||
+      old.thumb != thumb ||
+      old.colors != colors;
+}

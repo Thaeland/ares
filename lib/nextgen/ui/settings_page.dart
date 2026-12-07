@@ -268,6 +268,39 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               ),
             ),
             SettingsItem(
+              id: 'ng.wheelModelPicker',
+              category: SettingsCategory.appearance,
+              title: (l) => l.ng_wheel_model_picker,
+              summary: (l) => l.ng_wheel_model_picker_summary,
+              builder: (_) => NgCard(
+                padding: EdgeInsets.zero,
+                child: SwitchListTile.adaptive(
+                  key: const ValueKey('ng-wheel-model-picker-setting'),
+                  contentPadding: const EdgeInsets.fromLTRB(16, 4, 10, 4),
+                  title: Text(
+                    ngL.ng_wheel_model_picker,
+                    style: NgType.body.copyWith(color: c.text),
+                  ),
+                  subtitle: Text(
+                    ngL.ng_wheel_model_picker_summary,
+                    style: NgType.bodySmall.copyWith(color: c.text3),
+                  ),
+                  value:
+                      scope.prefs.getBool(
+                        NextGenPreferences.wheelModelPickerKey,
+                      ) ??
+                      true,
+                  onChanged: (value) async {
+                    await NextGenPreferences.setWheelModelPicker(
+                      scope.prefs,
+                      value,
+                    );
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+            ),
+            SettingsItem(
               id: 'ng.chat.reopen',
               category: SettingsCategory.chat,
               title: (l) => l.settings_reopen_chat,

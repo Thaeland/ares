@@ -144,6 +144,7 @@ abstract final class NextGenPreferences {
   static const accentKey = 'nextgen_accent';
   static const pureBlackKey = 'nextgen_pure_black';
   static const glowKey = 'nextgen_glow';
+  static const wheelModelPickerKey = 'nextgen_wheel_model_picker';
   static const starredModelsKey = 'nextgen_starred_models';
   static const recentModelsKey = 'nextgen_recent_models';
   static const lastSessionKeyPrefix = 'nextgen_last_session.';
@@ -263,6 +264,11 @@ abstract final class NextGenPreferences {
     NextGenLook.instance._apply(() => NextGenLook.instance.glow = value);
     await prefs.setBool(glowKey, value);
   }
+
+  static Future<void> setWheelModelPicker(
+    SharedPreferences prefs,
+    bool value,
+  ) => prefs.setBool(wheelModelPickerKey, value);
 
   static List<String> starredModels(SharedPreferences prefs) =>
       prefs.getStringList(starredModelsKey) ?? const [];

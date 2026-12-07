@@ -5486,6 +5486,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_thinking_2 => 'A pensar';
 
   @override
+  String get ng_wheel_providers_hint => 'Swipe sideways · Tap a provider';
+
+  @override
+  String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_wheel_model_picker => 'Wheel model picker';
+
+  @override
+  String get ng_wheel_model_picker_summary =>
+      'Spin through connected providers and their models. Turn off for the classic list.';
+
+  @override
   String get ng_search_models => 'Pesquisar modelos';
 
   @override
@@ -21874,6 +21887,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_thinking_2 => 'Pensando';
+
+  @override
+  String get ng_wheel_providers_hint => 'Swipe sideways · Tap a provider';
+
+  @override
+  String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_wheel_model_picker => 'Wheel model picker';
+
+  @override
+  String get ng_wheel_model_picker_summary =>
+      'Spin through connected providers and their models. Turn off for the classic list.';
 
   @override
   String get ng_search_models => 'Buscar modelos';

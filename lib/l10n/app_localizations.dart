@@ -9165,6 +9165,30 @@ abstract class AppLocalizations {
   /// **'Thinking'**
   String get ng_thinking_2;
 
+  /// No description provided for @ng_wheel_providers_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe sideways · Tap a provider'**
+  String get ng_wheel_providers_hint;
+
+  /// No description provided for @ng_wheel_models_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe sideways · Tap a model to select'**
+  String get ng_wheel_models_hint;
+
+  /// No description provided for @ng_wheel_model_picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel model picker'**
+  String get ng_wheel_model_picker;
+
+  /// No description provided for @ng_wheel_model_picker_summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin through connected providers and their models. Turn off for the classic list.'**
+  String get ng_wheel_model_picker_summary;
+
   /// No description provided for @ng_search_models.
   ///
   /// In en, this message translates to:

@@ -115,7 +115,9 @@ flutter:
           weight: 500
   assets:
     - assets/
+    - assets/providers/
     - assets/icon/ares_mark_black.png
+    - assets/icon/ares_mark_white.png
     - LICENSE
     - assets/fonts/OFL.txt
     - assets/fonts/geist/OFL.txt

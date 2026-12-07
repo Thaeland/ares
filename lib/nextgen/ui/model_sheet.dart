@@ -1,9 +1,14 @@
 // Model and thinking-level picker (Kyllene's model sheet): thinking levels,
 // search, starred and recent models, then every configured provider.
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
+import '../../core/screens/model_picker_settings_screen.dart';
 import '../../core/services/model_admin.dart';
 import '../../core/services/model_picker_visibility.dart';
 import '../data/chat_controller.dart';
@@ -13,8 +18,11 @@ import '../data/model_capabilities.dart';
 import 'cloud_providers_page.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
+import 'provider_logos.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
+
+part 'model_wheel_sheet.dart';
 
 /// Reasoning levels, weakest first, as `config.set reasoning` takes them.
 List<(String, String)> get ngEfforts => [
@@ -85,10 +93,129 @@ List<NgProviderModels> parseModelOptions(Map<String, dynamic> data) {
   return out;
 }
 
-/// Opens the picker and carries the current scope into either a nested or root
+typedef NgModelPickerData = ({
+  List<NgProviderModels> providers,
+  Set<String> configuredSlugs,
+  ModelPickerVisibility visibility,
+});
+
+Future<NgModelPickerData> _loadNgModelPickerData(BuildContext context) async {
+  final scope = NgScope.of(context);
+  final visibility = ModelPickerVisibilityStore.read(
+    scope.prefs,
+    ModelPickerVisibilityStore.identityOf(scope.connection),
+  );
+  final inventory = await loadModelPickerInventory(
+    ModelPickerSource.dashboard(scope.gateway.dashboard),
+    visibility: visibility,
+  );
+  return (
+    providers: parseModelOptions(inventory.options),
+    configuredSlugs: inventory.automaticallyConfiguredSlugs,
+    visibility: visibility,
+  );
+}
+
+({List<NgProviderModels> providers, bool hiddenByUser}) _visibleNgProviders(
+  List<NgProviderModels> providers,
+  Set<String> configuredSlugs,
+  ModelPickerVisibility visibility,
+  NgChatController chat,
+) {
+  final pinnedProvider = chat.provider;
+  final pinnedModel = chat.model;
+  final result = filterModelPickerChoices(
+    [
+      for (final p in providers)
+        for (final m in p.models) (provider: p.slug, model: m),
+    ],
+    automaticallyConfigured: configuredSlugs,
+    visibility: visibility,
+    pinned: pinnedProvider == null || pinnedModel == null
+        ? null
+        : (provider: pinnedProvider, model: pinnedModel),
+  );
+  final byProvider = <String, List<String>>{};
+  for (final pair in result.visible) {
+    byProvider.putIfAbsent(pair.provider, () => []).add(pair.model);
+  }
+  return (
+    providers: [
+      for (final p in providers)
+        if (byProvider[p.slug] case final models?)
+          NgProviderModels(p.slug, p.name, models),
+    ],
+    hiddenByUser: result.hiddenByUser,
+  );
+}
+
+/// Shared selection path for the classic list and wheel, including deferred
+/// sessions, model-switch confirmation, recents and user-facing failures.
+Future<void> _pickNgModelChoice(
+  BuildContext context,
+  NgChatController chat,
+  NgModelChoice choice,
+) async {
+  final prefs = NgScope.of(context).prefs;
+  try {
+    var result = await chat.setModel(
+      provider: choice.provider,
+      model: choice.model,
+    );
+    if (!context.mounted) return;
+    if (result is NgModelSwitchNeedsConfirmation) {
+      final confirmMessage = result.message;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(ngL.ng_confirm_model_switch),
+          content: Text(confirmMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(ngL.ng_cancel),
+            ),
+            FilledButton(
+              key: const Key('ng-confirm-model-switch'),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(ngL.ng_switch),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      result = await chat.setModel(
+        provider: choice.provider,
+        model: choice.model,
+        confirm: true,
+      );
+      if (!context.mounted) return;
+    }
+    switch (result) {
+      case NgModelSwitchDone():
+        await NextGenPreferences.pushRecentModel(prefs, choice.key);
+        if (context.mounted) Navigator.pop(context);
+      case NgModelSwitchDeferred():
+        await NextGenPreferences.pushRecentModel(prefs, choice.key);
+        if (context.mounted) {
+          ngToast(context, ngL.ng_model_switches_next_turn(choice.model));
+          Navigator.pop(context);
+        }
+      case NgModelSwitchNeedsConfirmation(:final message):
+        ngToast(context, message);
+      case NgModelSwitchFailed(:final message):
+        ngToast(context, message);
+    }
+  } catch (e) {
+    if (context.mounted) ngToast(context, ngL.ng_couldn_t_switch_model(e));
+  }
+}
+
 /// navigator's bottom sheet.
 Future<void> showNgModelSheet(BuildContext context, NgChatController chat) {
   final scope = NgScope.of(context);
+  final wheel =
+      scope.prefs.getBool(NextGenPreferences.wheelModelPickerKey) ?? true;
   return showNgSheet<void>(
     context,
     builder: (_) => NgScope(
@@ -102,7 +229,7 @@ Future<void> showNgModelSheet(BuildContext context, NgChatController chat) {
       signOut: scope.signOut,
       reload: scope.reload,
       signInAgain: scope.signInAgain,
-      child: _ModelSheet(chat: chat),
+      child: wheel ? _NgModelWheelSheet(chat: chat) : _ModelSheet(chat: chat),
     ),
   );
 }
@@ -146,22 +273,12 @@ class _ModelSheetState extends State<_ModelSheet> {
           }),
         );
       }
-      // Automatic (the gateway's configured signal, trusted only when the
-      // dashboard confirms explicit_only) plus this connection and profile's
-      // Model picker settings decide which providers are offered.
-      final visibility = ModelPickerVisibilityStore.read(
-        scope.prefs,
-        ModelPickerVisibilityStore.identityOf(scope.connection),
-      );
-      final inventory = await loadModelPickerInventory(
-        ModelPickerSource.dashboard(scope.gateway.dashboard),
-        visibility: visibility,
-      );
+      final data = await _loadNgModelPickerData(context);
       if (mounted) {
         setState(() {
-          _providers = parseModelOptions(inventory.options);
-          _configuredSlugs = inventory.automaticallyConfiguredSlugs;
-          _visibility = visibility;
+          _providers = data.providers;
+          _configuredSlugs = data.configuredSlugs;
+          _visibility = data.visibility;
         });
       }
     } catch (e) {
@@ -172,58 +289,8 @@ class _ModelSheetState extends State<_ModelSheet> {
   Future<void> _pick(NgModelChoice choice) async {
     if (_switching) return;
     setState(() => _switching = true);
-    final prefs = NgScope.of(context).prefs;
     try {
-      var result = await widget.chat.setModel(
-        provider: choice.provider,
-        model: choice.model,
-      );
-      if (!mounted) return;
-      if (result is NgModelSwitchNeedsConfirmation) {
-        final confirmMessage = result.message;
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text(ngL.ng_confirm_model_switch),
-            content: Text(confirmMessage),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, false),
-                child: Text(ngL.ng_cancel),
-              ),
-              FilledButton(
-                key: const Key('ng-confirm-model-switch'),
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(ngL.ng_switch),
-              ),
-            ],
-          ),
-        );
-        if (confirmed != true || !mounted) return;
-        result = await widget.chat.setModel(
-          provider: choice.provider,
-          model: choice.model,
-          confirm: true,
-        );
-        if (!mounted) return;
-      }
-      switch (result) {
-        case NgModelSwitchDone():
-          await NextGenPreferences.pushRecentModel(prefs, choice.key);
-          if (mounted) Navigator.pop(context);
-        case NgModelSwitchDeferred():
-          await NextGenPreferences.pushRecentModel(prefs, choice.key);
-          if (mounted) {
-            ngToast(context, ngL.ng_model_switches_next_turn(choice.model));
-            Navigator.pop(context);
-          }
-        case NgModelSwitchNeedsConfirmation(:final message):
-          ngToast(context, message);
-        case NgModelSwitchFailed(:final message):
-          ngToast(context, message);
-      }
-    } catch (e) {
-      if (mounted) ngToast(context, ngL.ng_couldn_t_switch_model(e));
+      await _pickNgModelChoice(context, widget.chat, choice);
     } finally {
       if (mounted) setState(() => _switching = false);
     }
@@ -291,28 +358,13 @@ class _ModelSheetState extends State<_ModelSheet> {
     List<NgProviderModels>? shownProviders;
     var hiddenByUser = false;
     if (providers != null) {
-      final pinnedProvider = chat.provider;
-      final pinnedModel = chat.model;
-      final result = filterModelPickerChoices(
-        [
-          for (final p in providers)
-            for (final m in p.models) (provider: p.slug, model: m),
-        ],
-        automaticallyConfigured: _configuredSlugs,
-        visibility: _visibility,
-        pinned: pinnedProvider == null || pinnedModel == null
-            ? null
-            : (provider: pinnedProvider, model: pinnedModel),
+      final result = _visibleNgProviders(
+        providers,
+        _configuredSlugs,
+        _visibility,
+        chat,
       );
-      final byProvider = <String, List<String>>{};
-      for (final pair in result.visible) {
-        byProvider.putIfAbsent(pair.provider, () => []).add(pair.model);
-      }
-      shownProviders = [
-        for (final p in providers)
-          if (byProvider[p.slug] case final models?)
-            NgProviderModels(p.slug, p.name, models),
-      ];
+      shownProviders = result.providers;
       hiddenByUser = result.hiddenByUser;
     }
     final visibleProviders = [
