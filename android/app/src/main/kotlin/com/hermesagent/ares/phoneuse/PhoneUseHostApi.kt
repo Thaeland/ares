@@ -75,7 +75,8 @@ class PhoneUseHostApi(context: Context) {
                             .put("master_enabled", parsed.masterEnabled)
                             .put("was_master_enabled", before.masterEnabled)
                             .put("categories", JSONArray(parsed.enabled.map { it.key }.sorted()))
-                            .put("allow_without_asking", JSONArray(parsed.allowWithoutAsking.map { it.key }.sorted())),
+                            .put("allow_without_asking", JSONArray(parsed.allowWithoutAsking.map { it.key }.sorted()))
+                            .put("disclosures_accepted", JSONArray(parsed.disclosuresAccepted.sorted())),
                     ),
             )
         }

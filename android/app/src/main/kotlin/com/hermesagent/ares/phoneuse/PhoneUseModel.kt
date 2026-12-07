@@ -67,6 +67,7 @@ data class PhoneUseSettings(
     val masterEnabled: Boolean = false,
     val enabled: Set<PhoneCategory> = emptySet(),
     val allowWithoutAsking: Set<PhoneCategory> = emptySet(),
+    val disclosuresAccepted: Set<String> = emptySet(),
 ) {
     fun categoryEnabled(category: PhoneCategory): Boolean = masterEnabled && category in enabled
 
@@ -84,14 +85,27 @@ data class PhoneUseSettings(
             cats.put(c.key, c in enabled)
             allow.put(c.key, c in allowWithoutAsking)
         }
+        val disclosures = JSONObject()
+        for (k in DISCLOSURE_KEYS) {
+            disclosures.put(k, k in disclosuresAccepted)
+        }
         return JSONObject()
             .put("version", 1)
             .put("master_enabled", masterEnabled)
             .put("categories", cats)
             .put("allow_without_asking", allow)
+            .put("disclosures_accepted", disclosures)
     }
 
     companion object {
+        val DISCLOSURE_KEYS: List<String> = listOf(
+            "accessibility",
+            "notifications",
+            "calendar",
+            "contacts",
+            "location",
+        )
+
         /** Unknown keys are ignored; anything malformed yields fail-closed defaults. */
         fun fromJson(raw: String?): PhoneUseSettings {
             if (raw.isNullOrBlank()) return PhoneUseSettings()
@@ -102,6 +116,7 @@ data class PhoneUseSettings(
                     masterEnabled = obj.opt("master_enabled") == true,
                     enabled = parseFlags(obj.optJSONObject("categories")),
                     allowWithoutAsking = parseFlags(obj.optJSONObject("allow_without_asking")),
+                    disclosuresAccepted = parseDisclosures(obj.optJSONObject("disclosures_accepted")),
                 )
             } catch (_: Exception) {
                 PhoneUseSettings()
@@ -114,6 +129,15 @@ data class PhoneUseSettings(
             for (c in PhoneCategory.entries) {
                 // Only a literal JSON true enables a category ("true" strings, 1, etc. do not).
                 if (obj.opt(c.key) == true) out += c
+            }
+            return out
+        }
+
+        private fun parseDisclosures(obj: JSONObject?): Set<String> {
+            if (obj == null) return emptySet()
+            val out = mutableSetOf<String>()
+            for (k in DISCLOSURE_KEYS) {
+                if (obj.opt(k) == true) out += k
             }
             return out
         }
