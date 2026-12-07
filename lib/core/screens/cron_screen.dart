@@ -30,10 +30,16 @@ class CronScreen extends StatefulWidget {
   /// turn-bounded keep-alive like every other route (a cron run is an
   /// ordinary session; its sends go through the stock transport).
   final GatewayTurnApplicationController? turnApplicationController;
+
+  /// Optional host callback for opening a cron run session in NextGen rather
+  /// than pushing a standalone route.
+  final ValueChanged<Session>? onOpenSession;
+
   const CronScreen({
     required this.connection,
     this.testDashboardHttpClient,
     this.turnApplicationController,
+    this.onOpenSession,
     super.key,
   });
 
@@ -279,6 +285,11 @@ class _CronScreenState extends State<CronScreen> {
   /// `/resume` there opens the pick in place of that chat; this screen
   /// under it stays.
   void _openRun(Session run) {
+    final openSession = widget.onOpenSession;
+    if (openSession != null) {
+      openSession(run);
+      return;
+    }
     unawaited(
       Navigator.of(context).push(
         resumableChatRoute(

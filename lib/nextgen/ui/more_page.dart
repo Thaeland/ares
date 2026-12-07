@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/hermes_project.dart';
@@ -65,9 +66,13 @@ class NgMorePage extends StatelessWidget {
     super.key,
     required this.onOpenSession,
     this.onNewProjectChat,
+    this.onOpenDashboard,
   });
   final ValueChanged<Session> onOpenSession;
   final ValueChanged<HermesProject>? onNewProjectChat;
+
+  @visibleForTesting
+  final Future<void> Function(String url)? onOpenDashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +309,24 @@ class NgMorePage extends StatelessWidget {
                   icon: Icons.event_repeat,
                   title: ngL.ng_cron_editor,
                   subtitle: ngL.ng_edit_schedules_prompts_and_delivery,
-                  onTap: () => push(CronScreen(connection: conn)),
+                  onTap: () => push(
+                    CronScreen(
+                      connection: conn,
+                      onOpenSession: (session) {
+                        if (!context.mounted ||
+                            !identical(
+                              NgScope.of(context).gateway,
+                              scope.gateway,
+                            )) {
+                          return;
+                        }
+                        Navigator.of(
+                          context,
+                        ).popUntil((route) => route.isFirst);
+                        onOpenSession(session);
+                      },
+                    ),
+                  ),
                 ),
                 NgRow(
                   icon: Icons.event_note_outlined,
@@ -418,6 +440,21 @@ class NgMorePage extends StatelessWidget {
               ],
             ),
           ),
+          NgSectionLabel(context.l10n.system),
+          NgCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: NgRow(
+              key: const Key('ng-more-open-dashboard'),
+              icon: Icons.open_in_new,
+              title: context.l10n.open_the_hermes_dashboard,
+              subtitle: context
+                  .l10n
+                  .everything_not_yet_native_in_the_authenticated_web_dashboard,
+              onTap: () => unawaited(
+                _openDashboard(context, scope.gateway.dashboard.baseUrl),
+              ),
+            ),
+          ),
           NgSectionLabel(ngL.ng_interface),
           NgCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -431,6 +468,20 @@ class NgMorePage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openDashboard(BuildContext context, String url) async {
+    final launcher = onOpenDashboard;
+    if (launcher != null) {
+      await launcher(url);
+      return;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && context.mounted) {
+      ngToast(context, context.l10n.could_not_open_the_hermes_dashboard);
+    }
   }
 }
 
