@@ -25968,6 +25968,12 @@ abstract class AppLocalizations {
   /// **'Notification settings now fit on one page, and Android can receive server push through the Hermes Mobile connector.'**
   String get whats_new_510_notifications;
 
+  /// No description provided for @whats_new_510_phone_use.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use: with your permission, Hermes can read the screen, tap and type, check your calendar and contacts and draft messages, with approvals for every sensitive action.'**
+  String get whats_new_510_phone_use;
+
   /// No description provided for @whats_new_506_play_packaging.
   ///
   /// In en, this message translates to:

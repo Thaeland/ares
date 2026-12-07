@@ -16080,6 +16080,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Benachrichtigungseinstellungen passen jetzt auf eine Seite, und Android kann Server-Push über den Hermes Mobile Connector empfangen.';
 
   @override
+  String get whats_new_510_phone_use =>
+      'Telefonnutzung: Mit Ihrer Erlaubnis kann Hermes den Bildschirm lesen, tippen und schreiben, Kalender und Kontakte prüfen sowie Nachrichten entwerfen – mit Bestätigung für jede sensible Aktion.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Die Play-Version für Smartphones enthält keine Android Auto-Unterstützung mehr.';
 

@@ -15130,6 +15130,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '通知设置现已整合到一个页面，Android 可通过 Hermes Mobile 连接器接收服务器推送。';
 
   @override
+  String get whats_new_510_phone_use =>
+      '手机操控：经你授权后，Hermes 可以读取屏幕、点击和输入文字、查看日历和联系人并起草消息，每项敏感操作都会先征求你的批准。';
+
+  @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
 
   @override
@@ -30625,6 +30629,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_510_notifications =>
       '通知设置现已整合到一个页面，Android 可通过 Hermes Mobile 连接器接收服务器推送。';
+
+  @override
+  String get whats_new_510_phone_use =>
+      '手机操控：经你授权后，Hermes 可以读取屏幕、点击和输入文字、查看日历和联系人并起草消息，每项敏感操作都会先征求你的批准。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
@@ -46130,6 +46138,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_510_notifications =>
       '通知設定現已整合到單一頁面，Android 可透過 Hermes Mobile 連接器接收伺服器推播。';
+
+  @override
+  String get whats_new_510_phone_use =>
+      '手機操控：經你授權後，Hermes 可以讀取螢幕、點擊和輸入文字、查看行事曆和聯絡人並起草訊息，每項敏感操作都會先徵求你的核准。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手機版不再包含 Android Auto 支援。';

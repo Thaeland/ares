@@ -7366,6 +7366,7 @@
   "whats_new_510_picker": "全新模型选择轮盘：转到某个提供商并点按，然后选择模型。返回会回到提供商列表。",
   "whats_new_510_slider": "思考强度滑块更高了，并加入了随强度提升而加速的动态星空。",
   "whats_new_510_notifications": "通知设置现已整合到一个页面，Android 可通过 Hermes Mobile 连接器接收服务器推送。",
+  "whats_new_510_phone_use": "手机操控：经你授权后，Hermes 可以读取屏幕、点击和输入文字、查看日历和联系人并起草消息，每项敏感操作都会先征求你的批准。",
   "whats_new_506_play_packaging": "Play 手机版不再包含 Android Auto 支持。",
   "whats_new_505_context_meter": "Classic 和 NextGen 输入框旁新增常驻实时上下文用量条。以百分比显示当前上下文窗口占用（随占用升高依次显示绿、琥珀、红，估算值带 ~，不可用时显示 —），点按可展开分类明细。",
   "whats_new_504_profiles": "在支持列出配置文件的 Dashboard 宿主机上，可通过单个登录在 Classic 和 NextGen 中直接切换服务器配置文件。草稿、置顶、项目、未读状态和回合恢复均按配置文件隔离，同时保留正在进行的回合与通知来源。",

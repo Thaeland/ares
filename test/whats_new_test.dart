@@ -123,17 +123,28 @@ void main() {
   });
 
   test(
-    '5.0.6 packaging notes apply only to Android; 5.1.0 everywhere',
+    '5.0.6 packaging notes apply only to Android; 5.1.0 phone use only to Android and iOS',
     () async {
       final prefs = await _prefs({
         ..._upgraded,
         whatsNewSeenVersionKey: '5.0.5',
       });
+      final en = lookupAppLocalizations(const Locale('en'));
       for (final platform in TargetPlatform.values) {
         final pending = pendingReleaseNotes(prefs, platform: platform);
         expect(
           _versions(pending),
           platform == TargetPlatform.android ? ['5.1.0', '5.0.6'] : ['5.1.0'],
+        );
+        final note510 = pending.first;
+        final texts = [for (final item in note510.items) item.text(en)];
+        final isMobile =
+            platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+        expect(note510.items, hasLength(isMobile ? 5 : 4), reason: '$platform');
+        expect(
+          texts.contains(en.whats_new_510_phone_use),
+          isMobile,
+          reason: '$platform',
         );
       }
     },

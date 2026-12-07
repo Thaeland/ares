@@ -16142,6 +16142,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les réglages de notifications tiennent sur une seule page, et Android peut recevoir les notifications push du serveur via le connecteur Hermes Mobile.';
 
   @override
+  String get whats_new_510_phone_use =>
+      'Utilisation du téléphone : avec votre permission, Hermes peut lire l’écran, appuyer et saisir du texte, consulter votre calendrier et vos contacts et rédiger des brouillons de messages, avec une approbation pour chaque action sensible.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'La version pour téléphones de Play ne prend plus en charge Android Auto.';
 

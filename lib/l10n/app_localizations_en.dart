@@ -15868,6 +15868,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notification settings now fit on one page, and Android can receive server push through the Hermes Mobile connector.';
 
   @override
+  String get whats_new_510_phone_use =>
+      'Phone use: with your permission, Hermes can read the screen, tap and type, check your calendar and contacts and draft messages, with approvals for every sensitive action.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'The Play phone build no longer includes Android Auto support.';
 

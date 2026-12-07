@@ -15430,6 +15430,10 @@ class AppLocalizationsJa extends AppLocalizations {
       '通知設定を 1 ページにまとめました。Android では Hermes Mobile コネクタ経由でサーバーからのプッシュ通知を受け取れます。';
 
   @override
+  String get whats_new_510_phone_use =>
+      'スマートフォン操作：許可すると、Hermes が画面の読み取り、タップや文字入力、カレンダーや連絡先の確認、メッセージの下書き作成を行えます。重要な操作には毎回承認を求めます。';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Play のスマートフォン版では Android Auto のサポートを削除しました。';
 

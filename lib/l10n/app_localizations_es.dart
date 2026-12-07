@@ -16100,6 +16100,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los ajustes de notificaciones caben ahora en una sola página, y Android puede recibir notificaciones push del servidor mediante el conector Hermes Mobile.';
 
   @override
+  String get whats_new_510_phone_use =>
+      'Uso del teléfono: con tu permiso, Hermes puede leer la pantalla, tocar y escribir, consultar tu calendario y contactos y redactar mensajes, pidiendo aprobación para cada acción sensible.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'La versión para teléfonos de Play ya no incluye compatibilidad con Android Auto.';
 

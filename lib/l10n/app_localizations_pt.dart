@@ -16097,6 +16097,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'As definições de notificações cabem agora numa só página, e o Android pode receber notificações push do servidor através do conector Hermes Mobile.';
 
   @override
+  String get whats_new_510_phone_use =>
+      'Utilização do telemóvel: com a sua permissão, o Hermes pode ler o ecrã, tocar e escrever, consultar o seu calendário e contactos e preparar rascunhos de mensagens, pedindo aprovação para cada ação sensível.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'A versão para telemóveis do Play já não inclui suporte para Android Auto.';
 
@@ -32568,6 +32572,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_510_notifications =>
       'As configurações de notificação agora cabem em uma só página, e o Android pode receber push do servidor pelo conector Hermes Mobile.';
+
+  @override
+  String get whats_new_510_phone_use =>
+      'Uso do celular: com a sua permissão, o Hermes pode ler a tela, tocar e digitar, consultar seu calendário e contatos e preparar rascunhos de mensagens, pedindo aprovação para cada ação sensível.';
 
   @override
   String get whats_new_506_play_packaging =>

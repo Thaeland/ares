@@ -16048,6 +16048,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Налаштування сповіщень тепер уміщуються на одній сторінці, а Android може отримувати push-сповіщення сервера через конектор Hermes Mobile.';
 
   @override
+  String get whats_new_510_phone_use =>
+      'Керування телефоном: із вашого дозволу Hermes може читати екран, натискати й вводити текст, перевіряти календар і контакти та готувати чернетки повідомлень, запитуючи підтвердження для кожної важливої дії.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Версія для телефонів із Play більше не підтримує Android Auto.';
 

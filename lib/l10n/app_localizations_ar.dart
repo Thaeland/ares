@@ -15854,6 +15854,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'أصبحت إعدادات الإشعارات في صفحة واحدة، ويمكن لنظام Android تلقي إشعارات الخادم عبر موصّل Hermes Mobile.';
 
   @override
+  String get whats_new_510_phone_use =>
+      'استخدام الهاتف: بإذن منك، يمكن لـ Hermes قراءة الشاشة والنقر والكتابة والتحقق من التقويم وجهات الاتصال وإعداد مسودات الرسائل، مع طلب الموافقة على كل إجراء حساس.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'لم يعد إصدار الهاتف من Play يتضمن دعم Android Auto.';
 
