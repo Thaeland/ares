@@ -479,22 +479,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         SettingsItem(
           id: 'provider.oauth',
-            category: SettingsCategory.connections,
-            title: (l) => l.provider_oauth_title,
-            builder: (context) => Card(
-              child: ListTile(
-                leading: const Icon(Icons.login),
-                title: Text(context.l10n.provider_oauth_title),
-                subtitle: Text(context.l10n.provider_oauth_settings_subtitle),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ProviderOAuthScreen(connection: widget.connection),
-                  ),
+          category: SettingsCategory.connections,
+          title: (l) => l.provider_oauth_title,
+          builder: (context) => Card(
+            child: ListTile(
+              leading: const Icon(Icons.login),
+              title: Text(context.l10n.provider_oauth_title),
+              subtitle: Text(context.l10n.provider_oauth_settings_subtitle),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      ProviderOAuthScreen(connection: widget.connection),
                 ),
               ),
             ),
           ),
+        ),
         SettingsItem(
           id: 'about.privacy',
           category: SettingsCategory.security,

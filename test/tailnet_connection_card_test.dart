@@ -65,7 +65,9 @@ final class _Backend implements TailnetNodeBackend {
   Future<void> logout() async => logouts++;
 }
 
-Future<({ConnectionManager manager, SavedConnection connection, _MemoryStore store})>
+Future<
+  ({ConnectionManager manager, SavedConnection connection, _MemoryStore store})
+>
 _fixture() async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final prefs = await SharedPreferences.getInstance();
@@ -127,7 +129,9 @@ void main() {
     await runtime.configureForTesting(service, available: available);
   }
 
-  testWidgets('native absence disables enable and reports honest status', (tester) async {
+  testWidgets('native absence disables enable and reports honest status', (
+    tester,
+  ) async {
     final fixture = await _fixture();
     await configure(store, available: false);
     await _pump(
@@ -145,11 +149,13 @@ void main() {
     expect(backend.starts, 0);
   });
 
-  testWidgets('enable starts the real node and clears the secure auth key', (tester) async {
+  testWidgets('enable starts the real node and clears the secure auth key', (
+    tester,
+  ) async {
     final fixture = await _fixture();
     await configure(store);
     // The manager and runtime intentionally share one physical secure store.
-    await runtime.resetForTesting();
+    runtime.resetForTesting();
     final service = TailnetNodeService(
       backend: backend,
       settingsStore: TailnetSettingsStore(fixture.store),
@@ -173,8 +179,9 @@ void main() {
     expect(find.textContaining('100.64.0.2'), findsOneWidget);
     expect(fixture.manager.getConnections().single.tailnetEnabled, isTrue);
     expect(
-      (await fixture.manager.readTailnetSettings(fixture.connection.id))
-          .hasAuthKey,
+      (await fixture.manager.readTailnetSettings(
+        fixture.connection.id,
+      )).hasAuthKey,
       isFalse,
     );
     expect(
@@ -187,42 +194,46 @@ void main() {
     expect(runtime.service!.status.isRunning, isTrue);
   });
 
-  testWidgets('registration failure stays enabled but exposes retry and error', (tester) async {
-    final fixture = await _fixture();
-    await runtime.resetForTesting();
-    await runtime.configureForTesting(
-      TailnetNodeService(
-        backend: backend,
-        settingsStore: TailnetSettingsStore(fixture.store),
-        stateDirectory: '/no-backup/tailscale',
-      ),
-    );
-    backend.failStart = true;
-    await _pump(
-      tester,
-      manager: fixture.manager,
-      connection: fixture.connection,
-      runtime: runtime,
-    );
-    await tester.enterText(
-      find.byKey(const Key('tailnet_auth_key_field')),
-      'tskey-widget-test-secret',
-    );
-    await tester.tap(find.byKey(const Key('connection_tailnet_toggle')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('registration_failed'), findsOneWidget);
-    expect(find.byKey(const Key('tailnet_retry_button')), findsOneWidget);
-    expect(runtime.service!.status.isRunning, isFalse);
-    expect(
-      (await fixture.manager.readTailnetSettings(fixture.connection.id))
-          .hasAuthKey,
-      isTrue,
-    );
-  });
+  testWidgets(
+    'registration failure stays enabled but exposes retry and error',
+    (tester) async {
+      final fixture = await _fixture();
+      runtime.resetForTesting();
+      await runtime.configureForTesting(
+        TailnetNodeService(
+          backend: backend,
+          settingsStore: TailnetSettingsStore(fixture.store),
+          stateDirectory: '/no-backup/tailscale',
+        ),
+      );
+      backend.failStart = true;
+      await _pump(
+        tester,
+        manager: fixture.manager,
+        connection: fixture.connection,
+        runtime: runtime,
+      );
+      await tester.enterText(
+        find.byKey(const Key('tailnet_auth_key_field')),
+        'tskey-widget-test-secret',
+      );
+      await tester.tap(find.byKey(const Key('connection_tailnet_toggle')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('registration_failed'), findsOneWidget);
+      expect(find.byKey(const Key('tailnet_retry_button')), findsOneWidget);
+      expect(runtime.service!.status.isRunning, isFalse);
+      expect(
+        (await fixture.manager.readTailnetSettings(
+          fixture.connection.id,
+        )).hasAuthKey,
+        isTrue,
+      );
+    },
+  );
 
   testWidgets('invalid input never starts native registration', (tester) async {
     final fixture = await _fixture();
-    await runtime.resetForTesting();
+    runtime.resetForTesting();
     await runtime.configureForTesting(
       TailnetNodeService(
         backend: backend,
@@ -249,7 +260,7 @@ void main() {
 
   testWidgets('Forget requires confirmation and erases opt-in', (tester) async {
     final fixture = await _fixture();
-    await runtime.resetForTesting();
+    runtime.resetForTesting();
     await runtime.configureForTesting(
       TailnetNodeService(
         backend: backend,
@@ -282,8 +293,9 @@ void main() {
     expect(backend.logouts, 1);
     expect(fixture.manager.getConnections().single.tailnetEnabled, isFalse);
     expect(
-      (await fixture.manager.readTailnetSettings(fixture.connection.id))
-          .hasAuthKey,
+      (await fixture.manager.readTailnetSettings(
+        fixture.connection.id,
+      )).hasAuthKey,
       isFalse,
     );
   });

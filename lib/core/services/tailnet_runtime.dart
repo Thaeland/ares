@@ -26,7 +26,7 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
   bool _available = false;
   bool _initialized = false;
   bool _background = false;
-  Future<void>? _lifecycleTail = Future<void>.value();
+  Future<void> _lifecycleTail = Future<void>.value();
 
   bool get initialized => _initialized;
   bool get nativeSupportPresent => _available;
@@ -79,8 +79,7 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
     bool? platformSupported,
   }) async {
     if (_initialized) return;
-    final android =
-        platformSupported ?? (!kIsWeb && Platform.isAndroid);
+    final android = platformSupported ?? (!kIsWeb && Platform.isAndroid);
     if (!android || !tailnetNativeBuildEnabled && backend == null) {
       _initialized = true;
       _available = false;
@@ -89,7 +88,8 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
     }
     try {
       final actualBackend = backend ?? FfiTailnetNodeBackend();
-      final directory = stateDirectory ??
+      final directory =
+          stateDirectory ??
           await _channel.invokeMethod<String>('getNoBackupStateDirectory');
       if (directory == null ||
           directory.trim().isEmpty ||
@@ -207,20 +207,24 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _background = false;
-      _lifecycleTail = _lifecycleTail.then((_) async {
-        final service = _service;
-        if (service != null) await service.resumeFromBackground();
-        notifyListeners();
-      }).catchError((Object _) {});
+      _lifecycleTail = _lifecycleTail
+          .then((_) async {
+            final service = _service;
+            if (service != null) await service.resumeFromBackground();
+            notifyListeners();
+          })
+          .catchError((Object _) {});
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       _background = true;
-      _lifecycleTail = _lifecycleTail.then((_) async {
-        final service = _service;
-        if (service != null) await service.suspendForBackground();
-        notifyListeners();
-      }).catchError((Object _) {});
+      _lifecycleTail = _lifecycleTail
+          .then((_) async {
+            final service = _service;
+            if (service != null) await service.suspendForBackground();
+            notifyListeners();
+          })
+          .catchError((Object _) {});
     }
   }
 }

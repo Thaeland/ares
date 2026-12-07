@@ -142,7 +142,7 @@ class _ModelSheetState extends State<_ModelSheet> {
         );
         unawaited(
           caps.load().whenComplete(() {
-            if (_current) setState(() {});
+            if (mounted) setState(() {});
           }),
         );
       }
@@ -421,7 +421,7 @@ class _ModelSheetState extends State<_ModelSheet> {
                 title: ngL.ng_cloud_providers,
                 subtitle: ngL.ng_cloud_providers_subtitle,
                 onTap: () {
-                  if (!_active) return;
+                  if (!mounted) return;
                   final scope = NgScope.of(context);
                   final navigator = Navigator.of(context);
                   navigator.pop();

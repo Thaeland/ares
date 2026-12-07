@@ -5631,6 +5631,144 @@ abstract class AppLocalizations {
   /// **'Client certificate (mTLS)'**
   String get client_certificate_mtls;
 
+  /// No description provided for @tailnet_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Embedded Tailscale'**
+  String get tailnet_title;
+
+  /// No description provided for @tailnet_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.'**
+  String get tailnet_subtitle;
+
+  /// No description provided for @tailnet_enable.
+  ///
+  /// In en, this message translates to:
+  /// **'Use embedded Tailscale for this connection'**
+  String get tailnet_enable;
+
+  /// No description provided for @tailnet_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Native Tailscale support is not present in this build. The connection remains unchanged.'**
+  String get tailnet_unavailable;
+
+  /// No description provided for @tailnet_auth_key.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale auth key'**
+  String get tailnet_auth_key;
+
+  /// No description provided for @tailnet_auth_key_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for first registration; cleared after success'**
+  String get tailnet_auth_key_hint;
+
+  /// No description provided for @tailnet_auth_key_masked.
+  ///
+  /// In en, this message translates to:
+  /// **'Auth key stored securely: '**
+  String get tailnet_auth_key_masked;
+
+  /// No description provided for @tailnet_control_url.
+  ///
+  /// In en, this message translates to:
+  /// **'Control URL (optional, for Headscale)'**
+  String get tailnet_control_url;
+
+  /// No description provided for @tailnet_control_url_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://headscale.example'**
+  String get tailnet_control_url_hint;
+
+  /// No description provided for @tailnet_hostname.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailnet hostname'**
+  String get tailnet_hostname;
+
+  /// No description provided for @tailnet_ephemeral.
+  ///
+  /// In en, this message translates to:
+  /// **'Ephemeral node'**
+  String get tailnet_ephemeral;
+
+  /// No description provided for @tailnet_ephemeral_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this node automatically after it goes offline.'**
+  String get tailnet_ephemeral_hint;
+
+  /// No description provided for @tailnet_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Node status'**
+  String get tailnet_status;
+
+  /// No description provided for @tailnet_retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry start'**
+  String get tailnet_retry;
+
+  /// No description provided for @tailnet_forget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget node'**
+  String get tailnet_forget;
+
+  /// No description provided for @tailnet_forget_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this Tailscale node?'**
+  String get tailnet_forget_title;
+
+  /// No description provided for @tailnet_forget_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.'**
+  String get tailnet_forget_body;
+
+  /// No description provided for @tailnet_forget_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget node'**
+  String get tailnet_forget_confirm;
+
+  /// No description provided for @tailnet_cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get tailnet_cancel;
+
+  /// No description provided for @tailnet_acl_guidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.'**
+  String get tailnet_acl_guidance;
+
+  /// No description provided for @tailnet_validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.'**
+  String get tailnet_validation;
+
+  /// No description provided for @tailnet_save_first.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this connection before configuring embedded Tailscale.'**
+  String get tailnet_save_first;
+
+  /// No description provided for @tailnet_operation_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Tailscale settings could not be changed. No direct-network fallback was enabled.'**
+  String get tailnet_operation_failed;
+
   /// No description provided for @client_certificate_mtls_description.
   ///
   /// In en, this message translates to:

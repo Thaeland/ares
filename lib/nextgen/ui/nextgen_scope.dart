@@ -61,8 +61,11 @@ class NgScope extends InheritedWidget {
   SharedPreferences get prefs => connManager.prefs;
   SavedConnection get connection => gateway.connection;
 
+  static NgScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NgScope>();
+
   static NgScope of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<NgScope>();
+    final scope = maybeOf(context);
     assert(scope != null, 'No NgScope above this widget');
     return scope!;
   }

@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:hermes_android/l10n/app_localizations.dart';
 
 /// Localized embedded-tailnet UI strings. These getters intentionally live in

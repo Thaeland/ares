@@ -2483,8 +2483,7 @@ class NormalGatewayChatOwner {
         // The gate compares the payload's streamed representation — 'text';
         // 'rendered' is display formatting of the same content and only
         // stands in when 'text' is absent.
-        final capturedPersistedTurn =
-            !observingRemote && _capturePersistedTurn(event.data);
+        final capturedPersistedTurn = _capturePersistedTurn(event.data);
         final completionText =
             event.data['text']?.toString() ??
             event.data['rendered']?.toString() ??

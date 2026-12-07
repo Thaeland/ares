@@ -365,7 +365,7 @@ class DesktopGatewayClient implements SlashCommandGateway, ComposerSessionRpc {
       gatewayProfile: connection.gatewayProfile,
       clientCertificate: connection.clientCertificate,
       customHeaders: connection.customHeaders,
-      _tlsClientFactory: tlsClientFactory,
+      tlsClientFactory: tlsClientFactory,
     );
   }
 

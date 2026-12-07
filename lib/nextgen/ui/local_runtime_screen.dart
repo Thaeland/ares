@@ -317,7 +317,10 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                 if (candidate.id == status.modelId) model = candidate;
               }
               final selectionLocked =
-                  _busyAction || status.running || status.isStarting || status.isDownloading;
+                  _busyAction ||
+                  status.running ||
+                  status.isStarting ||
+                  status.isDownloading;
               final dlError = status.downloadErrorMessage;
               final rtError = status.runtimeErrorMessage;
               final visibleError = _actionError ?? rtError ?? dlError;
@@ -529,14 +532,13 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                             children: [
                               NgPill(
                                 model.capabilityLabel,
-                                key: const ValueKey('ng-local-basic-chat-badge'),
+                                key: const ValueKey(
+                                  'ng-local-basic-chat-badge',
+                                ),
                                 icon: Icons.chat_bubble_outline_rounded,
                                 tone: NgTone.warning,
                               ),
-                              NgPill(
-                                model.decodeBackend,
-                                tone: NgTone.neutral,
-                              ),
+                              NgPill(model.decodeBackend, tone: NgTone.neutral),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -580,7 +582,8 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                               FilledButton.icon(
                                 key: const ValueKey('ng-local-download-btn'),
                                 onPressed:
-                                    ((!caps.storageSufficient || !caps.memorySufficient) &&
+                                    ((!caps.storageSufficient ||
+                                            !caps.memorySufficient) &&
                                         !status.isPaused)
                                     ? null
                                     : _download,

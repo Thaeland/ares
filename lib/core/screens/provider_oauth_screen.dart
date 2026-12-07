@@ -262,8 +262,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
         if (!mounted) return;
         if (current != null &&
             (current.port != widget.connection.port ||
-                current.deploymentToken !=
-                    widget.connection.deploymentToken)) {
+                current.deploymentToken != widget.connection.deploymentToken)) {
           _bindOwnedClient(current);
         }
       } catch (_) {
@@ -561,9 +560,7 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
       final rows = catalog['providers'];
       if (rows is! List) return false;
       final saved = rows.whereType<Map>().any((row) {
-        final provider = OAuthProvider.fromJson(
-          Map<String, dynamic>.from(row),
-        );
+        final provider = OAuthProvider.fromJson(Map<String, dynamic>.from(row));
         return provider.id == providerId &&
             provider.statusKnown &&
             provider.loggedIn;

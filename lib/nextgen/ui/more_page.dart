@@ -1,6 +1,7 @@
 // "More": archived chats, the raw config editor, the Models page and every
 // classic Hermes Android feature Kyllene doesn't have (memory, projects,
 // provider sign-in, Nous Portal, the full cron editor...), opened in place.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -369,7 +370,6 @@ class NgMorePage extends StatelessWidget {
                             scope.gateway.dashboard,
                           ).invalidate(),
                         );
-                        unawaited(capabilities.load());
                       },
                     ),
                   ),

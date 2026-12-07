@@ -418,11 +418,10 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                             ),
                             if (!conn.isLocalDevice)
                               TextButton.icon(
-                              onPressed: scope.signInAgain,
-                              icon: const Icon(Icons.login, size: 18),
-                              label: Text(ngL.ng_sign_in_again_2),
-                            ),
-
+                                onPressed: scope.signInAgain,
+                                icon: const Icon(Icons.login, size: 18),
+                                label: Text(ngL.ng_sign_in_again_2),
+                              ),
                           ],
                         ),
                       ],
@@ -503,9 +502,10 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
             SettingsItem(
               id: 'ng.models.picker',
               category: SettingsCategory.connections,
@@ -742,7 +742,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 ],
               ),
             ),
-
           ],
         );
       },

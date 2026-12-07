@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
-import '../models/connection.dart';
 import '../services/connection_manager.dart';
-import '../services/credential_store.dart';
 import '../services/tailnet_native.dart';
 import '../services/tailnet_runtime.dart';
 import '../services/tailnet_settings.dart';
@@ -116,9 +114,9 @@ class _TailnetConnectionCardState extends State<TailnetConnectionCard> {
       TailnetNodeStatus status = const TailnetNodeStatus(state: 'stopped');
       if (enabled) {
         status = await _runtime.start(updated);
-        updated = widget.connectionManager
-            .getConnections()
-            .singleWhere((connection) => connection.id == updated.id);
+        updated = widget.connectionManager.getConnections().singleWhere(
+          (connection) => connection.id == updated.id,
+        );
       }
       final stored = await widget.connectionManager.readTailnetSettings(
         updated.id,
@@ -217,12 +215,11 @@ class _TailnetConnectionCardState extends State<TailnetConnectionCard> {
     });
     try {
       await _runtime.forgetNode(_connection.id);
-      final updated = await widget.connectionManager
-          .updateTailnetConfiguration(
-            _connection.id,
-            const TailnetConnectionSettings(),
-            clearAuthKey: true,
-          );
+      final updated = await widget.connectionManager.updateTailnetConfiguration(
+        _connection.id,
+        const TailnetConnectionSettings(),
+        clearAuthKey: true,
+      );
       if (!mounted) return;
       setState(() {
         _connection = updated;
@@ -268,7 +265,10 @@ class _TailnetConnectionCardState extends State<TailnetConnectionCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const Divider(height: 24),
-        Text(l10n.tailnet_title, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          l10n.tailnet_title,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 4),
         Text(l10n.tailnet_subtitle, style: const TextStyle(fontSize: 12)),
         if (_loading)
