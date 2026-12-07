@@ -38,11 +38,11 @@ The app developer does not operate those third-party speech or live-voice provid
 
 ## Embedded Tailscale transport foundation
 
-Ares 5.1 contains source for an experimental, disabled-by-default embedded
-Tailscale transport. It is not packaged or offered as a user toggle in this
-release. If enabled by a future validated build, Ares would use an in-process
-userspace Tailscale node rather than Android `VpnService`; only the selected
-Hermes `SavedConnection` host and port would be eligible. External links,
+Ares 5.1 supports an opt-in embedded Tailscale Android build. Standard builds
+do not package the native library or permit enabling the control. In an enabled
+build, each user-configured connection uses an in-process userspace Tailscale
+node rather than Android `VpnService`; only that Hermes `SavedConnection` host
+and port is eligible. External links,
 browser sign-in, WebRTC/live voice, radio, and unrelated services would not be
 routed through it.
 

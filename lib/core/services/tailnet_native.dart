@@ -7,6 +7,10 @@ import 'package:ffi/ffi.dart';
 
 import 'tailnet_settings.dart';
 
+const bool tailnetNativeBuildEnabled = bool.fromEnvironment(
+  'ARES_EMBEDDED_TAILSCALE',
+);
+
 final class TailnetNodeStatus {
   const TailnetNodeStatus({
     required this.state,
@@ -47,6 +51,8 @@ final class TailnetNativeStartResult {
 }
 
 abstract interface class TailnetNodeBackend {
+  Future<bool> isAvailable();
+
   Future<TailnetNativeStartResult> start({
     required String stateDirectory,
     required String authKey,
@@ -69,6 +75,9 @@ final class FfiTailnetNodeBackend implements TailnetNodeBackend {
     : _runner = runner ?? _runOnHelperIsolate;
 
   final TailnetBlockingRunner _runner;
+
+  @override
+  Future<bool> isAvailable() => _runner(_isAvailableSync);
 
   @override
   Future<TailnetNativeStartResult> start({
@@ -111,10 +120,32 @@ typedef _FreeNative = Void Function(Pointer<Utf8>);
 typedef _FreeDart = void Function(Pointer<Utf8>);
 
 DynamicLibrary _openLibrary() {
+  if (!tailnetNativeBuildEnabled) {
+    throw const TailnetNativeException('native_library_unavailable');
+  }
   try {
     return DynamicLibrary.open('libares_tailscale.so');
   } catch (_) {
     throw const TailnetNativeException('native_library_unavailable');
+  }
+}
+
+bool _isAvailableSync() {
+  if (!tailnetNativeBuildEnabled) return false;
+  try {
+    final library = _openLibrary();
+    for (final symbol in const <String>[
+      'ares_ts_start',
+      'ares_ts_status_json',
+      'ares_ts_close',
+      'ares_ts_logout',
+      'ares_ts_free',
+    ]) {
+      library.lookup(symbol);
+    }
+    return true;
+  } catch (_) {
+    return false;
   }
 }
 

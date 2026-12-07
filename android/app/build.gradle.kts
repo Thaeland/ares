@@ -42,6 +42,21 @@ require(localRuntimeEnvironment in setOf(null, "false", "true")) {
     "ARES_LOCAL_RUNTIME must be true or false"
 }
 val localRuntime = localRuntimeEnvironment == "true"
+val embeddedTailscaleEnvironment = providers.environmentVariable("ARES_EMBEDDED_TAILSCALE").orNull
+require(embeddedTailscaleEnvironment in setOf(null, "false", "true")) {
+    "ARES_EMBEDDED_TAILSCALE must be true or false"
+}
+val embeddedTailscale = embeddedTailscaleEnvironment == "true"
+require(embeddedTailscale == dartFlag("ARES_EMBEDDED_TAILSCALE")) {
+    "ARES_EMBEDDED_TAILSCALE environment and Dart define must agree"
+}
+require(!(embeddedTailscale && parked)) {
+    "Embedded Tailscale cannot be combined with parked-Automotive builds"
+}
+val githubUpgrade = providers.environmentVariable("ARES_GITHUB_UPGRADE").orNull == "true"
+require(!githubUpgrade || localRuntime) {
+    "ARES_GITHUB_UPGRADE is only for the on-phone Hermes build that replaces the GitHub app"
+}
 require(localRuntime == dartFlag("ARES_LOCAL_RUNTIME")) {
     "ARES_LOCAL_RUNTIME environment and Dart define must agree; set both for an experimental local-runtime debug build"
 }
@@ -95,6 +110,7 @@ android {
        buildConfigField("boolean", "PLAY_BUILD", playBuild.toString())
        buildConfigField("boolean", "PARKED_AUTOMOTIVE", parked.toString())
        buildConfigField("boolean", "LOCAL_RUNTIME_ENABLED", localRuntime.toString())
+       buildConfigField("boolean", "EMBEDDED_TAILSCALE_ENABLED", embeddedTailscale.toString())
        if (localRuntime) {
            ndk {
                abiFilters += listOf("arm64-v8a")
@@ -186,6 +202,37 @@ android {
        includeInApk = false
        includeInBundle = false
    }
+}
+
+val embeddedTailscaleAbis = if (localRuntime) {
+    listOf("arm64-v8a")
+} else {
+    listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+}
+val embeddedTailscaleNativeDir = rootProject.projectDir.parentFile
+    .resolve("native/tailscale/build/android")
+val verifyEmbeddedTailscalePackaging = tasks.register("verifyEmbeddedTailscalePackaging") {
+    doLast {
+        val packaged = android.sourceSets.getByName("main").jniLibs.srcDirs
+            .any { it.absoluteFile == embeddedTailscaleNativeDir.absoluteFile }
+        require(packaged == embeddedTailscale) {
+            "Embedded Tailscale source-set inclusion does not match its build flag"
+        }
+        if (embeddedTailscale) {
+            for (abi in embeddedTailscaleAbis) {
+                val library = File(embeddedTailscaleNativeDir, "$abi/libares_tailscale.so")
+                require(library.isFile && library.length() > 0) {
+                    "Missing generated $abi Tailscale library: $library"
+                }
+            }
+        }
+    }
+}
+if (embeddedTailscale) {
+    android.sourceSets.getByName("main").jniLibs.srcDir(embeddedTailscaleNativeDir)
+}
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(verifyEmbeddedTailscalePackaging)
 }
 
 // No profile fallback, signed preview, or debug build with the production package.

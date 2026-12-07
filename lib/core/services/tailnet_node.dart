@@ -29,10 +29,18 @@ final class TailnetNodeService {
 
   TailnetNodeStatus _status = const TailnetNodeStatus(state: 'stopped');
   String? _connectionId;
+  SavedConnection? _activeConnection;
+  SavedConnection? _suspendedConnection;
   TailnetDialer? _dialer;
   bool _transitioning = false;
 
   TailnetNodeStatus get status => _status;
+  String? get activeConnectionId => _connectionId;
+  bool isRunningFor(SavedConnection connection) =>
+      _connectionId == connection.id &&
+      _activeConnection?.host == connection.host &&
+      _activeConnection?.port == connection.port &&
+      _dialer != null;
   Future<TailnetStoredSettings> settingsFor(String connectionId) =>
       _settings.read(connectionId);
 
@@ -69,6 +77,8 @@ final class TailnetNodeService {
         proxyPassword: result.proxyPassword,
       );
       _connectionId = connection.id;
+      _activeConnection = connection;
+      _suspendedConnection = null;
       _dialer = dialer;
       _status = TailnetNodeStatus(
         state: result.status.state,
@@ -104,7 +114,10 @@ final class TailnetNodeService {
   /// A factory for the active SavedConnection only. An opted-in connection can
   /// never silently fall back to direct networking when its node is unavailable.
   TlsClientFactory tlsClientFactoryFor(SavedConnection connection) {
-    if (_connectionId != connection.id || _dialer == null) {
+    if (_connectionId != connection.id ||
+        _activeConnection?.host != connection.host ||
+        _activeConnection?.port != connection.port ||
+        _dialer == null) {
       throw StateError('The embedded Tailscale node is not running');
     }
     return TlsClientFactory(tailnetDialer: _dialer);
@@ -132,9 +145,45 @@ final class TailnetNodeService {
     try {
       await _backend.close();
       _clearTransport();
+      _suspendedConnection = null;
       _status = const TailnetNodeStatus(state: 'stopped');
     } finally {
       _transitioning = false;
+    }
+  }
+
+  Future<void> suspendForBackground() async {
+    final active = _activeConnection;
+    if (active == null) return;
+    await close();
+    _suspendedConnection = active;
+  }
+
+  Future<TailnetNodeStatus> resumeFromBackground() async {
+    final connection = _suspendedConnection;
+    _suspendedConnection = null;
+    if (connection == null) {
+      return _status;
+    }
+    return start(connection);
+  }
+
+  /// Account deletion/import cleanup is local and unconditional even if the
+  /// control-plane logout fails. The explicit Forget UI uses [forgetNode]
+  /// instead, which retains settings for retry when logout fails.
+  Future<void> purgeAccount(String connectionId) async {
+    final ownsNode = _connectionId == connectionId;
+    try {
+      if (ownsNode) {
+        await _backend.logout();
+      }
+    } finally {
+      if (ownsNode) {
+        _clearTransport();
+        _suspendedConnection = null;
+        _status = const TailnetNodeStatus(state: 'stopped');
+      }
+      await _settings.clear(connectionId);
     }
   }
 
@@ -161,6 +210,7 @@ final class TailnetNodeService {
 
   void _clearTransport() {
     _connectionId = null;
+    _activeConnection = null;
     _dialer = null;
   }
 }

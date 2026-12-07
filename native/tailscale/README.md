@@ -1,9 +1,9 @@
 # Embedded Tailscale native foundation (#409)
 
-This module is a **disabled-by-default transport foundation**, not a shipped
-user-facing feature. It is deliberately not wired into Gradle packaging or the
-connection editor yet. A normal build therefore has no new native code, proxy,
-background process, permission, or functional-looking toggle.
+This module is **disabled by default**. Normal builds contain no native library,
+proxy, or enabled control. The opt-in Android lane packages the generated
+library and exposes the per-connection editor only after native capability
+probing succeeds.
 
 ## Security boundary
 
@@ -39,13 +39,17 @@ repository's existing native-runtime NDK pin) with API-24 clang wrappers are
 required.
 
 ```sh
-scripts/build_tailscale_android.sh --ndk "$ANDROID_NDK_HOME" --verify
+scripts/build_tailscale_android.sh --ndk "$ANDROID_NDK_HOME" \
+  --output native/tailscale/build/android --verify
+ARES_EMBEDDED_TAILSCALE=true flutter build apk \
+  --dart-define=ARES_EMBEDDED_TAILSCALE=true
 ```
 
 The script builds arm64-v8a, armeabi-v7a, and x86_64 with `-trimpath`, empty
 Go/linker build IDs, and 16 KiB maximum page alignment. `--verify` performs two
-clean builds and byte-compares every library. Outputs stay under `build/` and
-are not installed into `jniLibs`.
+clean builds and byte-compares every library. Gradle refuses the opt-in lane if
+any ABI library is missing. Without both matching build flags the generated
+directory is excluded and Dart capability probing returns unavailable.
 
 ## Locally verified build results
 
@@ -57,27 +61,15 @@ sizes were 21,787,080 bytes (arm64), 20,964,452 bytes (armv7), and 23,413,416
 bytes (x86_64). These are compile/link/reproducibility results only, not device
 or control-plane validation.
 
-## Remaining activation work
+## Remaining device and distribution work
 
-1. Reproduce the local c-shared results in CI and on F-Droid; verify runtime
-   compatibility at the API-24 linker floor, exported symbols, and per-ABI APK
-   size on the actual packaging path.
-2. Add an explicit build flag/flavor to package the validated libraries and
-   their license notices. Keep the default flavor disabled.
-3. Complete node-state directory provisioning through `noBackupFilesDir`, app
-   lifecycle/reconnect handling, and a real per-connection settings UI only
-   after the native artifact exists. The UI must include status and a confirmed
-   **Forget node** action, masked auth-key entry, tailnet-lock selection, and
-   tagged/ephemeral key and ACL guidance. Connect saved-account deletion and
-   configuration import to explicit cleanup/disable policies for the separate
-   secure tailnet settings.
-4. Inject the dialer through every saved-connection REST/WebSocket factory
-   before enabling a profile. External URLs, browser sign-in, WebRTC/radio,
-   client-direct provider traffic, and distinct dashboard origins must remain
-   direct/unsupported rather than silently using this proxy.
-5. Run Headscale integration tests and manual arm64/armv7 tests on Android 7
+1. Reproduce c-shared and Gradle packaging checks in CI and on F-Droid, then
+   measure per-ABI APK size on the actual packaging path.
+2. Run Headscale integration tests and manual arm64/armv7 tests on Android 7
    and 16, including network handover, Doze/resume, key expiry, state reuse
    without the auth key, ephemeral removal, and Forget node.
+3. Validate MagicDNS, mTLS, WebSocket reconnect, account switching, and logout
+   against real control-plane and gateway deployments.
 
 The node lives in Ares' process and cannot defeat Doze. No battery, reconnect,
 MagicDNS, direct-path handover, or OEM behaviour is claimed as verified.

@@ -21,6 +21,7 @@ import '../core/services/notification_approval_authority.dart';
 import '../core/services/notification_prefs.dart';
 import '../core/services/provider_oauth_flow_store.dart';
 import '../core/services/server_profile_switcher.dart';
+import '../core/services/tailnet_runtime.dart';
 import '../core/services/turn_notification_service.dart';
 import '../core/utils/platform_capabilities.dart';
 import '../core/widgets/server_profile_sheet.dart';
@@ -963,6 +964,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
             list.where((c) => c.singleLogin).firstOrNull ??
             list.firstOrNull;
       }
+      if (pick != null && pick.tailnetEnabled) {
+        await TailnetRuntime.instance.ensureStarted(pick);
+        if (!mounted) return;
+      }
       // Launching on the primary is routing, not a last-used choice. Keep that
       // true across later reloads of the same automatically chosen gateway.
       final automatic =
@@ -1150,6 +1155,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     _profileSwitchGeneration++;
     final target = _connections?.where((c) => c.id == id).firstOrNull;
     if (target == null) return;
+    if (target.tailnetEnabled) {
+      await TailnetRuntime.instance.ensureStarted(target);
+      if (!mounted) return;
+    }
     _navigator.currentState?.popUntil((r) => r.isFirst);
     _use(target);
   }
@@ -1448,9 +1457,9 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
                           ),
                           for (final other in remoteOthers)
                             TextButton.icon(
-                              onPressed: () {
+                              onPressed: () async {
                                 _localResumeGeneration++;
-                                _use(other, force: true);
+                                await _reload(select: other.id, force: true);
                               },
                               icon: const Icon(Icons.dns_outlined, size: 18),
                               label: Text(other.label),

@@ -113,6 +113,21 @@ class MainActivity : FlutterActivity() {
         }
         localRuntimeBridge?.detach(isFinishing = false)
         localRuntimeBridge = LocalRuntimeHost.install(this, flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.hermesagent.hermes_android/tailnet").setMethodCallHandler { call, result ->
+            if (call.method != "getNoBackupStateDirectory") {
+                result.notImplemented()
+            } else if (!BuildConfig.EMBEDDED_TAILSCALE_ENABLED) {
+                result.error("native_unavailable", "Embedded Tailscale is not packaged", null)
+            } else {
+                val directory = File(noBackupFilesDir, "tailscale")
+                if ((!directory.exists() && !directory.mkdirs()) || !directory.isDirectory) {
+                    result.error("state_unavailable", "Could not create private node state", null)
+                } else {
+                    result.success(directory.absolutePath)
+                }
+            }
+        }
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, shareChannelName).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {

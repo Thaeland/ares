@@ -23,10 +23,12 @@ class TailnetFoundationTests(unittest.TestCase):
         self.assertIn('tailscale.com/feature/androidbin', android)
         self.assertNotIn(".Loopback()", source, "must not expose LocalAPI")
 
-    def test_default_android_build_has_no_native_or_user_activation(self):
+    def test_native_packaging_is_explicitly_opt_in(self):
         gradle = (ROOT / "android/app/build.gradle.kts").read_text()
         manifest = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text()
-        self.assertNotIn("ares_tailscale", gradle)
+        self.assertIn('embeddedTailscaleEnvironment == "true"', gradle)
+        self.assertIn("if (embeddedTailscale)", gradle)
+        self.assertIn("verifyEmbeddedTailscalePackaging", gradle)
         self.assertNotIn("BIND_VPN_SERVICE", manifest)
         self.assertNotIn("VpnService", manifest)
 

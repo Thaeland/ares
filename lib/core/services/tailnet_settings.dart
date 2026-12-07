@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'connection_manager.dart';
+import 'credential_store.dart';
 
 /// Non-secret embedded-node options. This object never contains an auth key.
 final class TailnetConnectionSettings {
@@ -156,6 +156,26 @@ final class TailnetSettingsStore {
     if (await _credentials.read(key) != null) {
       throw const CredentialStorageException(
         'Embedded Tailscale settings could not be cleared safely.',
+      );
+    }
+  }
+
+  /// Transaction-only snapshot for ConnectionManager rollback. Callers must not
+  /// log, export, display, or retain this encoded value beyond the transaction.
+  Future<String?> snapshotForRestore(String connectionId) => _credentials.read(
+    _key(connectionId),
+  );
+
+  Future<void> restoreSnapshot(String connectionId, String? encoded) async {
+    final key = _key(connectionId);
+    if (encoded == null) {
+      await _credentials.delete(key);
+    } else {
+      await _credentials.write(key, encoded);
+    }
+    if (await _credentials.read(key) != encoded) {
+      throw const CredentialStorageException(
+        'Embedded Tailscale settings could not be restored safely.',
       );
     }
   }

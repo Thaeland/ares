@@ -76,6 +76,10 @@ class SavedConnection {
   final String? fleetKind;
   final bool fleetReconnect;
 
+  /// Non-secret on-device opt-in marker. Detailed settings and the auth key
+  /// remain in secure storage; backups deliberately restore this as false.
+  final bool tailnetEnabled;
+
   /// Operator-supplied, per-connection HTTP headers passed through to the
   /// gateway after validation. These never cross the plaintext
   /// [toMap] boundary; they are held in the platform secure store.
@@ -106,6 +110,7 @@ class SavedConnection {
     this.signInMethod,
     this.fleetKind,
     this.fleetReconnect = false,
+    this.tailnetEnabled = false,
     this.customHeaders = const <String, String>{},
     this.deploymentToken,
   });
@@ -241,6 +246,7 @@ class SavedConnection {
       if (signInMethod != null) m['sign_in_method'] = signInMethod;
     }
     if (fleetReconnect) m['fleet_reconnect'] = true;
+    if (tailnetEnabled) m['tailnet_enabled'] = true;
     return m;
   }
 
@@ -277,6 +283,7 @@ class SavedConnection {
       signInMethod: nonEmpty(map['sign_in_method']),
       fleetKind: nonEmpty(map['fleet_kind']),
       fleetReconnect: map['fleet_reconnect'] == true,
+      tailnetEnabled: map['tailnet_enabled'] == true,
     );
   }
 
@@ -285,6 +292,7 @@ class SavedConnection {
   /// distinguish "leave unchanged" from "clear").
   SavedConnection copyWith({
     bool? fleetReconnect,
+    bool? tailnetEnabled,
     String? label,
     String? host,
     int? port,
@@ -350,6 +358,7 @@ class SavedConnection {
       signInMethod: signInMethod ?? this.signInMethod,
       fleetKind: fleetKind,
       fleetReconnect: fleetReconnect ?? this.fleetReconnect,
+      tailnetEnabled: tailnetEnabled ?? this.tailnetEnabled,
       customHeaders: clearCustomHeaders
           ? const <String, String>{}
           : (customHeaders ?? this.customHeaders),

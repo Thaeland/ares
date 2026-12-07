@@ -43,6 +43,7 @@ import 'core/desktop/desktop_os.dart';
 import 'core/desktop/quick_entry.dart' show quickEntryMarker;
 import 'core/desktop/quick_entry_window.dart';
 import 'core/services/android_user_ca_store.dart';
+import 'core/services/tailnet_runtime.dart';
 import 'core/services/locale_preference.dart';
 import 'core/services/lan_discovery_service.dart';
 import 'core/services/text_size_preference.dart';
@@ -157,7 +158,22 @@ class _StartupAppState extends State<StartupApp> {
           // Browser sign-ins and Cloudflare Access tokens, shared by both
           // interfaces; a Keystore fault only costs those sign-ins.
           await HermesSignInVault.instance.load().catchError((Object _) {});
-          connManager = await _createConnectionManager(prefs);
+          final manager = await _createConnectionManager(prefs);
+          connManager = manager;
+          final connections = manager.getConnections();
+          final selectedId =
+              GatewayFleet.primaryId(manager, connections) ??
+              NextGenPreferences.currentConnectionId(prefs) ??
+              connections.firstOrNull?.id;
+          try {
+            await TailnetRuntime.instance.initialize(
+              connections,
+              selectedConnectionId: selectedId,
+            );
+          } catch (_) {
+            // Home reports the real activation failure. A control-plane or
+            // native failure must never reset otherwise healthy saved accounts.
+          }
         } catch (error) {
           // A corrupt connection entry or a Keystore fault must lead to the
           // existing reset/retry screen, never to Home with unhydrated secrets.
