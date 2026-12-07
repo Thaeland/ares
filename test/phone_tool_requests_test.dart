@@ -45,12 +45,17 @@ class _FakePhone extends PhoneUsePlatform {
 
   PhoneUseSettings settings;
   bool supported = true;
+  Set<String>? supportedCategoriesOverride;
   final executed = <String>[];
   Completer<void>? holdExecute;
 
   @override
   Future<PhoneUseStatus> status() async => supported
-      ? PhoneUseStatus(supported: true, settings: settings)
+      ? PhoneUseStatus(
+          supported: true,
+          settings: settings,
+          supportedCategories: supportedCategoriesOverride,
+        )
       : PhoneUseStatus.unsupported;
 
   @override
@@ -222,6 +227,19 @@ void main() {
     gateway.debugRequest(req('screen_read'));
     await settle();
     expect(value(0)['error'], 'phone_use_unsupported');
+  });
+
+  test('on iOS an unsupported category like tap returns phone_unavailable without an approval card', () async {
+    phone.supportedCategoriesOverride = PhoneCategories.iosSupportedSet;
+    phone.settings = _allOn;
+    gateway.debugRequest(req('tap', args: {'element_id': 'e3'}));
+    await settle();
+    expect(owner.request, isNull, reason: 'must not show an approval card');
+    expect(phone.executed, isEmpty);
+    expect(answers, hasLength(1));
+    expect(value(0)['ok'], isFalse);
+    expect(value(0)['error'], 'phone_unavailable');
+    expect(value(0)['message'], isA<String>());
   });
 
   test('an unanswered approval times out into a refusal, never a hang', () async {

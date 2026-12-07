@@ -179,7 +179,10 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
     }
     final category = PhoneTools.categoryOf[wire];
     if (category != null && !status.supportedCategories.contains(category)) {
-      return _refusal('phone_use_unsupported', "The '$category' phone-use category is not supported on this platform.");
+      return _refusal(
+        'phone_unavailable',
+        "The '$category' phone-use category is not available on this platform.",
+      );
     }
     if (category != null && !status.settings.enabled.contains(category)) {
       return _refusal('category_disabled', "The '$category' phone-use category is turned off in Ares settings.");

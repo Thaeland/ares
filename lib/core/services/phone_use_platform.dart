@@ -53,6 +53,16 @@ abstract final class PhoneCategories {
     clipboard,
   };
 
+  /// Categories supported by the iOS native plugin (`docs/phone-use-ios.md`).
+  static const iosSupportedSet = <String>{
+    apps,
+    calendar,
+    contacts,
+    messaging,
+    location,
+    clipboard,
+  };
+
   /// Categories with no state-changing tool never ask, so "allow without
   /// asking" is meaningless for them.
   static const withActions = <String>{
@@ -248,7 +258,7 @@ class PhoneUseStatus {
   }) {
     if (raw is! Map || raw['supported'] != true) return unsupported;
     final perms = raw['permissions'];
-    final rawCats = raw['supportedCategories'];
+    final rawCats = raw['supported_categories'] ?? raw['supportedCategories'];
     final Set<String>? parsedCats = rawCats is List
         ? {
             for (final item in rawCats)
@@ -290,8 +300,8 @@ class PhoneUsePlatform {
   /// Tool categories supported on [platform].
   ///
   /// Android supports every category in all builds except parked Automotive.
-  /// iOS returns an empty set for now (until the iOS native implementation
-  /// lands and declares its supported subset here). Desktop and web return
+  /// iOS supports the App Store–compliant subset (`apps`, `calendar`,
+  /// `contacts`, `messaging`, `location`, `clipboard`). Desktop and web return
   /// empty.
   static Set<String> supportedCategoriesFor({
     TargetPlatform? platform,
@@ -301,7 +311,7 @@ class PhoneUsePlatform {
     if (isWeb || parkedAutomotive) return const <String>{};
     return switch (platform ?? defaultTargetPlatform) {
       TargetPlatform.android => PhoneCategories.allSet,
-      TargetPlatform.iOS => const <String>{},
+      TargetPlatform.iOS => PhoneCategories.iosSupportedSet,
       TargetPlatform.fuchsia ||
       TargetPlatform.linux ||
       TargetPlatform.macOS ||

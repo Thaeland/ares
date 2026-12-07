@@ -930,7 +930,7 @@ class WsClient {
   }
 
   /// Phone use: tell a backend that supports client-executed toolsets that this
-  /// connection runs the `phone` tools (only on a supported Android device with
+  /// connection runs the `phone` tools (only on a supported mobile device with
   /// Phone use switched on). Its own call, so an older backend that refuses the
   /// key keeps the server_requests advertisement above.
   Future<void> _declareClientToolsets(int generation) async {

@@ -283,7 +283,7 @@ void main() {
     },
   );
 
-  test('platform capability seam reports Android (non-parked) only for now', () {
+  test('platform capability seam reports Android (all) and iOS (6-category subset), desktop/web/parked unsupported', () {
     expect(
       PhoneUsePlatform.supportedCategoriesFor(
         platform: TargetPlatform.android,
@@ -294,14 +294,36 @@ void main() {
     );
     expect(
       PhoneUsePlatform.supportedCategoriesFor(
+        platform: TargetPlatform.iOS,
+        isWeb: false,
+        parkedAutomotive: false,
+      ),
+      equals(const {
+        PhoneCategories.apps,
+        PhoneCategories.calendar,
+        PhoneCategories.contacts,
+        PhoneCategories.messaging,
+        PhoneCategories.location,
+        PhoneCategories.clipboard,
+      }),
+    );
+    expect(
+      PhoneUsePlatform.supportedCategoriesFor(
         platform: TargetPlatform.android,
         isWeb: false,
         parkedAutomotive: true,
       ),
       isEmpty,
     );
+    expect(
+      PhoneUsePlatform.supportedCategoriesFor(
+        platform: TargetPlatform.iOS,
+        isWeb: false,
+        parkedAutomotive: true,
+      ),
+      isEmpty,
+    );
     for (final p in [
-      TargetPlatform.iOS,
       TargetPlatform.macOS,
       TargetPlatform.windows,
       TargetPlatform.linux,
@@ -325,5 +347,97 @@ void main() {
       ),
       isEmpty,
     );
+    expect(
+      PhoneUsePlatform.supportedCategoriesFor(
+        platform: TargetPlatform.iOS,
+        isWeb: true,
+        parkedAutomotive: false,
+      ),
+      isEmpty,
+    );
   });
+
+  test('PhoneUseStatus.fromMap reads snake_case supported_categories and falls back to platform defaults', () {
+    final fromNative = PhoneUseStatus.fromMap(
+      const {
+        'supported': true,
+        'supported_categories': ['apps', 'calendar', 'unknown_cat'],
+        'settings': {'master_enabled': true},
+      },
+      fallbackCategories: PhoneCategories.allSet,
+    );
+    expect(fromNative.supported, isTrue);
+    expect(fromNative.supportedCategories, const {
+      PhoneCategories.apps,
+      PhoneCategories.calendar,
+    });
+
+    final fallback = PhoneUseStatus.fromMap(
+      const {
+        'supported': true,
+        'settings': {'master_enabled': true},
+      },
+      fallbackCategories: PhoneCategories.iosSupportedSet,
+    );
+    expect(fallback.supported, isTrue);
+    expect(fallback.supportedCategories, equals(PhoneCategories.iosSupportedSet));
+
+    final emptyList = PhoneUseStatus.fromMap(
+      const {
+        'supported': true,
+        'supported_categories': <String>[],
+      },
+      fallbackCategories: PhoneCategories.iosSupportedSet,
+    );
+    expect(emptyList.supported, isFalse);
+  });
+
+  testWidgets(
+    'on iOS PhoneUsePlatform reads supported_categories and shouldDeclare reflects master switch',
+    (tester) async {
+      const channel = MethodChannel('test/phone-ios-declare');
+      var masterOn = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'getStatus') {
+              return <String, Object?>{
+                'supported': true,
+                'sdkInt': 0,
+                'screenshotSupported': false,
+                'accessibilityEnabled': false,
+                'notificationAccessEnabled': false,
+                'supported_categories': const [
+                  'apps',
+                  'calendar',
+                  'contacts',
+                  'messaging',
+                  'location',
+                  'clipboard',
+                ],
+                'settings': <String, Object?>{
+                  'version': 1,
+                  'master_enabled': masterOn,
+                  'categories': const <String, bool>{},
+                  'allow_without_asking': const <String, bool>{},
+                },
+                'permissions': const <String, bool>{},
+              };
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      final platform = PhoneUsePlatform(channel: channel);
+      expect(platform.isSupportedPlatform, isTrue);
+      expect(platform.supportedCategories, PhoneCategories.iosSupportedSet);
+      expect(await platform.shouldDeclare(), isTrue);
+
+      masterOn = false;
+      expect(await platform.shouldDeclare(), isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }

@@ -144,4 +144,169 @@ void main() {
     expect(find.byKey(const ValueKey('phone-use-master')), findsNothing);
     expect(find.text('How to set up phone use on a remote Hermes server'), findsOneWidget);
   });
+
+  testWidgets(
+    'on iOS settings page shows only the six supported categories and no Accessibility or notification rows',
+    (tester) async {
+      const channel = MethodChannel('test/phone-ios-settings');
+      var savedSettings = const PhoneUseSettings(masterEnabled: true);
+      final requestedPermissions = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            switch (call.method) {
+              case 'getStatus':
+                return <String, Object?>{
+                  'supported': true,
+                  'sdkInt': 0,
+                  'screenshotSupported': false,
+                  'accessibilityEnabled': false,
+                  'notificationAccessEnabled': false,
+                  'supported_categories': const [
+                    'apps',
+                    'calendar',
+                    'contacts',
+                    'messaging',
+                    'location',
+                    'clipboard',
+                  ],
+                  'settings': savedSettings.toMap(),
+                  'permissions': const <String, bool>{
+                    'calendar': false,
+                    'contacts': false,
+                    'location': false,
+                    'locationFine': false,
+                  },
+                };
+              case 'saveSettings':
+                final args = Map<Object?, Object?>.from(call.arguments as Map);
+                savedSettings = PhoneUseSettings.fromMap(args['settings']);
+                return <String, Object?>{
+                  'supported': true,
+                  'supported_categories': const [
+                    'apps',
+                    'calendar',
+                    'contacts',
+                    'messaging',
+                    'location',
+                    'clipboard',
+                  ],
+                  'settings': savedSettings.toMap(),
+                  'permissions': const <String, bool>{
+                    'calendar': false,
+                    'contacts': false,
+                    'location': false,
+                    'locationFine': false,
+                  },
+                };
+              case 'readAudit':
+                return const <Object?>[];
+              case 'requestPermission':
+                final args = Map<Object?, Object?>.from(call.arguments as Map);
+                requestedPermissions.add(args['group'] as String);
+                return true;
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      final platform = PhoneUsePlatform(channel: channel);
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PhoneUseSettingsPage(platform: platform),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final cat in PhoneCategories.iosSupportedSet) {
+        expect(
+          find.byKey(ValueKey('phone-use-cat-$cat')),
+          findsOneWidget,
+          reason: '$cat must be shown on iOS',
+        );
+      }
+      for (final cat in const [
+        PhoneCategories.screenRead,
+        PhoneCategories.screenControl,
+        PhoneCategories.alarms,
+        PhoneCategories.notifications,
+      ]) {
+        expect(
+          find.byKey(ValueKey('phone-use-cat-$cat')),
+          findsNothing,
+          reason: '$cat must be hidden on iOS',
+        );
+      }
+      expect(find.byKey(const ValueKey('phone-use-a11y')), findsNothing);
+      expect(find.byKey(const ValueKey('phone-use-notifications')), findsNothing);
+      expect(find.byKey(const ValueKey('phone-use-calendar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('phone-use-contacts')), findsOneWidget);
+      expect(find.byKey(const ValueKey('phone-use-location')), findsOneWidget);
+
+      // Disclosure dialog still gates permission requests on iOS.
+      await tester.tap(find.byKey(const ValueKey('phone-use-calendar')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('phone-use-disclosure-dialog-calendar')),
+        findsOneWidget,
+      );
+      expect(requestedPermissions, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('phone-use-disclosure-agree')));
+      await tester.pumpAndSettle();
+      expect(requestedPermissions, ['calendar']);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'on Android settings page shows all ten categories and Accessibility row',
+    (tester) async {
+      const channel = MethodChannel('test/phone-android-settings');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'getStatus') {
+              return <String, Object?>{
+                'supported': true,
+                'settings': const PhoneUseSettings(masterEnabled: true).toMap(),
+                'permissions': const <String, bool>{},
+              };
+            }
+            if (call.method == 'readAudit') return const <Object?>[];
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      final platform = PhoneUsePlatform(channel: channel);
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PhoneUseSettingsPage(platform: platform),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final cat in PhoneCategories.all) {
+        expect(
+          find.byKey(ValueKey('phone-use-cat-$cat')),
+          findsOneWidget,
+          reason: '$cat must be shown on Android',
+        );
+      }
+      expect(find.byKey(const ValueKey('phone-use-a11y')), findsOneWidget);
+      expect(find.byKey(const ValueKey('phone-use-notifications')), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }
