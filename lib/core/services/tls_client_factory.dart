@@ -6,6 +6,7 @@ import 'package:http/io_client.dart';
 
 import '../models/client_certificate.dart';
 import 'android_user_ca_store.dart';
+import 'tailnet_transport.dart';
 
 typedef HttpClientBuilder = HttpClient Function(SecurityContext context);
 
@@ -27,9 +28,14 @@ class TlsClientFactory {
     this.trustedCertificatePaths = const <String>[],
     this.trustedCertificateBytes = const <Uint8List>[],
     this.includeAndroidUserCas = true,
+    this.tailnetDialer,
   });
 
   final HttpClientBuilder httpClientBuilder;
+
+  /// Null for normal direct networking. When present, both REST and WebSocket
+  /// clients created by this factory use the same origin-restricted dialer.
+  final TailnetDialer? tailnetDialer;
 
   /// Extra PEM trust anchors (private CA certificates) to trust in addition to
   /// the platform roots. Empty by default: production server trust stays at
@@ -145,8 +151,20 @@ class TlsClientFactory {
     // a socket the server already closed and only notice on the next request,
     // which then hangs instead of reconnecting. Preserve that per-request
     // connection behaviour for both plain and mutually-authenticated TLS.
-    return httpClientBuilder(context ?? SecurityContext.defaultContext)
-      ..idleTimeout = Duration.zero;
+    final effectiveContext = context ?? SecurityContext.defaultContext;
+    final client = httpClientBuilder(effectiveContext);
+    final dialer = tailnetDialer;
+    if (dialer != null) {
+      client.findProxy = (_) => 'DIRECT';
+      client.connectionFactory = (uri, proxyHost, proxyPort) =>
+          dialer.connectionFactoryWithContext(
+            effectiveContext,
+            uri,
+            proxyHost,
+            proxyPort,
+          );
+    }
+    return client..idleTimeout = Duration.zero;
   }
 
   http.Client createRestClient(ClientCertificateConfig? config) {

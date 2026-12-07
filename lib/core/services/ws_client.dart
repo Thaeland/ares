@@ -592,16 +592,12 @@ class WsClient {
       ..._customHeaders,
       ...accessHeaders,
     };
-    // Ticket-bearing upgrades, mTLS, custom headers, and extra trust anchors
-    // (such as Android user-installed CAs) must go through TlsClientFactory.
-    // Preserve platform trust and the exact configured client identity.
-    final customClient =
-        useProtocol ||
-            _clientCertificate != null ||
-            upgradeHeaders.isNotEmpty ||
-            _tlsClientFactory.hasCustomTrustAnchors
-        ? _UpgradeClient(_tlsClientFactory.createHttpClient(_clientCertificate))
-        : null;
+    // Every upgrade goes through the factory. Besides tickets, mTLS, headers,
+    // and trust anchors, this preserves an injected embedded-tailnet dialer on
+    // otherwise ordinary WebSocket connections.
+    final customClient = _UpgradeClient(
+      _tlsClientFactory.createHttpClient(_clientCertificate),
+    );
     final dial = debugDial;
     final WebSocketChannel channel = dial != null
         ? dial(Uri.parse(wsUrl))
@@ -647,7 +643,7 @@ class WsClient {
       rethrow;
     } finally {
       // The upgraded socket has detached from this HTTP client.
-      customClient?.close();
+      customClient.close();
     }
   }
 
