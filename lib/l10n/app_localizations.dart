@@ -25944,6 +25944,30 @@ abstract class AppLocalizations {
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
 
+  /// No description provided for @whats_new_510_nextgen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares now uses the NextGen interface everywhere. Classic mode has been removed.'**
+  String get whats_new_510_nextgen;
+
+  /// No description provided for @whats_new_510_picker.
+  ///
+  /// In en, this message translates to:
+  /// **'New model picker wheel: spin to a provider, tap it, then pick a model. Back returns to the providers.'**
+  String get whats_new_510_picker;
+
+  /// No description provided for @whats_new_510_slider.
+  ///
+  /// In en, this message translates to:
+  /// **'The thinking-effort slider is taller, with an animated starfield that speeds up as effort rises.'**
+  String get whats_new_510_slider;
+
+  /// No description provided for @whats_new_510_notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings now fit on one page, and Android can receive server push through the Hermes Mobile connector.'**
+  String get whats_new_510_notifications;
+
   /// No description provided for @whats_new_506_play_packaging.
   ///
   /// In en, this message translates to:

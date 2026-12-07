@@ -15414,6 +15414,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_501_popup => 'アップデートのたびに、変更点が表示されるようになりました。';
 
   @override
+  String get whats_new_510_nextgen =>
+      'Ares はすべての環境で NextGen インターフェースを使うようになりました。クラシックモードは削除されました。';
+
+  @override
+  String get whats_new_510_picker =>
+      '新しいモデル選択ホイール：プロバイダーまで回してタップし、モデルを選びます。戻るとプロバイダー一覧に戻ります。';
+
+  @override
+  String get whats_new_510_slider =>
+      '思考レベルのスライダーが高くなり、レベルが上がるほど速く流れるアニメーションの星空が加わりました。';
+
+  @override
+  String get whats_new_510_notifications =>
+      '通知設定を 1 ページにまとめました。Android では Hermes Mobile コネクタ経由でサーバーからのプッシュ通知を受け取れます。';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Play のスマートフォン版では Android Auto のサポートを削除しました。';
 

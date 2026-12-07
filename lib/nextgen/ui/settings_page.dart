@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/parked_automotive.dart';
@@ -1002,12 +1003,17 @@ class NgNotificationSettings extends StatelessWidget {
             // for the on-device loopback: there is no second device to push to.
             if (!scope.connection.isLocalDevice) ...[
               NgSectionLabel(ngL.ng_notify_section_server),
-              NgMobileConnectorCard(
-                dashboard: scope.gateway.dashboard,
-                connectionId: scope.connection.id,
-                profile: scope.connection.gatewayProfile,
-              ),
-              const SizedBox(height: 10),
+              // The connector's push relay is Android-only (ConnectorPush
+              // returns early elsewhere), so other platforms show only the
+              // activity share, which any gateway notification plugin reads.
+              if (defaultTargetPlatform == TargetPlatform.android) ...[
+                NgMobileConnectorCard(
+                  dashboard: scope.gateway.dashboard,
+                  connectionId: scope.connection.id,
+                  profile: scope.connection.gatewayProfile,
+                ),
+                const SizedBox(height: 10),
+              ],
               NgCard(
                 key: const ValueKey('ng-notify-server-card'),
                 padding: const EdgeInsets.symmetric(

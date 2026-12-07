@@ -16081,6 +16081,22 @@ class AppLocalizationsPt extends AppLocalizations {
       'Após cada atualização, o Ares mostra-lhe agora o que mudou.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'O Ares passa a usar a interface NextGen em todo o lado. O modo clássico foi removido.';
+
+  @override
+  String get whats_new_510_picker =>
+      'Nova roda de modelos: rode até um fornecedor, toque nele e escolha um modelo. Voltar regressa aos fornecedores.';
+
+  @override
+  String get whats_new_510_slider =>
+      'O controlo de esforço de raciocínio é mais alto, com um céu estrelado animado que acelera à medida que o esforço aumenta.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'As definições de notificações cabem agora numa só página, e o Android pode receber notificações push do servidor através do conector Hermes Mobile.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'A versão para telemóveis do Play já não inclui suporte para Android Auto.';
 
@@ -32536,6 +32552,22 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_501_popup =>
       'Após cada atualização, o Ares agora mostra o que mudou.';
+
+  @override
+  String get whats_new_510_nextgen =>
+      'O Ares agora usa a interface NextGen em todos os lugares. O modo clássico foi removido.';
+
+  @override
+  String get whats_new_510_picker =>
+      'Nova roda de modelos: gire até um provedor, toque nele e escolha um modelo. Voltar retorna aos provedores.';
+
+  @override
+  String get whats_new_510_slider =>
+      'O controle de esforço de raciocínio está mais alto, com um céu estrelado animado que acelera conforme o esforço aumenta.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'As configurações de notificação agora cabem em uma só página, e o Android pode receber push do servidor pelo conector Hermes Mobile.';
 
   @override
   String get whats_new_506_play_packaging =>

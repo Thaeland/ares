@@ -15421,6 +15421,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_501_popup => '이제 업데이트할 때마다 변경된 내용을 보여 줍니다.';
 
   @override
+  String get whats_new_510_nextgen =>
+      '이제 Ares는 모든 곳에서 NextGen 인터페이스를 사용합니다. 클래식 모드는 제거되었습니다.';
+
+  @override
+  String get whats_new_510_picker =>
+      '새 모델 선택 휠: 제공자까지 돌려 탭한 다음 모델을 고르세요. 뒤로를 누르면 제공자 목록으로 돌아갑니다.';
+
+  @override
+  String get whats_new_510_slider =>
+      '사고 수준 슬라이더가 더 높아졌고, 수준이 올라갈수록 빨라지는 애니메이션 별빛이 추가되었습니다.';
+
+  @override
+  String get whats_new_510_notifications =>
+      '알림 설정이 한 페이지로 정리되었으며, Android에서는 Hermes Mobile 커넥터를 통해 서버 푸시를 받을 수 있습니다.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Play 휴대전화 버전에서 Android Auto 지원을 제거했습니다.';
 

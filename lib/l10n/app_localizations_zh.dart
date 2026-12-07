@@ -15117,6 +15117,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
+  String get whats_new_510_nextgen => 'Ares 现在在所有平台上使用 NextGen 界面。经典模式已移除。';
+
+  @override
+  String get whats_new_510_picker => '全新模型选择轮盘：转到某个提供商并点按，然后选择模型。返回会回到提供商列表。';
+
+  @override
+  String get whats_new_510_slider => '思考强度滑块更高了，并加入了随强度提升而加速的动态星空。';
+
+  @override
+  String get whats_new_510_notifications =>
+      '通知设置现已整合到一个页面，Android 可通过 Hermes Mobile 连接器接收服务器推送。';
+
+  @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
 
   @override
@@ -30599,6 +30612,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
+
+  @override
+  String get whats_new_510_nextgen => 'Ares 现在在所有平台上使用 NextGen 界面。经典模式已移除。';
+
+  @override
+  String get whats_new_510_picker => '全新模型选择轮盘：转到某个提供商并点按，然后选择模型。返回会回到提供商列表。';
+
+  @override
+  String get whats_new_510_slider => '思考强度滑块更高了，并加入了随强度提升而加速的动态星空。';
+
+  @override
+  String get whats_new_510_notifications =>
+      '通知设置现已整合到一个页面，Android 可通过 Hermes Mobile 连接器接收服务器推送。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
@@ -46091,6 +46117,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
+
+  @override
+  String get whats_new_510_nextgen => 'Ares 現在在所有平台上使用 NextGen 介面。經典模式已移除。';
+
+  @override
+  String get whats_new_510_picker => '全新模型選擇轉盤：轉到某個供應商並點按，再選擇模型。返回會回到供應商清單。';
+
+  @override
+  String get whats_new_510_slider => '思考強度滑桿更高了，並加入隨強度提升而加速的動態星空。';
+
+  @override
+  String get whats_new_510_notifications =>
+      '通知設定現已整合到單一頁面，Android 可透過 Hermes Mobile 連接器接收伺服器推播。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手機版不再包含 Android Auto 支援。';

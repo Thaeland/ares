@@ -15852,6 +15852,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'After each update, Ares now shows you what changed.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'Ares now uses the NextGen interface everywhere. Classic mode has been removed.';
+
+  @override
+  String get whats_new_510_picker =>
+      'New model picker wheel: spin to a provider, tap it, then pick a model. Back returns to the providers.';
+
+  @override
+  String get whats_new_510_slider =>
+      'The thinking-effort slider is taller, with an animated starfield that speeds up as effort rises.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'Notification settings now fit on one page, and Android can receive server push through the Hermes Mobile connector.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'The Play phone build no longer includes Android Auto support.';
 

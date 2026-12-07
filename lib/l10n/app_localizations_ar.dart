@@ -15838,6 +15838,22 @@ class AppLocalizationsAr extends AppLocalizations {
       'بعد كل تحديث، يعرض Ares الآن ما الذي تغيّر.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'يستخدم Ares الآن واجهة NextGen في كل مكان. تمت إزالة الوضع الكلاسيكي.';
+
+  @override
+  String get whats_new_510_picker =>
+      'عجلة جديدة لاختيار النموذج: أدِرها إلى مزوّد، واضغط عليه، ثم اختر نموذجًا. يعيدك زر الرجوع إلى المزوّدين.';
+
+  @override
+  String get whats_new_510_slider =>
+      'أصبح شريط مستوى التفكير أطول، مع سماء نجوم متحركة تتسارع كلما زاد مستوى التفكير.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'أصبحت إعدادات الإشعارات في صفحة واحدة، ويمكن لنظام Android تلقي إشعارات الخادم عبر موصّل Hermes Mobile.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'لم يعد إصدار الهاتف من Play يتضمن دعم Android Auto.';
 

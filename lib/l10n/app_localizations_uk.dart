@@ -16032,6 +16032,22 @@ class AppLocalizationsUk extends AppLocalizations {
       'Після кожного оновлення Ares тепер показує, що змінилося.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'Тепер Ares скрізь використовує інтерфейс NextGen. Класичний режим вилучено.';
+
+  @override
+  String get whats_new_510_picker =>
+      'Нове колесо вибору моделі: прокрутіть до провайдера, торкніться його й виберіть модель. «Назад» повертає до провайдерів.';
+
+  @override
+  String get whats_new_510_slider =>
+      'Повзунок глибини міркувань став вищим і показує анімоване зоряне небо, що прискорюється зі зростанням зусилля.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'Налаштування сповіщень тепер уміщуються на одній сторінці, а Android може отримувати push-сповіщення сервера через конектор Hermes Mobile.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Версія для телефонів із Play більше не підтримує Android Auto.';
 
