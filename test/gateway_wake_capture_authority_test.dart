@@ -23,6 +23,7 @@ import 'package:hermes_android/core/services/voice_live_mode.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
@@ -325,7 +326,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           unawaited(
-            Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
+            Navigator.of(tester.element(find.byType(NextGenHome))).push<void>(
               MaterialPageRoute(
                 builder: (_) => SettingsScreen(
                   connection: connection,

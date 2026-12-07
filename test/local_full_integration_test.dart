@@ -22,7 +22,6 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/settings_page.dart';
-import 'package:hermes_android/nextgen/ui/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel('com.hermesagent.ares/local_runtime');
@@ -35,9 +34,7 @@ class _Chat implements NgTrackedChat {
   bool running = true;
   @override
   final String? storedId;
-  @override
   final String title;
-  @override
   String? get status => null;
   @override
   bool get hasOpenRequest => false;

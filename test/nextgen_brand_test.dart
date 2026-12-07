@@ -102,7 +102,6 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'nextgen_last_session.demo': 'release',
     });
-    nextGenEnabled.value = true;
     nextGenOpenRequest.value = null;
     nextGenNotificationAnswer.value = null;
     pendingWindowsToastTarget = null;
@@ -111,7 +110,6 @@ void main() {
   tearDown(() {
     nextGenOpenRequest.value = null;
     HermesDeepLinkService.shared.pendingLink.value = null;
-    nextGenEnabled.value = false;
   });
 
   testWidgets('cold launch shows landing instead of reopening last chat', (

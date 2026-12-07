@@ -409,20 +409,7 @@ void main() {
         ownerIsCurrent: () => true,
         refresh: () async => true,
       )!;
-      nextGenEnabled.value = false;
-      expect(
-        routeNotificationAnswerToNextGen(
-          connectionId: 'c1',
-          sessionId: 's1',
-          requestId: 'r1',
-          choice: 'once',
-          authority: authority,
-        ),
-        isFalse,
-      );
-      nextGenEnabled.value = true;
       addTearDown(() {
-        nextGenEnabled.value = false;
         nextGenNotificationAnswer.value = null;
       });
       expect(

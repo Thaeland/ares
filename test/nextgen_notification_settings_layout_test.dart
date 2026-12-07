@@ -157,8 +157,10 @@ void main() {
         );
         final image = await boundary.toImage(pixelRatio: 2);
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        await File('$root/notifications.png').create(recursive: true)
-          ..writeAsBytesSync(bytes!.buffer.asUint8List());
+        final file = await File(
+          '$root/notifications.png',
+        ).create(recursive: true);
+        file.writeAsBytesSync(bytes!.buffer.asUint8List());
       });
     }
     expect(tester.takeException(), isNull);
