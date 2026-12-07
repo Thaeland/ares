@@ -81,10 +81,6 @@ void main() {
         }
       }
     },
-    // ARES-510: real lib/ bug — nextGenTheme.appBarTheme omits systemOverlayStyle
-    // and ConnectScreen passes AppBar(backgroundColor: Colors.transparent), which
-    // Flutter estimates as Brightness.dark and forces white status-bar icons on light mode.
-    skip: true,
   );
 
   testWidgets(
