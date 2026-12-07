@@ -465,6 +465,7 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                     NgCard(
                       key: const ValueKey('ng-settings-tailnet-card'),
                       child: TailnetConnectionCard(
+                        key: ValueKey('ng-settings-tailnet-${conn.id}'),
                         connection: conn,
                         connectionManager: scope.connManager,
                         onConnectionChanged: (_) => unawaited(scope.reload()),

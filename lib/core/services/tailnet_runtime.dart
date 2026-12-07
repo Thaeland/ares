@@ -167,7 +167,7 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> stop(String connectionId) async {
     final service = _service;
-    if (service != null && service.activeConnectionId == connectionId) {
+    if (service != null && service.ownsConnection(connectionId)) {
       await service.close();
       notifyListeners();
     }

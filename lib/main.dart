@@ -627,12 +627,14 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     final connections = widget.connManager.getConnections();
     for (final connection in connections) {
       if (DesktopGatewayClient.endpointDigestFor(connection) == null) continue;
-      unawaited(
-        _turnApplicationController
-            .normalSessionFor(connection)
-            .ready
-            .catchError((Object _) {}),
-      );
+      try {
+        final session = _turnApplicationController.normalSessionFor(connection);
+        unawaited(session.ready.catchError((Object _) {}));
+      } on StateError {
+        // A Tailscale-enabled connection may still be awaiting its recoverable
+        // activation screen. Its transport must stay fail-closed without
+        // aborting startup, notifications, or every other saved connection.
+      }
     }
     _turnApplicationController.retainConnections(
       connections.map((connection) => connection.id).toSet(),

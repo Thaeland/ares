@@ -103,6 +103,7 @@ class _TailnetConnectionCardState extends State<TailnetConnectionCard> {
       _busy = true;
       _error = null;
     });
+    SavedConnection? changed;
     try {
       if (!enabled) await _runtime.stop(_connection.id);
       var updated = await widget.connectionManager.updateTailnetConfiguration(
@@ -111,12 +112,26 @@ class _TailnetConnectionCardState extends State<TailnetConnectionCard> {
         authKey: enabled ? _authKey.text.trim() : null,
         clearAuthKey: !enabled,
       );
+      changed = updated;
       TailnetNodeStatus status = const TailnetNodeStatus(state: 'stopped');
       if (enabled) {
         status = await _runtime.start(updated);
-        updated = widget.connectionManager.getConnections().singleWhere(
-          (connection) => connection.id == updated.id,
-        );
+        if (status.isRunning) {
+          // Clear the registration key through the same serialized manager as
+          // other configuration writes. The node service never writes an older
+          // snapshot over a disable/re-enable or replacement auth key.
+          updated = await widget.connectionManager.updateTailnetConfiguration(
+            updated.id,
+            settings,
+            clearAuthKey: true,
+          );
+          changed = updated;
+        } else {
+          updated = widget.connectionManager.getConnections().singleWhere(
+            (connection) => connection.id == updated.id,
+          );
+          changed = updated;
+        }
       }
       final stored = await widget.connectionManager.readTailnetSettings(
         updated.id,
@@ -133,29 +148,37 @@ class _TailnetConnectionCardState extends State<TailnetConnectionCard> {
     } on StateError catch (error) {
       if (!mounted) return;
       setState(() {
+        if (changed != null) _connection = changed;
         _status = _currentStatus();
         _error = error.message;
         _busy = false;
       });
+      if (changed != null) widget.onConnectionChanged?.call(changed);
     } on CredentialStorageException catch (error) {
       if (!mounted) return;
       setState(() {
+        if (changed != null) _connection = changed;
         _error = error.message;
         _busy = false;
       });
+      if (changed != null) widget.onConnectionChanged?.call(changed);
     } on FormatException {
       if (!mounted) return;
       setState(() {
+        if (changed != null) _connection = changed;
         _error = context.sharedL10n.tailnet_validation;
         _busy = false;
       });
+      if (changed != null) widget.onConnectionChanged?.call(changed);
     } catch (_) {
       if (!mounted) return;
       setState(() {
+        if (changed != null) _connection = changed;
         _status = _currentStatus();
         _error = context.sharedL10n.tailnet_operation_failed;
         _busy = false;
       });
+      if (changed != null) widget.onConnectionChanged?.call(changed);
     }
   }
 
@@ -167,16 +190,27 @@ class _TailnetConnectionCardState extends State<TailnetConnectionCard> {
     });
     try {
       final status = await _runtime.start(_connection);
-      final stored = await widget.connectionManager.readTailnetSettings(
-        _connection.id,
+      var updated = _connection;
+      var stored = await widget.connectionManager.readTailnetSettings(
+        updated.id,
       );
+      if (status.isRunning) {
+        updated = await widget.connectionManager.updateTailnetConfiguration(
+          updated.id,
+          stored.settings,
+          clearAuthKey: true,
+        );
+        stored = await widget.connectionManager.readTailnetSettings(updated.id);
+      }
       if (!mounted) return;
       setState(() {
+        _connection = updated;
         _status = status;
         _stored = stored;
         _busy = false;
         if (status.isRunning) _authKey.clear();
       });
+      if (status.isRunning) widget.onConnectionChanged?.call(updated);
     } catch (_) {
       if (!mounted) return;
       setState(() {

@@ -117,7 +117,7 @@ void main() {
   );
 
   test(
-    'successful registration erases auth key and retains reusable opt-in',
+    'successful registration preserves key until the UI clears it transactionally',
     () async {
       final credentials = _MemoryCredentials();
       final store = TailnetSettingsStore(credentials);
@@ -131,10 +131,12 @@ void main() {
       final result = await node.start(_connection());
       expect(result.isRunning, isTrue);
       expect(backend.lastAuthKey, authKey);
+      // The connection card clears this through ConnectionManager after success;
+      // the node must not overwrite a newer disable/re-enable configuration.
       final stored = await store.read('connection-1');
-      expect(stored.hasAuthKey, isFalse);
+      expect(stored.hasAuthKey, isTrue);
       expect(stored.settings.enabled, isTrue);
-      expect(await store.authKeyForStart('connection-1'), isNull);
+      expect(await store.authKeyForStart('connection-1'), authKey);
       expect(jsonEncode(node.status.toJson()), isNot(contains(authKey)));
       expect(node.tlsClientFactoryFor(_connection()).tailnetDialer, isNotNull);
       await node.close();
@@ -182,46 +184,52 @@ void main() {
     },
   );
 
-  test('background suspend closes and foreground resumes the same saved origin', () async {
-    final credentials = _MemoryCredentials();
-    final store = TailnetSettingsStore(credentials);
-    await store.write('connection-1', settings, authKey: authKey);
-    final backend = _FakeBackend();
-    final node = TailnetNodeService(
-      backend: backend,
-      settingsStore: store,
-      stateDirectory: '/no-backup/tailscale',
-    );
-    await node.start(_connection());
-    await node.suspendForBackground();
-    expect(backend.closes, 1);
-    expect(node.status.state, 'stopped');
-    expect(node.activeConnectionId, isNull);
-    await node.resumeFromBackground();
-    expect(backend.starts, 2);
-    expect(node.activeConnectionId, 'connection-1');
-    expect(node.isRunningFor(_connection()), isTrue);
-  });
+  test(
+    'background suspend closes and foreground resumes the same saved origin',
+    () async {
+      final credentials = _MemoryCredentials();
+      final store = TailnetSettingsStore(credentials);
+      await store.write('connection-1', settings, authKey: authKey);
+      final backend = _FakeBackend();
+      final node = TailnetNodeService(
+        backend: backend,
+        settingsStore: store,
+        stateDirectory: '/no-backup/tailscale',
+      );
+      await node.start(_connection());
+      await node.suspendForBackground();
+      expect(backend.closes, 1);
+      expect(node.status.state, 'stopped');
+      expect(node.activeConnectionId, isNull);
+      await node.resumeFromBackground();
+      expect(backend.starts, 2);
+      expect(node.activeConnectionId, 'connection-1');
+      expect(node.isRunningFor(_connection()), isTrue);
+    },
+  );
 
-  test('failed logout retains settings but detaches the local transport', () async {
-    final credentials = _MemoryCredentials();
-    final store = TailnetSettingsStore(credentials);
-    await store.write('connection-1', settings, authKey: authKey);
-    final backend = _FakeBackend()
-      ..logoutFailure = const TailnetNativeException('logout_failed');
-    final node = TailnetNodeService(
-      backend: backend,
-      settingsStore: store,
-      stateDirectory: '/no-backup/tailscale',
-    );
-    await node.start(_connection());
-    await expectLater(
-      node.forgetNode('connection-1'),
-      throwsA(isA<TailnetNativeException>()),
-    );
-    expect((await store.read('connection-1')).settings.enabled, isTrue);
-    expect(() => node.tlsClientFactoryFor(_connection()), throwsStateError);
-  });
+  test(
+    'failed logout retains settings but detaches the local transport',
+    () async {
+      final credentials = _MemoryCredentials();
+      final store = TailnetSettingsStore(credentials);
+      await store.write('connection-1', settings, authKey: authKey);
+      final backend = _FakeBackend()
+        ..logoutFailure = const TailnetNativeException('logout_failed');
+      final node = TailnetNodeService(
+        backend: backend,
+        settingsStore: store,
+        stateDirectory: '/no-backup/tailscale',
+      );
+      await node.start(_connection());
+      await expectLater(
+        node.forgetNode('connection-1'),
+        throwsA(isA<TailnetNativeException>()),
+      );
+      expect((await store.read('connection-1')).settings.enabled, isTrue);
+      expect(() => node.tlsClientFactoryFor(_connection()), throwsStateError);
+    },
+  );
 
   test('account import clears opt-in and secure tailnet state', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -248,48 +256,56 @@ void main() {
       settings,
       authKey: authKey,
     );
-    await manager.importConnections(
-      <SavedConnection>[connection.copyWith(tailnetEnabled: true)],
-      replaceExisting: true,
-    );
+    await manager.importConnections(<SavedConnection>[
+      connection.copyWith(tailnetEnabled: true),
+    ], replaceExisting: true);
     expect(manager.getConnections().single.tailnetEnabled, isFalse);
-    expect((await manager.readTailnetSettings(connection.id)).hasAuthKey, isFalse);
+    expect(
+      (await manager.readTailnetSettings(connection.id)).hasAuthKey,
+      isFalse,
+    );
     runtime.resetForTesting();
   });
 
-  test('account deletion clears secure tailnet state and closes its node', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final prefs = await SharedPreferences.getInstance();
-    final credentials = _MemoryCredentials();
-    final manager = ConnectionManager(
-      prefs,
-      credentialStore: credentials,
-      nativePushSupported: false,
-    );
-    await manager.saveConnection('Tailnet', 'gateway.example', 8642, '');
-    final connection = manager.getConnections().single;
-    final backend = _FakeBackend();
-    final node = TailnetNodeService(
-      backend: backend,
-      settingsStore: TailnetSettingsStore(credentials),
-      stateDirectory: '/no-backup/tailscale',
-    );
-    final runtime = TailnetRuntime.instance;
-    runtime.resetForTesting();
-    await runtime.configureForTesting(node);
-    final enabled = await manager.updateTailnetConfiguration(
-      connection.id,
-      settings,
-      authKey: authKey,
-    );
-    await runtime.start(enabled);
-    await manager.deleteConnection(connection.id);
-    expect(manager.getConnections(), isEmpty);
-    expect(backend.closes, greaterThan(0));
-    expect(node.activeConnectionId, isNull);
-    expect((await manager.readTailnetSettings(connection.id)).hasAuthKey, isFalse);
-    runtime.resetForTesting();
-  });
+  test(
+    'account deletion clears secure tailnet state and closes its node',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final credentials = _MemoryCredentials();
+      final manager = ConnectionManager(
+        prefs,
+        credentialStore: credentials,
+        nativePushSupported: false,
+      );
+      await manager.saveConnection('Tailnet', 'gateway.example', 8642, '');
+      final connection = manager.getConnections().single;
+      final backend = _FakeBackend();
+      final node = TailnetNodeService(
+        backend: backend,
+        settingsStore: TailnetSettingsStore(credentials),
+        stateDirectory: '/no-backup/tailscale',
+      );
+      final runtime = TailnetRuntime.instance;
+      runtime.resetForTesting();
+      await runtime.configureForTesting(node);
+      final enabled = await manager.updateTailnetConfiguration(
+        connection.id,
+        settings,
+        authKey: authKey,
+      );
+      await runtime.start(enabled);
+      await manager.deleteConnection(connection.id);
+      expect(manager.getConnections(), isEmpty);
+      expect(backend.closes, greaterThan(0));
+      expect(node.activeConnectionId, isNull);
+      expect(
+        (await manager.readTailnetSettings(connection.id)).hasAuthKey,
+        isFalse,
+      );
+      runtime.resetForTesting();
+    },
+  );
 
   test(
     'settings validation rejects invalid keys and credentialed control URLs',

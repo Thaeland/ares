@@ -8,6 +8,7 @@ import 'package:hermes_android/core/services/android_launch_intent_service.dart'
 import 'package:hermes_android/core/services/android_share_intent_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
+import 'package:hermes_android/core/services/tailnet_runtime.dart';
 import 'package:hermes_android/core/services/theme_preference.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/main.dart';
@@ -39,6 +40,7 @@ String _savedConnJson({
   int port = 8642,
   bool singleLogin = false,
   String? desktopGatewayUrl,
+  bool? tailnetEnabled,
 }) => jsonEncode({
   'id': id,
   'label': label,
@@ -46,7 +48,8 @@ String _savedConnJson({
   'port': port,
   'use_https': false,
   if (singleLogin) 'single_login': true,
-  if (desktopGatewayUrl != null) 'desktop_gateway_url': desktopGatewayUrl,
+  'desktop_gateway_url': ?desktopGatewayUrl,
+  'tailnet_enabled': ?tailnetEnabled,
 });
 
 String _credKey(String id) =>
@@ -151,7 +154,10 @@ void main() {
         final home = tester.widget<NextGenHome>(find.byType(NextGenHome));
         final loaded = await home.connManager.loadConnectionsWithSecrets();
         expect(loaded.map((c) => c.id), ['conn-a', 'conn-b']);
-        expect(loaded.firstWhere((c) => c.id == 'conn-a').apiKey, 'secret-key-a');
+        expect(
+          loaded.firstWhere((c) => c.id == 'conn-a').apiKey,
+          'secret-key-a',
+        );
         expect(
           loaded.firstWhere((c) => c.id == 'conn-b').dashboardPassword,
           'secret-pw-b',
@@ -210,10 +216,7 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         expect(NextGenPreferences.currentConnectionId(prefs), 'conn-b');
-        expect(
-          NextGenPreferences.lastSession(prefs, 'conn-b'),
-          'sess-keep-42',
-        );
+        expect(NextGenPreferences.lastSession(prefs, 'conn-b'), 'sess-keep-42');
         // Classic keys preserved untouched.
         expect(prefs.getString('last_connection_id'), 'conn-a');
         expect(prefs.getString(ThemePreferenceStore.modeKey), 'light');
@@ -221,66 +224,112 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'Tailscale-enabled saved gateway reaches recovery without a startup crash',
+      (tester) async {
+        TailnetRuntime.instance.resetForTesting();
+        addTearDown(TailnetRuntime.instance.resetForTesting);
+        final connection = _savedConnJson(
+          id: 'conn-tailnet',
+          label: 'Tailnet',
+          host: '10.0.0.30',
+          port: 9119,
+          singleLogin: true,
+          desktopGatewayUrl: 'http://10.0.0.30:9119',
+          tailnetEnabled: true,
+        );
+        SharedPreferences.setMockInitialValues({
+          'saved_connections': [connection],
+          NextGenPreferences.currentConnectionKey: 'conn-tailnet',
+        });
+        FlutterSecureStorage.setMockInitialValues({
+          _credKey('conn-tailnet'): jsonEncode({
+            'dashboard_password': 'secret',
+          }),
+        });
+
+        await tester.pumpWidget(
+          StartupApp(testNextGenGatewayFactory: (c) => _SilentGateway(c)),
+        );
+        for (var i = 0; i < 24; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+
+        expect(find.byType(NextGenHome), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('ng-tailnet-recovery')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('Classic preference migration idempotency and palette mapping', () {
-    test('maps every Classic HermesPalette to its NextGen accent equivalent', () async {
-      const expected = <HermesPalette, NgAccent>{
-        HermesPalette.blue: NgAccent.blue,
-        HermesPalette.purple: NgAccent.violet,
-        HermesPalette.indigo: NgAccent.violet,
-        HermesPalette.green: NgAccent.green,
-        HermesPalette.orange: NgAccent.orange,
-        HermesPalette.gold: NgAccent.orange,
-        HermesPalette.pink: NgAccent.pink,
-        HermesPalette.red: NgAccent.pink,
-        HermesPalette.teal: NgAccent.teal,
-        HermesPalette.cyan: NgAccent.teal,
-      };
-      for (final entry in expected.entries) {
+    test(
+      'maps every Classic HermesPalette to its NextGen accent equivalent',
+      () async {
+        const expected = <HermesPalette, NgAccent>{
+          HermesPalette.blue: NgAccent.blue,
+          HermesPalette.purple: NgAccent.violet,
+          HermesPalette.indigo: NgAccent.violet,
+          HermesPalette.green: NgAccent.green,
+          HermesPalette.orange: NgAccent.orange,
+          HermesPalette.gold: NgAccent.orange,
+          HermesPalette.pink: NgAccent.pink,
+          HermesPalette.red: NgAccent.pink,
+          HermesPalette.teal: NgAccent.teal,
+          HermesPalette.cyan: NgAccent.teal,
+        };
+        for (final entry in expected.entries) {
+          SharedPreferences.setMockInitialValues({
+            ThemePreferenceStore.paletteKey: entry.key.name,
+          });
+          final prefs = await SharedPreferences.getInstance();
+          await NextGenPreferences.migrateFromClassic(prefs);
+          NextGenPreferences.load(prefs);
+          expect(
+            NextGenLook.instance.accent,
+            entry.value,
+            reason: '${entry.key.name} -> ${entry.value.name}',
+          );
+        }
+      },
+    );
+
+    test(
+      'migration is idempotent and does not overwrite later NextGen choices',
+      () async {
         SharedPreferences.setMockInitialValues({
-          ThemePreferenceStore.paletteKey: entry.key.name,
+          ThemePreferenceStore.modeKey: 'dark',
+          ThemePreferenceStore.paletteKey: 'green',
+          'last_connection_id': 'conn-classic',
         });
         final prefs = await SharedPreferences.getInstance();
+
         await NextGenPreferences.migrateFromClassic(prefs);
         NextGenPreferences.load(prefs);
-        expect(
-          NextGenLook.instance.accent,
-          entry.value,
-          reason: '${entry.key.name} -> ${entry.value.name}',
-        );
-      }
-    });
+        expect(NextGenLook.instance.themeMode, ThemeMode.dark);
+        expect(NextGenLook.instance.accent, NgAccent.green);
+        expect(NextGenPreferences.currentConnectionId(prefs), 'conn-classic');
 
-    test('migration is idempotent and does not overwrite later NextGen choices', () async {
-      SharedPreferences.setMockInitialValues({
-        ThemePreferenceStore.modeKey: 'dark',
-        ThemePreferenceStore.paletteKey: 'green',
-        'last_connection_id': 'conn-classic',
-      });
-      final prefs = await SharedPreferences.getInstance();
+        // User changes NextGen settings afterwards while Classic keys remain.
+        await NextGenPreferences.setThemeMode(prefs, ThemeMode.light);
+        await NextGenPreferences.setAccent(prefs, NgAccent.blue);
+        await NextGenPreferences.setCurrentConnectionId(prefs, 'conn-new');
 
-      await NextGenPreferences.migrateFromClassic(prefs);
-      NextGenPreferences.load(prefs);
-      expect(NextGenLook.instance.themeMode, ThemeMode.dark);
-      expect(NextGenLook.instance.accent, NgAccent.green);
-      expect(NextGenPreferences.currentConnectionId(prefs), 'conn-classic');
-
-      // User changes NextGen settings afterwards while Classic keys remain.
-      await NextGenPreferences.setThemeMode(prefs, ThemeMode.light);
-      await NextGenPreferences.setAccent(prefs, NgAccent.blue);
-      await NextGenPreferences.setCurrentConnectionId(prefs, 'conn-new');
-
-      // Running migration again must not revert NextGen choices.
-      await NextGenPreferences.migrateFromClassic(prefs);
-      NextGenPreferences.load(prefs);
-      expect(NextGenLook.instance.themeMode, ThemeMode.light);
-      expect(NextGenLook.instance.accent, NgAccent.blue);
-      expect(NextGenPreferences.currentConnectionId(prefs), 'conn-new');
-      // Original Classic keys still intact.
-      expect(prefs.getString(ThemePreferenceStore.modeKey), 'dark');
-      expect(prefs.getString(ThemePreferenceStore.paletteKey), 'green');
-      expect(prefs.getString('last_connection_id'), 'conn-classic');
-    });
+        // Running migration again must not revert NextGen choices.
+        await NextGenPreferences.migrateFromClassic(prefs);
+        NextGenPreferences.load(prefs);
+        expect(NextGenLook.instance.themeMode, ThemeMode.light);
+        expect(NextGenLook.instance.accent, NgAccent.blue);
+        expect(NextGenPreferences.currentConnectionId(prefs), 'conn-new');
+        // Original Classic keys still intact.
+        expect(prefs.getString(ThemePreferenceStore.modeKey), 'dark');
+        expect(prefs.getString(ThemePreferenceStore.paletteKey), 'green');
+        expect(prefs.getString('last_connection_id'), 'conn-classic');
+      },
+    );
   });
 }

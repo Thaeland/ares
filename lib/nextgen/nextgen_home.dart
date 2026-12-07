@@ -605,6 +605,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   Future<void> _activateNotificationTarget(SavedConnection target) async {
     final generation = ++_profileSwitchGeneration;
+    final reloadGeneration = ++_reloadGeneration;
     var activeTarget = target;
     final saved = _connections?.where((c) => c.id == target.id).firstOrNull;
     if (saved != null &&
@@ -616,7 +617,11 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         target.gatewayProfile,
         current: saved,
       );
-      if (!mounted || generation != _profileSwitchGeneration) return;
+      if (!mounted ||
+          generation != _profileSwitchGeneration ||
+          reloadGeneration != _reloadGeneration) {
+        return;
+      }
       if (persisted != null) {
         activeTarget = persisted;
         final list = _connections;
@@ -630,7 +635,20 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         }
       }
     }
-    if (!mounted || generation != _profileSwitchGeneration) return;
+    if (activeTarget.tailnetEnabled) {
+      final started = await _startTailnet(activeTarget, reloadGeneration);
+      if (!started) return;
+    } else if (mounted && reloadGeneration == _reloadGeneration) {
+      setState(() {
+        _tailnetRecovery = null;
+        _tailnetRecoveryError = null;
+      });
+    }
+    if (!mounted ||
+        generation != _profileSwitchGeneration ||
+        reloadGeneration != _reloadGeneration) {
+      return;
+    }
     _navigator.currentState?.popUntil((r) => r.isFirst);
     _use(activeTarget);
   }
@@ -638,6 +656,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   @override
   void dispose() {
     _profileSwitchGeneration++;
+    _reloadGeneration++;
     _localResumeGeneration++;
     _localRecoveryGeneration++;
     WidgetsBinding.instance.removeObserver(this);
@@ -945,12 +964,31 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   Future<bool> _startTailnet(SavedConnection connection, int generation) async {
     if (!connection.tailnetEnabled) return true;
+    if (!mounted || generation != _reloadGeneration) return false;
+    final current = _gateway;
+    final revokeCurrent =
+        current != null &&
+        current.connection.id == connection.id &&
+        !current.connection.tailnetEnabled;
+    final revokeRetained = _retained.values.any(
+      (entry) =>
+          entry.gateway.connection.id == connection.id &&
+          !entry.gateway.connection.tailnetEnabled,
+    );
+    if (revokeRetained) _revokeRetainedFor(connection.id);
+    if (revokeCurrent) {
+      current.removeActivityListener(_syncNextGenTurnActive);
+      current.retainedInBackground = false;
+      current.dispose();
+    }
     if (mounted && generation == _reloadGeneration) {
       setState(() {
+        if (revokeCurrent) _gateway = null;
         _tailnetRecovery = connection;
         _tailnetRecoveryError = null;
       });
     }
+    if (revokeCurrent) _syncNextGenTurnActive();
     try {
       await TailnetRuntime.instance.ensureStarted(connection);
     } catch (error) {
@@ -985,7 +1023,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     // Reload immediately invalidates any older registration continuation. The
     // updated opt-in is authoritative; disabling never resurrects a saved
     // Tailscale-enabled gateway when the old native call completes.
-    unawaited(_reload(force: true));
+    unawaited(_reload(select: updated.id, force: true));
   }
 
   Future<void> _reload({String? select, bool force = false}) async {
@@ -1209,12 +1247,17 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   Future<void> _switchTo(String id) async {
     _profileSwitchGeneration++;
-    final generation = ++_reloadGeneration;
     final target = _connections?.where((c) => c.id == id).firstOrNull;
     if (target == null) return;
+    final generation = ++_reloadGeneration;
     if (target.tailnetEnabled) {
       final started = await _startTailnet(target, generation);
       if (!started || !mounted || generation != _reloadGeneration) return;
+    } else if (mounted && generation == _reloadGeneration) {
+      setState(() {
+        _tailnetRecovery = null;
+        _tailnetRecoveryError = null;
+      });
     }
     if (!mounted || generation != _reloadGeneration) return;
     _navigator.currentState?.popUntil((r) => r.isFirst);
@@ -1467,6 +1510,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
                           style: NgType.bodySmall.copyWith(color: c.danger),
                         ),
                       TailnetConnectionCard(
+                        key: ValueKey('ng-tailnet-card-${connection.id}'),
                         connection: connection,
                         connectionManager: _manager,
                         onConnectionChanged: _tailnetConnectionChanged,

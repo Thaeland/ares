@@ -29,13 +29,17 @@ final class TailnetNodeService {
 
   TailnetNodeStatus _status = const TailnetNodeStatus(state: 'stopped');
   String? _connectionId;
+  String? _startingConnectionId;
   SavedConnection? _activeConnection;
   SavedConnection? _suspendedConnection;
   TailnetDialer? _dialer;
   bool _transitioning = false;
+  int _lifecycleGeneration = 0;
 
   TailnetNodeStatus get status => _status;
   String? get activeConnectionId => _connectionId;
+  bool ownsConnection(String connectionId) =>
+      _connectionId == connectionId || _startingConnectionId == connectionId;
   bool isRunningFor(SavedConnection connection) =>
       _connectionId == connection.id &&
       _activeConnection?.host == connection.host &&
@@ -43,6 +47,15 @@ final class TailnetNodeService {
       _dialer != null;
   Future<TailnetStoredSettings> settingsFor(String connectionId) =>
       _settings.read(connectionId);
+
+  static bool _sameSettings(
+    TailnetConnectionSettings a,
+    TailnetConnectionSettings b,
+  ) =>
+      a.enabled == b.enabled &&
+      a.controlUrl == b.controlUrl &&
+      a.hostname == b.hostname &&
+      a.ephemeral == b.ephemeral;
 
   Future<TailnetNodeStatus> start(SavedConnection connection) async {
     if (_transitioning) {
@@ -56,29 +69,39 @@ final class TailnetNodeService {
     if (_connectionId == connection.id && _dialer != null) {
       return _status;
     }
-    final stored = await _settings.read(connection.id);
-    if (!stored.settings.enabled) {
-      _status = const TailnetNodeStatus(state: 'disabled');
-      return _status;
-    }
+    // Claim the transition before the first await so concurrent callers cannot
+    // both enter the native process-wide start boundary.
     _transitioning = true;
+    final generation = ++_lifecycleGeneration;
+    _startingConnectionId = connection.id;
     _status = const TailnetNodeStatus(state: 'starting');
     try {
+      final stored = await _settings.read(connection.id);
+      if (generation != _lifecycleGeneration) return _status;
+      if (!stored.settings.enabled) {
+        _status = const TailnetNodeStatus(state: 'disabled');
+        return _status;
+      }
       final result = await _backend.start(
         stateDirectory: _stateDirectory,
         authKey: await _settings.authKeyForStart(connection.id) ?? '',
         settings: stored.settings,
       );
-      // Disabling is an explicit user choice and must win over a registration
-      // that was still in flight. Re-read the physical store before publishing
-      // a dialer; otherwise a late native result could resurrect the opted-in
-      // transport after the connection had already reopened directly.
       final current = await _settings.read(connection.id);
-      if (!current.settings.enabled) {
+      final stale =
+          generation != _lifecycleGeneration ||
+          !current.settings.enabled ||
+          !_sameSettings(current.settings, stored.settings);
+      if (stale) {
+        // A disable or replacement configuration won while native registration
+        // was in flight. Close only that stale native node; never write the old
+        // settings or auth key back over the user's newer configuration.
         await _backend.close();
-        _clearTransport();
-        _suspendedConnection = null;
-        _status = const TailnetNodeStatus(state: 'disabled');
+        if (generation == _lifecycleGeneration) {
+          _clearTransport();
+          _suspendedConnection = null;
+          _status = const TailnetNodeStatus(state: 'disabled');
+        }
         return _status;
       }
       final dialer = TailnetDialer.forConnection(
@@ -96,29 +119,29 @@ final class TailnetNodeService {
         state: result.status.state,
         tailscaleIps: List<String>.unmodifiable(result.status.tailscaleIps),
       );
-      // Auth keys are needed only for initial registration. Existing tsnet state
-      // is authoritative after a successful Up, so erase the secure-store key.
-      await _settings.write(connection.id, stored.settings, clearAuthKey: true);
       return _status;
     } on TailnetNativeException catch (error) {
-      return _startFailed(error.code);
+      return _startFailed(error.code, generation);
     } on TailnetTransportException catch (error) {
-      return _startFailed(error.code);
+      return _startFailed(error.code, generation);
     } catch (_) {
-      return _startFailed('start_failed');
+      return _startFailed('start_failed', generation);
     } finally {
+      if (generation == _lifecycleGeneration) _startingConnectionId = null;
       _transitioning = false;
     }
   }
 
-  Future<TailnetNodeStatus> _startFailed(String code) async {
+  Future<TailnetNodeStatus> _startFailed(String code, int generation) async {
     try {
       await _backend.close();
     } catch (_) {
       // Native close is best-effort during an already failed start.
     } finally {
-      _clearTransport();
-      _status = TailnetNodeStatus(state: 'error', lastError: code);
+      if (generation == _lifecycleGeneration) {
+        _clearTransport();
+        _status = TailnetNodeStatus(state: 'error', lastError: code);
+      }
     }
     return _status;
   }
@@ -150,8 +173,15 @@ final class TailnetNodeService {
   }
 
   Future<void> close() async {
+    _lifecycleGeneration++;
+    _startingConnectionId = null;
     if (_transitioning) {
-      throw StateError('An embedded Tailscale lifecycle change is in progress');
+      // Native start holds its own mutex, so waiting here would make the
+      // disable control hang. Invalidate it now; the late start closes itself.
+      _clearTransport();
+      _suspendedConnection = null;
+      _status = const TailnetNodeStatus(state: 'stopped');
+      return;
     }
     _transitioning = true;
     try {
