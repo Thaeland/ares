@@ -31,7 +31,9 @@ class LocalRuntimeSecurityAndCatalogTest {
     fun catalogPinsBasicQwen3AndToolCapableQwen4WithMtpCompanion() {
         val basic = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
         val qwen4 = LocalRuntimeCatalog.QWEN4_35B_A3B_TARKH_96E
-        assertEquals(listOf(basic, qwen4), LocalRuntimeCatalog.MODELS)
+        val mini = LocalRuntimeCatalog.MINICPM5_15B_A2_5B_Q4_K_M
+        val inkling = LocalRuntimeCatalog.INKLING2_MINI_DONDON_Q2_K_XXS
+        assertEquals(listOf(basic, qwen4, mini, inkling), LocalRuntimeCatalog.MODELS)
         assertEquals(basic, LocalRuntimeCatalog.modelById(null))
         assertEquals(qwen4, LocalRuntimeCatalog.modelById(qwen4.id))
         assertFalse(basic.supportsTools)
@@ -48,6 +50,24 @@ class LocalRuntimeSecurityAndCatalogTest {
         assertEquals(qwen4.expectedBytes + qwen4.draftExpectedBytes, qwen4.totalDownloadBytes)
         assertTrue(qwen4.downloadUrl.contains(qwen4.revision))
         assertTrue(qwen4.draftDownloadUrl!!.contains(qwen4.revision))
+        assertEquals(mini, LocalRuntimeCatalog.modelById(mini.id))
+        assertTrue(mini.supportsTools)
+        assertTrue(mini.hasDraftModel)
+        assertEquals(65_536, mini.maxContextLength)
+        assertEquals(15_000_000_000L, mini.minimumTotalRamBytes)
+        assertEquals("16 GB+", mini.ramRequirementLabel)
+        assertEquals(9_115_883_936L, mini.expectedBytes)
+        assertEquals("658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523", mini.expectedSha256)
+        assertTrue(mini.downloadUrl.contains(mini.revision))
+        assertEquals(862_445_472L, mini.draftExpectedBytes)
+        assertEquals("13841d58795d722acfe260b30f8ef2bcd7dfa83709309287d399bb7ecd46df9e", mini.draftExpectedSha256)
+        assertTrue(inkling.supportsTools)
+        assertTrue(inkling.hasDraftModel)
+        assertEquals(6_482_438_688L, inkling.expectedBytes)
+        assertEquals("6544363539ea3ada86eab7ddb0f51e327c9104a32185b5b1b028551bdfbffe12", inkling.expectedSha256)
+        assertEquals(503_889_952L, inkling.draftExpectedBytes)
+        assertEquals("3da00cf7c31bbe5662b3c0d373ecf782d74d32ef43990acc158ce60c2add72e0", inkling.draftExpectedSha256)
+        assertEquals(6_986_328_640L, inkling.totalDownloadBytes)
     }
 
     @Test

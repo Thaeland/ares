@@ -85,3 +85,27 @@ only after explicit user confirmation.
   - Size: `1,200,983,648` bytes
   - SHA-256: `65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **MiniCPM5-15B-A2.5B-Q4_K_M.gguf**
+  - Repository: `https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF`
+  - Pinned revision: `9f0e57b2c67d789c4d746ea10090653fa37886c9`
+  - Size: `9,115,883,936` bytes
+  - SHA-256: `658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **MiniCPM5-15B-A2.5B-DSpark.gguf**
+  - Repository: `https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-DSpark-GGUF`
+  - Pinned revision: `fbb7871fae0a29ca526185497e6aafe15e024e99`
+  - Size: `862,445,472` bytes
+  - SHA-256: `13841d58795d722acfe260b30f8ef2bcd7dfa83709309287d399bb7ecd46df9e`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **Inkling-2-Mini-dondon-Q2_K_XXS.gguf**
+  - Repository: `https://huggingface.co/kaitchup/Inkling-2-Mini-dondon-GGUF`
+  - Pinned revision: `3979ca364825c630e076fffd7593e363960b4f3f`
+  - Size: `6,482,438,688` bytes
+  - SHA-256: `6544363539ea3ada86eab7ddb0f51e327c9104a32185b5b1b028551bdfbffe12`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **dspark-Inkling-2-Mini-Q8_0.gguf** (current mainline-layout DSpark)
+  - Repository: `https://huggingface.co/unsloth/Inkling-2-Mini-GGUF`
+  - Pinned revision: `8078d149286eec7193795413b9e0643da6d11fa1`
+  - Size: `503,889,952` bytes
+  - SHA-256: `3da00cf7c31bbe5662b3c0d373ecf782d74d32ef43990acc158ce60c2add72e0`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)

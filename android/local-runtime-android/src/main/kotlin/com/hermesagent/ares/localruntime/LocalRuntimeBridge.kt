@@ -223,6 +223,9 @@ class LocalRuntimeBridge(context: Context) {
         "description" to model.description,
         "estimatedMinRuntimeRamBytes" to model.estimatedMinRuntimeRamBytes,
         "minimumTotalRamBytes" to model.minimumTotalRamBytes,
+        "ramRequirementLabel" to model.ramRequirementLabel,
+        "recommendedRamLabel" to model.recommendedRamLabel,
+        "accelerationDescription" to model.accelerationDescription,
         "experimental" to model.experimental,
         "supportsTools" to model.supportsTools,
         "maxContextLength" to model.maxContextLength,
@@ -472,8 +475,7 @@ class LocalRuntimeBridge(context: Context) {
             return
         }
         if (!preflight.memorySufficient) {
-            val requirement = if (model.minimumTotalRamBytes >= 11_000_000_000L) "12 GB+" else "2 GB+"
-            postCallback(callback, mapOf("ok" to false, "errorCode" to "insufficient_memory", "error" to "${model.displayName} requires a $requirement RAM device."))
+            postCallback(callback, mapOf("ok" to false, "errorCode" to "insufficient_memory", "error" to "${model.displayName} requires a ${model.ramRequirementLabel} RAM device."))
             return
         }
         val alreadyInstalled = downloader.inspectOnDisk(model).state == LocalModelDownloader.State.READY
@@ -555,8 +557,7 @@ class LocalRuntimeBridge(context: Context) {
             return
         }
         if (!preflight.memorySufficient) {
-            val requirement = if (model.minimumTotalRamBytes >= 11_000_000_000L) "12 GB+" else "2 GB+"
-            postCallback(callback, mapOf("ok" to false, "errorCode" to "insufficient_memory", "error" to "${model.displayName} requires a $requirement RAM device."))
+            postCallback(callback, mapOf("ok" to false, "errorCode" to "insufficient_memory", "error" to "${model.displayName} requires a ${model.ramRequirementLabel} RAM device."))
             return
         }
         if (!startInFlight.compareAndSet(false, true)) {

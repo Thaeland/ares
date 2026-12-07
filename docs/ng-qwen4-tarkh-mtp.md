@@ -54,7 +54,7 @@ Qwen4 OpenAI tool definitions and assistant/tool history flow through llama.cpp'
 
 - Android ARM64 NDK 28.2 build: **passed**, including `common/speculative.cpp` and the modified JNI source.
 - ELF audit: **passed** — ELF64 AArch64, all `PT_LOAD` alignments 16 KB, only `libandroid`, `liblog`, `libm`, `libdl` and `libc` needed.
-- Native library: 13,203,224 bytes; SHA-256 `43a9b5cae0079fcc14bf59c7b6994a872a76b23ec1b0d354eda8af0d4abb7477`; matches `runtime-artifacts.lock.json`.
+- Native library: 13,213,808 bytes; SHA-256 `382744bbcb0de3e26e618129ad27a069938db34fb276a48dc75989b01dc19b73`; matches `runtime-artifacts.lock.json`.
 - Both immutable model URLs: **HTTP 206**, `GGUF` magic and exact expected sizes.
 - Focused Kotlin catalog/download tests: **passed**, including companion verification and cancellation between artifacts. Host-only invocation explicitly excluded APK input preparation and Python-wheel installation.
 - Production server/config/model-selection tests with the Hermes venv: **21 passed**.

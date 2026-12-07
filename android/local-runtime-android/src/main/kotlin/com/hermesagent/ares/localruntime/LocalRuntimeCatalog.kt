@@ -29,6 +29,9 @@ data class PinnedLocalModel(
     val capabilityLabel: String = "Basic chat only",
     val description: String = "Small default model with a 2–4K context, non-thinking replies and no tools.",
     val minimumTotalRamBytes: Long = 2_000_000_000L,
+    val ramRequirementLabel: String = "2 GB+",
+    val recommendedRamLabel: String = "4 GB recommended",
+    val accelerationDescription: String = "Standard llama.cpp decode; physical-device performance is unverified.",
     val experimental: Boolean = true,
     val supportsTools: Boolean = false,
     val maxContextLength: Int = 4096,
@@ -115,6 +118,9 @@ object LocalRuntimeCatalog {
         description = "Experimental tool-capable option with a 64K context and native two-token MTP Q4_0. 11.22 GiB verified download; 12 GB+ RAM minimum, 16 GB recommended. Physical-device speed and memory remain unverified.",
         // ActivityManager reports below a device's marketed 12 GB capacity.
         minimumTotalRamBytes = 11_000_000_000L,
+        ramRequirementLabel = "12 GB+",
+        recommendedRamLabel = "16 GB recommended",
+        accelerationDescription = "Native two-token MTP Q4_0. Phone speed, thermals and Android memory retention are not yet verified.",
         supportsTools = true,
         maxContextLength = 65_536,
         decodeBackend = "llama.cpp + native MTP Q4_0",
@@ -124,7 +130,71 @@ object LocalRuntimeCatalog {
         draftExpectedSha256 = "65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6",
     )
 
-    val MODELS: List<PinnedLocalModel> = listOf(QWEN3_0_6B_Q8_0, QWEN4_35B_A3B_TARKH_96E)
+    /** Official OpenBMB Q4_K_M target with its matching native DSpark companion. */
+    val MINICPM5_15B_A2_5B_Q4_K_M = PinnedLocalModel(
+        id = "minicpm5-15b-a2.5b-q4-k-m",
+        displayName = "MiniCPM5 15B A2.5B (Q4_K_M)",
+        filename = "MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+        repository = "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF",
+        revision = "9f0e57b2c67d789c4d746ea10090653fa37886c9",
+        downloadUrl = "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/9f0e57b2c67d789c4d746ea10090653fa37886c9/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+        expectedBytes = 9_115_883_936L,
+        expectedSha256 = "658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523",
+        license = "Apache-2.0",
+        // 28 layers * 2 KV * 2 heads * 128 dims * 2 bytes * 4096 tokens.
+        fp16KvBytesAt4096 = 117_440_512L,
+        // 8.49 GiB weights + ~1.75 GiB 64K FP16 KV + DSpark + Hermes/Flutter headroom.
+        estimatedMinRuntimeRamBytes = 13_000_000_000L,
+        capabilityLabel = "Tools enabled",
+        description = "Official OpenBMB Q4_K_M + DSpark. 9.29 GiB combined download, 64K context and tools. OpenBMB's separate 3 GB LES runtime claim does not apply here.",
+        minimumTotalRamBytes = 15_000_000_000L,
+        ramRequirementLabel = "16 GB+",
+        recommendedRamLabel = "24 GB recommended for tool workloads",
+        accelerationDescription = "Native two-token DSpark. Phone speed, acceptance rate, thermals and Android memory retention are not yet verified.",
+        supportsTools = true,
+        maxContextLength = 65_536,
+        decodeBackend = "llama.cpp + native DSpark",
+        draftFilename = "MiniCPM5-15B-A2.5B-DSpark.gguf",
+        draftDownloadUrl = "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-DSpark-GGUF/resolve/fbb7871fae0a29ca526185497e6aafe15e024e99/MiniCPM5-15B-A2.5B-DSpark.gguf",
+        draftExpectedBytes = 862_445_472L,
+        draftExpectedSha256 = "13841d58795d722acfe260b30f8ef2bcd7dfa83709309287d399bb7ecd46df9e",
+    )
+
+    /** CPU-compatible GGUF alternative to the incompatible 5 GB kaiPTQ release. */
+    val INKLING2_MINI_DONDON_Q2_K_XXS = PinnedLocalModel(
+        id = "inkling-2-mini-dondon-q2-k-xxs",
+        displayName = "Inkling 2 Mini Q2_K_XXS + DSpark",
+        filename = "Inkling-2-Mini-dondon-Q2_K_XXS.gguf",
+        repository = "https://huggingface.co/kaitchup/Inkling-2-Mini-dondon-GGUF",
+        revision = "3979ca364825c630e076fffd7593e363960b4f3f",
+        downloadUrl = "https://huggingface.co/kaitchup/Inkling-2-Mini-dondon-GGUF/resolve/3979ca364825c630e076fffd7593e363960b4f3f/Inkling-2-Mini-dondon-Q2_K_XXS.gguf",
+        expectedBytes = 6_482_438_688L,
+        expectedSha256 = "6544363539ea3ada86eab7ddb0f51e327c9104a32185b5b1b028551bdfbffe12",
+        license = "Apache-2.0",
+        // Approximation: eight full-attention visits at 4096 plus sliding-window state.
+        fp16KvBytesAt4096 = 301_989_888L,
+        estimatedMinRuntimeRamBytes = 11_500_000_000L,
+        capabilityLabel = "Tools enabled",
+        description = "Experimental low-bit GGUF, not the incompatible 5 GB kaiPTQ file. 6.51 GiB target + mainline DSpark download, 64K tools. Author reports 81.1% GPQA versus 86.4% BF16.",
+        minimumTotalRamBytes = 11_000_000_000L,
+        ramRequirementLabel = "12 GB+",
+        recommendedRamLabel = "16 GB recommended",
+        accelerationDescription = "Native two-token DSpark with the current mainline-layout drafter. Phone speed, acceptance rate, thermals and memory retention are unverified.",
+        supportsTools = true,
+        maxContextLength = 65_536,
+        decodeBackend = "llama.cpp + native DSpark",
+        draftFilename = "dspark-Inkling-2-Mini-Q8_0.gguf",
+        draftDownloadUrl = "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/dspark-Inkling-2-Mini-Q8_0.gguf",
+        draftExpectedBytes = 503_889_952L,
+        draftExpectedSha256 = "3da00cf7c31bbe5662b3c0d373ecf782d74d32ef43990acc158ce60c2add72e0",
+    )
+
+    val MODELS: List<PinnedLocalModel> = listOf(
+        QWEN3_0_6B_Q8_0,
+        QWEN4_35B_A3B_TARKH_96E,
+        MINICPM5_15B_A2_5B_Q4_K_M,
+        INKLING2_MINI_DONDON_Q2_K_XXS,
+    )
 
     fun modelById(modelId: String?): PinnedLocalModel? =
         if (modelId == null) QWEN3_0_6B_Q8_0 else MODELS.firstOrNull { it.id == modelId }

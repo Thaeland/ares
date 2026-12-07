@@ -57,6 +57,20 @@ class LocalModelSelectionConfigTests(unittest.TestCase):
         self.assertIs(basic["supports_tools"], False)
         self.assertEqual(basic["context_window"], 4096)
 
+    def test_minicpm5_is_tool_capable_without_changing_qwen3_policy(self) -> None:
+        cfg = self._merge()
+        cfg = self._merge(
+            cfg,
+            model_id="minicpm5-15b-a2.5b-q4-k-m",
+            context_length=65536,
+            supports_tools=True,
+        )
+        self.assertEqual(cfg["model"]["default"], "minicpm5-15b-a2.5b-q4-k-m")
+        mini = cfg["model_overrides"]["ares-local"]["minicpm5-15b-a2.5b-q4-k-m"]
+        self.assertEqual(mini, {"supports_tools": True, "context_window": 65536})
+        basic = cfg["model_overrides"]["ares-local"]["qwen3-0.6b-q8_0"]
+        self.assertIs(basic["supports_tools"], False)
+
     def test_local_selection_does_not_replace_a_cloud_default(self) -> None:
         cfg = self._merge()
         cfg["model"] = {"provider": "openrouter", "default": "anthropic/test"}

@@ -178,6 +178,8 @@ struct ActiveGeneration {
     std::string pending_utf8;
     std::string generated_tail;
     std::vector<std::string> stop_strings;
+    std::shared_ptr<common_chat_params> chat_params;
+    std::string raw_generated_text;
     std::deque<llama_token> spec_ready_tokens;
     llama_tokens spec_prompt_anchor;
     llama_tokens spec_draft;
@@ -201,6 +203,8 @@ struct ActiveGeneration {
         pending_utf8.clear();
         generated_tail.clear();
         stop_strings.clear();
+        chat_params.reset();
+        raw_generated_text.clear();
         spec_ready_tokens.clear();
         spec_prompt_anchor.clear();
         spec_draft.clear();
@@ -224,6 +228,7 @@ struct EngineState {
     llama_model * model_dft = nullptr;
     llama_context * ctx_dft = nullptr;
     common_speculative * spec = nullptr;
+    common_speculative_type spec_kind = COMMON_SPECULATIVE_TYPE_NONE;
     common_batch batch;
     common_chat_templates_ptr templates;
 
@@ -265,6 +270,7 @@ struct EngineState {
         if (spec != nullptr) {
             common_speculative_free(spec);
             spec = nullptr;
+            spec_kind = COMMON_SPECULATIVE_TYPE_NONE;
         }
         if (ctx_dft != nullptr) {
             llama_free(ctx_dft);
@@ -303,7 +309,7 @@ struct EngineState {
         obj["n_batch"] = n_batch;
         obj["load_ms"] = load_ms;
         obj["speculative_enabled"] = spec != nullptr && ctx_dft != nullptr;
-        obj["speculative_type"] = spec != nullptr ? "draft-mtp" : "";
+        obj["speculative_type"] = spec != nullptr ? common_speculative_type_to_str(spec_kind) : "";
         obj["speculative_n_max"] = spec_n_max;
         obj["draft_model_path"] = draft_model_path;
         obj["n_rs_seq"] = ctx != nullptr ? llama_n_rs_seq(ctx) : 0;
@@ -408,8 +414,18 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
         return string_to_jbytes(env, json_error(code, message));
     };
 
-    const bool want_mtp = !draft_path.empty();
-    const int32_t draft_max = want_mtp ? 2 : 0;
+    const bool want_spec = !draft_path.empty();
+    const int32_t draft_max = want_spec ? 2 : 0;
+    common_speculative_type spec_kind = COMMON_SPECULATIVE_TYPE_NONE;
+    if (want_spec) {
+        const auto detected = common_speculative_types_from_gguf(draft_path);
+        if (detected.size() != 1 ||
+            (detected.front() != COMMON_SPECULATIVE_TYPE_DRAFT_MTP &&
+             detected.front() != COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH)) {
+            return fail_load("spec_unsupported_draft", "Draft must be native Qwen MTP or a supported DSpark GGUF");
+        }
+        spec_kind = detected.front();
+    }
     const int32_t safe_ctx = std::max<int32_t>(512, std::min<int32_t>(n_ctx, 65536));
     const int32_t safe_batch = std::max<int32_t>(64, std::min<int32_t>(n_batch, safe_ctx));
     const int32_t safe_threads = std::max<int32_t>(1, std::min<int32_t>(n_threads, 4));
@@ -417,7 +433,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
 
     llama_model_params mparams = llama_model_default_params();
     mparams.n_gpu_layers = 0;
-    mparams.load_mtp = false; // the companion GGUF owns the MTP block
+    mparams.load_mtp = false; // the companion GGUF owns speculative draft layers
     st.model = llama_model_load_from_file(path.c_str(), mparams);
     if (st.model == nullptr) {
         return fail_load("load_failed", "llama_model_load_from_file failed for " + path);
@@ -430,7 +446,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
     cparams.n_ubatch = static_cast<uint32_t>(safe_batch);
     cparams.n_seq_max = 1;
     cparams.n_rs_seq = static_cast<uint32_t>(draft_max);
-    cparams.n_outputs_max = static_cast<uint32_t>(want_mtp ? draft_max + 1 : 1);
+    cparams.n_outputs_max = static_cast<uint32_t>(want_spec ? draft_max + 1 : 1);
     cparams.n_outputs_max_per_seq = cparams.n_outputs_max;
     cparams.n_threads = safe_threads;
     cparams.n_threads_batch = safe_threads;
@@ -446,12 +462,12 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
     st.n_batch = safe_batch;
     st.n_threads = safe_threads;
 
-    if (want_mtp) {
+    if (want_spec) {
         const auto rm_type = common_context_can_seq_rm(st.ctx);
         const bool rollback_ok = rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_PART ||
             (rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS && llama_n_rs_seq(st.ctx) >= static_cast<uint32_t>(draft_max));
         if (!rollback_ok) {
-            return fail_load("spec_unsupported_target", "Target context cannot roll back a two-token MTP draft");
+            return fail_load("spec_unsupported_target", "Target context cannot roll back the two-token draft");
         }
     }
 
@@ -461,30 +477,43 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
     }
     st.templates = std::move(tmpls);
 
-    if (want_mtp) {
+    if (want_spec) {
         llama_model_params dparams = llama_model_default_params();
         dparams.n_gpu_layers = 0;
         dparams.load_mtp = true;
         st.model_dft = llama_model_load_from_file(draft_path.c_str(), dparams);
         if (st.model_dft == nullptr) {
-            return fail_load("draft_load_failed", "Failed to load native MTP draft GGUF");
+            return fail_load("draft_load_failed", "Failed to load native speculative draft GGUF");
         }
         st.draft_model_path = draft_path;
-        if (llama_model_n_layer_nextn(st.model_dft) <= 0 ||
-            llama_model_n_embd_out(st.model_dft) != llama_model_n_embd_out(st.model) ||
-            !common_speculative_are_compatible(st.model, st.model_dft)) {
+        if (spec_kind == COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH) {
+            if (llama_model_dflash_variant(st.model_dft) != LLAMA_DFLASH_VARIANT_DSPARK) {
+                return fail_load("spec_unsupported_draft", "Only DSpark DFlash-family drafts are supported");
+            }
+            spec_kind = COMMON_SPECULATIVE_TYPE_DRAFT_DSPARK;
+        }
+        if (!common_speculative_are_compatible(st.model, st.model_dft)) {
+            return fail_load("spec_incompatible_draft", "Draft vocabulary is incompatible with the target model");
+        }
+        if (spec_kind == COMMON_SPECULATIVE_TYPE_DRAFT_MTP &&
+            (llama_model_n_layer_nextn(st.model_dft) <= 0 ||
+             llama_model_n_embd_out(st.model_dft) != llama_model_n_embd_out(st.model))) {
             return fail_load("spec_incompatible_draft", "MTP draft is incompatible with the target model");
         }
 
         llama_context_params dcparams = llama_context_default_params();
-        dcparams.ctx_type = LLAMA_CONTEXT_TYPE_MTP;
+        dcparams.ctx_type = spec_kind == COMMON_SPECULATIVE_TYPE_DRAFT_MTP
+            ? LLAMA_CONTEXT_TYPE_MTP
+            : LLAMA_CONTEXT_TYPE_DEFAULT;
         dcparams.n_ctx = llama_n_ctx(st.ctx);
         dcparams.n_batch = static_cast<uint32_t>(safe_batch);
         dcparams.n_ubatch = static_cast<uint32_t>(safe_batch);
         dcparams.n_seq_max = 1;
-        dcparams.n_rs_seq = 0;
-        dcparams.n_outputs_max = 1;
-        dcparams.n_outputs_max_per_seq = 1;
+        dcparams.n_rs_seq = static_cast<uint32_t>(
+            spec_kind == COMMON_SPECULATIVE_TYPE_DRAFT_MTP ? 0 : draft_max);
+        dcparams.n_outputs_max = static_cast<uint32_t>(
+            spec_kind == COMMON_SPECULATIVE_TYPE_DRAFT_MTP ? 1 : safe_batch);
+        dcparams.n_outputs_max_per_seq = dcparams.n_outputs_max;
         dcparams.n_threads = safe_threads;
         dcparams.n_threads_batch = safe_threads;
         dcparams.offload_kqv = false;
@@ -492,12 +521,19 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
         dcparams.abort_callback = EngineState::abort_cb;
         dcparams.abort_callback_data = &st;
         st.ctx_dft = llama_init_from_model(st.model_dft, dcparams);
-        if (st.ctx_dft == nullptr || common_context_can_seq_rm(st.ctx_dft) != COMMON_CONTEXT_SEQ_RM_TYPE_PART) {
-            return fail_load("spec_draft_ctx_failed", "Could not create rollback-capable native MTP draft context");
+        if (st.ctx_dft == nullptr) {
+            return fail_load("spec_draft_ctx_failed", "Could not create native draft context");
+        }
+        const auto draft_rm_type = common_context_can_seq_rm(st.ctx_dft);
+        const bool draft_rollback_ok = draft_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_PART ||
+            (draft_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS &&
+             llama_n_rs_seq(st.ctx_dft) >= static_cast<uint32_t>(draft_max));
+        if (!draft_rollback_ok) {
+            return fail_load("spec_draft_ctx_failed", "Native draft context cannot roll back rejected tokens");
         }
 
         common_params_speculative sparams;
-        sparams.types = { COMMON_SPECULATIVE_TYPE_DRAFT_MTP };
+        sparams.types = { spec_kind };
         sparams.draft.n_max = draft_max;
         sparams.draft.n_min = 0;
         sparams.draft.p_min = 0.0f;
@@ -511,10 +547,13 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
             return fail_load("spec_init_failed", exc.what());
         }
         if (st.spec == nullptr || common_speculative_n_max(st.spec) < draft_max) {
-            return fail_load("spec_init_failed", "Native MTP speculative decoding did not initialize");
+            return fail_load("spec_init_failed", "Native speculative decoding did not initialize");
         }
+        st.spec_kind = spec_kind;
         st.spec_n_max = draft_max;
-        st.mtp_n_embd_out = llama_model_n_embd_out(st.model);
+        if (spec_kind == COMMON_SPECULATIVE_TYPE_DRAFT_MTP) {
+            st.mtp_n_embd_out = llama_model_n_embd_out(st.model);
+        }
     }
 
     st.batch = common_batch(st.ctx);
@@ -522,7 +561,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
     st.load_ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
 
     LOGI("Loaded model %s (draft=%s, n_ctx=%d, n_batch=%d, n_threads=%d, load_ms=%lld)",
-         path.c_str(), want_mtp ? draft_path.c_str() : "none", st.n_ctx, st.n_batch,
+         path.c_str(), want_spec ? draft_path.c_str() : "none", st.n_ctx, st.n_batch,
          st.n_threads, static_cast<long long>(st.load_ms));
     return string_to_jbytes(env, st.build_info_locked().dump_safe());
 }
@@ -664,7 +703,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
             if (st.ctx_dft != nullptr) {
                 llama_memory_clear(llama_get_memory(st.ctx_dft), true);
             }
-            if (st.spec != nullptr) {
+            if (st.spec != nullptr && st.spec_kind == COMMON_SPECULATIVE_TYPE_DRAFT_MTP) {
                 std::vector<uint8_t> zeros(static_cast<size_t>(st.mtp_n_embd_out) * sizeof(float), 0);
                 common_speculative_set_state(st.spec, 0, zeros);
             }
@@ -724,7 +763,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
                         obj["cancelled"] = true;
                         return string_to_jbytes(env, obj.dump_safe());
                     }
-                    return string_to_jbytes(env, json_error("spec_prefill_failed", "Native MTP draft prefill failed"));
+                    return string_to_jbytes(env, json_error("spec_prefill_failed", "Native draft prefill failed"));
                 }
             }
 
@@ -732,6 +771,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
                 common_speculative_begin(st.spec, 0, prompt_tokens);
             }
             st.active.spec_prompt_anchor = prompt_tokens;
+            st.active.chat_params = std::make_shared<common_chat_params>(std::move(chat_params));
             st.active.cur_pos = n_prompt;
             st.active.prompt_tokens = n_prompt;
             st.active.completion_tokens = 0;
@@ -755,7 +795,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
             ok["supports_enable_thinking"] = supports_thinking;
             ok["enable_thinking"] = (enable_thinking == JNI_TRUE);
             ok["speculative_enabled"] = st.spec != nullptr;
-            ok["speculative_type"] = st.spec != nullptr ? "draft-mtp" : "";
+            ok["speculative_type"] = st.spec != nullptr ? common_speculative_type_to_str(st.spec_kind) : "";
             ok["speculative_n_max"] = st.spec_n_max;
             return string_to_jbytes(env, ok.dump_safe());
         }
@@ -794,6 +834,33 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
         obj["speculative_enabled"] = st.spec != nullptr;
         obj["spec_drafted_tokens"] = st.active.spec_drafted_tokens;
         obj["spec_accepted_tokens"] = st.active.spec_accepted_tokens;
+        if (done && st.active.chat_params != nullptr) {
+            try {
+                const auto & applied = *st.active.chat_params;
+                const auto parsed = common_chat_peg_parse(
+                    applied.parser,
+                    common_chat_input(st.active.raw_generated_text),
+                    false,
+                    common_chat_parser_params(applied));
+                obj["parsed_content"] = sanitize_utf8(parsed.content);
+                obj["reasoning_content"] = sanitize_utf8(parsed.reasoning_content);
+                common_json calls = common_json::array();
+                for (size_t i = 0; i < parsed.tool_calls.size(); ++i) {
+                    const auto & call = parsed.tool_calls[i];
+                    common_json item = common_json::object();
+                    item["id"] = call.id.empty() ? "call_" + std::to_string(i) : call.id;
+                    item["type"] = "function";
+                    item["function"] = {
+                        {"name", call.name},
+                        {"arguments", call.arguments},
+                    };
+                    calls.push_back(std::move(item));
+                }
+                obj["tool_calls"] = std::move(calls);
+            } catch (const std::exception & exc) {
+                obj["tool_parse_error"] = sanitize_utf8(exc.what());
+            }
+        }
         return obj.dump_safe();
     };
 
@@ -824,6 +891,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
             const llama_token first = common_sampler_sample(st.active.sampler, st.ctx, -1);
             common_sampler_accept(st.active.sampler, first, true);
             st.active.spec_last_tok = first;
+            st.active.spec_prompt_anchor.push_back(first);
             st.active.spec_ready_tokens.push_back(first);
             return "";
         }
@@ -867,6 +935,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
             common_sampler_accept(st.active.sampler, next, true);
             st.active.cur_pos += 1;
             st.active.spec_last_tok = next;
+            st.active.spec_prompt_anchor.push_back(next);
             st.active.spec_ready_tokens.push_back(next);
             return "";
         }
@@ -888,6 +957,8 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
             }
         }
         st.active.spec_last_tok = accepted.back();
+        st.active.spec_prompt_anchor.insert(
+            st.active.spec_prompt_anchor.end(), accepted.begin(), accepted.end());
         for (const llama_token token : accepted) st.active.spec_ready_tokens.push_back(token);
         return "";
     };
@@ -913,7 +984,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
             }
             if (!spec_error.empty()) {
                 st.active.finished = true;
-                return string_to_jbytes(env, json_error(spec_error, "Native MTP speculative decoding failed"));
+                return string_to_jbytes(env, json_error(spec_error, "Native speculative decoding failed"));
             }
             if (st.active.spec_ready_tokens.empty()) {
                 st.active.finished = true;
@@ -936,6 +1007,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
         }
 
         const std::string piece = common_token_to_piece(vocab, tok, /*special*/ false);
+        st.active.raw_generated_text.append(piece);
         st.active.pending_utf8.append(piece);
         st.active.completion_tokens += 1;
 

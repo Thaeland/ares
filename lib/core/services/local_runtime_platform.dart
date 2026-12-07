@@ -28,6 +28,10 @@ class LocalRuntimeModelSpec {
     this.description = '',
     this.estimatedMinRuntimeRamBytes = 0,
     this.minimumTotalRamBytes = 2000000000,
+    this.ramRequirementLabel = '2 GB+',
+    this.recommendedRamLabel = '4 GB recommended',
+    this.accelerationDescription =
+        'Standard llama.cpp decode; physical-device performance is unverified.',
     this.experimental = true,
     this.supportsTools = false,
     this.maxContextLength = 4096,
@@ -56,6 +60,9 @@ class LocalRuntimeModelSpec {
   final String description;
   final int estimatedMinRuntimeRamBytes;
   final int minimumTotalRamBytes;
+  final String ramRequirementLabel;
+  final String recommendedRamLabel;
+  final String accelerationDescription;
   final bool experimental;
   final bool supportsTools;
   final int maxContextLength;
@@ -93,6 +100,12 @@ class LocalRuntimeModelSpec {
           (map['estimatedMinRuntimeRamBytes'] as num?)?.toInt() ?? 0,
       minimumTotalRamBytes:
           (map['minimumTotalRamBytes'] as num?)?.toInt() ?? 2000000000,
+      ramRequirementLabel: (map['ramRequirementLabel'] as String?) ?? '2 GB+',
+      recommendedRamLabel:
+          (map['recommendedRamLabel'] as String?) ?? '4 GB recommended',
+      accelerationDescription:
+          (map['accelerationDescription'] as String?) ??
+          'Standard llama.cpp decode; physical-device performance is unverified.',
       experimental: map['experimental'] != false,
       supportsTools: map['supportsTools'] == true,
       maxContextLength: (map['maxContextLength'] as num?)?.toInt() ?? 4096,

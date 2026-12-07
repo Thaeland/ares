@@ -19,8 +19,8 @@
   "llama_jni": {
     "abi": "arm64-v8a",
     "library_name": "libares_llama.so",
-    "bytes": 13203224,
-    "sha256": "43a9b5cae0079fcc14bf59c7b6994a872a76b23ec1b0d354eda8af0d4abb7477",
+    "bytes": 13213808,
+    "sha256": "382744bbcb0de3e26e618129ad27a069938db34fb276a48dc75989b01dc19b73",
     "llama_commit": "1579b02545274244eb159d204218d8dfab37baf0",
     "license": "MIT"
   },

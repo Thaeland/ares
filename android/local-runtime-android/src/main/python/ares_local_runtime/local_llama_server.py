@@ -195,6 +195,32 @@ def parse_qwen_tool_response(text: str, completion_id: str) -> tuple[str, list[d
     return _QWEN_TOOL_CALL_RE.sub("", text).strip(), calls
 
 
+def parse_tool_response(step: dict[str, Any], text: str, completion_id: str) -> tuple[str, list[dict[str, Any]]]:
+    """Prefer llama.cpp's schema-aware parser, retaining Qwen's legacy fallback for fakes."""
+    if "parsed_content" not in step:
+        return parse_qwen_tool_response(text, completion_id)
+    calls: list[dict[str, Any]] = []
+    for index, raw_call in enumerate(step.get("tool_calls") or []):
+        if not isinstance(raw_call, dict) or not isinstance(raw_call.get("function"), dict):
+            continue
+        function = raw_call["function"]
+        name = function.get("name")
+        if not isinstance(name, str) or not name:
+            continue
+        arguments = function.get("arguments", "{}")
+        if not isinstance(arguments, (str, dict, list)):
+            arguments = {}
+        calls.append({
+            "id": f"{completion_id}-tool-{index}",
+            "type": "function",
+            "function": {
+                "name": name,
+                "arguments": arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False),
+            },
+        })
+    return str(step.get("parsed_content") or ""), calls
+
+
 class _ThreadingLoopbackHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -461,6 +487,7 @@ class LocalLlamaHttpServer:
                 finish_reason = "stop"
                 cancelled = False
                 generated_pieces: list[str] = []
+                step: dict[str, Any] = {}
 
                 try:
                     if stream:
@@ -532,8 +559,8 @@ class LocalLlamaHttpServer:
                             if step.get("done"):
                                 finish_reason = str(step.get("finish_reason") or "stop")
                                 if tools_enabled:
-                                    response_content, response_tool_calls = parse_qwen_tool_response(
-                                        "".join(generated_pieces), cid,
+                                    response_content, response_tool_calls = parse_tool_response(
+                                        step, "".join(generated_pieces), cid,
                                     )
                                     if response_tool_calls:
                                         finish_reason = "tool_calls"
@@ -604,7 +631,7 @@ class LocalLlamaHttpServer:
                         response_content = "".join(generated_pieces)
                         response_tool_calls: list[dict[str, Any]] = []
                         if tools_enabled:
-                            response_content, response_tool_calls = parse_qwen_tool_response(response_content, cid)
+                            response_content, response_tool_calls = parse_tool_response(step, response_content, cid)
                             if response_tool_calls:
                                 finish_reason = "tool_calls"
                         if not cancelled:

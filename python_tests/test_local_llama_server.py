@@ -23,11 +23,13 @@ from ares_local_runtime import local_llama_server  # noqa: E402
 class _FakeJniBackend:
     """In-memory stub of the LlamaNative JNI contract for host HTTP/auth/streaming tests."""
 
-    def __init__(self, *, chunks: list[str] | None = None, step_delay_s: float = 0.0, n_ctx: int = 4096) -> None:
+    def __init__(self, *, chunks: list[str] | None = None, step_delay_s: float = 0.0,
+                 n_ctx: int = 4096, native_final: dict[str, Any] | None = None) -> None:
         self.loaded = True
         self.n_ctx = n_ctx
         self.chunks = list(chunks if chunks is not None else ["Hello ", "café ", "🚀"])
         self.step_delay_s = step_delay_s
+        self.native_final = dict(native_final or {})
         self._lock = threading.Lock()
         self._busy = False
         self._idx = 0
@@ -112,7 +114,7 @@ class _FakeJniBackend:
             piece = self.chunks[self._idx]
             self._idx += 1
             done = self._idx >= len(self.chunks)
-            return {
+            result = {
                 "ok": True,
                 "text": piece,
                 "done": done,
@@ -123,6 +125,9 @@ class _FakeJniBackend:
                 "decode_ms": 10,
                 "total_ms": 15,
             }
+            if done:
+                result.update(self.native_final)
+            return result
         return {
             "ok": True,
             "text": "",
@@ -292,6 +297,58 @@ class LocalLlamaServerTests(unittest.TestCase):
             self.assertEqual(tool_deltas[0]["function"]["name"], "read_file")
             self.assertEqual(tool_deltas[0]["index"], 0)
             self.assertEqual(frames[-1]["choices"][0]["finish_reason"], "tool_calls")
+        finally:
+            srv.stop()
+
+    def test_minicpm5_native_xml_parser_returns_typed_openai_arguments(self) -> None:
+        raw_xml = (
+            '<function name="set_reminder"><param name="label">Water plants</param>'
+            '<param name="count">3</param><param name="enabled">true</param></function>'
+        )
+        backend = _FakeJniBackend(
+            chunks=[raw_xml],
+            native_final={
+                "parsed_content": "I will set it.",
+                "tool_calls": [{
+                    "id": "call_0",
+                    "type": "function",
+                    "function": {
+                        "name": "set_reminder",
+                        "arguments": '{"label":"Water plants","count":3,"enabled":true}',
+                    },
+                }],
+            },
+        )
+        srv = local_llama_server.LocalLlamaHttpServer(backend, model_id="minicpm5-15b-a2.5b-q4-k-m")
+        srv.start()
+        try:
+            code, body = self._request(
+                f"http://127.0.0.1:{srv.port}/v1/chat/completions",
+                method="POST",
+                headers={"Authorization": f"Bearer {srv.token}", "Content-Type": "application/json"},
+                body={
+                    "model": "minicpm5-15b-a2.5b-q4-k-m",
+                    "messages": [{"role": "user", "content": "Remind me"}],
+                    "tools": [{"type": "function", "function": {
+                        "name": "set_reminder",
+                        "parameters": {"type": "object", "properties": {
+                            "label": {"type": "string"},
+                            "count": {"type": "integer"},
+                            "enabled": {"type": "boolean"},
+                        }},
+                    }}],
+                },
+            )
+            self.assertEqual(code, 200, body)
+            choice = json.loads(body)["choices"][0]
+            self.assertEqual(choice["finish_reason"], "tool_calls")
+            self.assertEqual(choice["message"]["content"], "I will set it.")
+            call = choice["message"]["tool_calls"][0]
+            self.assertEqual(call["function"]["name"], "set_reminder")
+            self.assertEqual(json.loads(call["function"]["arguments"]), {
+                "label": "Water plants", "count": 3, "enabled": True,
+            })
+            self.assertNotIn("<function", body)
         finally:
             srv.stop()
 

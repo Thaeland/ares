@@ -242,8 +242,8 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
   }
 
   static String _modelMenuLabel(LocalRuntimeModelSpec model) {
-    final suffix = model.minimumTotalRamBytes >= 11000000000
-        ? '12 GB+ · ${model.capabilityLabel}'
+    final suffix = model.ramRequirementLabel.isNotEmpty
+        ? '${model.ramRequirementLabel} · ${model.capabilityLabel}'
         : model.capabilityLabel;
     return '${model.displayName} — $suffix';
   }
@@ -646,7 +646,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                   if (model != null && model.supportsTools) ...[
                     const SizedBox(height: 12),
                     NgCard(
-                      key: const ValueKey('ng-qwen4-device-requirements'),
+                      key: const ValueKey('ng-local-device-requirements'),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -655,7 +655,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                               Icon(Icons.fact_check_outlined, color: c.warning),
                               const SizedBox(width: 8),
                               Text(
-                                'Qwen4 device requirements',
+                                'Device requirements',
                                 style: NgType.heading.copyWith(color: c.text),
                               ),
                             ],
@@ -665,13 +665,13 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                             (
                               Icons.memory_rounded,
                               'RAM',
-                              '12 GB+ required; 16 GB recommended. This device: ${_formatBytes(caps.totalRamBytes)}.',
+                              '${model.ramRequirementLabel} required; ${model.recommendedRamLabel}. This device: ${_formatBytes(caps.totalRamBytes)}.',
                               caps.memorySufficient,
                             ),
                             (
                               Icons.sd_storage_rounded,
                               'Free storage',
-                              '${_formatBytes(model.requiredFreeStorageBytes > 0 ? model.requiredFreeStorageBytes : model.effectiveDownloadBytes + 314572800)} required for Qwen4 + MTP + verification headroom. Available: ${_formatBytes(caps.freeStorageBytes)}.',
+                              '${_formatBytes(model.requiredFreeStorageBytes > 0 ? model.requiredFreeStorageBytes : model.effectiveDownloadBytes + 314572800)} required for ${model.draftFilename == null ? 'the model' : 'model + companion'} + verification headroom. Available: ${_formatBytes(caps.freeStorageBytes)}.',
                               caps.storageSufficient,
                             ),
                             (
@@ -683,7 +683,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                             (
                               Icons.speed_rounded,
                               'Acceleration',
-                              'Native two-token MTP Q4_0. Phone speed, thermals and Android memory retention are not yet verified.',
+                              model.accelerationDescription,
                               true,
                             ),
                           ]) ...[

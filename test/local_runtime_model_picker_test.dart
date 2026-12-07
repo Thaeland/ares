@@ -38,6 +38,10 @@ const _qwen4 = LocalRuntimeModelSpec(
   capabilityLabel: 'Tools enabled',
   description: 'Experimental tool-capable option with a 64K context.',
   minimumTotalRamBytes: 11000000000,
+  ramRequirementLabel: '12 GB+',
+  recommendedRamLabel: '16 GB recommended',
+  accelerationDescription:
+      'Native two-token MTP Q4_0. Phone speed, thermals and Android memory retention are not yet verified.',
   supportsTools: true,
   maxContextLength: 65536,
   decodeBackend: 'llama.cpp + native MTP Q4_0',
@@ -46,6 +50,62 @@ const _qwen4 = LocalRuntimeModelSpec(
   draftFilename: 'mtp-Qwen4-35B-A3B-Q4_0.gguf',
   draftExpectedBytes: 1200983648,
   draftExpectedSha256: '65cd136a',
+);
+
+const _mini = LocalRuntimeModelSpec(
+  id: 'minicpm5-15b-a2.5b-q4-k-m',
+  displayName: 'MiniCPM5 15B A2.5B (Q4_K_M)',
+  filename: 'MiniCPM5-15B-A2.5B-Q4_K_M.gguf',
+  repository: 'https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF',
+  revision: '9f0e57b2c67d789c4d746ea10090653fa37886c9',
+  expectedBytes: 9115883936,
+  expectedSha256: '658e7b69',
+  license: 'Apache-2.0',
+  fp16KvBytesAt4096: 117440512,
+  capabilityLabel: 'Tools enabled',
+  description:
+      'Official OpenBMB Q4_K_M + DSpark. 9.29 GiB combined download, 64K context and tools.',
+  minimumTotalRamBytes: 15000000000,
+  ramRequirementLabel: '16 GB+',
+  recommendedRamLabel: '24 GB recommended for tool workloads',
+  accelerationDescription:
+      'Native two-token DSpark. Phone speed, acceptance rate, thermals and Android memory retention are not yet verified.',
+  supportsTools: true,
+  maxContextLength: 65536,
+  decodeBackend: 'llama.cpp + native DSpark',
+  totalDownloadBytes: 9978329408,
+  recommendedContextLength: 65536,
+  draftFilename: 'MiniCPM5-15B-A2.5B-DSpark.gguf',
+  draftExpectedBytes: 862445472,
+  draftExpectedSha256: '13841d58',
+);
+
+const _inkling = LocalRuntimeModelSpec(
+  id: 'inkling-2-mini-dondon-q2-k-xxs',
+  displayName: 'Inkling 2 Mini Q2_K_XXS + DSpark',
+  filename: 'Inkling-2-Mini-dondon-Q2_K_XXS.gguf',
+  repository: 'https://huggingface.co/kaitchup/Inkling-2-Mini-dondon-GGUF',
+  revision: '3979ca364825c630e076fffd7593e363960b4f3f',
+  expectedBytes: 6482438688,
+  expectedSha256: '65443635',
+  license: 'Apache-2.0',
+  fp16KvBytesAt4096: 301989888,
+  capabilityLabel: 'Tools enabled',
+  description:
+      'Experimental low-bit GGUF, not the incompatible 5 GB kaiPTQ file. 6.51 GiB target + mainline DSpark download, 64K tools.',
+  minimumTotalRamBytes: 11000000000,
+  ramRequirementLabel: '12 GB+',
+  recommendedRamLabel: '16 GB recommended',
+  accelerationDescription:
+      'Native two-token DSpark with the current mainline-layout drafter. Phone speed, acceptance rate, thermals and memory retention are unverified.',
+  supportsTools: true,
+  maxContextLength: 65536,
+  decodeBackend: 'llama.cpp + native DSpark',
+  totalDownloadBytes: 6986328640,
+  recommendedContextLength: 65536,
+  draftFilename: 'dspark-Inkling-2-Mini-Q8_0.gguf',
+  draftExpectedBytes: 503889952,
+  draftExpectedSha256: '3da00cf7',
 );
 
 class _MemoryCredentials implements CredentialStore {
@@ -78,7 +138,7 @@ class _Platform implements LocalRuntimePlatform {
     singlePinnedModelOnly: false,
     basicChatTextOnly: false,
     model: selected,
-    models: const [_basic, _qwen4],
+    models: const [_basic, _qwen4, _mini, _inkling],
   );
 
   LocalRuntimeStatus get status => LocalRuntimeStatus(
@@ -99,7 +159,13 @@ class _Platform implements LocalRuntimePlatform {
   @override
   Future<Map<String, Object?>> selectModel({String? modelId}) async {
     requestedSelection = modelId;
-    selected = modelId == _qwen4.id ? _qwen4 : _basic;
+    selected = modelId == _qwen4.id
+        ? _qwen4
+        : modelId == _mini.id
+        ? _mini
+        : modelId == _inkling.id
+        ? _inkling
+        : _basic;
     events.add(status);
     return {'ok': true, ..._stringMap(status)};
   }
@@ -189,15 +255,58 @@ void main() {
     expect(find.textContaining('64K context'), findsOneWidget);
     expect(find.text('llama.cpp + native MTP Q4_0'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('ng-qwen4-device-requirements')),
+      find.byKey(const ValueKey('ng-local-device-requirements')),
       findsOneWidget,
     );
     expect(
       find.textContaining('12 GB+ required; 16 GB recommended'),
       findsOneWidget,
     );
-    expect(find.textContaining('required for Qwen4 + MTP'), findsOneWidget);
+    expect(
+      find.textContaining('required for model + companion'),
+      findsOneWidget,
+    );
     expect(find.textContaining('65536 tokens · tools enabled'), findsOneWidget);
+
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    final miniItem = find.textContaining('MiniCPM5 15B A2.5B (Q4_K_M)');
+    expect(miniItem, findsOneWidget);
+    await tester.tap(miniItem.last);
+    await tester.pumpAndSettle();
+    expect(platform.requestedSelection, _mini.id);
+    expect(controller.status.modelId, _mini.id);
+    expect(find.text('MiniCPM5 15B A2.5B (Q4_K_M)'), findsOneWidget);
+    expect(find.text('llama.cpp + native DSpark'), findsOneWidget);
+    expect(
+      find.textContaining(
+        '16 GB+ required; 24 GB recommended for tool workloads',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Native two-token DSpark'), findsOneWidget);
+    expect(
+      find.textContaining('required for model + companion'),
+      findsOneWidget,
+    );
+
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    final inklingItem = find.textContaining('Inkling 2 Mini Q2_K_XXS + DSpark');
+    expect(inklingItem, findsOneWidget);
+    await tester.tap(inklingItem.last);
+    await tester.pumpAndSettle();
+    expect(platform.requestedSelection, _inkling.id);
+    expect(controller.status.modelId, _inkling.id);
+    expect(find.text('Inkling 2 Mini Q2_K_XXS + DSpark'), findsOneWidget);
+    expect(
+      find.textContaining('not the incompatible 5 GB kaiPTQ file'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('current mainline-layout drafter'),
+      findsOneWidget,
+    );
   });
 
   test(
