@@ -28,6 +28,7 @@ import '../../core/services/local_runtime_platform.dart';
 import '../data/local_background_controller.dart';
 import 'cloud_providers_page.dart';
 import 'local_runtime_screen.dart';
+import 'mobile_connector_card.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
 import 'widgets.dart';
@@ -320,6 +321,14 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                   },
                 ),
               ),
+            ),
+            SettingsItem(
+              id: 'ng.notifications',
+              category: SettingsCategory.notifications,
+              title: (l) => l.ng_notifications,
+              // The NextGen notification panel lost its mount when settings
+              // moved into scoped categories (only Classic registered one).
+              builder: (_) => const NgNotificationSettings(),
             ),
             if (!isParkedAutomotive)
               SettingsItem(
@@ -926,6 +935,16 @@ class NgNotificationSettings extends StatelessWidget {
                   subtitle: ngL.ng_battery_settings_hint,
                   onTap: () => BackgroundWorkPlatform.openBatterySettings(),
                 ),
+              // Server-side push via Nous's official connector plugin. Not for
+              // the on-device loopback: there is no second device to push to.
+              if (!NgScope.of(context).connection.isLocalDevice) ...[
+                const SizedBox(height: 10),
+                NgMobileConnectorCard(
+                  dashboard: NgScope.of(context).gateway.dashboard,
+                  profile: NgScope.of(context).connection.gatewayProfile,
+                ),
+                const SizedBox(height: 6),
+              ],
               NgRow(
                 key: const ValueKey('ng-recent-notifications'),
                 icon: Icons.history,

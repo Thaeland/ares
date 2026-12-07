@@ -7525,7 +7525,37 @@
   "ng_local_memory_low": "Мало пам'яті; генерація може бути повільною або вивантаженою Android.",
   "ng_local_download_model": "Завантажити модель (~639 МБ)",
   "ng_local_start_without_model": "Start without a local model",
-  "ng_local_download_offline": "Download for offline use ~{size}",
+    "ng_connector_title": "Hermes Mobile connector",
+  "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
+  "ng_connector_checking": "Checking",
+  "ng_connector_paired": "Paired",
+  "ng_connector_not_paired": "Not paired",
+  "ng_connector_not_paired_hint": "Installed on the server. Pairing needs a push relay, which the official Nous app supplies; Ares cannot pair it yet.",
+  "ng_connector_missing": "Not installed",
+  "ng_connector_unavailable": "Unavailable",
+  "ng_connector_plugin_page": "Plugin page",
+  "ng_connector_announcement": "Announcement",
+  "ng_connector_refresh": "Refresh",
+  "ng_connector_relay": "Relay {relay} ({source})",
+  "@ng_connector_relay": {
+    "placeholders": {
+      "relay": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_connector_missing_hint": "Install it on the server: {command}",
+  "@ng_connector_missing_hint": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+"ng_local_download_offline": "Download for offline use ~{size}",
   "@ng_local_download_offline": {
     "placeholders": {
       "size": {

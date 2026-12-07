@@ -209,4 +209,54 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'NextGen Settings → Notifications shows the Mobile connector card',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final gateway = _Gateway(_remoteConnection());
+      addTearDown(gateway.dispose);
+      final prefs = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+          home: NgScope(
+            connManager: ConnectionManager(prefs),
+            gateway: gateway,
+            connections: [gateway.connection],
+            switchTo: (_) async {},
+            addGateway: () async {},
+            signOut: (_) async {},
+            reload: () async {},
+            signInAgain: () async {},
+            child: const NgSettingsPage(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final row = find.byKey(const ValueKey('settings-category-notifications'));
+      await tester.ensureVisible(row);
+      await _frames(tester, 10);
+      await tester.tap(row);
+      await _frames(tester, 20);
+
+      final card = find.byKey(const ValueKey('ng-mobile-connector-card'));
+      await tester.ensureVisible(card);
+      await _frames(tester, 10);
+      expect(card, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('ng-mobile-connector-plugin-link')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }

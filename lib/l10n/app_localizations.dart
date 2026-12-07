@@ -26226,6 +26226,84 @@ abstract class AppLocalizations {
   /// **'Start without a local model'**
   String get ng_local_start_without_model;
 
+  /// No description provided for @ng_connector_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes Mobile connector'**
+  String get ng_connector_title;
+
+  /// No description provided for @ng_connector_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.'**
+  String get ng_connector_hint;
+
+  /// No description provided for @ng_connector_checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get ng_connector_checking;
+
+  /// No description provided for @ng_connector_paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired'**
+  String get ng_connector_paired;
+
+  /// No description provided for @ng_connector_not_paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paired'**
+  String get ng_connector_not_paired;
+
+  /// No description provided for @ng_connector_not_paired_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed on the server. Pairing needs a push relay, which the official Nous app supplies; Ares cannot pair it yet.'**
+  String get ng_connector_not_paired_hint;
+
+  /// No description provided for @ng_connector_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get ng_connector_missing;
+
+  /// No description provided for @ng_connector_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get ng_connector_unavailable;
+
+  /// No description provided for @ng_connector_plugin_page.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin page'**
+  String get ng_connector_plugin_page;
+
+  /// No description provided for @ng_connector_announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get ng_connector_announcement;
+
+  /// No description provided for @ng_connector_refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get ng_connector_refresh;
+
+  /// No description provided for @ng_connector_relay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay {relay} ({source})'**
+  String ng_connector_relay(String relay, String source);
+
+  /// No description provided for @ng_connector_missing_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Install it on the server: {command}'**
+  String ng_connector_missing_hint(String command);
+
   /// No description provided for @ng_local_download_offline.
   ///
   /// In en, this message translates to:
