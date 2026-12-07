@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/widgets/markdown_file_preview.dart';
+import '../../l10n/app_localizations.dart';
+import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 
 /// The bundled "phone use on a remote Hermes server" guide, rendered offline
@@ -36,8 +38,9 @@ class _PhoneUseRemoteGuidePageState extends State<PhoneUseRemoteGuidePage> {
     final ok = await launchUrl(PhoneUseRemoteGuidePage.githubUrl, mode: LaunchMode.externalApplication)
         .catchError((_) => false);
     if (!ok && mounted) {
+      final l = AppLocalizations.of(context) ?? ngL;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the browser.')),
+        SnackBar(content: Text(l.ng_phone_use_remote_guide_browser_error)),
       );
     }
   }
@@ -45,16 +48,17 @@ class _PhoneUseRemoteGuidePageState extends State<PhoneUseRemoteGuidePage> {
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
+    final l = AppLocalizations.of(context) ?? ngL;
     return Scaffold(
       backgroundColor: c.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Remote server setup'),
+        title: Text(l.ng_phone_use_remote_guide_title),
         actions: [
           IconButton(
             key: const ValueKey('phone-use-guide-github'),
-            tooltip: 'Open on GitHub',
+            tooltip: l.ng_phone_use_remote_guide_open_github,
             icon: const Icon(Icons.open_in_new),
             onPressed: () => unawaited(_openGitHub()),
           ),
@@ -64,7 +68,12 @@ class _PhoneUseRemoteGuidePageState extends State<PhoneUseRemoteGuidePage> {
         future: _text,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(child: Text('The setup guide could not be loaded.', style: NgType.body.copyWith(color: c.text2)));
+            return Center(
+              child: Text(
+                l.ng_phone_use_remote_guide_load_error,
+                style: NgType.body.copyWith(color: c.text2),
+              ),
+            );
           }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           return MarkdownFilePreview(text: snap.data!);

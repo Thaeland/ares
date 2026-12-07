@@ -361,11 +361,9 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               SettingsItem(
                 id: 'ng.phone_use',
                 category: SettingsCategory.device,
-                title: (_) => 'Phone use',
-                summary: (_) =>
-                    'Let Hermes (on this phone or a remote server) use this phone',
-                terms: (_) =>
-                    'phone use accessibility screen tap type calendar contacts remote server',
+                title: (l) => l.ng_phone_use_title,
+                summary: (l) => l.ng_phone_use_settings_subtitle,
+                terms: (l) => l.ng_phone_use_search_terms,
                 builder: (_) => NgCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -374,9 +372,8 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                   child: NgRow(
                     key: const ValueKey('ng-settings-phone-use'),
                     icon: Icons.touch_app_rounded,
-                    title: 'Phone use',
-                    subtitle:
-                        'Let Hermes (on this phone or a remote server) use this phone',
+                    title: ngL.ng_phone_use_title,
+                    subtitle: ngL.ng_phone_use_settings_subtitle,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const PhoneUseSettingsPage(),

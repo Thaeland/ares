@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 
 import '../../core/services/phone_use_platform.dart';
+import '../../l10n/app_localizations.dart';
+import '../nextgen_l10n.dart';
 import 'nextgen_gateway.dart';
 
 /// Answers `client.tool` server requests for the `phone` toolset — from the
@@ -213,32 +215,58 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
   };
 
   /// One-line, user-facing description for the approval card.
-  static String describe(String wire, Map<String, Object?> a) {
+  static String describe(
+    String wire,
+    Map<String, Object?> a, {
+    AppLocalizations? l10n,
+  }) {
+    final l = l10n ?? ngL;
     String q(Object? v, [int max = 80]) {
       final s = (v ?? '').toString().replaceAll(RegExp(r'\s+'), ' ').trim();
       return s.length <= max ? s : '${s.substring(0, max)}…';
     }
 
     return switch (wire) {
-      'tap' => a['element_id'] != null
-          ? '${a['long_press'] == true ? 'Long-press' : 'Tap'} element ${q(a['element_id'], 20)}'
-          : '${a['long_press'] == true ? 'Long-press' : 'Tap'} at (${a['x']}, ${a['y']})',
-      'type' => 'Type ${(a['text'] ?? '').toString().length} characters: “${q(a['text'])}”',
-      'swipe' => 'Swipe from (${a['x1']}, ${a['y1']}) to (${a['x2']}, ${a['y2']})',
-      'scroll' => 'Scroll ${q(a['direction'], 10)}',
-      'navigate' => 'Press ${q(a['action'], 20)}',
-      'open_app' => 'Open the app “${q(a['app'], 60)}”',
-      'open_url' => 'Open ${q(a['url'], 120)}',
-      'calendar_create' => 'Open Calendar with “${q(a['title'], 60)}” (you still tap Save)',
-      'sms_draft' => 'Open an SMS draft to ${q(a['to'], 60)} (you still press Send)',
-      'call_draft' => 'Open the dialer with ${q(a['number'], 40)} (you still press Call)',
+      'tap' =>
+        a['element_id'] != null
+            ? (a['long_press'] == true
+                  ? l.ng_phone_use_desc_long_press_element(
+                      q(a['element_id'], 20),
+                    )
+                  : l.ng_phone_use_desc_tap_element(q(a['element_id'], 20)))
+            : (a['long_press'] == true
+                  ? l.ng_phone_use_desc_long_press_at('${a['x']}', '${a['y']}')
+                  : l.ng_phone_use_desc_tap_at('${a['x']}', '${a['y']}')),
+      'type' => l.ng_phone_use_desc_type(
+        (a['text'] ?? '').toString().length,
+        q(a['text']),
+      ),
+      'swipe' => l.ng_phone_use_desc_swipe(
+        '${a['x1']}',
+        '${a['y1']}',
+        '${a['x2']}',
+        '${a['y2']}',
+      ),
+      'scroll' => l.ng_phone_use_desc_scroll(q(a['direction'], 10)),
+      'navigate' => l.ng_phone_use_desc_navigate(q(a['action'], 20)),
+      'open_app' => l.ng_phone_use_desc_open_app(q(a['app'], 60)),
+      'open_url' => l.ng_phone_use_desc_open_url(q(a['url'], 120)),
+      'calendar_create' => l.ng_phone_use_desc_calendar_create(
+        q(a['title'], 60),
+      ),
+      'sms_draft' => l.ng_phone_use_desc_sms_draft(q(a['to'], 60)),
+      'call_draft' => l.ng_phone_use_desc_call_draft(q(a['number'], 40)),
       'alarm' => switch (a['kind']) {
-        'timer' => 'Start a ${a['seconds']} s timer',
-        'show' => 'Show alarms',
-        _ => 'Set an alarm for ${a['hour']}:${(a['minute'] ?? 0).toString().padLeft(2, '0')}',
+        'timer' => l.ng_phone_use_desc_timer('${a['seconds']}'),
+        'show' => l.ng_phone_use_desc_show_alarms,
+        _ => l.ng_phone_use_desc_set_alarm(
+          '${a['hour']}:${(a['minute'] ?? 0).toString().padLeft(2, '0')}',
+        ),
       },
-      'clipboard_write' => 'Copy ${(a['text'] ?? '').toString().length} characters to the clipboard',
-      _ => 'Run phone_$wire',
+      'clipboard_write' => l.ng_phone_use_desc_clipboard_write(
+        (a['text'] ?? '').toString().length,
+      ),
+      _ => l.ng_phone_use_desc_generic('phone_$wire'),
     };
   }
 }

@@ -16347,4 +16347,374 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ng_local_background_failed =>
       'Couldn\'t change background operation. Try again.';
+
+  @override
+  String get ng_phone_use_title => 'Phone use';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Let Hermes (on this phone or a remote server) use this phone';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'phone use accessibility screen tap type calendar contacts remote server';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'Phone use is not available on this device or in this Ares build.';
+
+  @override
+  String get ng_phone_use_save_failed => 'Could not save phone use settings.';
+
+  @override
+  String get ng_phone_use_intro_heading => 'Let Hermes use this phone';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes can read the screen, tap and type for you, and use your calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard: only while this is on, only for the categories you allow, and it asks before changing anything. It never reads or types passwords and never acts inside Ares.';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      'On-device Hermes: works as is, nothing to install. It already includes the client-toolsets patch and the ares_phone plugin.\nRemote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'Remote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'How to set up phone use on a remote Hermes server';
+
+  @override
+  String get ng_phone_use_master_on =>
+      'On. New chats can use the categories below.';
+
+  @override
+  String get ng_phone_use_master_off => 'Off. Hermes cannot use this phone.';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Android access';
+
+  @override
+  String get ng_phone_use_section_permissions => 'Permissions';
+
+  @override
+  String get ng_phone_use_reset_disclosures => 'Reset disclosures';
+
+  @override
+  String get ng_phone_use_section_categories => 'What Hermes may use';
+
+  @override
+  String get ng_phone_use_section_activity => 'Activity';
+
+  @override
+  String get ng_phone_use_clear_activity => 'Clear';
+
+  @override
+  String get ng_phone_use_no_activity => 'No phone actions yet.';
+
+  @override
+  String get ng_phone_use_allow_without_asking => 'Allow without asking';
+
+  @override
+  String get ng_phone_use_access_open => 'Open';
+
+  @override
+  String get ng_phone_use_status_on => 'On';
+
+  @override
+  String get ng_phone_use_status_granted => 'Granted';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'Accessibility service';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      'Needed to read and control the screen. Turn on \"Ares phone use\".';
+
+  @override
+  String get ng_phone_use_access_notifications_title => 'Notification access';
+
+  @override
+  String get ng_phone_use_access_notifications_fix =>
+      'Optional: needed only to read notifications.';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'Calendar permission';
+
+  @override
+  String get ng_phone_use_access_calendar_fix =>
+      'Optional: needed to read events.';
+
+  @override
+  String get ng_phone_use_access_contacts_title => 'Contacts permission';
+
+  @override
+  String get ng_phone_use_access_contacts_fix =>
+      'Optional: needed to search contacts.';
+
+  @override
+  String get ng_phone_use_access_location_title => 'Location permission';
+
+  @override
+  String get ng_phone_use_access_location_fix =>
+      'Optional: needed for location.';
+
+  @override
+  String get ng_phone_use_location_precise => 'Precise';
+
+  @override
+  String get ng_phone_use_location_approximate => 'Approximate';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => 'Read the screen';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      'What is on screen and screenshots (needs the accessibility service)';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => 'Control the screen';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'Tap, type, swipe, scroll, back/home';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'Open apps and links';
+
+  @override
+  String get ng_phone_use_cat_apps_desc =>
+      'Launch apps by name, open web links';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios =>
+      'Open apps by URL scheme, open web links';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'Calendar';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc =>
+      'Read events; new events open in your calendar to save';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => 'Contacts';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc =>
+      'Search names, numbers and emails';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'SMS and call drafts';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      'Opens a draft or the dialer; you press Send/Call';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'Alarms and timers';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc =>
+      'Opens the Clock app with the alarm or timer';
+
+  @override
+  String get ng_phone_use_cat_location_title => 'Location';
+
+  @override
+  String get ng_phone_use_cat_location_desc =>
+      'Last known location (no GPS is switched on)';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      'One-shot location while in use (no background tracking)';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => 'Notifications';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc =>
+      'Read current notifications (needs notification access)';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'Clipboard';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'Read and copy text';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title =>
+      'Accessibility access disclosure';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'When you ask Hermes to read or control your screen, Ares uses Android Accessibility to read on-screen text, interactive elements, the foreground app name, and (if requested) screenshots, and to perform taps, typing, swipes, scrolls, and navigation on your behalf. Password fields and Ares\'s own screens are always blocked.';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title =>
+      'Notification access disclosure';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'When you ask Hermes to check your notifications, Ares reads your currently active notifications. Notifications are never buffered or collected in the background.';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title =>
+      'Calendar access disclosure';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'When you ask Hermes to check your schedule, Ares reads events from your device calendar (read-only; creating an event opens your calendar app for you to save).';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title =>
+      'Contacts access disclosure';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'When you ask Hermes to find a contact, Ares searches contact names, phone numbers, and email addresses on your device.';
+
+  @override
+  String get ng_phone_use_disclosure_location_title =>
+      'Location access disclosure';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'When you ask Hermes for your location, Ares reads your device\'s last known location (without turning on continuous GPS tracking).';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'When you ask Hermes for your location, Ares requests a one-shot location fix while the app is in use (without continuous or background tracking).';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'How this data is used: it is accessed only while Phone use and its category are switched on, and only when needed to carry out your request. It is sent only to the Hermes server you connected (or processed on-device by your local Hermes) and is not shared with third parties by Ares.';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => 'Not now';
+
+  @override
+  String get ng_phone_use_disclosure_agree => 'Agree & continue';
+
+  @override
+  String get ng_phone_use_remote_guide_title => 'Remote server setup';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'Open on GitHub';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error =>
+      'Could not open the browser.';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error =>
+      'The setup guide could not be loaded.';
+
+  @override
+  String get ng_phone_use_approval_title => 'Allow this phone action?';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return 'Tap element $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return 'Long-press element $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return 'Tap at ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return 'Long-press at ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Type $count characters: “$text”',
+      one: 'Type $count character: “$text”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return 'Swipe from ($x1, $y1) to ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return 'Scroll $direction';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return 'Press $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'Open the app “$app”';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return 'Open $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return 'Open Calendar with “$title” (you still tap Save)';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return 'Open an SMS draft to $recipient (you still press Send)';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return 'Open the dialer with $number (you still press Call)';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return 'Start a $seconds s timer';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'Show alarms';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return 'Set an alarm for $time';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copy $count characters to the clipboard',
+      one: 'Copy $count character to the clipboard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return 'Run $tool';
+  }
 }

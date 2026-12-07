@@ -15581,6 +15581,346 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_local_background_failed => '无法更改后台运行设置，请重试。';
+
+  @override
+  String get ng_phone_use_title => '手机操控';
+
+  @override
+  String get ng_phone_use_settings_subtitle => '允许 Hermes（本机或远程服务器）操作此手机';
+
+  @override
+  String get ng_phone_use_search_terms => '手机操控 无障碍 屏幕 点击 输入 日历 联系人 远程服务器';
+
+  @override
+  String get ng_phone_use_unavailable => '此设备或当前 Ares 版本不支持手机操控。';
+
+  @override
+  String get ng_phone_use_save_failed => '无法保存手机操控设置。';
+
+  @override
+  String get ng_phone_use_intro_heading => '让 Hermes 操作此手机';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes 可以读取屏幕、为你点击和输入文字，并使用日历、联系人、短信/通话草稿、闹钟、位置、通知和剪贴板：仅在此开关开启时、仅限你允许的类别，且在更改任何内容前都会先征求确认。它绝不读取或输入密码，也绝不会在 Ares 内操作。';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes 可以查看日历和联系人、使用你的位置、打开链接和应用、起草短信和通话草稿以及使用剪贴板：仅在此开关开启时、仅限你允许的类别，且在更改任何内容前都会先征求确认。';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      '本机 Hermes：开箱即用，无需安装。已内置 client-toolsets 补丁和 ares_phone 插件。\n远程 Hermes 服务器：需要在服务器上安装 client-toolsets 补丁和 ares_phone 插件。';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      '远程 Hermes 服务器：需要在服务器上安装 client-toolsets 补丁和 ares_phone 插件。';
+
+  @override
+  String get ng_phone_use_remote_guide_link => '如何在远程 Hermes 服务器上配置手机操控';
+
+  @override
+  String get ng_phone_use_master_on => '已开启。新对话可以使用以下类别。';
+
+  @override
+  String get ng_phone_use_master_off => '已关闭。Hermes 无法操作此手机。';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Android 权限与访问';
+
+  @override
+  String get ng_phone_use_section_permissions => '权限';
+
+  @override
+  String get ng_phone_use_reset_disclosures => '重置授权说明';
+
+  @override
+  String get ng_phone_use_section_categories => '允许 Hermes 使用的内容';
+
+  @override
+  String get ng_phone_use_section_activity => '活动记录';
+
+  @override
+  String get ng_phone_use_clear_activity => '清空';
+
+  @override
+  String get ng_phone_use_no_activity => '暂无手机操作记录。';
+
+  @override
+  String get ng_phone_use_allow_without_asking => '无需询问直接允许';
+
+  @override
+  String get ng_phone_use_access_open => '打开';
+
+  @override
+  String get ng_phone_use_status_on => '已开启';
+
+  @override
+  String get ng_phone_use_status_granted => '已授权';
+
+  @override
+  String get ng_phone_use_access_a11y_title => '无障碍服务';
+
+  @override
+  String get ng_phone_use_access_a11y_fix => '读取和控制屏幕所需。请开启“Ares phone use”。';
+
+  @override
+  String get ng_phone_use_access_notifications_title => '通知使用权';
+
+  @override
+  String get ng_phone_use_access_notifications_fix => '可选：仅读取通知时需要。';
+
+  @override
+  String get ng_phone_use_access_calendar_title => '日历权限';
+
+  @override
+  String get ng_phone_use_access_calendar_fix => '可选：读取日程时需要。';
+
+  @override
+  String get ng_phone_use_access_contacts_title => '联系人权限';
+
+  @override
+  String get ng_phone_use_access_contacts_fix => '可选：搜索联系人时需要。';
+
+  @override
+  String get ng_phone_use_access_location_title => '位置权限';
+
+  @override
+  String get ng_phone_use_access_location_fix => '可选：获取位置时需要。';
+
+  @override
+  String get ng_phone_use_location_precise => '精确';
+
+  @override
+  String get ng_phone_use_location_approximate => '大致';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => '读取屏幕';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc => '屏幕内容和截图（需要无障碍服务）';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => '控制屏幕';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc => '点击、输入、滑动、滚动、返回/主屏幕';
+
+  @override
+  String get ng_phone_use_cat_apps_title => '打开应用和链接';
+
+  @override
+  String get ng_phone_use_cat_apps_desc => '按名称启动应用、打开网页链接';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios => '通过 URL Scheme 打开应用、打开网页链接';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => '日历';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc => '读取日程；新建日程会在日历中打开供你保存';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => '联系人';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc => '搜索姓名、电话号码和邮箱';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => '短信与通话草稿';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc => '打开草稿或拨号盘；由你点击发送/拨打';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => '闹钟与计时器';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc => '在时钟应用中打开闹钟或计时器';
+
+  @override
+  String get ng_phone_use_cat_location_title => '位置';
+
+  @override
+  String get ng_phone_use_cat_location_desc => '上次已知位置（不会开启 GPS）';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios => '使用时单次定位（无后台跟踪）';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => '通知';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc => '读取当前通知（需要通知使用权）';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => '剪贴板';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => '读取和复制文本';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title => '无障碍访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      '当你要求 Hermes 读取或控制屏幕时，Ares 会通过 Android 无障碍服务读取屏幕文本、可交互元素、前台应用名称以及（按需）截图，并代你执行点击、输入、滑动、滚动和导航操作。密码框和 Ares 自身界面始终处于屏蔽状态。';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title => '通知访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      '当你要求 Hermes 查看通知时，Ares 仅读取当前显示的通知，绝不会在后台缓存或收集通知。';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title => '日历访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      '当你要求 Hermes 查看日程时，Ares 会读取设备日历中的日程（只读；创建日程时会打开你的日历应用供你手动保存）。';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title => '联系人访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      '当你要求 Hermes 查找联系人时，Ares 会搜索设备上的联系人姓名、电话号码和电子邮箱。';
+
+  @override
+  String get ng_phone_use_disclosure_location_title => '位置访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      '当你向 Hermes 查询位置时，Ares 会读取设备上次已知的位置（不会开启持续 GPS 定位）。';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      '当你向 Hermes 查询位置时，Ares 会在应用使用期间请求一次单次定位（不会进行持续或后台跟踪）。';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      '数据使用方式：仅在“手机操控”及对应类别开启且为完成你的请求所必需时才会访问。数据仅发送给你连接的 Hermes 服务器（或由本机 Hermes 在设备端处理），Ares 不会将其分享给第三方。';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => '暂不';
+
+  @override
+  String get ng_phone_use_disclosure_agree => '同意并继续';
+
+  @override
+  String get ng_phone_use_remote_guide_title => '远程服务器配置';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => '在 GitHub 上打开';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error => '无法打开浏览器。';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error => '无法加载配置指南。';
+
+  @override
+  String get ng_phone_use_approval_title => '允许此手机操作？';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return '点击元素 $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return '长按元素 $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return '点击坐标 ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return '长按坐标 ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '输入 $count 个字符：“$text”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return '从 ($x1, $y1) 滑动到 ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return '向 $direction 滚动';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return '按下 $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return '打开应用“$app”';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return '打开 $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return '在日历中打开“$title”（仍需你点击保存）';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return '打开收件人为 $recipient 的短信草稿（仍需你点击发送）';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return '打开号码为 $number 的拨号盘（仍需你点击拨打）';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return '启动 $seconds 秒计时器';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => '显示闹钟';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return '设置 $time 的闹钟';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '复制 $count 个字符到剪贴板',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return '运行 $tool';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -31082,6 +31422,346 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_background_failed => '无法更改后台运行设置，请重试。';
+
+  @override
+  String get ng_phone_use_title => '手机操控';
+
+  @override
+  String get ng_phone_use_settings_subtitle => '允许 Hermes（本机或远程服务器）操作此手机';
+
+  @override
+  String get ng_phone_use_search_terms => '手机操控 无障碍 屏幕 点击 输入 日历 联系人 远程服务器';
+
+  @override
+  String get ng_phone_use_unavailable => '此设备或当前 Ares 版本不支持手机操控。';
+
+  @override
+  String get ng_phone_use_save_failed => '无法保存手机操控设置。';
+
+  @override
+  String get ng_phone_use_intro_heading => '让 Hermes 操作此手机';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes 可以读取屏幕、为你点击和输入文字，并使用日历、联系人、短信/通话草稿、闹钟、位置、通知和剪贴板：仅在此开关开启时、仅限你允许的类别，且在更改任何内容前都会先征求确认。它绝不读取或输入密码，也绝不会在 Ares 内操作。';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes 可以查看日历和联系人、使用你的位置、打开链接和应用、起草短信和通话草稿以及使用剪贴板：仅在此开关开启时、仅限你允许的类别，且在更改任何内容前都会先征求确认。';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      '本机 Hermes：开箱即用，无需安装。已内置 client-toolsets 补丁和 ares_phone 插件。\n远程 Hermes 服务器：需要在服务器上安装 client-toolsets 补丁和 ares_phone 插件。';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      '远程 Hermes 服务器：需要在服务器上安装 client-toolsets 补丁和 ares_phone 插件。';
+
+  @override
+  String get ng_phone_use_remote_guide_link => '如何在远程 Hermes 服务器上配置手机操控';
+
+  @override
+  String get ng_phone_use_master_on => '已开启。新对话可以使用以下类别。';
+
+  @override
+  String get ng_phone_use_master_off => '已关闭。Hermes 无法操作此手机。';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Android 权限与访问';
+
+  @override
+  String get ng_phone_use_section_permissions => '权限';
+
+  @override
+  String get ng_phone_use_reset_disclosures => '重置授权说明';
+
+  @override
+  String get ng_phone_use_section_categories => '允许 Hermes 使用的内容';
+
+  @override
+  String get ng_phone_use_section_activity => '活动记录';
+
+  @override
+  String get ng_phone_use_clear_activity => '清空';
+
+  @override
+  String get ng_phone_use_no_activity => '暂无手机操作记录。';
+
+  @override
+  String get ng_phone_use_allow_without_asking => '无需询问直接允许';
+
+  @override
+  String get ng_phone_use_access_open => '打开';
+
+  @override
+  String get ng_phone_use_status_on => '已开启';
+
+  @override
+  String get ng_phone_use_status_granted => '已授权';
+
+  @override
+  String get ng_phone_use_access_a11y_title => '无障碍服务';
+
+  @override
+  String get ng_phone_use_access_a11y_fix => '读取和控制屏幕所需。请开启“Ares phone use”。';
+
+  @override
+  String get ng_phone_use_access_notifications_title => '通知使用权';
+
+  @override
+  String get ng_phone_use_access_notifications_fix => '可选：仅读取通知时需要。';
+
+  @override
+  String get ng_phone_use_access_calendar_title => '日历权限';
+
+  @override
+  String get ng_phone_use_access_calendar_fix => '可选：读取日程时需要。';
+
+  @override
+  String get ng_phone_use_access_contacts_title => '联系人权限';
+
+  @override
+  String get ng_phone_use_access_contacts_fix => '可选：搜索联系人时需要。';
+
+  @override
+  String get ng_phone_use_access_location_title => '位置权限';
+
+  @override
+  String get ng_phone_use_access_location_fix => '可选：获取位置时需要。';
+
+  @override
+  String get ng_phone_use_location_precise => '精确';
+
+  @override
+  String get ng_phone_use_location_approximate => '大致';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => '读取屏幕';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc => '屏幕内容和截图（需要无障碍服务）';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => '控制屏幕';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc => '点击、输入、滑动、滚动、返回/主屏幕';
+
+  @override
+  String get ng_phone_use_cat_apps_title => '打开应用和链接';
+
+  @override
+  String get ng_phone_use_cat_apps_desc => '按名称启动应用、打开网页链接';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios => '通过 URL Scheme 打开应用、打开网页链接';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => '日历';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc => '读取日程；新建日程会在日历中打开供你保存';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => '联系人';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc => '搜索姓名、电话号码和邮箱';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => '短信与通话草稿';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc => '打开草稿或拨号盘；由你点击发送/拨打';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => '闹钟与计时器';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc => '在时钟应用中打开闹钟或计时器';
+
+  @override
+  String get ng_phone_use_cat_location_title => '位置';
+
+  @override
+  String get ng_phone_use_cat_location_desc => '上次已知位置（不会开启 GPS）';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios => '使用时单次定位（无后台跟踪）';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => '通知';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc => '读取当前通知（需要通知使用权）';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => '剪贴板';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => '读取和复制文本';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title => '无障碍访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      '当你要求 Hermes 读取或控制屏幕时，Ares 会通过 Android 无障碍服务读取屏幕文本、可交互元素、前台应用名称以及（按需）截图，并代你执行点击、输入、滑动、滚动和导航操作。密码框和 Ares 自身界面始终处于屏蔽状态。';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title => '通知访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      '当你要求 Hermes 查看通知时，Ares 仅读取当前显示的通知，绝不会在后台缓存或收集通知。';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title => '日历访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      '当你要求 Hermes 查看日程时，Ares 会读取设备日历中的日程（只读；创建日程时会打开你的日历应用供你手动保存）。';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title => '联系人访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      '当你要求 Hermes 查找联系人时，Ares 会搜索设备上的联系人姓名、电话号码和电子邮箱。';
+
+  @override
+  String get ng_phone_use_disclosure_location_title => '位置访问说明';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      '当你向 Hermes 查询位置时，Ares 会读取设备上次已知的位置（不会开启持续 GPS 定位）。';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      '当你向 Hermes 查询位置时，Ares 会在应用使用期间请求一次单次定位（不会进行持续或后台跟踪）。';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      '数据使用方式：仅在“手机操控”及对应类别开启且为完成你的请求所必需时才会访问。数据仅发送给你连接的 Hermes 服务器（或由本机 Hermes 在设备端处理），Ares 不会将其分享给第三方。';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => '暂不';
+
+  @override
+  String get ng_phone_use_disclosure_agree => '同意并继续';
+
+  @override
+  String get ng_phone_use_remote_guide_title => '远程服务器配置';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => '在 GitHub 上打开';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error => '无法打开浏览器。';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error => '无法加载配置指南。';
+
+  @override
+  String get ng_phone_use_approval_title => '允许此手机操作？';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return '点击元素 $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return '长按元素 $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return '点击坐标 ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return '长按坐标 ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '输入 $count 个字符：“$text”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return '从 ($x1, $y1) 滑动到 ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return '向 $direction 滚动';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return '按下 $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return '打开应用“$app”';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return '打开 $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return '在日历中打开“$title”（仍需你点击保存）';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return '打开收件人为 $recipient 的短信草稿（仍需你点击发送）';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return '打开号码为 $number 的拨号盘（仍需你点击拨打）';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return '启动 $seconds 秒计时器';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => '显示闹钟';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return '设置 $time 的闹钟';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '复制 $count 个字符到剪贴板',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return '运行 $tool';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -46591,4 +47271,344 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_background_failed => '無法變更背景執行設定，請重試。';
+
+  @override
+  String get ng_phone_use_title => '手機操控';
+
+  @override
+  String get ng_phone_use_settings_subtitle => '允許 Hermes（本機或遠端伺服器）操作此手機';
+
+  @override
+  String get ng_phone_use_search_terms => '手機操控 協助工具 螢幕 點擊 輸入 行事曆 聯絡人 遠端伺服器';
+
+  @override
+  String get ng_phone_use_unavailable => '此裝置或目前 Ares 版本不支援手機操控。';
+
+  @override
+  String get ng_phone_use_save_failed => '無法儲存手機操控設定。';
+
+  @override
+  String get ng_phone_use_intro_heading => '讓 Hermes 操作此手機';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes 可以讀取螢幕、為你點擊和輸入文字，並使用行事曆、聯絡人、簡訊／通話草稿、鬧鐘、位置、通知與剪貼簿：僅在此開關開啟時、僅限你允許的類別，且在變更任何內容前都會先徵求確認。它絕不讀取或輸入密碼，也絕不會在 Ares 內操作。';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes 可以查看行事曆和聯絡人、使用你的位置、開啟連結和 App、起草訊息與通話草稿以及使用剪貼簿：僅在此開關開啟時、僅限你允許的類別，且在變更任何內容前都會先徵求確認。';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      '本機 Hermes：開箱即用，無需安裝。已內建 client-toolsets 修補程式與 ares_phone 外掛。\n遠端 Hermes 伺服器：需要在伺服器上安裝 client-toolsets 修補程式與 ares_phone 外掛。';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      '遠端 Hermes 伺服器：需要在伺服器上安裝 client-toolsets 修補程式與 ares_phone 外掛。';
+
+  @override
+  String get ng_phone_use_remote_guide_link => '如何在遠端 Hermes 伺服器上設定手機操控';
+
+  @override
+  String get ng_phone_use_master_on => '已開啟。新對話可以使用以下類別。';
+
+  @override
+  String get ng_phone_use_master_off => '已關閉。Hermes 無法操作此手機。';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Android 權限與存取';
+
+  @override
+  String get ng_phone_use_section_permissions => '權限';
+
+  @override
+  String get ng_phone_use_reset_disclosures => '重設授權說明';
+
+  @override
+  String get ng_phone_use_section_categories => '允許 Hermes 使用的項目';
+
+  @override
+  String get ng_phone_use_section_activity => '活動紀錄';
+
+  @override
+  String get ng_phone_use_clear_activity => '清除';
+
+  @override
+  String get ng_phone_use_no_activity => '尚無手機操作紀錄。';
+
+  @override
+  String get ng_phone_use_allow_without_asking => '無需詢問直接允許';
+
+  @override
+  String get ng_phone_use_access_open => '開啟';
+
+  @override
+  String get ng_phone_use_status_on => '已開啟';
+
+  @override
+  String get ng_phone_use_status_granted => '已授權';
+
+  @override
+  String get ng_phone_use_access_a11y_title => '協助工具服務';
+
+  @override
+  String get ng_phone_use_access_a11y_fix => '讀取和控制螢幕所需。請開啟「Ares phone use」。';
+
+  @override
+  String get ng_phone_use_access_notifications_title => '通知存取權';
+
+  @override
+  String get ng_phone_use_access_notifications_fix => '選用：僅在讀取通知時需要。';
+
+  @override
+  String get ng_phone_use_access_calendar_title => '行事曆權限';
+
+  @override
+  String get ng_phone_use_access_calendar_fix => '選用：讀取行程時需要。';
+
+  @override
+  String get ng_phone_use_access_contacts_title => '聯絡人權限';
+
+  @override
+  String get ng_phone_use_access_contacts_fix => '選用：搜尋聯絡人時需要。';
+
+  @override
+  String get ng_phone_use_access_location_title => '位置權限';
+
+  @override
+  String get ng_phone_use_access_location_fix => '選用：取得位置時需要。';
+
+  @override
+  String get ng_phone_use_location_precise => '精確';
+
+  @override
+  String get ng_phone_use_location_approximate => '約略';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => '讀取螢幕';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc => '螢幕內容與螢幕截圖（需要協助工具服務）';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => '控制螢幕';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc => '點擊、輸入、滑動、捲動、返回／主畫面';
+
+  @override
+  String get ng_phone_use_cat_apps_title => '開啟 App 和連結';
+
+  @override
+  String get ng_phone_use_cat_apps_desc => '依名稱啟動 App、開啟網頁連結';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios => '透過 URL Scheme 開啟 App、開啟網頁連結';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => '行事曆';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc => '讀取行程；新增行程會在行事曆中開啟供你儲存';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => '聯絡人';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc => '搜尋姓名、電話號碼和電子郵件';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => '簡訊與通話草稿';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc => '開啟草稿或撥號鍵盤；由你按下傳送／撥打';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => '鬧鐘與計時器';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc => '在時鐘 App 中開啟鬧鐘或計時器';
+
+  @override
+  String get ng_phone_use_cat_location_title => '位置';
+
+  @override
+  String get ng_phone_use_cat_location_desc => '上次已知位置（不會開啟 GPS）';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios => '使用時單次定位（無背景追蹤）';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => '通知';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc => '讀取目前通知（需要通知存取權）';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => '剪貼簿';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => '讀取與複製文字';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title => '協助工具存取說明';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      '當你要求 Hermes 讀取或控制螢幕時，Ares 會透過 Android 協助工具讀取螢幕文字、互動元件、前景 App 名稱以及（依要求）螢幕截圖，並代你執行點擊、輸入、滑動、捲動與導覽操作。密碼欄位與 Ares 自身畫面始終受到封鎖。';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title => '通知存取說明';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      '當你要求 Hermes 查看通知時，Ares 僅讀取目前顯示的通知，絕不會在背景快取或收集通知。';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title => '行事曆存取說明';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      '當你要求 Hermes 查看行程時，Ares 會讀取裝置行事曆中的行程（唯讀；建立行程時會開啟你的行事曆 App 供你手動儲存）。';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title => '聯絡人存取說明';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      '當你要求 Hermes 尋找聯絡人時，Ares 會搜尋裝置上的聯絡人姓名、電話號碼和電子郵件地址。';
+
+  @override
+  String get ng_phone_use_disclosure_location_title => '位置存取說明';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      '當你向 Hermes 查詢位置時，Ares 會讀取裝置上次已知的位置（不會開啟持續 GPS 定位）。';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      '當你向 Hermes 查詢位置時，Ares 會在 App 使用期間請求一次單次定位（不會進行持續或背景追蹤）。';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      '資料使用方式：僅在「手機操控」及對應類別開啟且為完成你的請求所必需時才會存取。資料僅傳送給你連線的 Hermes 伺服器（或由本機 Hermes 在裝置端處理），Ares 不會將其分享給第三方。';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => '暫不';
+
+  @override
+  String get ng_phone_use_disclosure_agree => '同意並繼續';
+
+  @override
+  String get ng_phone_use_remote_guide_title => '遠端伺服器設定';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => '在 GitHub 上開啟';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error => '無法開啟瀏覽器。';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error => '無法載入設定指南。';
+
+  @override
+  String get ng_phone_use_approval_title => '允許此手機操作？';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return '點擊元件 $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return '長按元件 $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return '點擊座標 ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return '長按座標 ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '輸入 $count 個字元：「$text」',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return '從 ($x1, $y1) 滑動到 ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return '向 $direction 捲動';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return '按下 $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return '開啟 App「$app」';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return '開啟 $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return '在行事曆中開啟「$title」（仍需你點擊儲存）';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return '開啟收件人為 $recipient 的簡訊草稿（仍需你按下傳送）';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return '開啟號碼為 $number 的撥號鍵盤（仍需你按下撥打）';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return '啟動 $seconds 秒計時器';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => '顯示鬧鐘';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return '設定 $time 的鬧鐘';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '複製 $count 個字元到剪貼簿',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return '執行 $tool';
+  }
 }

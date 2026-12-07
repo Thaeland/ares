@@ -26777,6 +26777,576 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t change background operation. Try again.'**
   String get ng_local_background_failed;
+
+  /// No description provided for @ng_phone_use_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use'**
+  String get ng_phone_use_title;
+
+  /// No description provided for @ng_phone_use_settings_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Hermes (on this phone or a remote server) use this phone'**
+  String get ng_phone_use_settings_subtitle;
+
+  /// No description provided for @ng_phone_use_search_terms.
+  ///
+  /// In en, this message translates to:
+  /// **'phone use accessibility screen tap type calendar contacts remote server'**
+  String get ng_phone_use_search_terms;
+
+  /// No description provided for @ng_phone_use_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use is not available on this device or in this Ares build.'**
+  String get ng_phone_use_unavailable;
+
+  /// No description provided for @ng_phone_use_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save phone use settings.'**
+  String get ng_phone_use_save_failed;
+
+  /// No description provided for @ng_phone_use_intro_heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Hermes use this phone'**
+  String get ng_phone_use_intro_heading;
+
+  /// No description provided for @ng_phone_use_intro_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes can read the screen, tap and type for you, and use your calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard: only while this is on, only for the categories you allow, and it asks before changing anything. It never reads or types passwords and never acts inside Ares.'**
+  String get ng_phone_use_intro_body;
+
+  /// No description provided for @ng_phone_use_intro_body_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.'**
+  String get ng_phone_use_intro_body_ios;
+
+  /// No description provided for @ng_phone_use_intro_servers.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device Hermes: works as is, nothing to install. It already includes the client-toolsets patch and the ares_phone plugin.\nRemote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.'**
+  String get ng_phone_use_intro_servers;
+
+  /// No description provided for @ng_phone_use_intro_servers_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.'**
+  String get ng_phone_use_intro_servers_ios;
+
+  /// No description provided for @ng_phone_use_remote_guide_link.
+  ///
+  /// In en, this message translates to:
+  /// **'How to set up phone use on a remote Hermes server'**
+  String get ng_phone_use_remote_guide_link;
+
+  /// No description provided for @ng_phone_use_master_on.
+  ///
+  /// In en, this message translates to:
+  /// **'On. New chats can use the categories below.'**
+  String get ng_phone_use_master_on;
+
+  /// No description provided for @ng_phone_use_master_off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Hermes cannot use this phone.'**
+  String get ng_phone_use_master_off;
+
+  /// No description provided for @ng_phone_use_section_android_access.
+  ///
+  /// In en, this message translates to:
+  /// **'Android access'**
+  String get ng_phone_use_section_android_access;
+
+  /// No description provided for @ng_phone_use_section_permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get ng_phone_use_section_permissions;
+
+  /// No description provided for @ng_phone_use_reset_disclosures.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset disclosures'**
+  String get ng_phone_use_reset_disclosures;
+
+  /// No description provided for @ng_phone_use_section_categories.
+  ///
+  /// In en, this message translates to:
+  /// **'What Hermes may use'**
+  String get ng_phone_use_section_categories;
+
+  /// No description provided for @ng_phone_use_section_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get ng_phone_use_section_activity;
+
+  /// No description provided for @ng_phone_use_clear_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get ng_phone_use_clear_activity;
+
+  /// No description provided for @ng_phone_use_no_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone actions yet.'**
+  String get ng_phone_use_no_activity;
+
+  /// No description provided for @ng_phone_use_allow_without_asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow without asking'**
+  String get ng_phone_use_allow_without_asking;
+
+  /// No description provided for @ng_phone_use_access_open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get ng_phone_use_access_open;
+
+  /// No description provided for @ng_phone_use_status_on.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get ng_phone_use_status_on;
+
+  /// No description provided for @ng_phone_use_status_granted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted'**
+  String get ng_phone_use_status_granted;
+
+  /// No description provided for @ng_phone_use_access_a11y_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility service'**
+  String get ng_phone_use_access_a11y_title;
+
+  /// No description provided for @ng_phone_use_access_a11y_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to read and control the screen. Turn on \"Ares phone use\".'**
+  String get ng_phone_use_access_a11y_fix;
+
+  /// No description provided for @ng_phone_use_access_notifications_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access'**
+  String get ng_phone_use_access_notifications_title;
+
+  /// No description provided for @ng_phone_use_access_notifications_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed only to read notifications.'**
+  String get ng_phone_use_access_notifications_fix;
+
+  /// No description provided for @ng_phone_use_access_calendar_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar permission'**
+  String get ng_phone_use_access_calendar_title;
+
+  /// No description provided for @ng_phone_use_access_calendar_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed to read events.'**
+  String get ng_phone_use_access_calendar_fix;
+
+  /// No description provided for @ng_phone_use_access_contacts_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts permission'**
+  String get ng_phone_use_access_contacts_title;
+
+  /// No description provided for @ng_phone_use_access_contacts_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed to search contacts.'**
+  String get ng_phone_use_access_contacts_fix;
+
+  /// No description provided for @ng_phone_use_access_location_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission'**
+  String get ng_phone_use_access_location_title;
+
+  /// No description provided for @ng_phone_use_access_location_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed for location.'**
+  String get ng_phone_use_access_location_fix;
+
+  /// No description provided for @ng_phone_use_location_precise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise'**
+  String get ng_phone_use_location_precise;
+
+  /// No description provided for @ng_phone_use_location_approximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate'**
+  String get ng_phone_use_location_approximate;
+
+  /// No description provided for @ng_phone_use_cat_screen_read_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the screen'**
+  String get ng_phone_use_cat_screen_read_title;
+
+  /// No description provided for @ng_phone_use_cat_screen_read_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on screen and screenshots (needs the accessibility service)'**
+  String get ng_phone_use_cat_screen_read_desc;
+
+  /// No description provided for @ng_phone_use_cat_screen_control_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Control the screen'**
+  String get ng_phone_use_cat_screen_control_title;
+
+  /// No description provided for @ng_phone_use_cat_screen_control_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap, type, swipe, scroll, back/home'**
+  String get ng_phone_use_cat_screen_control_desc;
+
+  /// No description provided for @ng_phone_use_cat_apps_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Open apps and links'**
+  String get ng_phone_use_cat_apps_title;
+
+  /// No description provided for @ng_phone_use_cat_apps_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch apps by name, open web links'**
+  String get ng_phone_use_cat_apps_desc;
+
+  /// No description provided for @ng_phone_use_cat_apps_desc_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Open apps by URL scheme, open web links'**
+  String get ng_phone_use_cat_apps_desc_ios;
+
+  /// No description provided for @ng_phone_use_cat_calendar_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get ng_phone_use_cat_calendar_title;
+
+  /// No description provided for @ng_phone_use_cat_calendar_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read events; new events open in your calendar to save'**
+  String get ng_phone_use_cat_calendar_desc;
+
+  /// No description provided for @ng_phone_use_cat_contacts_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get ng_phone_use_cat_contacts_title;
+
+  /// No description provided for @ng_phone_use_cat_contacts_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Search names, numbers and emails'**
+  String get ng_phone_use_cat_contacts_desc;
+
+  /// No description provided for @ng_phone_use_cat_messaging_title.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS and call drafts'**
+  String get ng_phone_use_cat_messaging_title;
+
+  /// No description provided for @ng_phone_use_cat_messaging_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a draft or the dialer; you press Send/Call'**
+  String get ng_phone_use_cat_messaging_desc;
+
+  /// No description provided for @ng_phone_use_cat_alarms_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms and timers'**
+  String get ng_phone_use_cat_alarms_title;
+
+  /// No description provided for @ng_phone_use_cat_alarms_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the Clock app with the alarm or timer'**
+  String get ng_phone_use_cat_alarms_desc;
+
+  /// No description provided for @ng_phone_use_cat_location_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get ng_phone_use_cat_location_title;
+
+  /// No description provided for @ng_phone_use_cat_location_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Last known location (no GPS is switched on)'**
+  String get ng_phone_use_cat_location_desc;
+
+  /// No description provided for @ng_phone_use_cat_location_desc_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'One-shot location while in use (no background tracking)'**
+  String get ng_phone_use_cat_location_desc_ios;
+
+  /// No description provided for @ng_phone_use_cat_notifications_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get ng_phone_use_cat_notifications_title;
+
+  /// No description provided for @ng_phone_use_cat_notifications_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read current notifications (needs notification access)'**
+  String get ng_phone_use_cat_notifications_desc;
+
+  /// No description provided for @ng_phone_use_cat_clipboard_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard'**
+  String get ng_phone_use_cat_clipboard_title;
+
+  /// No description provided for @ng_phone_use_cat_clipboard_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and copy text'**
+  String get ng_phone_use_cat_clipboard_desc;
+
+  /// No description provided for @ng_phone_use_disclosure_accessibility_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility access disclosure'**
+  String get ng_phone_use_disclosure_accessibility_title;
+
+  /// No description provided for @ng_phone_use_disclosure_accessibility_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to read or control your screen, Ares uses Android Accessibility to read on-screen text, interactive elements, the foreground app name, and (if requested) screenshots, and to perform taps, typing, swipes, scrolls, and navigation on your behalf. Password fields and Ares\'s own screens are always blocked.'**
+  String get ng_phone_use_disclosure_accessibility_body;
+
+  /// No description provided for @ng_phone_use_disclosure_notifications_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access disclosure'**
+  String get ng_phone_use_disclosure_notifications_title;
+
+  /// No description provided for @ng_phone_use_disclosure_notifications_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to check your notifications, Ares reads your currently active notifications. Notifications are never buffered or collected in the background.'**
+  String get ng_phone_use_disclosure_notifications_body;
+
+  /// No description provided for @ng_phone_use_disclosure_calendar_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access disclosure'**
+  String get ng_phone_use_disclosure_calendar_title;
+
+  /// No description provided for @ng_phone_use_disclosure_calendar_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to check your schedule, Ares reads events from your device calendar (read-only; creating an event opens your calendar app for you to save).'**
+  String get ng_phone_use_disclosure_calendar_body;
+
+  /// No description provided for @ng_phone_use_disclosure_contacts_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts access disclosure'**
+  String get ng_phone_use_disclosure_contacts_title;
+
+  /// No description provided for @ng_phone_use_disclosure_contacts_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to find a contact, Ares searches contact names, phone numbers, and email addresses on your device.'**
+  String get ng_phone_use_disclosure_contacts_body;
+
+  /// No description provided for @ng_phone_use_disclosure_location_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access disclosure'**
+  String get ng_phone_use_disclosure_location_title;
+
+  /// No description provided for @ng_phone_use_disclosure_location_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes for your location, Ares reads your device\'s last known location (without turning on continuous GPS tracking).'**
+  String get ng_phone_use_disclosure_location_body;
+
+  /// No description provided for @ng_phone_use_disclosure_location_body_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes for your location, Ares requests a one-shot location fix while the app is in use (without continuous or background tracking).'**
+  String get ng_phone_use_disclosure_location_body_ios;
+
+  /// No description provided for @ng_phone_use_disclosure_usage_note.
+  ///
+  /// In en, this message translates to:
+  /// **'How this data is used: it is accessed only while Phone use and its category are switched on, and only when needed to carry out your request. It is sent only to the Hermes server you connected (or processed on-device by your local Hermes) and is not shared with third parties by Ares.'**
+  String get ng_phone_use_disclosure_usage_note;
+
+  /// No description provided for @ng_phone_use_disclosure_not_now.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get ng_phone_use_disclosure_not_now;
+
+  /// No description provided for @ng_phone_use_disclosure_agree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree & continue'**
+  String get ng_phone_use_disclosure_agree;
+
+  /// No description provided for @ng_phone_use_remote_guide_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote server setup'**
+  String get ng_phone_use_remote_guide_title;
+
+  /// No description provided for @ng_phone_use_remote_guide_open_github.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on GitHub'**
+  String get ng_phone_use_remote_guide_open_github;
+
+  /// No description provided for @ng_phone_use_remote_guide_browser_error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser.'**
+  String get ng_phone_use_remote_guide_browser_error;
+
+  /// No description provided for @ng_phone_use_remote_guide_load_error.
+  ///
+  /// In en, this message translates to:
+  /// **'The setup guide could not be loaded.'**
+  String get ng_phone_use_remote_guide_load_error;
+
+  /// No description provided for @ng_phone_use_approval_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this phone action?'**
+  String get ng_phone_use_approval_title;
+
+  /// No description provided for @ng_phone_use_desc_tap_element.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap element {elementId}'**
+  String ng_phone_use_desc_tap_element(String elementId);
+
+  /// No description provided for @ng_phone_use_desc_long_press_element.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press element {elementId}'**
+  String ng_phone_use_desc_long_press_element(String elementId);
+
+  /// No description provided for @ng_phone_use_desc_tap_at.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap at ({x}, {y})'**
+  String ng_phone_use_desc_tap_at(String x, String y);
+
+  /// No description provided for @ng_phone_use_desc_long_press_at.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press at ({x}, {y})'**
+  String ng_phone_use_desc_long_press_at(String x, String y);
+
+  /// No description provided for @ng_phone_use_desc_type.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Type {count} character: “{text}”} other{Type {count} characters: “{text}”}}'**
+  String ng_phone_use_desc_type(int count, String text);
+
+  /// No description provided for @ng_phone_use_desc_swipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe from ({x1}, {y1}) to ({x2}, {y2})'**
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2);
+
+  /// No description provided for @ng_phone_use_desc_scroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll {direction}'**
+  String ng_phone_use_desc_scroll(String direction);
+
+  /// No description provided for @ng_phone_use_desc_navigate.
+  ///
+  /// In en, this message translates to:
+  /// **'Press {action}'**
+  String ng_phone_use_desc_navigate(String action);
+
+  /// No description provided for @ng_phone_use_desc_open_app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app “{app}”'**
+  String ng_phone_use_desc_open_app(String app);
+
+  /// No description provided for @ng_phone_use_desc_open_url.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {url}'**
+  String ng_phone_use_desc_open_url(String url);
+
+  /// No description provided for @ng_phone_use_desc_calendar_create.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Calendar with “{title}” (you still tap Save)'**
+  String ng_phone_use_desc_calendar_create(String title);
+
+  /// No description provided for @ng_phone_use_desc_sms_draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an SMS draft to {recipient} (you still press Send)'**
+  String ng_phone_use_desc_sms_draft(String recipient);
+
+  /// No description provided for @ng_phone_use_desc_call_draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the dialer with {number} (you still press Call)'**
+  String ng_phone_use_desc_call_draft(String number);
+
+  /// No description provided for @ng_phone_use_desc_timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a {seconds} s timer'**
+  String ng_phone_use_desc_timer(String seconds);
+
+  /// No description provided for @ng_phone_use_desc_show_alarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Show alarms'**
+  String get ng_phone_use_desc_show_alarms;
+
+  /// No description provided for @ng_phone_use_desc_set_alarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an alarm for {time}'**
+  String ng_phone_use_desc_set_alarm(String time);
+
+  /// No description provided for @ng_phone_use_desc_clipboard_write.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Copy {count} character to the clipboard} other{Copy {count} characters to the clipboard}}'**
+  String ng_phone_use_desc_clipboard_write(int count);
+
+  /// No description provided for @ng_phone_use_desc_generic.
+  ///
+  /// In en, this message translates to:
+  /// **'Run {tool}'**
+  String ng_phone_use_desc_generic(String tool);
 }
 
 class _AppLocalizationsDelegate

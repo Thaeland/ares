@@ -505,7 +505,7 @@ class NgInputRequest {
         return NgInputRequest._(
           request,
           kind: NgRequestKind.approval,
-          title: 'Allow this phone action?',
+          title: ngL.ng_phone_use_approval_title,
           body: PhoneToolRequestBroker.describe(s('tool'), args),
           command: 'phone_${s('tool')}',
           choices: const ['once', 'deny'],

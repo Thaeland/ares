@@ -15893,4 +15893,353 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_local_background_failed => 'バックグラウンド動作を変更できませんでした。もう一度お試しください。';
+
+  @override
+  String get ng_phone_use_title => 'スマートフォン操作';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Hermes（端末内またはリモートサーバー）がこの端末を操作できるようにします';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'スマートフォン操作 ユーザー補助 画面 タップ 入力 カレンダー 連絡先 リモートサーバー';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'スマートフォン操作はこの端末またはこの Ares ビルドでは利用できません。';
+
+  @override
+  String get ng_phone_use_save_failed => 'スマートフォン操作の設定を保存できませんでした。';
+
+  @override
+  String get ng_phone_use_intro_heading => 'Hermes にこの端末の操作を許可する';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes は画面の読み取り、タップや文字入力のほか、カレンダー、連絡先、SMS・通話の下書き、アラーム、位置情報、通知、クリップボードを利用できます。この設定がオンの間、許可したカテゴリに限って動作し、状態を変更する前には必ず確認します。パスワードの読み取り・入力や Ares 自身の操作は行いません。';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes はカレンダーや連絡先の確認、位置情報の取得、リンクやアプリの起動、メッセージ・通話の下書き作成、クリップボードの利用を行えます。この設定がオンの間、許可したカテゴリに限って動作し、状態を変更する前には必ず確認します。';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      '端末内の Hermes：そのまま動作し、追加のインストールは不要です。client-toolsets パッチと ares_phone プラグインが含まれています。\nリモート Hermes サーバー：サーバー側に client-toolsets パッチと ares_phone プラグインが必要です。';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'リモート Hermes サーバー：サーバー側に client-toolsets パッチと ares_phone プラグインが必要です。';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'リモート Hermes サーバーでスマートフォン操作を設定する方法';
+
+  @override
+  String get ng_phone_use_master_on => 'オン。新しいチャットで以下のカテゴリを使用できます。';
+
+  @override
+  String get ng_phone_use_master_off => 'オフ。Hermes はこの端末を操作できません。';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Android アクセス';
+
+  @override
+  String get ng_phone_use_section_permissions => '権限';
+
+  @override
+  String get ng_phone_use_reset_disclosures => '同意をリセット';
+
+  @override
+  String get ng_phone_use_section_categories => 'Hermes に許可する操作';
+
+  @override
+  String get ng_phone_use_section_activity => 'アクティビティ';
+
+  @override
+  String get ng_phone_use_clear_activity => 'クリア';
+
+  @override
+  String get ng_phone_use_no_activity => '操作履歴はまだありません。';
+
+  @override
+  String get ng_phone_use_allow_without_asking => '確認なしで許可';
+
+  @override
+  String get ng_phone_use_access_open => '開く';
+
+  @override
+  String get ng_phone_use_status_on => 'オン';
+
+  @override
+  String get ng_phone_use_status_granted => '許可済み';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'ユーザー補助サービス';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      '画面の読み取りと操作に必要です。「Ares phone use」をオンにしてください。';
+
+  @override
+  String get ng_phone_use_access_notifications_title => '通知へのアクセス';
+
+  @override
+  String get ng_phone_use_access_notifications_fix => '任意：通知の読み取りにのみ必要です。';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'カレンダーの権限';
+
+  @override
+  String get ng_phone_use_access_calendar_fix => '任意：予定の読み取りに必要です。';
+
+  @override
+  String get ng_phone_use_access_contacts_title => '連絡先の権限';
+
+  @override
+  String get ng_phone_use_access_contacts_fix => '任意：連絡先の検索に必要です。';
+
+  @override
+  String get ng_phone_use_access_location_title => '位置情報の権限';
+
+  @override
+  String get ng_phone_use_access_location_fix => '任意：位置情報の取得に必要です。';
+
+  @override
+  String get ng_phone_use_location_precise => '正確';
+
+  @override
+  String get ng_phone_use_location_approximate => 'おおよそ';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => '画面の読み取り';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      '画面内容とスクリーンショット（ユーザー補助サービスが必要）';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => '画面の操作';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'タップ、文字入力、スワイプ、スクロール、戻る／ホーム';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'アプリとリンクを開く';
+
+  @override
+  String get ng_phone_use_cat_apps_desc => 'アプリ名での起動、Web リンクを開く';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios => 'URL スキームでのアプリ起動、Web リンクを開く';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'カレンダー';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc => '予定の読み取り（新規作成はカレンダー画面を開いて保存）';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => '連絡先';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc => '名前・電話番号・メールアドレスの検索';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'SMS と通話の下書き';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      '下書きやダイヤル画面を開きます（送信・発信はご自身で行います）';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'アラームとタイマー';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc => 'アラームまたはタイマーを設定して時計アプリを開きます';
+
+  @override
+  String get ng_phone_use_cat_location_title => '位置情報';
+
+  @override
+  String get ng_phone_use_cat_location_desc => '最後に確認された位置情報（GPS はオンにしません）';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      '使用中の1回限りの位置取得（バックグラウンド追跡なし）';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => '通知';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc => '現在の通知を読み取る（通知アクセスが必要）';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'クリップボード';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'テキストの読み取りとコピー';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title => 'ユーザー補助アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'Hermes に画面の読み取りや操作を依頼すると、Ares は Android のユーザー補助機能を使用して、画面上のテキスト、操作可能な要素、表示中のアプリ名、および（要求時に）スクリーンショットを読み取り、タップ・入力・スワイプ・スクロール・ナビゲーションを代行します。パスワード欄と Ares 自身の画面は常にブロックされます。';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title => '通知アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'Hermes に通知の確認を依頼すると、Ares は現在表示されている通知を読み取ります。通知がバックグラウンドで蓄積・収集されることはありません。';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title => 'カレンダーアクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'Hermes に予定の確認を依頼すると、Ares は端末のカレンダーから予定を読み取ります（読み取り専用。予定の作成はカレンダーアプリを開いてご自身で保存します）。';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title => '連絡先アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'Hermes に連絡先の検索を依頼すると、Ares は端末内の連絡先の名前・電話番号・メールアドレスを検索します。';
+
+  @override
+  String get ng_phone_use_disclosure_location_title => '位置情報アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'Hermes に現在地を尋ねると、Ares は端末の最後に確認された位置情報を読み取ります（継続的な GPS 追跡はオンにしません）。';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'Hermes に現在地を尋ねると、Ares はアプリの使用中に1回限りの位置情報取得を行います（継続的またはバックグラウンドでの追跡は行いません）。';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'データの利用方法：スマートフォン操作と該当カテゴリがオンのときに、依頼を実行するために必要な場合のみアクセスされます。データは接続先の Hermes サーバーのみに送信され（または端末内のローカル Hermes で処理され）、Ares が第三者へ共有することはありません。';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => '今はしない';
+
+  @override
+  String get ng_phone_use_disclosure_agree => '同意して続行';
+
+  @override
+  String get ng_phone_use_remote_guide_title => 'リモートサーバーの設定';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'GitHub で開く';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error => 'ブラウザーを開けませんでした。';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error => '設定ガイドを読み込めませんでした。';
+
+  @override
+  String get ng_phone_use_approval_title => 'この端末操作を許可しますか？';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return '要素 $elementId をタップ';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return '要素 $elementId を長押し';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return '($x, $y) をタップ';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return '($x, $y) を長押し';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count文字を入力：「$text」',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return '($x1, $y1) から ($x2, $y2) へスワイプ';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return '$direction へスクロール';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return '$action を押す';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'アプリ「$app」を開く';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return '$url を開く';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return '「$title」でカレンダーを開く（保存はご自身で行います）';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return '$recipient 宛ての SMS 下書きを開く（送信はご自身で行います）';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return '$number でダイヤル画面を開く（発信はご自身で行います）';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return '$seconds秒のタイマーを開始';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'アラームを表示';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return '$time にアラームを設定';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count文字をクリップボードにコピー',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return '$tool を実行';
+  }
 }
