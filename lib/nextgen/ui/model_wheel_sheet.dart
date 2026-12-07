@@ -967,6 +967,9 @@ class _NgSpaceThinkingSlider extends StatefulWidget {
 
 class _NgSpaceThinkingSliderState extends State<_NgSpaceThinkingSlider>
     with SingleTickerProviderStateMixin {
+  /// Twice the original 18 px: a 24 px track inside a 36 px hit box.
+  static const double trackBoxHeight = 36;
+  static const double trackHeight = 24;
   late final AnimationController _space = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 10),
@@ -1068,12 +1071,15 @@ class _NgSpaceThinkingSliderState extends State<_NgSpaceThinkingSlider>
               ),
               const SizedBox(height: 3),
               SizedBox(
-                height: 18,
+                height: _NgSpaceThinkingSliderState.trackBoxHeight,
                 child: TweenAnimationBuilder<double>(
                   duration: const Duration(milliseconds: 100),
                   tween: Tween(end: _ratio),
                   builder: (_, value, _) => CustomPaint(
-                    size: Size(constraints.maxWidth, 18),
+                    size: Size(
+                      constraints.maxWidth,
+                      _NgSpaceThinkingSliderState.trackBoxHeight,
+                    ),
                     painter: _SpaceSliderPainter(
                       ratio: value,
                       phase: _space,
@@ -1126,49 +1132,178 @@ class _SpaceSliderPainter extends CustomPainter {
   final Color thumb;
   final NgColors colors;
 
+  static const double _h = _NgSpaceThinkingSliderState.trackHeight;
+  static const double _box = _NgSpaceThinkingSliderState.trackBoxHeight;
+  static const double _top = (_box - _h) / 2;
+
+  /// Deterministic per-star pseudo-random in [0,1): stable across repaints.
+  static double _hash(int i, int salt) {
+    var x = (i * 374761393 + salt * 668265263) & 0x7fffffff;
+    x = ((x ^ (x >> 13)) * 1274126177) & 0x7fffffff;
+    return (x & 0xffffff) / 0x1000000;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset(0, 3) & Size(size.width, 12);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(99)),
-      Paint()..color = track,
-    );
-    final active = Rect.fromLTWH(0, 3, size.width * ratio, 12);
+    final w = math.max(size.width, 1.0);
+    final t = phase.value; // 0..1 looping every 10 s
+    final rect = Offset(0, _top) & Size(size.width, _h);
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(99));
+
+    // Track well with a faint resting starfield so "Off" is not a dead bar.
+    canvas.drawRRect(rrect, Paint()..color = track);
+    canvas.save();
+    canvas.clipRRect(rrect);
+    final dim = Paint()..color = colors.text.withValues(alpha: 0.18);
+    for (var i = 0; i < 18; i++) {
+      final x = (_hash(i, 1) * w + t * 6) % w;
+      final y = _top + 2 + _hash(i, 2) * (_h - 4);
+      canvas.drawCircle(Offset(x, y), 0.6, dim);
+    }
+    canvas.restore();
+
+    final active = Rect.fromLTWH(0, _top, size.width * ratio, _h);
     if (active.width > 0.5) {
       canvas.save();
       canvas.clipRRect(
         RRect.fromRectAndRadius(active, const Radius.circular(99)),
       );
-      final width = math.max(active.width, 1.0);
-      final shader = ui.Gradient.linear(
-        Offset(-width * phase.value, 0),
-        Offset(width * (1.4 - phase.value), 12),
-        [
-          Color.lerp(colors.well, colors.accent, 0.38)!,
-          colors.accent,
-          colors.accentText,
-        ],
-        const [0, 0.5, 1],
+      final aw = math.max(active.width, 1.0);
+
+      // Base gradient sweep.
+      canvas.drawRect(
+        active,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(-aw * t, _top),
+            Offset(aw * (1.4 - t), _top + _h),
+            [
+              Color.lerp(colors.well, colors.accent, 0.38)!,
+              colors.accent,
+              colors.accentText,
+            ],
+            const [0, 0.5, 1],
+          ),
       );
-      canvas.drawRect(active, Paint()..shader = shader);
-      final star = Paint()..color = colors.text.withValues(alpha: 0.9);
-      for (var i = 0; i < 12; i++) {
-        final x = (i * 37.0 + phase.value * 91) % math.max(size.width, 1);
-        if (x > active.width) continue;
-        final y = 5 + (i * 7 % 8);
-        canvas.drawCircle(Offset(x, y.toDouble()), i % 3 == 0 ? 1 : 0.65, star);
+
+      // Two drifting nebula blobs for depth.
+      for (var n = 0; n < 2; n++) {
+        final nx = ((_hash(n, 7) + t * (n == 0 ? 0.25 : -0.18)) % 1.0) * aw;
+        final ny = _top + _h * (n == 0 ? 0.35 : 0.7);
+        canvas.drawCircle(
+          Offset(nx, ny),
+          _h * 0.9,
+          Paint()
+            ..color = (n == 0 ? colors.accentText : colors.text).withValues(
+              alpha: 0.10,
+            )
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        );
+      }
+
+      // Parallax star layers: far (slow, tiny), mid, near (fast, bright).
+      // Near stars streak: trail length grows with effort so Ultra feels
+      // like warp and Low like a gentle drift.
+      const layers = [
+        (count: 22, speed: 0.35, radius: 0.55, alpha: 0.45, streak: 0.0),
+        (count: 14, speed: 0.9, radius: 0.9, alpha: 0.75, streak: 0.5),
+        (count: 8, speed: 1.8, radius: 1.3, alpha: 0.95, streak: 1.0),
+      ];
+      var salt = 10;
+      for (final layer in layers) {
+        for (var i = 0; i < layer.count; i++) {
+          final seed = _hash(i, salt);
+          final x = ((seed + t * layer.speed) % 1.0) * w;
+          if (x > active.width + 12) continue;
+          final y = _top + 2 + _hash(i, salt + 1) * (_h - 4);
+          // Twinkle: each star has its own flash phase; near layer flashes
+          // harder so some stars visibly pop.
+          final tw = 0.5 + 0.5 * math.sin((t * 6.283 * 3) + seed * 40);
+          final a = (layer.alpha * (0.55 + 0.45 * tw)).clamp(0.0, 1.0);
+          final star = Paint()..color = colors.text.withValues(alpha: a);
+          final r = layer.radius * (0.8 + 0.4 * tw);
+          final trail = layer.streak * (6 + 26 * ratio) * (0.4 + 0.6 * tw);
+          if (trail > 1) {
+            canvas.drawLine(
+              Offset(x - trail, y),
+              Offset(x, y),
+              Paint()
+                ..strokeWidth = r * 1.2
+                ..strokeCap = StrokeCap.round
+                ..shader =
+                    ui.Gradient.linear(Offset(x - trail, y), Offset(x, y), [
+                      colors.text.withValues(alpha: 0),
+                      colors.text.withValues(alpha: a * 0.8),
+                    ]),
+            );
+          }
+          canvas.drawCircle(Offset(x, y), r, star);
+          // Occasional bright flash halo on the near layer.
+          if (layer.streak == 1.0 && tw > 0.92) {
+            canvas.drawCircle(
+              Offset(x, y),
+              r * 3.2,
+              Paint()
+                ..color = colors.accentText.withValues(alpha: 0.35)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+            );
+          }
+        }
+        salt += 2;
+      }
+
+      // Comet: sweeps left→right once per loop, offset so it's not always
+      // at the same place as the gradient seam; visible above ~Medium.
+      if (ratio > 0.3) {
+        final cp = (t * 1.3 + 0.2) % 1.0;
+        final cx = cp * (aw + 40) - 20;
+        final cy = _top + _h * (0.3 + 0.4 * math.sin(cp * 6.283));
+        final len = 18 + 30 * ratio;
+        canvas.drawLine(
+          Offset(cx - len, cy + len * 0.08),
+          Offset(cx, cy),
+          Paint()
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round
+            ..shader =
+                ui.Gradient.linear(Offset(cx - len, cy), Offset(cx, cy), [
+                  colors.accentText.withValues(alpha: 0),
+                  colors.text.withValues(alpha: 0.9),
+                ]),
+        );
+        canvas.drawCircle(
+          Offset(cx, cy),
+          2.4,
+          Paint()
+            ..color = colors.text
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
+        );
       }
       canvas.restore();
     }
-    final center = Offset(size.width * ratio, 9);
+
+    // Thumb: scaled for the taller track, with a soft accent glow.
+    final center = Offset(size.width * ratio, _top + _h / 2);
     canvas.drawCircle(
       center,
-      8,
+      15,
+      Paint()
+        ..color = colors.accentText.withValues(alpha: 0.45)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawCircle(
+      center,
+      13,
       Paint()
         ..color = thumb
-        ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 1),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 1.5),
     );
-    canvas.drawCircle(center, 6.5, Paint()..color = thumb);
+    canvas.drawCircle(center, 11, Paint()..color = thumb);
+    canvas.drawCircle(
+      center,
+      4,
+      Paint()..color = colors.accent.withValues(alpha: 0.85),
+    );
   }
 
   @override
