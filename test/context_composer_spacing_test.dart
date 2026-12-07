@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/composer/context_status.dart';
@@ -108,10 +110,19 @@ void main() {
   });
 
   testWidgets('spacing preview renders without overflow', (tester) async {
+    for (final width in [320.0, 393.0, 600.0]) {
+      await tester.pumpWidget(_app(width: width));
+      expect(tester.takeException(), isNull, reason: 'width $width');
+    }
+  });
+
+  // Pixel goldens depend on the host's font rasteriser. This reference was
+  // made on macOS, so CI (Linux) checks layout above and skips the pixels.
+  testWidgets('spacing preview matches the macOS golden', (tester) async {
     await tester.pumpWidget(_app(width: 393));
     await expectLater(
       find.byKey(_preview),
       matchesGoldenFile('goldens/context-spacing.png'),
     );
-  });
+  }, skip: !Platform.isMacOS);
 }
