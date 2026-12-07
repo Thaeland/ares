@@ -46,6 +46,7 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null) pendingDeepLink = deepLinkFor(intent)
         super.onCreate(savedInstanceState)
         runCatching { MobilePushBridge.captureTap(this, intent) }
+        runCatching { ConnectorPush.captureTap(intent) }
         if (intent?.action == HermesAutoNotifications.OPEN) runCatching { HermesAutoNotifications.receive(this, intent) }
     }
 
@@ -113,6 +114,32 @@ class MainActivity : FlutterActivity() {
         }
         localRuntimeBridge?.detach(isFinishing = false)
         localRuntimeBridge = LocalRuntimeHost.install(this, flutterEngine)
+        val connectorChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.hermesagent.hermes_android/connector_push")
+        ConnectorPush.onChanged = { runOnUiThread { runCatching { connectorChannel.invokeMethod("changed", null) } } }
+        connectorChannel.setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "status" -> result.success(ConnectorPush.status(this))
+                    "register" -> {
+                        ConnectorPush.register(this, call.argument<String>("vapid")!!)
+                        result.success(ConnectorPush.status(this))
+                    }
+                    "setPairing" -> {
+                        ConnectorPush.setPairing(this, call.argument<String>("installId")!!,
+                            call.argument<String>("previewKey")!!, call.argument<String>("connectionId"))
+                        result.success(ConnectorPush.status(this))
+                    }
+                    "unpair" -> { ConnectorPush.unpair(this); result.success(ConnectorPush.status(this)) }
+                    "takeTap" -> result.success(ConnectorPush.takeTap())
+                    else -> result.notImplemented()
+                }
+            } catch (e: MobilePushTransport.Failure) {
+                result.error(e.code, e.code, null)
+            } catch (e: Exception) {
+                result.error("connector_push", e.message ?: e.javaClass.simpleName, null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
             "com.hermesagent.hermes_android/tailnet").setMethodCallHandler { call, result ->
             if (call.method != "getNoBackupStateDirectory") {
@@ -270,6 +297,7 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         WindowViewport.refresh(window.decorView)
         runCatching { MobilePushBridge.captureTap(this, intent) }
+        runCatching { ConnectorPush.captureTap(intent) }
         if (intent?.action == HermesAutoNotifications.OPEN) runCatching { HermesAutoNotifications.receive(this, intent) }
         deepLinkFor(intent)?.let { link ->
             val channel = deepLinkChannel

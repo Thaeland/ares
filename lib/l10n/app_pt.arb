@@ -7409,12 +7409,35 @@
   "ng_local_memory_low": "Memória do dispositivo baixa; a inferência pode ser lenta ou descarregada pelo Android.",
   "ng_local_download_model": "Transferir modelo (~639 MB)",
   "ng_local_start_without_model": "Start without a local model",
-    "ng_connector_title": "Hermes Mobile connector",
+      "ng_connector_pair": "Pair this phone",
+  "ng_connector_unpair": "Unpair",
+  "ng_connector_pairing": "Pairing…",
+  "ng_connector_relay_missing": "Relay offline",
+  "ng_connector_relay_missing_hint": "The Ares push relay is not running on the server. Install it with {command}",
+  "@ng_connector_relay_missing_hint": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_connector_this_phone": "This phone receives server push. {received} received, {shown} shown.",
+  "@ng_connector_this_phone": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "shown": {
+        "type": "int"
+      }
+    }
+  },
+"ng_connector_title": "Hermes Mobile connector",
   "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
   "ng_connector_checking": "Checking",
   "ng_connector_paired": "Paired",
   "ng_connector_not_paired": "Not paired",
-  "ng_connector_not_paired_hint": "Installed on the server. Pairing needs a push relay, which the official Nous app supplies; Ares cannot pair it yet.",
+  "ng_connector_not_paired_hint": "Pair this phone to get notifications from the server, even when Ares is closed.",
   "ng_connector_missing": "Not installed",
   "ng_connector_unavailable": "Unavailable",
   "ng_connector_plugin_page": "Plugin page",

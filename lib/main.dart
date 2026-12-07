@@ -37,6 +37,7 @@ import 'core/services/hermes_deeplink.dart';
 import 'core/services/hermes_sign_in.dart';
 import 'core/services/keep_awake.dart';
 import 'core/services/locale_preference.dart';
+import 'core/services/connector_push.dart';
 import 'core/services/mobile_push_service.dart';
 import 'core/services/notification_approval_authority.dart';
 import 'core/services/notification_prefs.dart';
@@ -494,6 +495,8 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
       _onMobilePushChanged();
       _resumeNormalNotificationResponses();
       unawaited(_initializeForegroundNotifications());
+      // After the handler is set: a connector tap that cold-started Ares.
+      unawaited(ConnectorPush.instance.initialize().catchError((Object _) {}));
       final initial = await _notifications.takeInitialNotificationResponse();
       if (initial != null &&
           mounted &&
@@ -563,6 +566,8 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     _keepAlive.onAppLifecycleState(state, hasActiveTurn: _hasActiveTurn);
     if (state == AppLifecycleState.resumed) {
       _keepAwake?.setBackground(false);
+      // A server-push notification tap resumes the activity: route it.
+      unawaited(ConnectorPush.instance.initialize().catchError((Object _) {}));
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _keepAwake?.setBackground(true);

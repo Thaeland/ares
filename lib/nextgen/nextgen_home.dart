@@ -1,6 +1,7 @@
 // Root of the NextGen interface. Picks the gateway in use (or shows the
 // connect screen when there is none), keeps its live connection running and
 // hosts NextGen's own navigator so every screen sees [NgScope].
+import '../core/services/connector_push.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
@@ -915,6 +916,19 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         label,
         'skipped',
         detail: 'the turn was stopped',
+      );
+      return;
+    }
+    if (ConnectorPush.instance.state.value.deliversRepliesFor(
+      gw.connection.id,
+    )) {
+      // hermes-mobile-app-connector pushes this reply from the server, even
+      // when this socket is asleep; one notification, not two.
+      TurnNotificationService.recordAttempt(
+        'reply',
+        label,
+        'skipped',
+        detail: 'server push delivers replies',
       );
       return;
     }

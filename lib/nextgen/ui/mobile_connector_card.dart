@@ -5,24 +5,31 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/services/connection_manager.dart';
+import '../../core/services/connector_push.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/nextgen_theme.dart';
 import 'widgets.dart';
 
-/// Nous's official `hermes-mobile-app-connector` plugin: push alerts via an
-/// APNs/FCM relay when Hermes replies, needs an approval, asks a question or a
-/// cron job delivers. This card reads the server's pairing status over the
-/// authenticated dashboard session and links to the plugin. It never pairs by
-/// itself: pairing needs a push relay URL the official Nous app supplies.
+/// Nous's official `hermes-mobile-app-connector` plugin, delivered to Ares by
+/// the Ares push relay (server/ares-push-relay): push alerts when Hermes
+/// replies, needs an approval, asks a question or a cron job delivers, even
+/// while Ares is closed. The card combines three facts: the connector's
+/// server pairing, the relay's health, and whether this phone holds the keys.
 class NgMobileConnectorCard extends StatefulWidget {
   const NgMobileConnectorCard({
     required this.dashboard,
+    required this.connectionId,
     this.profile,
+    this.push,
     super.key,
   });
 
   final DashboardClient dashboard;
+  final String connectionId;
   final String? profile;
+
+  /// Injectable for tests; defaults to the app-wide instance.
+  final ConnectorPush? push;
 
   static const pluginName = 'hermes-mobile-app-connector';
   static const pluginUrl =
@@ -31,23 +38,34 @@ class NgMobileConnectorCard extends StatefulWidget {
   static const announcementUrl =
       'https://x.com/BkashJosi/status/2129999674946015389';
   static const installCommand = 'hermes plugins install $pluginName';
+  static const relayInstallCommand = 'server/ares-push-relay/install.sh';
 
   @override
   State<NgMobileConnectorCard> createState() => _NgMobileConnectorCardState();
 }
 
-enum _ConnectorState { loading, paired, installedNotPaired, missing, error }
+enum _ConnectorState {
+  loading,
+  paired,
+  notPaired,
+  relayMissing,
+  missing,
+  error,
+}
 
 class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
   _ConnectorState _state = _ConnectorState.loading;
-  String? _relay;
-  String? _source;
   String? _detail;
+  bool _busy = false;
+  String? _actionError;
   int _generation = 0;
+
+  ConnectorPush get _push => widget.push ?? ConnectorPush.instance;
 
   @override
   void initState() {
     super.initState();
+    _push.state.addListener(_onLocal);
     unawaited(_refresh());
   }
 
@@ -55,14 +73,25 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
   void didUpdateWidget(NgMobileConnectorCard old) {
     super.didUpdateWidget(old);
     if (!identical(old.dashboard, widget.dashboard) ||
-        old.profile != widget.profile) {
+        old.profile != widget.profile ||
+        old.connectionId != widget.connectionId) {
       unawaited(_refresh());
     }
   }
 
-  Future<void> _refresh() async {
+  @override
+  void dispose() {
+    _push.state.removeListener(_onLocal);
+    super.dispose();
+  }
+
+  void _onLocal() {
+    if (mounted && !_busy) unawaited(_refresh(quiet: true));
+  }
+
+  Future<void> _refresh({bool quiet = false}) async {
     final generation = ++_generation;
-    if (mounted) setState(() => _state = _ConnectorState.loading);
+    if (mounted && !quiet) setState(() => _state = _ConnectorState.loading);
     try {
       final res = await widget.dashboard.apiRequest(
         'GET',
@@ -77,30 +106,25 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
         setState(() => _state = _ConnectorState.missing);
         return;
       }
-      if (res.statusCode != 200) {
+      if (res.statusCode != 200 || jsonDecode(res.body) is! Map) {
         setState(() {
           _state = _ConnectorState.error;
           _detail = 'HTTP ${res.statusCode}';
         });
         return;
       }
-      final body = jsonDecode(res.body);
-      if (body is! Map) {
-        setState(() {
-          _state = _ConnectorState.error;
-          _detail = 'Unexpected reply';
-        });
-        return;
-      }
-      final paired =
-          body['paired'] == true || body['notifications_ready'] == true;
+      final local = await _push.refresh();
+      final relay = await _push.relayStatus(widget.dashboard);
+      if (!mounted || generation != _generation) return;
       setState(() {
-        _state = paired
-            ? _ConnectorState.paired
-            : _ConnectorState.installedNotPaired;
-        _relay = body['relay_url'] as String?;
-        _source = body['source'] as String?;
         _detail = null;
+        if (local.deliversRepliesFor(widget.connectionId)) {
+          _state = _ConnectorState.paired;
+        } else if (relay == null || relay['relay_running'] != true) {
+          _state = _ConnectorState.relayMissing;
+        } else {
+          _state = _ConnectorState.notPaired;
+        }
       });
     } catch (e) {
       if (!mounted || generation != _generation) return;
@@ -111,15 +135,40 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
     }
   }
 
-  Future<void> _open(String url) async {
-    final uri = Uri.parse(url);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) setState(() => _actionError = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _refresh(quiet: true);
+    }
   }
+
+  Future<void> _pair() => _run(
+    () => _push.pair(
+      dashboard: widget.dashboard,
+      connectionId: widget.connectionId,
+      profile: widget.profile,
+    ),
+  );
+
+  Future<void> _unpair() =>
+      _run(() => _push.unpair(dashboard: widget.dashboard));
+
+  Future<void> _open(String url) =>
+      launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
     final ngL = AppLocalizations.of(context)!;
+    final local = _push.state.value;
     final (
       IconData icon,
       NgTone tone,
@@ -136,15 +185,21 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
         Icons.notifications_active_rounded,
         NgTone.success,
         ngL.ng_connector_paired,
-        _relay == null
-            ? ngL.ng_connector_hint
-            : ngL.ng_connector_relay(_relay!, _source ?? 'pairing'),
+        ngL.ng_connector_this_phone(local.received, local.shown),
       ),
-      _ConnectorState.installedNotPaired => (
+      _ConnectorState.notPaired => (
         Icons.notifications_paused_rounded,
         NgTone.warning,
         ngL.ng_connector_not_paired,
         ngL.ng_connector_not_paired_hint,
+      ),
+      _ConnectorState.relayMissing => (
+        Icons.cloud_off_rounded,
+        NgTone.warning,
+        ngL.ng_connector_relay_missing,
+        ngL.ng_connector_relay_missing_hint(
+          NgMobileConnectorCard.relayInstallCommand,
+        ),
       ),
       _ConnectorState.missing => (
         Icons.extension_off_outlined,
@@ -188,10 +243,40 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
               ),
             ],
           ),
+          if (_actionError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _actionError!,
+              key: const ValueKey('ng-mobile-connector-error'),
+              style: NgType.caption.copyWith(color: c.danger),
+            ),
+          ],
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
+            runSpacing: 4,
             children: [
+              if (_state == _ConnectorState.notPaired)
+                FilledButton.icon(
+                  key: const ValueKey('ng-mobile-connector-pair'),
+                  onPressed: _busy ? null : _pair,
+                  icon: _busy
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.link_rounded, size: 18),
+                  label: Text(
+                    _busy ? ngL.ng_connector_pairing : ngL.ng_connector_pair,
+                  ),
+                ),
+              if (_state == _ConnectorState.paired)
+                OutlinedButton.icon(
+                  key: const ValueKey('ng-mobile-connector-unpair'),
+                  onPressed: _busy ? null : _unpair,
+                  icon: const Icon(Icons.link_off_rounded, size: 18),
+                  label: Text(ngL.ng_connector_unpair),
+                ),
               TextButton.icon(
                 key: const ValueKey('ng-mobile-connector-plugin-link'),
                 onPressed: () => _open(NgMobileConnectorCard.pluginUrl),
@@ -206,7 +291,9 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
               ),
               TextButton.icon(
                 key: const ValueKey('ng-mobile-connector-refresh'),
-                onPressed: _state == _ConnectorState.loading ? null : _refresh,
+                onPressed: _state == _ConnectorState.loading || _busy
+                    ? null
+                    : _refresh,
                 icon: const Icon(Icons.refresh, size: 18),
                 label: Text(ngL.ng_connector_refresh),
               ),

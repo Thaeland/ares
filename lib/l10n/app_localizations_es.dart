@@ -16256,6 +16256,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ng_local_start_without_model => 'Start without a local model';
 
   @override
+  String get ng_connector_pair => 'Pair this phone';
+
+  @override
+  String get ng_connector_unpair => 'Unpair';
+
+  @override
+  String get ng_connector_pairing => 'Pairing…';
+
+  @override
+  String get ng_connector_relay_missing => 'Relay offline';
+
+  @override
+  String ng_connector_relay_missing_hint(String command) {
+    return 'The Ares push relay is not running on the server. Install it with $command';
+  }
+
+  @override
+  String ng_connector_this_phone(int received, int shown) {
+    return 'This phone receives server push. $received received, $shown shown.';
+  }
+
+  @override
   String get ng_connector_title => 'Hermes Mobile connector';
 
   @override
@@ -16273,7 +16295,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ng_connector_not_paired_hint =>
-      'Installed on the server. Pairing needs a push relay, which the official Nous app supplies; Ares cannot pair it yet.';
+      'Pair this phone to get notifications from the server, even when Ares is closed.';
 
   @override
   String get ng_connector_missing => 'Not installed';

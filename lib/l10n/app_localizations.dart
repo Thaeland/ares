@@ -26226,6 +26226,42 @@ abstract class AppLocalizations {
   /// **'Start without a local model'**
   String get ng_local_start_without_model;
 
+  /// No description provided for @ng_connector_pair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair this phone'**
+  String get ng_connector_pair;
+
+  /// No description provided for @ng_connector_unpair.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair'**
+  String get ng_connector_unpair;
+
+  /// No description provided for @ng_connector_pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing…'**
+  String get ng_connector_pairing;
+
+  /// No description provided for @ng_connector_relay_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay offline'**
+  String get ng_connector_relay_missing;
+
+  /// No description provided for @ng_connector_relay_missing_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Ares push relay is not running on the server. Install it with {command}'**
+  String ng_connector_relay_missing_hint(String command);
+
+  /// No description provided for @ng_connector_this_phone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone receives server push. {received} received, {shown} shown.'**
+  String ng_connector_this_phone(int received, int shown);
+
   /// No description provided for @ng_connector_title.
   ///
   /// In en, this message translates to:
@@ -26259,7 +26295,7 @@ abstract class AppLocalizations {
   /// No description provided for @ng_connector_not_paired_hint.
   ///
   /// In en, this message translates to:
-  /// **'Installed on the server. Pairing needs a push relay, which the official Nous app supplies; Ares cannot pair it yet.'**
+  /// **'Pair this phone to get notifications from the server, even when Ares is closed.'**
   String get ng_connector_not_paired_hint;
 
   /// No description provided for @ng_connector_missing.

@@ -941,6 +941,7 @@ class NgNotificationSettings extends StatelessWidget {
                 const SizedBox(height: 10),
                 NgMobileConnectorCard(
                   dashboard: NgScope.of(context).gateway.dashboard,
+                  connectionId: NgScope.of(context).connection.id,
                   profile: NgScope.of(context).connection.gatewayProfile,
                 ),
                 const SizedBox(height: 6),
