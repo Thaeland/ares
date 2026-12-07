@@ -67,7 +67,10 @@ class _OAuthDashboard extends DashboardClient {
   }
 
   @override
-  Future<Map<String, dynamic>> startProviderOAuth(String providerId) async {
+  Future<Map<String, dynamic>> startProviderOAuth(
+    String providerId, {
+    bool mobileBrowserReturn = false,
+  }) async {
     starts++;
     return {
       'session_id': 'return-route-session',

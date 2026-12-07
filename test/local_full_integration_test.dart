@@ -79,8 +79,10 @@ class _Platform implements LocalRuntimePlatform {
   Stream<LocalRuntimeStatus> statusStream() => events.stream;
 
   @override
-  Future<Map<String, Object?>> selectModel({String? modelId}) async =>
-      const {'ok': false, 'errorCode': 'not_implemented'};
+  Future<Map<String, Object?>> selectModel({String? modelId}) async => const {
+    'ok': false,
+    'errorCode': 'not_implemented',
+  };
   @override
   Future<LocalRuntimeStartResult> startRuntime({String? modelId}) async =>
       const LocalRuntimeStartResult(ok: false);
@@ -341,8 +343,8 @@ void main() {
     });
   });
 
-  group('(e) Settings: Local Hermes and Phone use side by side', () {
-    testWidgets('Phone use has its own section after the Local Hermes card', (
+  group('(e) Settings: Local Hermes without the excluded phone UI', () {
+    testWidgets('Local background controls remain and Phone use is absent', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -386,23 +388,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final row = find.byKey(const ValueKey('ng-settings-phone-use'));
-      await tester.scrollUntilVisible(
-        row,
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      final label = find.byWidgetPredicate(
-        (w) => w is NgSectionLabel && w.text == 'Phone use',
-      );
-      expect(label, findsOneWidget);
       final background = find.byKey(
         const ValueKey('ng-settings-local-background'),
       );
+      await tester.scrollUntilVisible(
+        background,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(background, findsOneWidget);
-      final labelY = tester.getTopLeft(label).dy;
-      expect(labelY, greaterThan(tester.getBottomLeft(background).dy));
-      expect(tester.getTopLeft(row).dy, greaterThan(labelY));
+      expect(find.byKey(const ValueKey('ng-settings-phone-use')), findsNothing);
     });
   });
 }

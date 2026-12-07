@@ -78,6 +78,7 @@ SavedConnection _connection() => SavedConnection(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   const authKey = 'tskey-unit-test-secret-value';
   const settings = TailnetConnectionSettings(
     enabled: true,

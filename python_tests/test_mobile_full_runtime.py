@@ -367,7 +367,9 @@ class ModelForegroundOnlyTests(unittest.TestCase):
             backend.load_model.return_value = {"ok": True, "loaded": True, "n_ctx": 2048, "n_threads": 2}
             reloaded = json.loads(runtime_service.ensure_local_model_loaded())
             self.assertTrue(reloaded["ok"])
-            backend.load_model.assert_called_once_with("/m.gguf", n_ctx=2048, n_batch=256, n_threads=2)
+            backend.load_model.assert_called_once_with(
+                "/m.gguf", draft_model_path="", n_ctx=2048, n_batch=256, n_threads=2
+            )
 
     def test_hermes_readiness_is_independent_of_local_model(self) -> None:
         backend = mock.Mock()
