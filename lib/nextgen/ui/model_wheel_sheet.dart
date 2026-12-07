@@ -14,7 +14,9 @@ class _NgModelWheelSheet extends StatefulWidget {
 
 class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     with SingleTickerProviderStateMixin {
-  static const _step = 34 * math.pi / 180;
+  static const _providerStep = 34 * math.pi / 180;
+  static const _modelStep = 46 * math.pi / 180;
+  double get _step => _mode == _WheelMode.models ? _modelStep : _providerStep;
   static const _stageHeight = 250.0;
 
   late final Ticker _ticker;
@@ -373,7 +375,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
           _stageSize = Size(constraints.maxWidth, _stageHeight);
           final cx = _stageSize.width / 2;
           final outer = math.min(150.0, _stageSize.width * 0.39);
-          final iconRadius = outer * 0.835;
+          final iconRadius = _mode == _WheelMode.models
+              ? outer * (1 + 0.58) / 2
+              : outer * 0.835;
           final children = <Widget>[];
           for (var i = 0; i < _count; i++) {
             var relative = i - _position;
@@ -400,10 +404,10 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                 model == widget.chat.model;
             children.add(
               Positioned(
-                left: x - (isProvider ? 36 : 48),
-                top: y - (isProvider ? 32 : 28),
-                width: isProvider ? 72 : 96,
-                height: isProvider ? 64 : 56,
+                left: x - (isProvider ? 36 : 40),
+                top: y - (isProvider ? 32 : 30),
+                width: isProvider ? 72 : 80,
+                height: isProvider ? 64 : 60,
                 child: Semantics(
                   key: ValueKey(
                     isProvider
@@ -428,33 +432,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                                 size: 29,
                               ),
                             )
-                          : Container(
-                              padding: const EdgeInsets.all(5),
-                              decoration: BoxDecoration(
-                                color: active ? c.surface3 : c.surface2,
-                                border: Border.all(
-                                  color: active ? c.accentText : c.stroke,
-                                ),
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  _shortModel(model!, provider.slug),
-                                  textAlign: TextAlign.center,
-                                  softWrap: true,
-                                  overflow: TextOverflow.visible,
-                                  style: NgType.bodySmall.copyWith(
-                                    color: active ? c.text : c.text2,
-                                    fontSize: 10,
-                                    height: 1.05,
-                                    fontWeight: active
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                            ),
+                          : const SizedBox.expand(),
                     ),
                   ),
                 ),
@@ -537,6 +515,15 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                           ? provider.models.indexOf(widget.chat.model ?? '')
                           : -1,
                       visibleRange: _mode == _WheelMode.models ? 1.35 : 2.65,
+                      step: _step,
+                      labels: _mode == _WheelMode.models
+                          ? [
+                              for (final m in provider.models)
+                                _shortModel(m, provider.slug),
+                            ]
+                          : const [],
+                      textColor: c.text,
+                      mutedTextColor: c.text2,
                     ),
                   ),
                   ...children,
@@ -787,6 +774,10 @@ class _RainbowPainter extends CustomPainter {
     required this.colors,
     required this.committed,
     required this.visibleRange,
+    required this.step,
+    required this.labels,
+    required this.textColor,
+    required this.mutedTextColor,
   });
 
   final double position;
@@ -797,7 +788,13 @@ class _RainbowPainter extends CustomPainter {
   final NgColors colors;
   final int committed;
   final double visibleRange;
-  static const _step = 34 * math.pi / 180;
+  final double step;
+  final List<String> labels;
+  final Color textColor;
+  final Color mutedTextColor;
+  double get _step => step;
+  bool get _labelled => labels.isNotEmpty;
+  double get innerRatio => _labelled ? 0.58 : 0.67;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -820,7 +817,7 @@ class _RainbowPainter extends CustomPainter {
           end - start,
         )
         ..arcTo(
-          Rect.fromCircle(center: center, radius: outer * 0.67),
+          Rect.fromCircle(center: center, radius: outer * innerRatio),
           end,
           start - end,
           false,
@@ -843,7 +840,85 @@ class _RainbowPainter extends CustomPainter {
             alpha: opacity,
           ),
       );
+      if (i < labels.length && labels[i].isNotEmpty) {
+        _paintLabel(canvas, labels[i], mid, active, opacity);
+      }
     }
+  }
+
+  void _paintLabel(
+    Canvas canvas,
+    String label,
+    double mid,
+    bool active,
+    double opacity,
+  ) {
+    final parts = _splitLabel(label);
+    final radius = outer * (1 + innerRatio) / 2;
+    final centerPoint = Offset(
+      center.dx + math.cos(mid) * radius,
+      center.dy + math.sin(mid) * radius,
+    );
+    final maxWidth = outer * 0.5;
+    final name = TextPainter(
+      text: TextSpan(
+        text: parts.$1,
+        style: TextStyle(
+          color: (active ? textColor : mutedTextColor).withValues(
+            alpha: opacity,
+          ),
+          fontSize: 11,
+          height: 1.1,
+          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      maxLines: 2,
+      ellipsis: '…',
+    )..layout(maxWidth: maxWidth);
+    final version = parts.$2.isEmpty
+        ? null
+        : (TextPainter(
+            text: TextSpan(
+              text: parts.$2,
+              style: TextStyle(
+                color: mutedTextColor.withValues(alpha: opacity),
+                fontSize: 9.5,
+                height: 1.1,
+              ),
+            ),
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            maxLines: 1,
+            ellipsis: '…',
+          )..layout(maxWidth: maxWidth));
+    final total =
+        name.height + (version?.height ?? 0) + (version == null ? 0 : 2);
+    var top = centerPoint.dy - total / 2;
+    name.paint(canvas, Offset(centerPoint.dx - name.width / 2, top));
+    if (version != null) {
+      top += name.height + 2;
+      version.paint(canvas, Offset(centerPoint.dx - version.width / 2, top));
+    }
+  }
+
+  (String, String) _splitLabel(String label) {
+    final tokens = label.trim().split(RegExp(r'\s+'));
+    if (tokens.length < 2) return (label, '');
+    final versionRe = RegExp(r'^v?\d+(\.\d+)*[a-z]*$', caseSensitive: false);
+    var split = -1;
+    for (var i = 1; i < tokens.length; i++) {
+      if (versionRe.hasMatch(tokens[i])) {
+        split = i;
+        break;
+      }
+    }
+    if (split < 0) return (label, '');
+    return (
+      tokens.sublist(0, split).join(' '),
+      tokens.sublist(split).join(' '),
+    );
   }
 
   @override
@@ -852,6 +927,10 @@ class _RainbowPainter extends CustomPainter {
       old.focus != focus ||
       old.committed != committed ||
       old.visibleRange != visibleRange ||
+      old.step != step ||
+      old.labels != labels ||
+      old.textColor != textColor ||
+      old.mutedTextColor != mutedTextColor ||
       old.colors != colors;
 }
 

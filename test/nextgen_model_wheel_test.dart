@@ -142,7 +142,7 @@ Future<void> _capture(WidgetTester tester, String name) async {
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(const ValueKey('wheel-preview-root')),
     );
-    final image = await boundary.toImage();
+    final image = await boundary.toImage(pixelRatio: 3);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     if (bytes == null) return;
     final file = File('$root/$name.png');
@@ -455,11 +455,12 @@ void main() {
       find.byKey(const ValueKey('ng-wheel-model-anthropic-$_longModel')),
       findsOneWidget,
     );
-    final model = tester.widget<Text>(
-      find.textContaining('very long model name').first,
+    // Model names are painted onto the wedge tiles; the semantics label
+    // carries the full name and the hub pill keeps it readable.
+    final semantics = tester.getSemantics(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-$_longModel')),
     );
-    expect(model.softWrap, isTrue);
-    expect(model.overflow, TextOverflow.visible);
+    expect(semantics.label, _longModel);
     expect(tester.takeException(), isNull);
     await _dispose(tester, opened);
   });
