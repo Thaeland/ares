@@ -80,10 +80,11 @@ only after explicit user confirmation.
   - Size: `10,842,199,232` bytes
   - SHA-256: `ce2f417e7ca77ffd2042bb2b5da385d7d936d0ab7861dcd3637a2bdc5b821c5c`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
-- **mtp-Qwen4-35B-A3B-Q4_0.gguf** (native two-token MTP companion, not Tarkh's DFlash2 `.pack`)
-  - Repository and pinned revision: same as the Qwen4 Tarkh target above
-  - Size: `1,200,983,648` bytes
-  - SHA-256: `65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6`
+- **mtp-Qwen4-35B-A3B-Q4_K.gguf** (updated December 7 native two-token MTP companion, not Tarkh's DFlash2 `.pack`)
+  - Repository: `https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF`
+  - Pinned revision: `400b9113d44de8dfb8541a690aebbeaf8f597d3b`
+  - Size: `1,578,429,920` bytes
+  - SHA-256: `7f8c0bb48b83d2cb25bc97d1106c6d751a8be588ef8dd4a109b18b15e86e33aa`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
 - **MiniCPM5-15B-A2.5B-Q4_K_M.gguf**
   - Repository: `https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF`

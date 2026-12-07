@@ -2,12 +2,12 @@
 
 ## Product behavior
 
-The experimental local-runtime build now offers two allow-listed models:
+The experimental local-runtime build offers four allow-listed models; this document covers the Qwen4 option and its updated MTP companion.
 
 | Model | Capability | Context | Download |
 |---|---|---:|---:|
 | Qwen3 0.6B Q8_0 | **Basic chat only**, zero tools | 2–4K | 639,446,688 bytes |
-| Qwen4 35B A3B Tarkh 96E + native MTP | **Tools enabled**, text only | 65,536 | 12,043,182,880 bytes across two GGUFs |
+| Qwen4 35B A3B Tarkh 96E + updated MTP | **Tools enabled**, text only | 65,536 | 12,420,629,152 bytes across two GGUFs |
 
 Qwen3 remains the default. Selection is persisted, and changing models is blocked while the runtime or a download is active. Starting a different local model updates the managed local default but does not replace a cloud default. The loopback server rejects stale per-chat model IDs that do not match the loaded model, preventing an old Qwen4 tool-enabled pin from running against Qwen3.
 
@@ -18,19 +18,25 @@ Qwen4's setup panel shows:
 - 64K context, tool support, text-only operation, Android 7.0+/ARM64 and CPU thread count;
 - native two-token MTP and the unverified phone speed/thermal/memory-retention status.
 
-Downloads remain explicit, resumable, size-pinned and SHA-256-verified. The target and companion are staged separately and published atomically per file; startup verifies both.
+Downloads remain explicit, resumable, size-pinned and SHA-256-verified. The target and companion are staged separately and published atomically per file; startup verifies both. An explicit Qwen4 download/delete action also removes the catalog-allow-listed superseded Q4_0 draft and its partial/metadata/verification sidecars before the storage preflight.
 
 ## Immutable artifacts
 
-Repository: `RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF`  
-Revision: `862d684cd1fb8bce5a48425a6f4df164539a695e`
+Target repository: `RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF`
+Target revision: `862d684cd1fb8bce5a48425a6f4df164539a695e`
 
 - `Qwen4-35B-A3B-Tarkh-Mobile-96E-Turbo-Q4Core-Q2-PV.gguf`
   - 10,842,199,232 bytes
   - SHA-256 `ce2f417e7ca77ffd2042bb2b5da385d7d936d0ab7861dcd3637a2bdc5b821c5c`
-- `mtp-Qwen4-35B-A3B-Q4_0.gguf`
-  - 1,200,983,648 bytes
-  - SHA-256 `65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6`
+
+Updated MTP repository: `unsloth/Qwen4-35B-A3B-GGUF`
+Updated MTP revision: `400b9113d44de8dfb8541a690aebbeaf8f597d3b`
+
+- `MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf`
+  - 1,578,429,920 bytes
+  - SHA-256 `7f8c0bb48b83d2cb25bc97d1106c6d751a8be588ef8dd4a109b18b15e86e33aa`
+
+This carries Qwen's December 7 updated MTP weights. The main target is unchanged, and Ares retains its bounded two-token draft pending physical-device depth-2/depth-3 benchmarking.
 
 This uses llama.cpp's `COMMON_SPECULATIVE_TYPE_DRAFT_MTP`, not Tarkh's incompatible `qwen4-dflash2-q4.pack`. No DFlash2-pack performance claim is made.
 

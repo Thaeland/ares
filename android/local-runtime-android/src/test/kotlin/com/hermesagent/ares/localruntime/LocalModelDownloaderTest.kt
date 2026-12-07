@@ -383,6 +383,30 @@ class LocalModelDownloaderTest {
     }
 
     @Test
+    fun removesOnlyAllowListedSupersededQwen4DraftFiles() {
+        val paths = LocalRuntimePaths(tempFolder.newFolder("files-superseded-mtp"))
+        val downloader = LocalModelDownloader(paths)
+        val model = LocalRuntimeCatalog.QWEN4_35B_A3B_TARKH_96E
+        paths.modelsDir.mkdirs()
+        val oldName = "mtp-Qwen4-35B-A3B-Q4_0.gguf"
+        val stale = listOf(
+            oldName,
+            "$oldName.part",
+            "$oldName.part.meta.json",
+            "$oldName.verified.sha256",
+        ).map { java.io.File(paths.modelsDir, it).apply { writeText("stale") } }
+        val target = paths.modelFile(model).apply { writeText("target") }
+        val updatedDraft = paths.draftModelFile(model)!!.apply { writeText("updated") }
+        val unrelated = java.io.File(paths.modelsDir, "unrelated.gguf").apply { writeText("keep") }
+
+        assertTrue(downloader.deleteSupersededArtifacts(model))
+        assertTrue(stale.none { it.exists() })
+        assertTrue(target.isFile)
+        assertTrue(updatedDraft.isFile)
+        assertTrue(unrelated.isFile)
+    }
+
+    @Test
     fun refusesNonHttpsUrlWhenLoopbackTestOverrideDisabled() {
         val payload = "hello".toByteArray()
         val paths = LocalRuntimePaths(tempFolder.newFolder("files-https"))

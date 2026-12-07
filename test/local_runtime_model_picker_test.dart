@@ -41,15 +41,15 @@ const _qwen4 = LocalRuntimeModelSpec(
   ramRequirementLabel: '12 GB+',
   recommendedRamLabel: '16 GB recommended',
   accelerationDescription:
-      'Native two-token MTP Q4_0. Phone speed, thermals and Android memory retention are not yet verified.',
+      'Updated December 7 native two-token MTP Q4_K. Phone speed, thermals and Android memory retention are not yet verified.',
   supportsTools: true,
   maxContextLength: 65536,
-  decodeBackend: 'llama.cpp + native MTP Q4_0',
-  totalDownloadBytes: 12043182880,
+  decodeBackend: 'llama.cpp + native MTP Q4_K',
+  totalDownloadBytes: 12420629152,
   recommendedContextLength: 65536,
-  draftFilename: 'mtp-Qwen4-35B-A3B-Q4_0.gguf',
-  draftExpectedBytes: 1200983648,
-  draftExpectedSha256: '65cd136a',
+  draftFilename: 'mtp-Qwen4-35B-A3B-Q4_K.gguf',
+  draftExpectedBytes: 1578429920,
+  draftExpectedSha256: '7f8c0bb4',
 );
 
 const _mini = LocalRuntimeModelSpec(
@@ -253,7 +253,7 @@ void main() {
     expect(find.text('Tools enabled'), findsOneWidget);
     expect(find.text('Basic chat only'), findsNothing);
     expect(find.textContaining('64K context'), findsOneWidget);
-    expect(find.text('llama.cpp + native MTP Q4_0'), findsOneWidget);
+    expect(find.text('llama.cpp + native MTP Q4_K'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('ng-local-device-requirements')),
       findsOneWidget,

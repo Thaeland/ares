@@ -158,6 +158,28 @@ class LocalModelDownloader(
 
     fun isDownloading(): Boolean = active.get() || bundleActive.get()
 
+    /**
+     * Removes only catalog-allow-listed superseded artifacts and their downloader
+     * sidecars. This is invoked by explicit download/delete actions, never by a
+     * status read, and cannot accept a filename from Dart.
+     */
+    fun deleteSupersededArtifacts(model: PinnedLocalModel): Boolean {
+        if (isDownloading()) return false
+        var deleted = true
+        model.supersededArtifactFilenames.forEach { filename ->
+            listOf(
+                File(paths.modelsDir, filename),
+                File(paths.modelsDir, "$filename.part"),
+                File(paths.modelsDir, "$filename.part.meta.json"),
+                File(paths.modelsDir, "$filename.verified.sha256"),
+            ).forEach { file ->
+                deleted = (!file.exists() || file.delete()) && deleted
+            }
+        }
+        lastSnapshot = inspectOnDisk(model)
+        return deleted
+    }
+
     fun pause() {
         pauseRequested.set(true)
         activeConnection.get()?.disconnect()
@@ -176,7 +198,7 @@ class LocalModelDownloader(
     fun deleteInstalled(model: PinnedLocalModel = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0): Boolean {
         if (isDownloading()) return false
         clearPartialFiles(model)
-        var deleted = true
+        var deleted = deleteSupersededArtifacts(model)
         model.downloadTargets().forEach { artifact ->
             paths.modelVerifiedMarker(artifact).delete()
             deleted = (!paths.modelFile(artifact).exists() || paths.modelFile(artifact).delete()) && deleted

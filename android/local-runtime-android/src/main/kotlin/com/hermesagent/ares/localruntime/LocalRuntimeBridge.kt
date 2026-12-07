@@ -469,6 +469,7 @@ class LocalRuntimeBridge(context: Context) {
             postCallback(callback, selection)
             return
         }
+        downloader.deleteSupersededArtifacts(model)
         val preflight = DevicePreflightProbe.probe(appContext, model)
         if (!preflight.supported) {
             postCallback(callback, mapOf("ok" to false, "errorCode" to (preflight.unsupportedReason ?: "unsupported"), "error" to "This device is not supported for local Hermes."))

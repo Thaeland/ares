@@ -40,6 +40,7 @@ data class PinnedLocalModel(
     val draftDownloadUrl: String? = null,
     val draftExpectedBytes: Long = 0L,
     val draftExpectedSha256: String = "",
+    val supersededArtifactFilenames: Set<String> = emptySet(),
 ) {
     val totalDownloadBytes: Long get() = expectedBytes + draftExpectedBytes
     val hasDraftModel: Boolean get() = !draftFilename.isNullOrBlank()
@@ -62,6 +63,7 @@ data class PinnedLocalModel(
             draftDownloadUrl = null,
             draftExpectedBytes = 0L,
             draftExpectedSha256 = "",
+            supersededArtifactFilenames = emptySet(),
         )
     }
 }
@@ -95,8 +97,8 @@ object LocalRuntimeCatalog {
     )
 
     /**
-     * Community Tarkh target plus its llama.cpp-compatible native MTP companion.
-     * This is NOT the Tarkh-only qwen4-dflash2-q4.pack. The MTP Q4_0 GGUF uses
+     * Community Tarkh target plus Qwen's updated December 7 MTP companion.
+     * This is NOT the Tarkh-only qwen4-dflash2-q4.pack. The Q4_K GGUF uses
      * upstream COMMON_SPECULATIVE_TYPE_DRAFT_MTP with a bounded two-token draft.
      */
     val QWEN4_35B_A3B_TARKH_96E = PinnedLocalModel(
@@ -111,23 +113,25 @@ object LocalRuntimeCatalog {
         license = "Apache-2.0",
         // Approximation from the publisher's 60.5 MB FP16 KV measurement at 2048 ctx.
         fp16KvBytesAt4096 = 121_000_000L,
-        // Publisher reports 4.74 GiB active target memory and ~430 MiB active MTP.
-        // Reserve additional room for full embedded Hermes, Flutter and Android.
+        // Publisher reports 4.74 GiB active target memory. The updated Q4_K
+        // companion is larger than the old Q4_0 draft; retain broad headroom for
+        // full embedded Hermes, Flutter and Android rather than equating file size with RSS.
         estimatedMinRuntimeRamBytes = 9_000_000_000L,
         capabilityLabel = "Tools enabled",
-        description = "Experimental tool-capable option with a 64K context and native two-token MTP Q4_0. 11.22 GiB verified download; 12 GB+ RAM minimum, 16 GB recommended. Physical-device speed and memory remain unverified.",
+        description = "Experimental tool-capable option with a 64K context and updated native two-token MTP Q4_K. 11.57 GiB verified download; 12 GB+ RAM minimum, 16 GB recommended. Physical-device speed and memory remain unverified.",
         // ActivityManager reports below a device's marketed 12 GB capacity.
         minimumTotalRamBytes = 11_000_000_000L,
         ramRequirementLabel = "12 GB+",
         recommendedRamLabel = "16 GB recommended",
-        accelerationDescription = "Native two-token MTP Q4_0. Phone speed, thermals and Android memory retention are not yet verified.",
+        accelerationDescription = "Updated December 7 native two-token MTP Q4_K. Phone speed, thermals and Android memory retention are not yet verified.",
         supportsTools = true,
         maxContextLength = 65_536,
-        decodeBackend = "llama.cpp + native MTP Q4_0",
-        draftFilename = "mtp-Qwen4-35B-A3B-Q4_0.gguf",
-        draftDownloadUrl = "https://huggingface.co/RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF/resolve/862d684cd1fb8bce5a48425a6f4df164539a695e/mtp-Qwen4-35B-A3B-Q4_0.gguf",
-        draftExpectedBytes = 1_200_983_648L,
-        draftExpectedSha256 = "65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6",
+        decodeBackend = "llama.cpp + native MTP Q4_K",
+        draftFilename = "mtp-Qwen4-35B-A3B-Q4_K.gguf",
+        draftDownloadUrl = "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/400b9113d44de8dfb8541a690aebbeaf8f597d3b/MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf",
+        draftExpectedBytes = 1_578_429_920L,
+        draftExpectedSha256 = "7f8c0bb48b83d2cb25bc97d1106c6d751a8be588ef8dd4a109b18b15e86e33aa",
+        supersededArtifactFilenames = setOf("mtp-Qwen4-35B-A3B-Q4_0.gguf"),
     )
 
     /** Official OpenBMB Q4_K_M target with its matching native DSpark companion. */

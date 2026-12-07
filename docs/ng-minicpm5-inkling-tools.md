@@ -7,7 +7,7 @@ Ares now has four explicit local options:
 | Option | Tools | Acceleration | RAM gate | Download |
 |---|---|---|---|---|
 | Qwen3 0.6B Q8_0 | Disabled — **Basic chat only** | None | 2 GB+ | 639,446,688 bytes |
-| Qwen4 35B Tarkh 96E | Enabled, 64K | Native two-token MTP Q4_0 | 12 GB+; 16 GB recommended | 12,043,182,880 bytes |
+| Qwen4 35B Tarkh 96E | Enabled, 64K | Updated native two-token MTP Q4_K | 12 GB+; 16 GB recommended | 12,420,629,152 bytes |
 | MiniCPM5 15B A2.5B Q4_K_M | Enabled, 64K | Native two-token DSpark | 16 GB+; 24 GB recommended | 9,978,329,408 bytes |
 | Inkling 2 Mini dondon Q2_K_XXS | Enabled, 64K | Native two-token DSpark | 12 GB+; 16 GB recommended | 6,986,328,640 bytes |
 
