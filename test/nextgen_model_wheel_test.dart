@@ -338,7 +338,7 @@ void main() {
   });
 
   testWidgets(
-    'back swipe returns models to providers, then providers to chat',
+    'a fast right fling spins the wheel and never leaves the picker',
     (tester) async {
       final opened = await _openWheel(tester);
       await tester.tap(
@@ -348,18 +348,17 @@ void main() {
       await _frames(tester, 30);
       expect(find.byKey(const ValueKey('ng-wheel-back')), findsOneWidget);
 
+      // Swipe-right-to-close was removed: the system Back gesture / chevron
+      // is the only way out, so a hard fling must stay on the models level.
       final stage = find.byKey(const ValueKey('ng-wheel-stage'));
       await tester.fling(stage, const Offset(400, 0), 1200);
-      await _frames(tester, 10);
-      expect(
-        find.byKey(const ValueKey('ng-wheel-provider-openai')),
-        findsOneWidget,
-      );
+      await _frames(tester, 40);
+      expect(find.byKey(const ValueKey('ng-wheel-back')), findsOneWidget);
       expect(find.byKey(const ValueKey('ng-model-wheel')), findsOneWidget);
 
       await tester.fling(stage, const Offset(400, 0), 1200);
-      await _frames(tester, 10);
-      expect(find.byKey(const ValueKey('ng-model-wheel')), findsNothing);
+      await _frames(tester, 40);
+      expect(find.byKey(const ValueKey('ng-model-wheel')), findsOneWidget);
       await _dispose(tester, opened);
     },
   );

@@ -466,13 +466,8 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
             onHorizontalDragEnd: (details) {
               _dragging = false;
               final primaryVelocity = details.primaryVelocity ?? 0;
-              // A deliberate right/back swipe leaves models for providers,
-              // then leaves the provider picker for chat. Slower gestures keep
-              // their normal inertial wheel behaviour.
-              if (primaryVelocity > 600) {
-                _backSwipe();
-                return;
-              }
+              // Fast swipes in either direction fling the wheel. Leaving the
+              // picker is the system Back gesture / chevron, not a swipe.
               _velocity = -primaryVelocity / 62;
               if (_velocity.abs() < 0.2) {
                 _target = _position.round().toDouble();
@@ -1117,6 +1112,21 @@ class _NgSpaceThinkingSliderState extends State<_NgSpaceThinkingSlider>
   }
 }
 
+/// Test seam: build the thinking-slider painter at an exact phase so a test
+/// can prove frame t=0 and t=1 are pixel-identical (seamless loop).
+@visibleForTesting
+CustomPainter debugSpaceSliderPainter({
+  required double ratio,
+  required double phase,
+  required NgColors colors,
+}) => _SpaceSliderPainter(
+  ratio: ratio,
+  phase: AlwaysStoppedAnimation<double>(phase),
+  track: colors.surface3,
+  thumb: colors.text,
+  colors: colors,
+);
+
 class _SpaceSliderPainter extends CustomPainter {
   _SpaceSliderPainter({
     required this.ratio,
@@ -1156,7 +1166,7 @@ class _SpaceSliderPainter extends CustomPainter {
     canvas.clipRRect(rrect);
     final dim = Paint()..color = colors.text.withValues(alpha: 0.18);
     for (var i = 0; i < 18; i++) {
-      final x = (_hash(i, 1) * w + t * 6) % w;
+      final x = ((_hash(i, 1) + t) % 1.0) * w;
       final y = _top + 2 + _hash(i, 2) * (_h - 4);
       canvas.drawCircle(Offset(x, y), 0.6, dim);
     }
@@ -1171,24 +1181,31 @@ class _SpaceSliderPainter extends CustomPainter {
       final aw = math.max(active.width, 1.0);
 
       // Base gradient sweep.
+      // Mirror-tiled gradient translated by exactly one mirrored period
+      // (2 * aw) per cycle, so t=0 and t=1 render identically. The line must
+      // be horizontal: a diagonal line's period is along its own axis, so an
+      // x-only shift would never land on a seam-free phase.
+      final shift = -2 * aw * t;
+      final gy = _top + _h / 2;
       canvas.drawRect(
         active,
         Paint()
           ..shader = ui.Gradient.linear(
-            Offset(-aw * t, _top),
-            Offset(aw * (1.4 - t), _top + _h),
+            Offset(shift, gy),
+            Offset(shift + aw, gy),
             [
               Color.lerp(colors.well, colors.accent, 0.38)!,
               colors.accent,
               colors.accentText,
             ],
             const [0, 0.5, 1],
+            TileMode.mirror,
           ),
       );
 
       // Two drifting nebula blobs for depth.
       for (var n = 0; n < 2; n++) {
-        final nx = ((_hash(n, 7) + t * (n == 0 ? 0.25 : -0.18)) % 1.0) * aw;
+        final nx = ((_hash(n, 7) + t * (n == 0 ? 1 : -1)) % 1.0) * aw;
         final ny = _top + _h * (n == 0 ? 0.35 : 0.7);
         canvas.drawCircle(
           Offset(nx, ny),
@@ -1205,9 +1222,11 @@ class _SpaceSliderPainter extends CustomPainter {
       // Near stars streak: trail length grows with effort so Ultra feels
       // like warp and Low like a gentle drift.
       const layers = [
-        (count: 22, speed: 0.35, radius: 0.55, alpha: 0.45, streak: 0.0),
-        (count: 14, speed: 0.9, radius: 0.9, alpha: 0.75, streak: 0.5),
-        (count: 8, speed: 1.8, radius: 1.3, alpha: 0.95, streak: 1.0),
+        // Speeds are whole laps per 10 s cycle so every star returns to its
+        // start exactly at the loop seam.
+        (count: 22, speed: 1.0, radius: 0.55, alpha: 0.45, streak: 0.0),
+        (count: 14, speed: 2.0, radius: 0.9, alpha: 0.75, streak: 0.5),
+        (count: 8, speed: 4.0, radius: 1.3, alpha: 0.95, streak: 1.0),
       ];
       var salt = 10;
       for (final layer in layers) {
@@ -1218,7 +1237,7 @@ class _SpaceSliderPainter extends CustomPainter {
           final y = _top + 2 + _hash(i, salt + 1) * (_h - 4);
           // Twinkle: each star has its own flash phase; near layer flashes
           // harder so some stars visibly pop.
-          final tw = 0.5 + 0.5 * math.sin((t * 6.283 * 3) + seed * 40);
+          final tw = 0.5 + 0.5 * math.sin((t * 2 * math.pi * 3) + seed * 40);
           final a = (layer.alpha * (0.55 + 0.45 * tw)).clamp(0.0, 1.0);
           final star = Paint()..color = colors.text.withValues(alpha: a);
           final r = layer.radius * (0.8 + 0.4 * tw);
@@ -1255,9 +1274,9 @@ class _SpaceSliderPainter extends CustomPainter {
       // Comet: sweeps left→right once per loop, offset so it's not always
       // at the same place as the gradient seam; visible above ~Medium.
       if (ratio > 0.3) {
-        final cp = (t * 1.3 + 0.2) % 1.0;
+        final cp = (t + 0.2) % 1.0;
         final cx = cp * (aw + 40) - 20;
-        final cy = _top + _h * (0.3 + 0.4 * math.sin(cp * 6.283));
+        final cy = _top + _h * (0.3 + 0.4 * math.sin(cp * 2 * math.pi));
         final len = 18 + 30 * ratio;
         canvas.drawLine(
           Offset(cx - len, cy + len * 0.08),
