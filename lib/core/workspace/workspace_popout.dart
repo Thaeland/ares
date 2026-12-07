@@ -161,8 +161,7 @@ Future<void> openWorkspacePopout(
     final connection = owner.connection;
     final nonce = const Uuid().v4();
     final proof = popoutOwnerProof(nonce, connection);
-    bool current() =>
-        owner.current() && matchesPopoutOwner(target, connection);
+    bool current() => owner.current() && matchesPopoutOwner(target, connection);
     if (!current()) throw StateError('Owner changed');
     if (!_openTargets.add(target.key)) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(

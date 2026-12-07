@@ -834,7 +834,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   /// The live session id on the current socket.
   String? runtimeId;
 
-  @override
   String title;
   final List<NgItem> items = [];
   final List<NgQueued> queued = [];
@@ -895,7 +894,6 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     ),
   );
   String? historyError;
-  @override
   String? status;
   String? thinkingFrame;
   String? error;

@@ -116,15 +116,20 @@ enum NgAccent { blue, violet, green, orange, pink, teal }
 
 /// Look-and-feel settings for NextGen, observed by its theme.
 class NextGenLook extends ChangeNotifier {
-  NextGenLook._();
-  static final NextGenLook instance = NextGenLook._();
+  NextGenLook({
+    this.themeMode = ThemeMode.system,
+    this.accent = NgAccent.blue,
+    this.pureBlack = false,
+    this.glow = true,
+  });
+  static final NextGenLook instance = NextGenLook();
 
-  ThemeMode themeMode = ThemeMode.system;
-  NgAccent accent = NgAccent.blue;
-  bool pureBlack = false;
+  ThemeMode themeMode;
+  NgAccent accent;
+  bool pureBlack;
 
   /// Soft coloured light behind the top of each screen.
-  bool glow = true;
+  bool glow;
 
   void _apply(void Function() change) {
     change();

@@ -38,8 +38,6 @@ import 'core/services/hermes_sign_in.dart';
 import 'core/services/keep_awake.dart';
 import 'core/services/locale_preference.dart';
 import 'core/services/mobile_push_service.dart';
-import 'core/services/normal_gateway_application_session.dart'
-    show NormalGatewayChatActivity;
 import 'core/services/notification_approval_authority.dart';
 import 'core/services/notification_prefs.dart';
 import 'core/services/notification_tap_routing.dart';
@@ -49,7 +47,6 @@ import 'core/services/shortcuts_store.dart';
 import 'core/services/text_size_preference.dart';
 import 'core/services/theme_preference.dart';
 import 'core/services/turn_notification_service.dart';
-import 'core/services/verbose_mode_preference.dart';
 import 'core/theme/hermes_theme.dart';
 import 'core/whats_new/whats_new_gate.dart';
 import 'core/widgets/desktop_shortcuts.dart';
@@ -617,7 +614,11 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     _pendingApprovalResponses.clear();
     pending?.call();
     for (final entry in approvals) {
-      _dispatchApprovalToNextGen(entry.route, entry.connection, entry.authority);
+      _dispatchApprovalToNextGen(
+        entry.route,
+        entry.connection,
+        entry.authority,
+      );
     }
   }
 

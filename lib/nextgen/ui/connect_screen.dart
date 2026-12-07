@@ -55,8 +55,6 @@ class NgConnectScreen extends StatefulWidget {
   final bool firstRun;
   final VoidCallback? onCancel;
 
-
-
   @override
   State<NgConnectScreen> createState() => _NgConnectScreenState();
 }

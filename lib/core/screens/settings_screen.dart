@@ -16,16 +16,13 @@ import 'provider_oauth_screen.dart';
 import '../services/config_backup_io.dart';
 import '../services/config_backup_service.dart';
 import '../services/connection_manager.dart';
-import '../services/server_profile_switcher.dart';
 import '../services/auto_speak_replies.dart';
 import '../services/barge_in_preference.dart';
-import '../services/hands_free_preference.dart';
 import '../services/notification_prefs.dart';
 import '../widgets/background_work_settings.dart';
 import '../services/turn_notification_service.dart';
 import '../widgets/config_backup_card.dart';
 import '../widgets/mobile_push_settings.dart';
-import '../widgets/chat_density_settings_card.dart';
 import '../widgets/text_size_settings_card.dart';
 import '../widgets/keep_awake_settings_card.dart';
 import '../widgets/desktop_shortcuts.dart' show desktopShortcutsAvailable;
@@ -33,7 +30,6 @@ import '../widgets/keyboard_shortcuts_settings_card.dart';
 import '../theme/hermes_theme.dart';
 import '../presentation/presentation_settings.dart';
 import '../../main.dart';
-import '../../nextgen/ui/nextgen_scope.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../services/legal_links.dart';
 import '../desktop/desktop_integration_card.dart';
@@ -202,51 +198,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               '${l.appearance_chat_font} ${l.appearance_terminal_font} ${l.appearance_tour_direction_title} ${l.appearance_inline_embeds} ${l.appearance_pet_companion} ${l.appearance_radio} ${l.appearance_replay_tour}',
           builder: (_) => PresentationSettingsPanel(preferences: prefs),
         ),
-        SettingsItem(
-          id: 'classic.chat.density',
-          category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
-          title: (l) => l.chat_density,
-          builder: (_) => ChatDensitySettingsCard(preferences: prefs),
-        ),
-        SettingsItem(
-          id: 'classic.chat.verbose',
-          category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
-          title: (l) => l.verbose_mode,
-          builder: (_) => _VerboseToggle(),
-        ),
-        SettingsItem(
-          id: 'classic.session.sources',
-          category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
-          title: (l) => l.session_sources,
-          builder: (_) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionHeader(context.l10n.session_sources),
-              _SessionSourcesFilter(
-                connectionId: connectionProfileScopeKey(
-                  widget.connection.id,
-                  widget.connection.gatewayProfile,
-                ),
-              ),
-            ],
-          ),
-        ),
         if (!isParkedAutomotive) ...[
           SettingsItem(
             id: 'voice.reply',
             category: SettingsCategory.voice,
             title: (l) => l.voice,
             builder: (_) => _VoicePicker(),
-          ),
-          SettingsItem(
-            id: 'classic.voice.handsfree',
-            category: SettingsCategory.voice,
-            scope: SettingsScope.classic,
-            title: (l) => l.hands_free_settings_title,
-            builder: (_) => const _HandsFreeToggle(),
           ),
           SettingsItem(
             id: 'voice.auto-read',
@@ -483,11 +440,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return result;
   }
 
-  Widget _buildSectionHeader(String title) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(title, style: Theme.of(context).textTheme.titleSmall),
-  );
-
   Widget _infoRow(String label, String value) {
     return Row(
       children: [
@@ -571,69 +523,6 @@ class _AboutCardState extends State<_AboutCard> {
               },
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Toggle for verbose mode — shows tool calls, thinking, and message metadata in chat.
-class _VerboseToggle extends StatefulWidget {
-  @override
-  State<_VerboseToggle> createState() => _VerboseToggleState();
-}
-
-class _VerboseToggleState extends State<_VerboseToggle> {
-  bool _verbose = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() => _verbose = prefs.getBool('verbose_mode') ?? false);
-  }
-
-  Future<void> _set(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('verbose_mode', value);
-    if (mounted) setState(() => _verbose = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: SwitchListTile(
-        title: Text(context.l10n.verbose_mode),
-        subtitle: Text(
-          context.l10n.show_tool_calls_thinking_and_message_metadata,
-        ),
-        secondary: const Icon(Icons.terminal),
-        value: _verbose,
-        onChanged: _set,
-      ),
-    );
-  }
-}
-
-class _HandsFreeToggle extends StatelessWidget {
-  const _HandsFreeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: handsFreeEnabled,
-      builder: (context, enabled, _) => Card(
-        child: SwitchListTile(
-          secondary: const Icon(Icons.record_voice_over_outlined),
-          title: Text(context.l10n.hands_free_settings_title),
-          subtitle: Text(context.l10n.hands_free_settings_subtitle),
-          value: enabled,
-          onChanged: (on) => unawaited(HandsFreePreferenceStore.setEnabled(on)),
         ),
       ),
     );
@@ -821,94 +710,6 @@ class _VoicePickerState extends State<_VoicePicker> {
       ),
       items: items,
       onChanged: _set,
-    );
-  }
-}
-
-/// Checkbox list of session sources. Unchecked sources are filtered
-/// client-side from the fetched session list by `Session.source`.
-class _SessionSourcesFilter extends StatefulWidget {
-  final String connectionId;
-  const _SessionSourcesFilter({required this.connectionId});
-
-  @override
-  State<_SessionSourcesFilter> createState() => _SessionSourcesFilterState();
-}
-
-class _SessionSourcesFilterState extends State<_SessionSourcesFilter> {
-  /// Known session source types. Hermes Gateway persists `session.source` for
-  /// every session. Sources not in this list are always shown (whitelisted).
-  Map<String, String> get _knownSources => {
-    'acp': context.l10n.autonomous_agents,
-    'api_server': context.l10n.external_api_clients,
-    'cli': context.l10n.command_line_chats,
-    'cron': context.l10n.scheduled_tasks,
-    'desktop': context.l10n.desktop_app,
-    'discord': context.l10n.discord_chats,
-    'gateway': context.l10n.gateway_api_access,
-    'mobile': context.l10n.phone_or_tablet,
-    'signal': context.l10n.signal_messages,
-    'slack': context.l10n.slack_chats,
-    'telegram': context.l10n.telegram_messages,
-    'tool': context.l10n.developer_tool_calls,
-    'tui': context.l10n.terminal_sessions,
-    'whatsapp': context.l10n.whatsapp_messages,
-  };
-
-  Set<String> _excluded = {};
-
-  String get _prefsKey => 'excluded_session_sources_${widget.connectionId}';
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _excluded = prefs.getStringList(_prefsKey)?.toSet() ?? {};
-    });
-  }
-
-  Future<void> _toggle(String source, bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      if (enabled) {
-        _excluded.remove(source);
-      } else {
-        _excluded.add(source);
-      }
-    });
-    await prefs.setStringList(_prefsKey, _excluded.toList());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Column(
-        children: _knownSources.entries.map((entry) {
-          final source = entry.key;
-          final label = entry.value;
-          final isVisible = !_excluded.contains(source);
-          return CheckboxListTile(
-            title: Text(label),
-            subtitle: Text(
-              source,
-              style: TextStyle(
-                fontSize: 12,
-                color: HermesTokens.of(context).muted,
-              ),
-            ),
-            value: isVisible,
-            onChanged: (val) => _toggle(source, val ?? true),
-            dense: true,
-            controlAffinity: ListTileControlAffinity.leading,
-          );
-        }).toList(),
-      ),
     );
   }
 }

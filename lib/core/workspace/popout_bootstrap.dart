@@ -263,7 +263,7 @@ Future<Widget> preparePopout(
   // opt-in as the main window.
   await NotificationPrefsStore.load();
   final gateway = NextGenGateway(connection);
-  final api = gateway.sessionApi;
+  final api = gateway.api;
   late Session session;
   try {
     session = await exactPopoutSession(target, api.getSession);
