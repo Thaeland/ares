@@ -13095,7 +13095,14 @@
   "ng_local_memory_low": "Device memory is low; inference may be slow or unloaded by Android.",
   "ng_local_download_model": "Download model (~639 MB)",
   "ng_local_start_without_model": "Start without a local model",
-  "ng_local_download_offline": "Download for offline use ~640 MB",
+  "ng_local_download_offline": "Download for offline use ~{size}",
+  "@ng_local_download_offline": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "ng_local_no_model_installed": "No on-device model installed",
   "ng_local_import_model": "Import GGUF",
   "ng_local_load_model": "Load on-device model",

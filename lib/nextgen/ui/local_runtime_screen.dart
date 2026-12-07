@@ -593,7 +593,11 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                                       ? ngL.ng_local_resume_download
                                       : status.downloadState == 'error'
                                       ? ngL.ng_local_retry_download
-                                      : ngL.ng_local_download_offline,
+                                      : ngL.ng_local_download_offline(
+                                          _formatBytes(
+                                            model?.effectiveDownloadBytes ?? 0,
+                                          ),
+                                        ),
                                 ),
                               ),
                             if (!status.modelInstalled && !status.isDownloading)

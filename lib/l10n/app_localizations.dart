@@ -26229,8 +26229,8 @@ abstract class AppLocalizations {
   /// No description provided for @ng_local_download_offline.
   ///
   /// In en, this message translates to:
-  /// **'Download for offline use ~640 MB'**
-  String get ng_local_download_offline;
+  /// **'Download for offline use ~{size}'**
+  String ng_local_download_offline(String size);
 
   /// No description provided for @ng_local_no_model_installed.
   ///

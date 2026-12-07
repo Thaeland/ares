@@ -16212,7 +16212,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_local_start_without_model => 'Start without a local model';
 
   @override
-  String get ng_local_download_offline => 'Download for offline use ~640 MB';
+  String ng_local_download_offline(String size) {
+    return 'Download for offline use ~$size';
+  }
 
   @override
   String get ng_local_no_model_installed => 'No on-device model installed';

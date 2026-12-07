@@ -20,6 +20,7 @@ import '../../core/services/server_profile_switcher.dart';
 import '../../core/widgets/server_profile_sheet.dart';
 import '../data/connection_check.dart';
 import '../../core/widgets/gateway_wake_controls.dart';
+import '../../core/widgets/tailnet_connection_card.dart';
 import '../../core/widgets/voice_live_controls.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
@@ -456,6 +457,22 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                       ],
                     ),
                   ),
+                  // Embedded Tailscale node controls for this gateway. The card
+                  // self-gates on native support and loopback connections; it
+                  // used to live only in the Classic connection editor.
+                  if (!conn.isLocalDevice) ...[
+                    const SizedBox(height: 12),
+                    NgCard(
+                      key: const ValueKey('ng-settings-tailnet-card'),
+                      child: TailnetConnectionCard(
+                        connection: conn,
+                        connectionManager: scope.connManager,
+                        onConnectionChanged: (updated) {
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    ),
+                  ],
                   ...[
                     NgSectionLabel(ngL.ng_saved_gateways),
                     NgCard(
