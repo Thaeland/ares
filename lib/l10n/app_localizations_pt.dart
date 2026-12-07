@@ -3332,82 +3332,85 @@ class AppLocalizationsPt extends AppLocalizations {
   String get client_certificate_mtls => 'Certificado de cliente (mTLS)';
 
   @override
-  String get tailnet_title => 'Embedded Tailscale';
+  String get tailnet_title => 'Tailscale incorporado';
 
   @override
   String get tailnet_subtitle =>
-      'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.';
+      'Encaminha apenas este anfitrião e porta Hermes guardados através de um nó no processo. Não é utilizada nenhuma VPN Android.';
 
   @override
-  String get tailnet_enable => 'Use embedded Tailscale for this connection';
+  String get tailnet_enable =>
+      'Utilizar Tailscale incorporado para esta ligação';
 
   @override
   String get tailnet_unavailable =>
-      'Native Tailscale support is not present in this build. The connection remains unchanged.';
+      'O suporte nativo do Tailscale não está presente nesta versão. A ligação permanece inalterada.';
 
   @override
-  String get tailnet_auth_key => 'Tailscale auth key';
+  String get tailnet_auth_key => 'Chave de autenticação Tailscale';
 
   @override
   String get tailnet_auth_key_hint =>
-      'Required for first registration; cleared after success';
+      'Necessária para o primeiro registo; limpa após sucesso';
 
   @override
-  String get tailnet_auth_key_masked => 'Auth key stored securely: ';
+  String get tailnet_auth_key_masked =>
+      'Chave de autenticação guardada com segurança: ';
 
   @override
-  String get tailnet_control_url => 'Control URL (optional, for Headscale)';
+  String get tailnet_control_url =>
+      'URL de controlo (opcional, para Headscale)';
 
   @override
   String get tailnet_control_url_hint => 'https://headscale.example';
 
   @override
-  String get tailnet_hostname => 'Tailnet hostname';
+  String get tailnet_hostname => 'Nome de anfitrião Tailnet';
 
   @override
-  String get tailnet_ephemeral => 'Ephemeral node';
+  String get tailnet_ephemeral => 'Nó efémero';
 
   @override
   String get tailnet_ephemeral_hint =>
-      'Remove this node automatically after it goes offline.';
+      'Remover automaticamente este nó após ficar offline.';
 
   @override
-  String get tailnet_status => 'Node status';
+  String get tailnet_status => 'Estado do nó';
 
   @override
-  String get tailnet_retry => 'Retry start';
+  String get tailnet_retry => 'Tentar iniciar novamente';
 
   @override
-  String get tailnet_forget => 'Forget node';
+  String get tailnet_forget => 'Esquecer nó';
 
   @override
-  String get tailnet_forget_title => 'Forget this Tailscale node?';
+  String get tailnet_forget_title => 'Esquecer este nó Tailscale?';
 
   @override
   String get tailnet_forget_body =>
-      'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.';
+      'O Ares irá terminar sessão no nó, fechar o respetivo proxy, desativar esta opção na ligação e apagar a chave de autenticação guardada. O estado reutilizável do nó não pode ser restaurado após terminar sessão.';
 
   @override
-  String get tailnet_forget_confirm => 'Forget node';
+  String get tailnet_forget_confirm => 'Esquecer nó';
 
   @override
-  String get tailnet_cancel => 'Cancel';
+  String get tailnet_cancel => 'Cancelar';
 
   @override
   String get tailnet_acl_guidance =>
-      'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.';
+      'Utilize uma chave de autenticação etiquetada e reutilizável restrita a este dispositivo. A ACL do tailnet deve permitir que este nó aceda apenas ao anfitrião e à porta do Hermes. URL externos, início de sessão no navegador, WebRTC e rádio não são encaminhados.';
 
   @override
   String get tailnet_validation =>
-      'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.';
+      'Verifique o nome de anfitrião, o URL de controlo e a chave de autenticação tskey-. O URL de controlo não pode conter credenciais, consulta nem fragmento.';
 
   @override
   String get tailnet_save_first =>
-      'Save this connection before configuring embedded Tailscale.';
+      'Guarde esta ligação antes de configurar o Tailscale incorporado.';
 
   @override
   String get tailnet_operation_failed =>
-      'The Tailscale settings could not be changed. No direct-network fallback was enabled.';
+      'Não foi possível alterar as definições do Tailscale. Não foi ativado nenhum recurso de rede direta.';
 
   @override
   String get client_certificate_mtls_description =>
@@ -20289,6 +20292,86 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get client_certificate_mtls => 'Certificado de cliente (mTLS)';
+
+  @override
+  String get tailnet_title => 'Tailscale integrado';
+
+  @override
+  String get tailnet_subtitle =>
+      'Encaminha apenas este host e porta do Hermes salvos por um nó no processo. Nenhuma VPN do Android é usada.';
+
+  @override
+  String get tailnet_enable => 'Usar Tailscale integrado nesta conexão';
+
+  @override
+  String get tailnet_unavailable =>
+      'O suporte nativo ao Tailscale não está presente nesta versão. A conexão permanece inalterada.';
+
+  @override
+  String get tailnet_auth_key => 'Chave de autenticação Tailscale';
+
+  @override
+  String get tailnet_auth_key_hint =>
+      'Obrigatória no primeiro registro; apagada após sucesso';
+
+  @override
+  String get tailnet_auth_key_masked =>
+      'Chave de autenticação armazenada com segurança: ';
+
+  @override
+  String get tailnet_control_url =>
+      'URL de controle (opcional, para Headscale)';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'Nome do host Tailnet';
+
+  @override
+  String get tailnet_ephemeral => 'Nó efêmero';
+
+  @override
+  String get tailnet_ephemeral_hint =>
+      'Remover este nó automaticamente quando ele ficar offline.';
+
+  @override
+  String get tailnet_status => 'Status do nó';
+
+  @override
+  String get tailnet_retry => 'Tentar iniciar novamente';
+
+  @override
+  String get tailnet_forget => 'Esquecer nó';
+
+  @override
+  String get tailnet_forget_title => 'Esquecer este nó Tailscale?';
+
+  @override
+  String get tailnet_forget_body =>
+      'O Ares desconectará o nó, fechará seu proxy, desativará esta opção da conexão e apagará a chave de autenticação salva. O estado reutilizável do nó não pode ser restaurado após sair com sucesso.';
+
+  @override
+  String get tailnet_forget_confirm => 'Esquecer nó';
+
+  @override
+  String get tailnet_cancel => 'Cancelar';
+
+  @override
+  String get tailnet_acl_guidance =>
+      'Use uma chave de autenticação com tag e reutilizável restrita a este dispositivo. A ACL da tailnet deve permitir que este nó alcance apenas o host e a porta do Hermes. URLs externas, login no navegador, WebRTC e rádio não são roteados.';
+
+  @override
+  String get tailnet_validation =>
+      'Verifique o nome do host, a URL de controle e a chave tskey-. A URL de controle não pode conter credenciais, consulta ou fragmento.';
+
+  @override
+  String get tailnet_save_first =>
+      'Salve esta conexão antes de configurar o Tailscale integrado.';
+
+  @override
+  String get tailnet_operation_failed =>
+      'Não foi possível alterar as configurações do Tailscale. Nenhum fallback de rede direta foi ativado.';
 
   @override
   String get client_certificate_mtls_description =>

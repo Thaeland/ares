@@ -3242,82 +3242,79 @@ class AppLocalizationsJa extends AppLocalizations {
   String get client_certificate_mtls => 'クライアント証明書（mTLS）';
 
   @override
-  String get tailnet_title => 'Embedded Tailscale';
+  String get tailnet_title => '組み込み Tailscale';
 
   @override
   String get tailnet_subtitle =>
-      'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.';
+      '保存済みのこの Hermes ホストとポートのみをアプリ内ノード経由でルーティングします。Android VPN は使用しません。';
 
   @override
-  String get tailnet_enable => 'Use embedded Tailscale for this connection';
+  String get tailnet_enable => 'この接続に組み込み Tailscale を使用する';
 
   @override
   String get tailnet_unavailable =>
-      'Native Tailscale support is not present in this build. The connection remains unchanged.';
+      'このビルドにはネイティブ Tailscale サポートが含まれていません。接続設定は変更されません。';
 
   @override
-  String get tailnet_auth_key => 'Tailscale auth key';
+  String get tailnet_auth_key => 'Tailscale 認証キー';
 
   @override
-  String get tailnet_auth_key_hint =>
-      'Required for first registration; cleared after success';
+  String get tailnet_auth_key_hint => '初回登録時に必要（成功後に消去されます）';
 
   @override
-  String get tailnet_auth_key_masked => 'Auth key stored securely: ';
+  String get tailnet_auth_key_masked => '安全に保存された認証キー: ';
 
   @override
-  String get tailnet_control_url => 'Control URL (optional, for Headscale)';
+  String get tailnet_control_url => 'コントロール URL（任意、Headscale 用）';
 
   @override
   String get tailnet_control_url_hint => 'https://headscale.example';
 
   @override
-  String get tailnet_hostname => 'Tailnet hostname';
+  String get tailnet_hostname => 'Tailnet ホスト名';
 
   @override
-  String get tailnet_ephemeral => 'Ephemeral node';
+  String get tailnet_ephemeral => 'エフェメラルノード';
 
   @override
-  String get tailnet_ephemeral_hint =>
-      'Remove this node automatically after it goes offline.';
+  String get tailnet_ephemeral_hint => 'オフラインになったらこのノードを自動的に削除します。';
 
   @override
-  String get tailnet_status => 'Node status';
+  String get tailnet_status => 'ノード状態';
 
   @override
-  String get tailnet_retry => 'Retry start';
+  String get tailnet_retry => '起動を再試行';
 
   @override
-  String get tailnet_forget => 'Forget node';
+  String get tailnet_forget => 'ノードを削除';
 
   @override
-  String get tailnet_forget_title => 'Forget this Tailscale node?';
+  String get tailnet_forget_title => 'この Tailscale ノードを削除しますか？';
 
   @override
   String get tailnet_forget_body =>
-      'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.';
+      'Ares はノードからログアウトしてプロキシを閉じ、この接続での利用を無効化し、保存済みの認証キーを消去します。ログアウト完了後は再利用可能なノード状態を復元できません。';
 
   @override
-  String get tailnet_forget_confirm => 'Forget node';
+  String get tailnet_forget_confirm => 'ノードを削除';
 
   @override
-  String get tailnet_cancel => 'Cancel';
+  String get tailnet_cancel => 'キャンセル';
 
   @override
   String get tailnet_acl_guidance =>
-      'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.';
+      'この端末に限定したタグ付きの再利用可能な認証キーを使用してください。tailnet ACL では、このノードが Hermes のホストとポートのみに到達できるよう許可してください。外部 URL、ブラウザーサインイン、WebRTC、ラジオはルーティングされません。';
 
   @override
   String get tailnet_validation =>
-      'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.';
+      'ホスト名、コントロール URL、tskey- 認証キーを確認してください。コントロール URL に資格情報・クエリ・フラグメントを含めることはできません。';
 
   @override
-  String get tailnet_save_first =>
-      'Save this connection before configuring embedded Tailscale.';
+  String get tailnet_save_first => '組み込み Tailscale を設定する前にこの接続を保存してください。';
 
   @override
   String get tailnet_operation_failed =>
-      'The Tailscale settings could not be changed. No direct-network fallback was enabled.';
+      'Tailscale 設定を変更できませんでした。直接ネットワークへのフォールバックは有効化されていません。';
 
   @override
   String get client_certificate_mtls_description =>

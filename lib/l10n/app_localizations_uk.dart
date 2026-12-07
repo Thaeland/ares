@@ -3329,82 +3329,84 @@ class AppLocalizationsUk extends AppLocalizations {
   String get client_certificate_mtls => 'Клієнтський сертифікат (mTLS)';
 
   @override
-  String get tailnet_title => 'Embedded Tailscale';
+  String get tailnet_title => 'Вбудований Tailscale';
 
   @override
   String get tailnet_subtitle =>
-      'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.';
+      'Маршрутизує лише цей збережений хост і порт Hermes через вбудований вузол. VPN Android не використовується.';
 
   @override
-  String get tailnet_enable => 'Use embedded Tailscale for this connection';
+  String get tailnet_enable =>
+      'Використовувати вбудований Tailscale для цього підключення';
 
   @override
   String get tailnet_unavailable =>
-      'Native Tailscale support is not present in this build. The connection remains unchanged.';
+      'Нативна підтримка Tailscale відсутня в цій збірці. Підключення залишилося без змін.';
 
   @override
-  String get tailnet_auth_key => 'Tailscale auth key';
+  String get tailnet_auth_key => 'Ключ авторизації Tailscale';
 
   @override
   String get tailnet_auth_key_hint =>
-      'Required for first registration; cleared after success';
+      'Потрібен для першої реєстрації; очищається після успіху';
 
   @override
-  String get tailnet_auth_key_masked => 'Auth key stored securely: ';
+  String get tailnet_auth_key_masked => 'Ключ авторизації надійно збережено: ';
 
   @override
-  String get tailnet_control_url => 'Control URL (optional, for Headscale)';
+  String get tailnet_control_url =>
+      'URL керування (необов’язково, для Headscale)';
 
   @override
   String get tailnet_control_url_hint => 'https://headscale.example';
 
   @override
-  String get tailnet_hostname => 'Tailnet hostname';
+  String get tailnet_hostname => 'Ім’я хоста Tailnet';
 
   @override
-  String get tailnet_ephemeral => 'Ephemeral node';
+  String get tailnet_ephemeral => 'Ефемерний вузол';
 
   @override
   String get tailnet_ephemeral_hint =>
-      'Remove this node automatically after it goes offline.';
+      'Автоматично видаляти цей вузол після виходу в офлайн.';
 
   @override
-  String get tailnet_status => 'Node status';
+  String get tailnet_status => 'Стан вузла';
 
   @override
-  String get tailnet_retry => 'Retry start';
+  String get tailnet_retry => 'Повторити запуск';
 
   @override
-  String get tailnet_forget => 'Forget node';
+  String get tailnet_forget => 'Забути вузол';
 
   @override
-  String get tailnet_forget_title => 'Forget this Tailscale node?';
+  String get tailnet_forget_title => 'Забути цей вузол Tailscale?';
 
   @override
   String get tailnet_forget_body =>
-      'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.';
+      'Ares вийде з вузла, закриє його проксі, вимкне цю опцію для підключення та зітре збережений ключ авторизації. Повторно використовуваний стан вузла неможливо відновити після успішного виходу.';
 
   @override
-  String get tailnet_forget_confirm => 'Forget node';
+  String get tailnet_forget_confirm => 'Забути вузол';
 
   @override
-  String get tailnet_cancel => 'Cancel';
+  String get tailnet_cancel => 'Скасувати';
 
   @override
   String get tailnet_acl_guidance =>
-      'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.';
+      'Використовуйте багаторазовий ключ авторизації з тегом, обмежений цим пристроєм. ACL tailnet має дозволяти цьому вузлу доступ лише до хоста й порту Hermes. Зовнішні URL, вхід у браузері, WebRTC та радіо не маршрутизуються.';
 
   @override
   String get tailnet_validation =>
-      'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.';
+      'Перевірте ім’я хоста, URL керування та ключ tskey-. URL керування не може містити облікові дані, рядок запиту або фрагмент.';
 
   @override
   String get tailnet_save_first =>
-      'Save this connection before configuring embedded Tailscale.';
+      'Збережіть це підключення перед налаштуванням вбудованого Tailscale.';
 
   @override
   String get tailnet_operation_failed =>
-      'The Tailscale settings could not be changed. No direct-network fallback was enabled.';
+      'Не вдалося змінити налаштування Tailscale. Резервне пряме підключення не вмикалося.';
 
   @override
   String get client_certificate_mtls_description =>

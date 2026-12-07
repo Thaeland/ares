@@ -3194,82 +3194,77 @@ class AppLocalizationsZh extends AppLocalizations {
   String get client_certificate_mtls => '客户端证书（mTLS）';
 
   @override
-  String get tailnet_title => 'Embedded Tailscale';
+  String get tailnet_title => '内置 Tailscale';
 
   @override
   String get tailnet_subtitle =>
-      'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.';
+      '仅通过进程内节点路由此已保存的 Hermes 主机和端口，不使用 Android VPN。';
 
   @override
-  String get tailnet_enable => 'Use embedded Tailscale for this connection';
+  String get tailnet_enable => '为此连接使用内置 Tailscale';
 
   @override
-  String get tailnet_unavailable =>
-      'Native Tailscale support is not present in this build. The connection remains unchanged.';
+  String get tailnet_unavailable => '此版本不包含原生 Tailscale 支持，连接保持不变。';
 
   @override
-  String get tailnet_auth_key => 'Tailscale auth key';
+  String get tailnet_auth_key => 'Tailscale 认证密钥';
 
   @override
-  String get tailnet_auth_key_hint =>
-      'Required for first registration; cleared after success';
+  String get tailnet_auth_key_hint => '首次注册时必填；成功后自动清除';
 
   @override
-  String get tailnet_auth_key_masked => 'Auth key stored securely: ';
+  String get tailnet_auth_key_masked => '已安全保存认证密钥：';
 
   @override
-  String get tailnet_control_url => 'Control URL (optional, for Headscale)';
+  String get tailnet_control_url => '控制 URL（可选，用于 Headscale）';
 
   @override
   String get tailnet_control_url_hint => 'https://headscale.example';
 
   @override
-  String get tailnet_hostname => 'Tailnet hostname';
+  String get tailnet_hostname => 'Tailnet 主机名';
 
   @override
-  String get tailnet_ephemeral => 'Ephemeral node';
+  String get tailnet_ephemeral => '临时节点';
 
   @override
-  String get tailnet_ephemeral_hint =>
-      'Remove this node automatically after it goes offline.';
+  String get tailnet_ephemeral_hint => '离线后自动移除此节点。';
 
   @override
-  String get tailnet_status => 'Node status';
+  String get tailnet_status => '节点状态';
 
   @override
-  String get tailnet_retry => 'Retry start';
+  String get tailnet_retry => '重试启动';
 
   @override
-  String get tailnet_forget => 'Forget node';
+  String get tailnet_forget => '忘记节点';
 
   @override
-  String get tailnet_forget_title => 'Forget this Tailscale node?';
+  String get tailnet_forget_title => '忘记此 Tailscale 节点？';
 
   @override
   String get tailnet_forget_body =>
-      'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.';
+      'Ares 将注销该节点、关闭其代理、停用此连接的开关，并清除已保存的认证密钥。注销成功后无法恢复可复用节点状态。';
 
   @override
-  String get tailnet_forget_confirm => 'Forget node';
+  String get tailnet_forget_confirm => '忘记节点';
 
   @override
-  String get tailnet_cancel => 'Cancel';
+  String get tailnet_cancel => '取消';
 
   @override
   String get tailnet_acl_guidance =>
-      'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.';
+      '请使用限制在此设备的带标签可复用认证密钥。tailnet ACL 必须仅允许此节点访问 Hermes 主机和端口。外部 URL、浏览器登录、WebRTC 和广播不会被路由。';
 
   @override
   String get tailnet_validation =>
-      'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.';
+      '请检查主机名、控制 URL 和 tskey- 认证密钥。控制 URL 不能包含凭据、查询参数或片段。';
 
   @override
-  String get tailnet_save_first =>
-      'Save this connection before configuring embedded Tailscale.';
+  String get tailnet_save_first => '配置内置 Tailscale 前请先保存此连接。';
 
   @override
-  String get tailnet_operation_failed =>
-      'The Tailscale settings could not be changed. No direct-network fallback was enabled.';
+  String get tailnet_operation_failed => '无法更改 Tailscale 设置，未启用直连网络回退。';
 
   @override
   String get client_certificate_mtls_description => '在 HTTPS 代理要求双向 TLS 时提供证书。';
@@ -19115,6 +19110,79 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get client_certificate_mtls => '客户端证书（mTLS）';
+
+  @override
+  String get tailnet_title => '内置 Tailscale';
+
+  @override
+  String get tailnet_subtitle =>
+      '仅通过进程内节点路由此已保存的 Hermes 主机和端口，不使用 Android VPN。';
+
+  @override
+  String get tailnet_enable => '为此连接使用内置 Tailscale';
+
+  @override
+  String get tailnet_unavailable => '此版本不包含原生 Tailscale 支持，连接保持不变。';
+
+  @override
+  String get tailnet_auth_key => 'Tailscale 认证密钥';
+
+  @override
+  String get tailnet_auth_key_hint => '首次注册时必填；成功后自动清除';
+
+  @override
+  String get tailnet_auth_key_masked => '已安全保存认证密钥：';
+
+  @override
+  String get tailnet_control_url => '控制 URL（可选，用于 Headscale）';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'Tailnet 主机名';
+
+  @override
+  String get tailnet_ephemeral => '临时节点';
+
+  @override
+  String get tailnet_ephemeral_hint => '离线后自动移除此节点。';
+
+  @override
+  String get tailnet_status => '节点状态';
+
+  @override
+  String get tailnet_retry => '重试启动';
+
+  @override
+  String get tailnet_forget => '忘记节点';
+
+  @override
+  String get tailnet_forget_title => '忘记此 Tailscale 节点？';
+
+  @override
+  String get tailnet_forget_body =>
+      'Ares 将注销该节点、关闭其代理、停用此连接的开关，并清除已保存的认证密钥。注销成功后无法恢复可复用节点状态。';
+
+  @override
+  String get tailnet_forget_confirm => '忘记节点';
+
+  @override
+  String get tailnet_cancel => '取消';
+
+  @override
+  String get tailnet_acl_guidance =>
+      '请使用限制在此设备的带标签可复用认证密钥。tailnet ACL 必须仅允许此节点访问 Hermes 主机和端口。外部 URL、浏览器登录、WebRTC 和广播不会被路由。';
+
+  @override
+  String get tailnet_validation =>
+      '请检查主机名、控制 URL 和 tskey- 认证密钥。控制 URL 不能包含凭据、查询参数或片段。';
+
+  @override
+  String get tailnet_save_first => '配置内置 Tailscale 前请先保存此连接。';
+
+  @override
+  String get tailnet_operation_failed => '无法更改 Tailscale 设置，未启用直连网络回退。';
 
   @override
   String get client_certificate_mtls_description => '在 HTTPS 代理要求双向 TLS 时提供证书。';
@@ -34967,6 +35035,79 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get client_certificate_mtls => '用戶端憑證（mTLS）';
+
+  @override
+  String get tailnet_title => '內建 Tailscale';
+
+  @override
+  String get tailnet_subtitle =>
+      '僅透過處理程序內節點路由此已儲存的 Hermes 主機與連接埠，不使用 Android VPN。';
+
+  @override
+  String get tailnet_enable => '為此連線使用內建 Tailscale';
+
+  @override
+  String get tailnet_unavailable => '此版本不包含原生 Tailscale 支援，連線保持不變。';
+
+  @override
+  String get tailnet_auth_key => 'Tailscale 驗證金鑰';
+
+  @override
+  String get tailnet_auth_key_hint => '首次註冊時必填；成功後自動清除';
+
+  @override
+  String get tailnet_auth_key_masked => '已安全儲存驗證金鑰：';
+
+  @override
+  String get tailnet_control_url => '控制 URL（選填，用於 Headscale）';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'Tailnet 主機名稱';
+
+  @override
+  String get tailnet_ephemeral => '暫時節點';
+
+  @override
+  String get tailnet_ephemeral_hint => '離線後自動移除此節點。';
+
+  @override
+  String get tailnet_status => '節點狀態';
+
+  @override
+  String get tailnet_retry => '重試啟動';
+
+  @override
+  String get tailnet_forget => '忘記節點';
+
+  @override
+  String get tailnet_forget_title => '忘記此 Tailscale 節點？';
+
+  @override
+  String get tailnet_forget_body =>
+      'Ares 將登出該節點、關閉其代理伺服器、停用此連線的開關，並清除已儲存的驗證金鑰。登出成功後無法還原可重複使用的節點狀態。';
+
+  @override
+  String get tailnet_forget_confirm => '忘記節點';
+
+  @override
+  String get tailnet_cancel => '取消';
+
+  @override
+  String get tailnet_acl_guidance =>
+      '請使用限制在此裝置的帶標籤可重複使用驗證金鑰。tailnet ACL 必須僅允許此節點存取 Hermes 主機與連接埠。外部 URL、瀏覽器登入、WebRTC 與廣播不會經過路由。';
+
+  @override
+  String get tailnet_validation =>
+      '請檢查主機名稱、控制 URL 與 tskey- 驗證金鑰。控制 URL 不能包含憑證、查詢參數或片段。';
+
+  @override
+  String get tailnet_save_first => '設定內建 Tailscale 前請先儲存此連線。';
+
+  @override
+  String get tailnet_operation_failed => '無法變更 Tailscale 設定，未啟用直連網路退回。';
 
   @override
   String get client_certificate_mtls_description =>
