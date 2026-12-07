@@ -97,6 +97,13 @@ void main() {
   late _FakePhone phone;
   late List<Map<String, dynamic>> answers;
 
+  setUpAll(() {
+    // Card text comes from the generated localisations. The first touch of
+    // that large class is JIT-compiled and can outlast the 300 ms approval
+    // timeout below, so warm it once instead of loosening the timeout.
+    PhoneToolRequestBroker.describe('tap', const {'element_id': 'e0'});
+  });
+
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
@@ -229,29 +236,35 @@ void main() {
     expect(value(0)['error'], 'phone_use_unsupported');
   });
 
-  test('on iOS an unsupported category like tap returns phone_unavailable without an approval card', () async {
-    phone.supportedCategoriesOverride = PhoneCategories.iosSupportedSet;
-    phone.settings = _allOn;
-    gateway.debugRequest(req('tap', args: {'element_id': 'e3'}));
-    await settle();
-    expect(owner.request, isNull, reason: 'must not show an approval card');
-    expect(phone.executed, isEmpty);
-    expect(answers, hasLength(1));
-    expect(value(0)['ok'], isFalse);
-    expect(value(0)['error'], 'phone_unavailable');
-    expect(value(0)['message'], isA<String>());
-  });
+  test(
+    'on iOS an unsupported category like tap returns phone_unavailable without an approval card',
+    () async {
+      phone.supportedCategoriesOverride = PhoneCategories.iosSupportedSet;
+      phone.settings = _allOn;
+      gateway.debugRequest(req('tap', args: {'element_id': 'e3'}));
+      await settle();
+      expect(owner.request, isNull, reason: 'must not show an approval card');
+      expect(phone.executed, isEmpty);
+      expect(answers, hasLength(1));
+      expect(value(0)['ok'], isFalse);
+      expect(value(0)['error'], 'phone_unavailable');
+      expect(value(0)['message'], isA<String>());
+    },
+  );
 
-  test('an unanswered approval times out into a refusal, never a hang', () async {
-    gateway.debugRequest(req('open_app', args: {'app': 'Clock'}));
-    await settle();
-    expect(owner.request, isNotNull);
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    await settle();
-    expect(value(0)['error'], 'approval_timeout');
-    expect(owner.request, isNull);
-    expect(phone.executed, isEmpty);
-  });
+  test(
+    'an unanswered approval times out into a refusal, never a hang',
+    () async {
+      gateway.debugRequest(req('open_app', args: {'app': 'Clock'}));
+      await settle();
+      expect(owner.request, isNotNull);
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await settle();
+      expect(value(0)['error'], 'approval_timeout');
+      expect(owner.request, isNull);
+      expect(phone.executed, isEmpty);
+    },
+  );
 
   test('a cancelled request cannot be approved afterwards', () async {
     gateway.debugRequest(req('tap', args: {'element_id': 'e1'}));
@@ -282,7 +295,10 @@ void main() {
     final id = owner.request!.request.id;
     owner.dispose();
     owner = NgChatController(gateway, sessionId: 'stored-own', title: 'Own');
-    expect(await PhoneToolRequestBroker.instance.decide(id, allow: true), isFalse);
+    expect(
+      await PhoneToolRequestBroker.instance.decide(id, allow: true),
+      isFalse,
+    );
     expect(phone.executed, isEmpty);
   });
 
