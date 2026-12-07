@@ -643,6 +643,89 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                       ],
                     ),
                   ),
+                  if (model != null && model.supportsTools) ...[
+                    const SizedBox(height: 12),
+                    NgCard(
+                      key: const ValueKey('ng-qwen4-device-requirements'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.fact_check_outlined, color: c.warning),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Qwen4 device requirements',
+                                style: NgType.heading.copyWith(color: c.text),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          for (final requirement in [
+                            (
+                              Icons.memory_rounded,
+                              'RAM',
+                              '12 GB+ required; 16 GB recommended. This device: ${_formatBytes(caps.totalRamBytes)}.',
+                              caps.memorySufficient,
+                            ),
+                            (
+                              Icons.sd_storage_rounded,
+                              'Free storage',
+                              '${_formatBytes(model.requiredFreeStorageBytes > 0 ? model.requiredFreeStorageBytes : model.effectiveDownloadBytes + 314572800)} required for Qwen4 + MTP + verification headroom. Available: ${_formatBytes(caps.freeStorageBytes)}.',
+                              caps.storageSufficient,
+                            ),
+                            (
+                              Icons.auto_awesome_rounded,
+                              'Runtime',
+                              '${model.maxContextLength} tokens · tools enabled · text only · Android 7.0+ ARM64 · ${caps.recommendedThreads} CPU threads.',
+                              caps.supported,
+                            ),
+                            (
+                              Icons.speed_rounded,
+                              'Acceleration',
+                              'Native two-token MTP Q4_0. Phone speed, thermals and Android memory retention are not yet verified.',
+                              true,
+                            ),
+                          ]) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  requirement.$1,
+                                  size: 18,
+                                  color: requirement.$4 ? c.text2 : c.warning,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        requirement.$2,
+                                        style: NgType.bodySmall.copyWith(
+                                          color: c.text,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        requirement.$3,
+                                        style: NgType.caption.copyWith(
+                                          color: c.text2,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (requirement.$2 != 'Acceleration')
+                              const SizedBox(height: 10),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                   if (visibleError != null && visibleError.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     NgCard(

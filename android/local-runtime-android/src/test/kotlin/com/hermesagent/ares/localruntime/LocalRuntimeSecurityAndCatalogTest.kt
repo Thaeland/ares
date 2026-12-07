@@ -28,6 +28,29 @@ class LocalRuntimeSecurityAndCatalogTest {
     }
 
     @Test
+    fun catalogPinsBasicQwen3AndToolCapableQwen4WithMtpCompanion() {
+        val basic = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
+        val qwen4 = LocalRuntimeCatalog.QWEN4_35B_A3B_TARKH_96E
+        assertEquals(listOf(basic, qwen4), LocalRuntimeCatalog.MODELS)
+        assertEquals(basic, LocalRuntimeCatalog.modelById(null))
+        assertEquals(qwen4, LocalRuntimeCatalog.modelById(qwen4.id))
+        assertFalse(basic.supportsTools)
+        assertEquals("Basic chat only", basic.capabilityLabel)
+        assertTrue(qwen4.supportsTools)
+        assertEquals("Tools enabled", qwen4.capabilityLabel)
+        assertEquals(65_536, qwen4.maxContextLength)
+        assertEquals(65_536, LocalRuntimeCatalog.recommendedContextLength(qwen4, 12_000_000_000L, 4_000_000_000L))
+        assertEquals(10_842_199_232L, qwen4.expectedBytes)
+        assertEquals("ce2f417e7ca77ffd2042bb2b5da385d7d936d0ab7861dcd3637a2bdc5b821c5c", qwen4.expectedSha256)
+        assertEquals(1_200_983_648L, qwen4.draftExpectedBytes)
+        assertEquals("65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6", qwen4.draftExpectedSha256)
+        assertEquals(2, qwen4.downloadTargets().size)
+        assertEquals(qwen4.expectedBytes + qwen4.draftExpectedBytes, qwen4.totalDownloadBytes)
+        assertTrue(qwen4.downloadUrl.contains(qwen4.revision))
+        assertTrue(qwen4.draftDownloadUrl!!.contains(qwen4.revision))
+    }
+
+    @Test
     fun contextLengthDefaultsTo2048OnLowerMemoryAnd4096OnHighMemory() {
         val gib = 1024L * 1024L * 1024L
         // 2.5 GiB emulator / 4 GiB phone -> safe 2048 context.

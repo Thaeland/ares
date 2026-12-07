@@ -18,6 +18,7 @@ from __future__ import annotations
 import hmac
 import http.server
 import json
+import re
 import secrets
 import select
 import socket
@@ -151,8 +152,47 @@ def normalize_openai_messages(raw_messages: Any) -> list[dict[str, Any]]:
             normalized["name"] = str(msg["name"])
         if msg.get("tool_call_id"):
             normalized["tool_call_id"] = str(msg["tool_call_id"])
+        if isinstance(msg.get("tool_calls"), list):
+            normalized["tool_calls"] = msg["tool_calls"]
+        if msg.get("reasoning_content") is not None:
+            normalized["reasoning_content"] = str(msg["reasoning_content"])
         out.append(normalized)
     return out
+
+
+_QWEN_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
+
+
+def parse_qwen_tool_response(text: str, completion_id: str) -> tuple[str, list[dict[str, Any]]]:
+    """Convert Qwen4's templated tool-call blocks to OpenAI response objects.
+
+    Malformed blocks remain ordinary content instead of being turned into a
+    partially valid tool invocation.
+    """
+    matches = list(_QWEN_TOOL_CALL_RE.finditer(text))
+    if not matches:
+        return text, []
+    calls: list[dict[str, Any]] = []
+    for index, match in enumerate(matches):
+        try:
+            payload = json.loads(match.group(1))
+            name = payload.get("name")
+            if not isinstance(name, str) or not name:
+                return text, []
+            arguments = payload.get("arguments", {})
+            if not isinstance(arguments, (dict, list, str)):
+                return text, []
+        except (ValueError, TypeError, AttributeError):
+            return text, []
+        calls.append({
+            "id": f"{completion_id}-tool-{index}",
+            "type": "function",
+            "function": {
+                "name": name,
+                "arguments": arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False),
+            },
+        })
+    return _QWEN_TOOL_CALL_RE.sub("", text).strip(), calls
 
 
 class _ThreadingLoopbackHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
@@ -314,6 +354,20 @@ class LocalLlamaHttpServer:
                     )
                     return
 
+                requested_model = str(body.get("model") or owner.model_id)
+                if requested_model != owner.model_id:
+                    self._send_json(
+                        400,
+                        {
+                            "error": {
+                                "message": f"Requested model '{requested_model}' is not loaded; select {owner.model_id} in Ares.",
+                                "type": "invalid_request_error",
+                                "code": "model_not_loaded",
+                            }
+                        },
+                    )
+                    return
+
                 messages = normalize_openai_messages(body.get("messages"))
                 if not messages:
                     self._send_json(
@@ -354,8 +408,18 @@ class LocalLlamaHttpServer:
                     stops = [str(s) for s in stop_raw if isinstance(s, str) and s]
 
                 measurement_start = time.monotonic()
+                tools = body.get("tools") if isinstance(body.get("tools"), list) else []
+                tools_enabled = bool(tools)
+                template_input: Any = messages
+                if tools_enabled:
+                    template_input = {
+                        "messages": messages,
+                        "tools": tools,
+                        "tool_choice": body.get("tool_choice", "auto"),
+                        "parallel_tool_calls": bool(body.get("parallel_tool_calls", False)),
+                    }
                 begin = owner.backend.begin_generation(
-                    json.dumps(messages, ensure_ascii=False),
+                    json.dumps(template_input, ensure_ascii=False),
                     max_tokens=max_tokens,
                     output_reserve=output_reserve,
                     temperature=temperature,
@@ -391,11 +455,12 @@ class LocalLlamaHttpServer:
 
                 cid = owner._next_completion_id()
                 created = int(time.time())
-                model_name = str(body.get("model") or owner.model_id)
+                model_name = requested_model
                 prompt_tokens = int(begin.get("prompt_tokens", 0))
                 completion_tokens = 0
                 finish_reason = "stop"
                 cancelled = False
+                generated_pieces: list[str] = []
 
                 try:
                     if stream:
@@ -435,6 +500,10 @@ class LocalLlamaHttpServer:
                             if not step.get("ok"):
                                 break
                             text = str(step.get("text") or "")
+                            if text:
+                                generated_pieces.append(text)
+                            if tools_enabled:
+                                text = ""  # never leak tool markup as assistant content
                             completion_tokens = int(step.get("completion_tokens", completion_tokens))
                             observation_sequence += 1
                             numeric_tokens = step.get("completion_tokens")
@@ -462,6 +531,29 @@ class LocalLlamaHttpServer:
                                     break
                             if step.get("done"):
                                 finish_reason = str(step.get("finish_reason") or "stop")
+                                if tools_enabled:
+                                    response_content, response_tool_calls = parse_qwen_tool_response(
+                                        "".join(generated_pieces), cid,
+                                    )
+                                    if response_tool_calls:
+                                        finish_reason = "tool_calls"
+                                    _emit_sse({
+                                        "id": cid,
+                                        "object": "chat.completion.chunk",
+                                        "created": created,
+                                        "model": model_name,
+                                        "choices": [{
+                                            "index": 0,
+                                            "delta": {
+                                                "content": response_content,
+                                                **({"tool_calls": [
+                                                    {**call, "index": index}
+                                                    for index, call in enumerate(response_tool_calls)
+                                                ]} if response_tool_calls else {}),
+                                            },
+                                            "finish_reason": None,
+                                        }],
+                                    })
                                 _emit_sse(
                                     {
                                         "id": cid,
@@ -483,7 +575,6 @@ class LocalLlamaHttpServer:
                                     pass
                                 break
                     else:
-                        pieces: list[str] = []
                         while True:
                             if self._client_disconnected():
                                 owner.backend.cancel()
@@ -503,13 +594,19 @@ class LocalLlamaHttpServer:
                                 return
                             text = str(step.get("text") or "")
                             if text:
-                                pieces.append(text)
+                                generated_pieces.append(text)
                             completion_tokens = int(step.get("completion_tokens", completion_tokens))
                             if step.get("done"):
                                 finish_reason = str(step.get("finish_reason") or "stop")
                                 cancelled = bool(step.get("cancelled", False))
                                 break
 
+                        response_content = "".join(generated_pieces)
+                        response_tool_calls: list[dict[str, Any]] = []
+                        if tools_enabled:
+                            response_content, response_tool_calls = parse_qwen_tool_response(response_content, cid)
+                            if response_tool_calls:
+                                finish_reason = "tool_calls"
                         if not cancelled:
                             self._send_json(
                                 200,
@@ -521,7 +618,11 @@ class LocalLlamaHttpServer:
                                     "choices": [
                                         {
                                             "index": 0,
-                                            "message": {"role": "assistant", "content": "".join(pieces)},
+                                            "message": {
+                                                "role": "assistant",
+                                                "content": response_content,
+                                                **({"tool_calls": response_tool_calls} if response_tool_calls else {}),
+                                            },
                                             "finish_reason": finish_reason,
                                         }
                                     ],

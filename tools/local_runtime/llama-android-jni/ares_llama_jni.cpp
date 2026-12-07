@@ -331,9 +331,20 @@ struct EngineState {
         bool enable_thinking
     ) const {
         common_json parsed = common_json::parse(messages_json);
-        std::vector<common_chat_msg> msgs = common_chat_msgs_parse_oaicompat(parsed);
+        common_json raw_messages = parsed;
+        if (parsed.is_object()) {
+            raw_messages = parsed.at("messages");
+        }
+        std::vector<common_chat_msg> msgs = common_chat_msgs_parse_oaicompat(raw_messages);
         common_chat_templates_inputs inputs;
         inputs.messages = std::move(msgs);
+        if (parsed.is_object() && parsed.contains("tools")) {
+            inputs.tools = common_chat_tools_parse_oaicompat(parsed.at("tools"));
+            if (parsed.contains("tool_choice")) {
+                inputs.tool_choice = common_chat_tool_choice_parse_oaicompat(parsed.at("tool_choice"), inputs.tools);
+            }
+            inputs.parallel_tool_calls = parsed.value("parallel_tool_calls", false);
+        }
         inputs.use_jinja = true;
         inputs.add_generation_prompt = true;
         inputs.enable_thinking = enable_thinking;
@@ -703,8 +714,24 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
                     }
                     return string_to_jbytes(env, json_error("prefill_failed", "llama_process failed during prefill with code " + std::to_string(rc)));
                 }
+                if (st.spec != nullptr && !common_speculative_process(st.spec, st.batch)) {
+                    const bool was_cancelled = st.cancel_requested.load(std::memory_order_acquire);
+                    release_generation_claim();
+                    if (was_cancelled) {
+                        common_json obj = common_json::object();
+                        obj["ok"] = false;
+                        obj["error_code"] = "cancelled";
+                        obj["cancelled"] = true;
+                        return string_to_jbytes(env, obj.dump_safe());
+                    }
+                    return string_to_jbytes(env, json_error("spec_prefill_failed", "Native MTP draft prefill failed"));
+                }
             }
 
+            if (st.spec != nullptr) {
+                common_speculative_begin(st.spec, 0, prompt_tokens);
+            }
+            st.active.spec_prompt_anchor = prompt_tokens;
             st.active.cur_pos = n_prompt;
             st.active.prompt_tokens = n_prompt;
             st.active.completion_tokens = 0;
@@ -727,6 +754,9 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
             ok["rendered_prompt_chars"] = static_cast<int32_t>(rendered_prompt.size());
             ok["supports_enable_thinking"] = supports_thinking;
             ok["enable_thinking"] = (enable_thinking == JNI_TRUE);
+            ok["speculative_enabled"] = st.spec != nullptr;
+            ok["speculative_type"] = st.spec != nullptr ? "draft-mtp" : "";
+            ok["speculative_n_max"] = st.spec_n_max;
             return string_to_jbytes(env, ok.dump_safe());
         }
     } catch (const std::exception & exc) {
@@ -761,6 +791,9 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
         obj["completion_tokens"] = st.active.completion_tokens;
         obj["decode_ms"] = decode_ms;
         obj["total_ms"] = total_ms;
+        obj["speculative_enabled"] = st.spec != nullptr;
+        obj["spec_drafted_tokens"] = st.active.spec_drafted_tokens;
+        obj["spec_accepted_tokens"] = st.active.spec_accepted_tokens;
         return obj.dump_safe();
     };
 
@@ -775,7 +808,8 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
         return string_to_jbytes(env, make_step_json(tail, true, "cancelled", true));
     }
 
-    if (st.active.completion_tokens >= st.active.max_tokens || st.active.cur_pos >= st.active.n_ctx) {
+    if (st.active.completion_tokens >= st.active.max_tokens ||
+        (st.active.cur_pos >= st.active.n_ctx && st.active.spec_ready_tokens.empty())) {
         st.active.finished = true;
         std::string tail = std::move(st.active.pending_utf8);
         st.active.pending_utf8.clear();
@@ -783,6 +817,80 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
     }
 
     const llama_vocab * vocab = llama_model_get_vocab(st.model);
+
+    auto refill_spec_tokens = [&]() -> std::string {
+        if (st.spec == nullptr || !st.active.spec_ready_tokens.empty()) return "";
+        if (st.active.spec_last_tok == LLAMA_TOKEN_NULL) {
+            const llama_token first = common_sampler_sample(st.active.sampler, st.ctx, -1);
+            common_sampler_accept(st.active.sampler, first, true);
+            st.active.spec_last_tok = first;
+            st.active.spec_ready_tokens.push_back(first);
+            return "";
+        }
+        if (st.active.cur_pos >= st.active.n_ctx) return "";
+
+        st.active.spec_draft.clear();
+        const int32_t max_by_ctx = st.active.n_ctx - st.active.cur_pos - 1;
+        const int32_t max_by_gen = st.active.max_tokens - st.active.completion_tokens - 1;
+        const int32_t n_draft = std::max<int32_t>(0, std::min({st.spec_n_max, max_by_ctx, max_by_gen}));
+        if (n_draft > 0) {
+            auto & dp = common_speculative_get_draft_params(st.spec, 0);
+            dp.drafting = true;
+            dp.n_max = n_draft;
+            dp.pos0 = st.active.cur_pos;
+            dp.id_last = st.active.spec_last_tok;
+            dp.prompt = &st.active.spec_prompt_anchor;
+            dp.result = &st.active.spec_draft;
+            dp.result_q = nullptr;
+            common_speculative_draft(st.spec);
+            if (!llama_memory_seq_rm(llama_get_memory(st.ctx_dft), 0, st.active.cur_pos, -1)) {
+                return "spec_draft_rollback_failed";
+            }
+            if (st.cancel_requested.load(std::memory_order_acquire)) return "cancelled";
+        }
+
+        st.batch.clear();
+        st.batch.add(st.active.spec_last_tok, st.active.cur_pos, 0, true);
+        for (size_t i = 0; i < st.active.spec_draft.size(); ++i) {
+            st.batch.add(st.active.spec_draft[i], st.active.cur_pos + 1 + static_cast<int32_t>(i), 0, true);
+        }
+        const int rc = llama_process(st.ctx, LLAMA_PROCESS_TYPE_DECODE, st.batch.get());
+        if (rc != 0) {
+            return st.cancel_requested.load(std::memory_order_acquire) ? "cancelled" : "decode_failed";
+        }
+        if (!common_speculative_process(st.spec, st.batch)) {
+            return st.cancel_requested.load(std::memory_order_acquire) ? "cancelled" : "spec_process_failed";
+        }
+
+        if (st.active.spec_draft.empty()) {
+            const llama_token next = common_sampler_sample(st.active.sampler, st.ctx, 0);
+            common_sampler_accept(st.active.sampler, next, true);
+            st.active.cur_pos += 1;
+            st.active.spec_last_tok = next;
+            st.active.spec_ready_tokens.push_back(next);
+            return "";
+        }
+
+        std::vector<int> idxs(st.active.spec_draft.size() + 1);
+        std::iota(idxs.begin(), idxs.end(), 0);
+        const auto accepted = common_sampler_sample_and_accept_n(
+            st.active.sampler, st.ctx, idxs, st.active.spec_draft);
+        if (accepted.empty()) return "spec_verify_failed";
+        const auto n_accepted = static_cast<uint16_t>(accepted.size() - 1);
+        common_speculative_accept(st.spec, 0, n_accepted);
+        st.active.spec_drafted_tokens += static_cast<int64_t>(st.active.spec_draft.size());
+        st.active.spec_accepted_tokens += static_cast<int64_t>(n_accepted);
+        st.active.cur_pos += static_cast<int32_t>(accepted.size());
+        if (n_accepted < st.active.spec_draft.size()) {
+            if (!llama_memory_seq_rm(llama_get_memory(st.ctx), 0, st.active.cur_pos, -1) ||
+                !llama_memory_seq_rm(llama_get_memory(st.ctx_dft), 0, st.active.cur_pos, -1)) {
+                return "spec_verify_rollback_failed";
+            }
+        }
+        st.active.spec_last_tok = accepted.back();
+        for (const llama_token token : accepted) st.active.spec_ready_tokens.push_back(token);
+        return "";
+    };
 
     // Sample up to 4 tokens in one JNI call only when buffering incomplete multi-byte UTF-8;
     // normally emits 1 token per call for responsive streaming and fast cancellation.
@@ -794,8 +902,31 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
             return string_to_jbytes(env, make_step_json(tail, true, "cancelled", true));
         }
 
-        const llama_token tok = common_sampler_sample(st.active.sampler, st.ctx, -1);
-        common_sampler_accept(st.active.sampler, tok, true);
+        llama_token tok = LLAMA_TOKEN_NULL;
+        if (st.spec != nullptr) {
+            const std::string spec_error = refill_spec_tokens();
+            if (spec_error == "cancelled") {
+                st.active.finished = true;
+                std::string tail = std::move(st.active.pending_utf8);
+                st.active.pending_utf8.clear();
+                return string_to_jbytes(env, make_step_json(tail, true, "cancelled", true));
+            }
+            if (!spec_error.empty()) {
+                st.active.finished = true;
+                return string_to_jbytes(env, json_error(spec_error, "Native MTP speculative decoding failed"));
+            }
+            if (st.active.spec_ready_tokens.empty()) {
+                st.active.finished = true;
+                std::string tail = std::move(st.active.pending_utf8);
+                st.active.pending_utf8.clear();
+                return string_to_jbytes(env, make_step_json(tail, true, "length", false));
+            }
+            tok = st.active.spec_ready_tokens.front();
+            st.active.spec_ready_tokens.pop_front();
+        } else {
+            tok = common_sampler_sample(st.active.sampler, st.ctx, -1);
+            common_sampler_accept(st.active.sampler, tok, true);
+        }
 
         if (llama_vocab_is_eog(vocab, tok)) {
             st.active.finished = true;
@@ -809,7 +940,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
         st.active.completion_tokens += 1;
 
         // Decode this sampled token into KV cache so next step has updated logits.
-        if (st.active.completion_tokens < st.active.max_tokens && st.active.cur_pos < st.active.n_ctx) {
+        if (st.spec == nullptr && st.active.completion_tokens < st.active.max_tokens && st.active.cur_pos < st.active.n_ctx) {
             st.batch.clear();
             st.batch.add(tok, st.active.cur_pos, 0, true);
             const int rc = llama_process(st.ctx, LLAMA_PROCESS_TYPE_DECODE, st.batch.get());
@@ -852,7 +983,7 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
             }
 
             const bool hit_limit = (st.active.completion_tokens >= st.active.max_tokens ||
-                                    st.active.cur_pos >= st.active.n_ctx);
+                                    (st.active.cur_pos >= st.active.n_ctx && st.active.spec_ready_tokens.empty()));
             if (hit_limit) {
                 st.active.finished = true;
                 return string_to_jbytes(env, make_step_json(emitted, true, "length", false));
@@ -860,7 +991,8 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeNextDelta(JNIEnv * env, j
             return string_to_jbytes(env, make_step_json(emitted, false, "", false));
         }
 
-        if (st.active.completion_tokens >= st.active.max_tokens || st.active.cur_pos >= st.active.n_ctx) {
+        if (st.active.completion_tokens >= st.active.max_tokens ||
+        (st.active.cur_pos >= st.active.n_ctx && st.active.spec_ready_tokens.empty())) {
             st.active.finished = true;
             std::string tail = std::move(st.active.pending_utf8);
             st.active.pending_utf8.clear();

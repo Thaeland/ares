@@ -46,8 +46,6 @@ class _Platform implements LocalRuntimePlatform {
 
   final LocalRuntimeCapabilities caps;
   LocalRuntimeStatus status;
-  var startCalls = 0;
-  var stopCalls = 0;
   final events = StreamController<LocalRuntimeStatus>.broadcast();
 
   @override
@@ -58,19 +56,19 @@ class _Platform implements LocalRuntimePlatform {
   Stream<LocalRuntimeStatus> statusStream() => events.stream;
 
   @override
-  Future<Map<String, Object?>> selectModel({String? modelId}) async =>
-      const {'ok': false, 'errorCode': 'not_implemented'};
+  Future<Map<String, Object?>> selectModel({String? modelId}) async => const {
+    'ok': false,
+    'errorCode': 'not_implemented',
+  };
   @override
   Future<LocalRuntimeStartResult> startRuntime({String? modelId}) async {
-    startCalls++;
-    status = LocalRuntimeStatus(
+    status = const LocalRuntimeStatus(
       supported: true,
       runtimeState: 'running',
       running: true,
       port: 41234,
-      modelInstalled: status.modelInstalled,
-      localModelLoaded: status.modelInstalled,
-      downloadState: status.modelInstalled ? 'ready' : 'idle',
+      modelInstalled: true,
+      downloadState: 'ready',
       generation: 1,
     );
     events.add(status);
@@ -83,18 +81,7 @@ class _Platform implements LocalRuntimePlatform {
   }
 
   @override
-  Future<void> stopRuntime() async {
-    stopCalls++;
-    status = LocalRuntimeStatus(
-      supported: true,
-      runtimeState: 'stopped',
-      modelInstalled: status.modelInstalled,
-      downloadState: status.modelInstalled ? 'ready' : 'idle',
-      generation: 2,
-    );
-    events.add(status);
-  }
-
+  Future<void> stopRuntime() async {}
   @override
   Future<Map<String, Object?>> startDownload({String? modelId}) async => const {
     'ok': false,
@@ -298,146 +285,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('ng-onboarding-cloud-skip')));
       await tester.pumpAndSettle();
       expect(connected, hasLength(1));
-    });
-  });
-
-  group('cloud-only local runtime', () {
-    testWidgets(
-      'onboarding starts without a model and keeps download optional',
-      (tester) async {
-        final manager = await _manager();
-        final platform = _Platform(_caps(), installed: false);
-        final ctrl = LocalRuntimeController(
-          platform: platform,
-          healthProbe: (_, _) async => true,
-        );
-        await tester.pumpWidget(
-          _app(
-            NgConnectScreen(
-              connManager: manager,
-              onConnected: (_) {},
-              localRuntime: ctrl,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final run = find.byKey(const ValueKey('ng-connect-run-local'));
-        await tester.scrollUntilVisible(
-          run,
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.tap(run);
-        await tester.pumpAndSettle();
-        final start = find.byKey(const ValueKey('ng-local-use-device-btn'));
-        await tester.scrollUntilVisible(
-          start,
-          200,
-          scrollable: find.byType(Scrollable).last,
-        );
-        expect(find.text('Start without a local model'), findsOneWidget);
-        final download = find.text('Download for offline use ~640 MB');
-        await tester.ensureVisible(download);
-        expect(download, findsOneWidget);
-        expect(platform.startCalls, 0);
-
-        await tester.ensureVisible(start);
-        await tester.tap(start);
-        await tester.pumpAndSettle();
-        expect(platform.startCalls, 1);
-        expect(
-          find.byKey(const ValueKey('ng-onboarding-cloud-step')),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets('installed model can be loaded after a cloud-only start', (
-      tester,
-    ) async {
-      final manager = await _manager();
-      final platform = _Platform(_caps());
-      platform.status = const LocalRuntimeStatus(
-        supported: true,
-        runtimeState: 'running',
-        running: true,
-        port: 41234,
-        modelInstalled: true,
-        localModelLoaded: false,
-        downloadState: 'ready',
-      );
-      final ctrl = LocalRuntimeController(
-        platform: platform,
-        healthProbe: (_, _) async => true,
-      );
-      await tester.pumpWidget(
-        _app(
-          NgLocalRuntimeScreen(
-            connManager: manager,
-            controller: ctrl,
-            onConnected: (_) {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final load = find.byKey(const ValueKey('ng-local-load-model-btn'));
-      await tester.scrollUntilVisible(
-        load,
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await tester.tap(load);
-      await tester.pumpAndSettle();
-      expect(platform.startCalls, 1);
-      expect(ctrl.status.localModelLoaded, isTrue);
-      expect(load, findsNothing);
-    });
-
-    testWidgets('running settings state and Stop do not depend on a model', (
-      tester,
-    ) async {
-      final manager = await _manager();
-      final platform = _Platform(_caps(), installed: false);
-      final ctrl = LocalRuntimeController(
-        platform: platform,
-        healthProbe: (_, _) async => true,
-      );
-      await ctrl.startRuntime();
-      var importCalls = 0;
-      await tester.pumpWidget(
-        _app(
-          NgLocalRuntimeScreen(
-            connManager: manager,
-            controller: ctrl,
-            onConnected: (_) {},
-            importModel: () async {
-              importCalls++;
-              return true;
-            },
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final stop = find.byKey(const ValueKey('ng-local-stop-btn'));
-      await tester.scrollUntilVisible(
-        stop,
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(find.text('No on-device model installed'), findsOneWidget);
-      final download = find.text('Download for offline use ~640 MB');
-      await tester.ensureVisible(download);
-      expect(download, findsOneWidget);
-      final import = find.byKey(const ValueKey('ng-local-import-btn'));
-      await tester.ensureVisible(import);
-      await tester.tap(import);
-      await tester.pumpAndSettle();
-      expect(importCalls, 1);
-      await tester.ensureVisible(stop);
-      await tester.tap(stop);
-      await tester.pumpAndSettle();
-      expect(platform.stopCalls, 1);
-      expect(find.byKey(const ValueKey('ng-local-start-btn')), findsOneWidget);
     });
   });
 

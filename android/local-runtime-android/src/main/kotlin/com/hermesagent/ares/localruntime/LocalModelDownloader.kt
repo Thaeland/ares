@@ -205,6 +205,10 @@ class LocalModelDownloader(
             )
         }
         try {
+            // A new explicit download clears stale terminal requests once. Each
+            // artifact then consumes (rather than blindly erases) any newer request.
+            cancelRequested.set(false)
+            pauseRequested.set(false)
             val targets = model.downloadTargets()
             var completedBytes = 0L
             targets.forEachIndexed { index, artifact ->
@@ -249,8 +253,6 @@ class LocalModelDownloader(
                 errorMessage = "A model download is already in progress.",
             )
         }
-        pauseRequested.set(false)
-        cancelRequested.set(false)
 
         fun emit(s: Snapshot): Snapshot {
             lastSnapshot = s
@@ -259,6 +261,15 @@ class LocalModelDownloader(
         }
 
         try {
+            val pendingCancel = cancelRequested.getAndSet(false)
+            val pendingPause = pauseRequested.getAndSet(false)
+            if (pendingCancel) {
+                clearPartialFiles(model)
+                return emit(Snapshot(State.IDLE, model.id, 0L, model.expectedBytes))
+            }
+            if (pendingPause) {
+                return emit(inspectArtifactOnDisk(model).copy(state = State.PAUSED))
+            }
             paths.modelsDir.mkdirs()
 
             if (verifyInstalledModel(model)) {

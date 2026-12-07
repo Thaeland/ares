@@ -460,6 +460,7 @@ def start_local_hermes(
     apk_path: str = "",
     tmp_dir: str = "",
     draft_model_path: str = "",
+    supports_tools: bool = False,
 ) -> str:
     """Boot private on-device Hermes (network enabled) + embedded llama.cpp JNI on loopback.
 
@@ -549,6 +550,7 @@ def start_local_hermes(
                 local_api_key=llama_srv.token if llama_srv is not None else "",
                 model_id=model_id,
                 context_length=int(model_info.get("n_ctx", safe_ctx)),
+                supports_tools=supports_tools,
                 workspace=workspace,
                 bundled_plugins_root=Path(source_dir) / "ares_plugins",
                 local_model_available=llama_srv is not None,

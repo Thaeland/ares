@@ -29,6 +29,8 @@ class LocalRuntimeModelSpec {
     this.estimatedMinRuntimeRamBytes = 0,
     this.minimumTotalRamBytes = 2000000000,
     this.experimental = true,
+    this.supportsTools = false,
+    this.maxContextLength = 4096,
     this.decodeBackend = 'llama.cpp',
     this.totalDownloadBytes = 0,
     this.requiredFreeStorageBytes = 0,
@@ -55,6 +57,8 @@ class LocalRuntimeModelSpec {
   final int estimatedMinRuntimeRamBytes;
   final int minimumTotalRamBytes;
   final bool experimental;
+  final bool supportsTools;
+  final int maxContextLength;
   final String decodeBackend;
   final int totalDownloadBytes;
   final int requiredFreeStorageBytes;
@@ -83,14 +87,15 @@ class LocalRuntimeModelSpec {
       license: (map['license'] as String?) ?? 'Apache-2.0',
       fp16KvBytesAt4096:
           (map['fp16KvBytesAt4096'] as num?)?.toInt() ?? 469762048,
-      capabilityLabel:
-          (map['capabilityLabel'] as String?) ?? 'Basic chat only',
+      capabilityLabel: (map['capabilityLabel'] as String?) ?? 'Basic chat only',
       description: (map['description'] as String?) ?? '',
       estimatedMinRuntimeRamBytes:
           (map['estimatedMinRuntimeRamBytes'] as num?)?.toInt() ?? 0,
       minimumTotalRamBytes:
           (map['minimumTotalRamBytes'] as num?)?.toInt() ?? 2000000000,
       experimental: map['experimental'] != false,
+      supportsTools: map['supportsTools'] == true,
+      maxContextLength: (map['maxContextLength'] as num?)?.toInt() ?? 4096,
       decodeBackend: (map['decodeBackend'] as String?) ?? 'llama.cpp',
       totalDownloadBytes: (map['totalDownloadBytes'] as num?)?.toInt() ?? 0,
       requiredFreeStorageBytes:

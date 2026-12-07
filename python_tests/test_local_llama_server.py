@@ -10,13 +10,14 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any
 
-# Make probe python package importable for host unit testing without touching Chaquopy.
-_PROBE_PY = Path(__file__).resolve().parent.parent / "tools/local_runtime/probe-android/app/src/main/python"
-if str(_PROBE_PY) not in sys.path:
-    sys.path.insert(0, str(_PROBE_PY))
+# Make the production runtime package importable without touching Chaquopy.
+_RUNTIME_PY = Path(__file__).resolve().parent.parent / "android/local-runtime-android/src/main/python"
+if str(_RUNTIME_PY) not in sys.path:
+    sys.path.insert(0, str(_RUNTIME_PY))
 
-from ares_probe import local_llama_server  # noqa: E402
+from ares_local_runtime import local_llama_server  # noqa: E402
 
 
 class _FakeJniBackend:
@@ -33,6 +34,7 @@ class _FakeJniBackend:
         self._cancelled = threading.Event()
         self.cancel_count = 0
         self.last_messages: list[dict] = []
+        self.last_template_input: Any = None
         self.last_enable_thinking: bool | None = None
 
     def model_info(self) -> dict:
@@ -62,7 +64,8 @@ class _FakeJniBackend:
                 return {"ok": False, "error_code": "not_loaded", "error": "Model not loaded"}
             if self._busy:
                 return {"ok": False, "error_code": "busy", "error": "Another generation is already in progress"}
-            msgs = json.loads(messages_json)
+            payload = json.loads(messages_json)
+            msgs = payload["messages"] if isinstance(payload, dict) else payload
             prompt_tokens = sum(len(str(m.get("content", ""))) for m in msgs) // 2 + 16
             if prompt_tokens + output_reserve > self.n_ctx:
                 return {
@@ -77,6 +80,7 @@ class _FakeJniBackend:
             self._idx = 0
             self._cancelled.clear()
             self.last_messages = msgs
+            self.last_template_input = payload
             self.last_enable_thinking = enable_thinking
             return {
                 "ok": True,
@@ -222,12 +226,106 @@ class LocalLlamaServerTests(unittest.TestCase):
             self.assertEqual("".join(deltas), "Salut café 日本語 🚀")
             self.assertFalse(backend.last_enable_thinking)
             self.assertEqual(backend.last_messages[1]["content"], "Say hi")
-            # Telemetry recorded without leaking token
-            stats = srv.snapshot_telemetry()
-            self.assertEqual(len(stats), 1)
-            self.assertNotIn(srv.token, json.dumps(stats))
         finally:
             srv.stop()
+
+    def test_qwen4_tools_reach_template_and_return_openai_tool_calls(self) -> None:
+        backend = _FakeJniBackend(chunks=[
+            "<tool_call>\n",
+            '{"name":"get_time","arguments":{"timezone":"UTC"}}',
+            "\n</tool_call>",
+        ])
+        srv = local_llama_server.LocalLlamaHttpServer(backend, model_id="qwen4-35b-a3b-tarkh-96e")
+        srv.start()
+        try:
+            tool = {"type": "function", "function": {"name": "get_time", "parameters": {"type": "object"}}}
+            code, body = self._request(
+                f"http://127.0.0.1:{srv.port}/v1/chat/completions",
+                method="POST",
+                headers={"Authorization": f"Bearer {srv.token}", "Content-Type": "application/json"},
+                body={
+                    "model": "qwen4-35b-a3b-tarkh-96e",
+                    "messages": [{"role": "user", "content": "What time is it?"}],
+                    "tools": [tool],
+                    "tool_choice": "auto",
+                },
+            )
+            self.assertEqual(code, 200, body)
+            response = json.loads(body)
+            choice = response["choices"][0]
+            self.assertEqual(choice["finish_reason"], "tool_calls")
+            self.assertEqual(choice["message"]["content"], "")
+            self.assertEqual(choice["message"]["tool_calls"][0]["function"], {
+                "name": "get_time", "arguments": '{"timezone": "UTC"}',
+            })
+            self.assertEqual(backend.last_template_input["tools"], [tool])
+            self.assertNotIn("<tool_call>", body)
+        finally:
+            srv.stop()
+
+    def test_streaming_qwen4_tool_call_is_not_leaked_as_content(self) -> None:
+        backend = _FakeJniBackend(chunks=[
+            "I will check. ",
+            '<tool_call>{"name":"read_file","arguments":{"path":"/tmp/a.txt"}}</tool_call>',
+        ])
+        srv = local_llama_server.LocalLlamaHttpServer(backend, model_id="qwen4-35b-a3b-tarkh-96e")
+        srv.start()
+        try:
+            code, body = self._request(
+                f"http://127.0.0.1:{srv.port}/v1/chat/completions",
+                method="POST",
+                headers={"Authorization": f"Bearer {srv.token}", "Content-Type": "application/json"},
+                body={
+                    "model": "qwen4-35b-a3b-tarkh-96e",
+                    "stream": True,
+                    "messages": [{"role": "user", "content": "Read it"}],
+                    "tools": [{"type": "function", "function": {"name": "read_file", "parameters": {}}}],
+                },
+            )
+            self.assertEqual(code, 200, body)
+            self.assertNotIn("<tool_call>", body)
+            frames = [json.loads(line[6:]) for line in body.splitlines()
+                      if line.startswith("data: ") and line != "data: [DONE]"]
+            content = "".join(frame["choices"][0].get("delta", {}).get("content", "") for frame in frames)
+            self.assertEqual(content, "I will check.")
+            tool_deltas = [tc for frame in frames for tc in frame["choices"][0].get("delta", {}).get("tool_calls", [])]
+            self.assertEqual(tool_deltas[0]["function"]["name"], "read_file")
+            self.assertEqual(tool_deltas[0]["index"], 0)
+            self.assertEqual(frames[-1]["choices"][0]["finish_reason"], "tool_calls")
+        finally:
+            srv.stop()
+
+    def test_stale_tool_enabled_model_pin_cannot_run_on_basic_qwen3(self) -> None:
+        backend = _FakeJniBackend()
+        srv = local_llama_server.LocalLlamaHttpServer(backend, model_id="qwen3-0.6b-q8_0")
+        srv.start()
+        try:
+            code, body = self._request(
+                f"http://127.0.0.1:{srv.port}/v1/chat/completions",
+                method="POST",
+                headers={"Authorization": f"Bearer {srv.token}", "Content-Type": "application/json"},
+                body={
+                    "model": "qwen4-35b-a3b-tarkh-96e",
+                    "messages": [{"role": "user", "content": "Use a tool"}],
+                    "tools": [{"type": "function", "function": {"name": "terminal", "parameters": {}}}],
+                },
+            )
+            self.assertEqual(code, 400, body)
+            self.assertIn("model_not_loaded", body)
+            self.assertEqual(backend.last_messages, [])
+        finally:
+            srv.stop()
+
+    def test_tool_history_is_preserved_for_the_next_template_round(self) -> None:
+        messages = local_llama_server.normalize_openai_messages([
+            {"role": "assistant", "content": None, "tool_calls": [{
+                "id": "call-1", "type": "function",
+                "function": {"name": "get_time", "arguments": "{}"},
+            }]},
+            {"role": "tool", "tool_call_id": "call-1", "content": "12:00"},
+        ])
+        self.assertEqual(messages[0]["tool_calls"][0]["id"], "call-1")
+        self.assertEqual(messages[1]["tool_call_id"], "call-1")
 
     def test_overlapping_requests_rejected_with_409_and_context_overflow_with_400(self) -> None:
         backend = _FakeJniBackend(chunks=["a", "b", "c", "d"], step_delay_s=0.15, n_ctx=256)

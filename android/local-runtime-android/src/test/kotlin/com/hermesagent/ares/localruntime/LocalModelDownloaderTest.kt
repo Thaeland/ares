@@ -312,6 +312,77 @@ class LocalModelDownloaderTest {
     }
 
     @Test
+    fun downloadsAndVerifiesTargetAndMtpCompanionAsOneResumableBundle() {
+        val targetPayload = ByteArray(32 * 1024) { (it % 239).toByte() }
+        val draftPayload = ByteArray(16 * 1024) { ((it * 3) % 241).toByte() }
+        LoopbackHttpTestServer { _, _ ->
+            LoopbackHttpTestServer.HttpResponseSpec(200, body = targetPayload)
+        }.use { targetServer ->
+            LoopbackHttpTestServer { _, _ ->
+                LoopbackHttpTestServer.HttpResponseSpec(200, body = draftPayload)
+            }.use { draftServer ->
+                val paths = LocalRuntimePaths(tempFolder.newFolder("files-mtp-bundle"))
+                val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
+                val base = makeModel(targetPayload, "http://127.0.0.1:${targetServer.port}/target.gguf")
+                val model = base.copy(
+                    draftFilename = "draft.gguf",
+                    draftDownloadUrl = "http://127.0.0.1:${draftServer.port}/draft.gguf",
+                    draftExpectedBytes = draftPayload.size.toLong(),
+                    draftExpectedSha256 = sha256Hex(draftPayload),
+                )
+                val progress = mutableListOf<LocalModelDownloader.Snapshot>()
+                val result = downloader.downloadBlocking(model) { progress.add(it) }
+                assertEquals(LocalModelDownloader.State.READY, result.state)
+                assertEquals(model.totalDownloadBytes, result.totalBytes)
+                assertEquals(model.totalDownloadBytes, result.downloadedBytes)
+                assertTrue(progress.all { it.totalBytes == model.totalDownloadBytes })
+                assertTrue(downloader.verifyInstalledModel(model))
+                assertTrue(paths.modelFile(model).readBytes().contentEquals(targetPayload))
+                assertTrue(paths.draftModelFile(model)!!.readBytes().contentEquals(draftPayload))
+                assertTrue(downloader.deleteInstalled(model))
+                assertFalse(paths.modelFile(model).exists())
+                assertFalse(paths.draftModelFile(model)!!.exists())
+            }
+        }
+    }
+
+    @Test
+    fun cancelBetweenTargetAndMtpCompanionIsNotSwallowed() {
+        val targetPayload = ByteArray(4096) { 7 }
+        val draftPayload = ByteArray(4096) { 9 }
+        LoopbackHttpTestServer { _, _ ->
+            LoopbackHttpTestServer.HttpResponseSpec(200, body = targetPayload)
+        }.use { targetServer ->
+            LoopbackHttpTestServer { _, _ ->
+                LoopbackHttpTestServer.HttpResponseSpec(200, body = draftPayload)
+            }.use { draftServer ->
+                val paths = LocalRuntimePaths(tempFolder.newFolder("files-cancel-between"))
+                val downloader = LocalModelDownloader(paths, allowLoopbackHttpForTests = true)
+                val base = makeModel(targetPayload, "http://127.0.0.1:${targetServer.port}/target.gguf")
+                val model = base.copy(
+                    draftFilename = "draft.gguf",
+                    draftDownloadUrl = "http://127.0.0.1:${draftServer.port}/draft.gguf",
+                    draftExpectedBytes = draftPayload.size.toLong(),
+                    draftExpectedSha256 = sha256Hex(draftPayload),
+                )
+                var cancelled = false
+                val result = downloader.downloadBlocking(model) { snapshot ->
+                    if (!cancelled && snapshot.state == LocalModelDownloader.State.READY &&
+                        snapshot.downloadedBytes == model.expectedBytes) {
+                        cancelled = true
+                        downloader.cancel(model)
+                    }
+                }
+                assertTrue(cancelled)
+                assertEquals(LocalModelDownloader.State.IDLE, result.state)
+                assertTrue(paths.modelFile(model).isFile)
+                assertFalse(paths.draftModelFile(model)!!.exists())
+                assertEquals(0, draftServer.requestCount)
+            }
+        }
+    }
+
+    @Test
     fun refusesNonHttpsUrlWhenLoopbackTestOverrideDisabled() {
         val payload = "hello".toByteArray()
         val paths = LocalRuntimePaths(tempFolder.newFolder("files-https"))

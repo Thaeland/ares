@@ -158,6 +158,7 @@ class LocalRuntimeService : Service() {
                     appInfo.sourceDir ?: "",
                     tmpDir.absolutePath,
                     paths.draftModelFile(model)?.absolutePath ?: "",
+                    model.supportsTools,
                 ).toString()
             }
 

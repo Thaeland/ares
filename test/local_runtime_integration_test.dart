@@ -102,8 +102,10 @@ class _FakeLocalRuntimePlatform implements LocalRuntimePlatform {
   Stream<LocalRuntimeStatus> statusStream() => statusEvents.stream;
 
   @override
-  Future<Map<String, Object?>> selectModel({String? modelId}) async =>
-      const {'ok': false, 'errorCode': 'not_implemented'};
+  Future<Map<String, Object?>> selectModel({String? modelId}) async => const {
+    'ok': false,
+    'errorCode': 'not_implemented',
+  };
 
   @override
   Future<Map<String, Object?>> startDownload({String? modelId}) async {

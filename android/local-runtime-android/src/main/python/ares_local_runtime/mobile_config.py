@@ -75,19 +75,20 @@ def _ensure_map(parent: MutableMapping[str, Any], key: str, factory) -> MutableM
 
 
 def _merge_local_model_gate(cfg: MutableMapping[str, Any], *, model_id: str, context_length: int,
-                            previous_context_length: Any, map_factory) -> None:
-    """Declare the on-device model tool-less with its real window (fork ``agent/model_tool_gate.py``).
+                            supports_tools: bool, previous_context_length: Any, map_factory) -> None:
+    """Declare the selected on-device model's tool capability and real window.
 
-    ``model_overrides.ares-local.<model>`` carries ``supports_tools: false`` + ``context_window``, so a
-    chat on the local model runs with ``tools=[]`` (and the embedded small-context floor) while every
-    toolset stays enabled for cloud chats. ``model.context_length`` describes the *default* model only,
-    so it is pinned while the default is the on-device model, and a stale value Ares wrote earlier
+    Qwen3 carries ``supports_tools: false`` and uses the embedded zero-tool floor;
+    Qwen4 carries ``supports_tools: true`` with its 64K tool-capable window. Cloud
+    models retain the profile's normal tool surface in either case.
+    ``model.context_length`` describes the *default* model only, so it is pinned
+    while the default is the on-device model, and a stale value Ares wrote earlier
     (equal to the previous managed window) is removed once the user picks a cloud default.
     """
     overrides = _ensure_map(cfg, "model_overrides", map_factory)
     per_provider = _ensure_map(overrides, MANAGED_PROVIDER_KEY, map_factory)
     entry = _ensure_map(per_provider, model_id, map_factory)
-    entry["supports_tools"] = False
+    entry["supports_tools"] = bool(supports_tools)
     entry["context_window"] = int(context_length)
 
     model = cfg.get("model")
@@ -120,6 +121,7 @@ def _enable_plugins(cfg: MutableMapping[str, Any], names: list[str], map_factory
 
 def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url: str, local_api_key: str,
                          model_id: str, context_length: int, workspace: str,
+                         supports_tools: bool = False,
                          map_factory=dict, enable_plugins: list[str] | None = None,
                          local_model_available: bool = True,
                          ) -> tuple[MutableMapping[str, Any], dict[str, Any]]:
@@ -181,7 +183,8 @@ def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url
     _ensure_map(cfg, "local_runtime", map_factory)["enabled"] = False
     if local_model_available:
         _merge_local_model_gate(cfg, model_id=model_id, context_length=context_length,
-                                previous_context_length=previous_ctx, map_factory=map_factory)
+                                supports_tools=supports_tools, previous_context_length=previous_ctx,
+                                map_factory=map_factory)
     _enable_plugins(cfg, list(enable_plugins or []), map_factory)
 
     raw_model = cfg.get("model")
@@ -283,7 +286,7 @@ def install_bundled_plugins(home: Path | str, bundled_root: Path | str | None) -
 
 
 def write_runtime_config(home: Path | str, *, local_base_url: str, local_api_key: str, model_id: str,
-                         context_length: int, workspace: Path | str,
+                         context_length: int, workspace: Path | str, supports_tools: bool = False,
                          bundled_plugins_root: Path | str | None = None,
                          local_model_available: bool = True) -> dict[str, Any]:
     """Create ``$HERMES_HOME/config.yaml`` on first run, else merge only the managed keys.
@@ -322,7 +325,8 @@ def write_runtime_config(home: Path | str, *, local_base_url: str, local_api_key
 
     cfg, info = merge_managed_config(existing, local_base_url=local_base_url, local_api_key=local_api_key,
                                      model_id=model_id, context_length=context_length,
-                                     workspace=str(workspace), map_factory=CommentedMap,
+                                     workspace=str(workspace), supports_tools=supports_tools,
+                                     map_factory=CommentedMap,
                                      enable_plugins=bundled, local_model_available=local_model_available)
     buf = StringIO()
     y.dump(cfg, buf)

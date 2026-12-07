@@ -2,7 +2,7 @@
 
 This optional Android ARM64 (`arm64-v8a`) experimental debug build (`com.hermesagent.ares.localdebug`)
 packages an on-device Hermes Python runtime and embedded `llama.cpp` JNI inference library.
-No GGUF model weights are bundled in the APK or repository; the pinned model is downloaded
+No GGUF model weights are bundled in the APK or repository; pinned model artifacts are downloaded
 only after explicit user confirmation.
 
 ## Bundled Runtime Components
@@ -73,4 +73,15 @@ only after explicit user confirmation.
   - Pinned revision: `23749fefcc72300e3a2ad315e1317431b06b590a`
   - Size: `639,446,688` bytes
   - SHA-256: `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **Qwen4-35B-A3B-Tarkh-Mobile-96E-Turbo-Q4Core-Q2-PV.gguf**
+  - Repository: `https://huggingface.co/RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF`
+  - Pinned revision: `862d684cd1fb8bce5a48425a6f4df164539a695e`
+  - Size: `10,842,199,232` bytes
+  - SHA-256: `ce2f417e7ca77ffd2042bb2b5da385d7d936d0ab7861dcd3637a2bdc5b821c5c`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **mtp-Qwen4-35B-A3B-Q4_0.gguf** (native two-token MTP companion, not Tarkh's DFlash2 `.pack`)
+  - Repository and pinned revision: same as the Qwen4 Tarkh target above
+  - Size: `1,200,983,648` bytes
+  - SHA-256: `65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
