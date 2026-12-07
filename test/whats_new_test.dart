@@ -123,7 +123,7 @@ void main() {
   });
 
   test(
-    '5.0.6 packaging notes apply only to Android; 5.1.0 phone use only to Android and iOS',
+    '5.0.6 packaging notes apply only to Android; 5.1.0 phone use splits Android and iOS notes',
     () async {
       final prefs = await _prefs({
         ..._upgraded,
@@ -138,12 +138,18 @@ void main() {
         );
         final note510 = pending.first;
         final texts = [for (final item in note510.items) item.text(en)];
-        final isMobile =
-            platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+        final isAndroid = platform == TargetPlatform.android;
+        final isIos = platform == TargetPlatform.iOS;
+        final isMobile = isAndroid || isIos;
         expect(note510.items, hasLength(isMobile ? 5 : 4), reason: '$platform');
         expect(
           texts.contains(en.whats_new_510_phone_use),
-          isMobile,
+          isAndroid,
+          reason: '$platform',
+        );
+        expect(
+          texts.contains(en.whats_new_510_phone_use_ios),
+          isIos,
           reason: '$platform',
         );
       }

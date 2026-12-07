@@ -16084,6 +16084,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Telefonnutzung: Mit Ihrer Erlaubnis kann Hermes den Bildschirm lesen, tippen und schreiben, Kalender und Kontakte prüfen sowie Nachrichten entwerfen – mit Bestätigung für jede sensible Aktion.';
 
   @override
+  String get whats_new_510_phone_use_ios =>
+      'Telefonnutzung: Mit Ihrer Erlaubnis kann Hermes Kalender und Kontakte prüfen, Ihren Standort nutzen, Links und Apps öffnen sowie Nachrichten und Anrufe entwerfen – mit Bestätigung für jede sensible Aktion.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Die Play-Version für Smartphones enthält keine Android Auto-Unterstützung mehr.';
 

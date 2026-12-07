@@ -15441,6 +15441,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '휴대폰 사용: 사용자의 허용을 받아 Hermes가 화면을 읽고, 탭하고 입력하며, 캘린더와 연락처를 확인하고 메시지 초안을 작성할 수 있습니다. 민감한 작업마다 승인을 요청합니다.';
 
   @override
+  String get whats_new_510_phone_use_ios =>
+      '휴대폰 사용: 사용자의 허용을 받아 Hermes가 캘린더와 연락처를 확인하고, 위치를 사용하며, 링크와 앱을 열고 메시지 및 통화 초안을 작성할 수 있습니다. 민감한 작업마다 승인을 요청합니다.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Play 휴대전화 버전에서 Android Auto 지원을 제거했습니다.';
 

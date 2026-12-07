@@ -15134,6 +15134,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '手机操控：经你授权后，Hermes 可以读取屏幕、点击和输入文字、查看日历和联系人并起草消息，每项敏感操作都会先征求你的批准。';
 
   @override
+  String get whats_new_510_phone_use_ios =>
+      '手机操控：经你授权后，Hermes 可以查看日历和联系人、使用你的位置、打开链接和应用并起草消息和通话草稿，每项敏感操作都会先征求你的批准。';
+
+  @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
 
   @override
@@ -30973,6 +30977,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_510_phone_use =>
       '手机操控：经你授权后，Hermes 可以读取屏幕、点击和输入文字、查看日历和联系人并起草消息，每项敏感操作都会先征求你的批准。';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      '手机操控：经你授权后，Hermes 可以查看日历和联系人、使用你的位置、打开链接和应用并起草消息和通话草稿，每项敏感操作都会先征求你的批准。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手机版不再包含 Android Auto 支持。';
@@ -46822,6 +46830,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_510_phone_use =>
       '手機操控：經你授權後，Hermes 可以讀取螢幕、點擊和輸入文字、查看行事曆和聯絡人並起草訊息，每項敏感操作都會先徵求你的核准。';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      '手機操控：經你授權後，Hermes 可以查看行事曆和聯絡人、使用你的位置、開啟連結和 App 並起草訊息與通話草稿，每項敏感操作都會先徵求你的核准。';
 
   @override
   String get whats_new_506_play_packaging => 'Play 手機版不再包含 Android Auto 支援。';

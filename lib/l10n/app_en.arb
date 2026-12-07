@@ -13026,6 +13026,7 @@
   "whats_new_510_slider": "The thinking-effort slider is taller, with an animated starfield that speeds up as effort rises.",
   "whats_new_510_notifications": "Notification settings now fit on one page, and Android can receive server push through the Hermes Mobile connector.",
   "whats_new_510_phone_use": "Phone use: with your permission, Hermes can read the screen, tap and type, check your calendar and contacts and draft messages, with approvals for every sensitive action.",
+  "whats_new_510_phone_use_ios": "Phone use: with your permission, Hermes can check your calendar and contacts, use your location, open links and apps and draft messages and calls, with approvals for every sensitive action.",
   "whats_new_506_play_packaging": "The Play phone build no longer includes Android Auto support.",
   "whats_new_505_context_meter": "Always-on live context meter near the composer in Classic and NextGen. Shows live context-window usage as a percentage (green, amber, or red as the window fills, ~ for estimates, and — when unavailable) with a tap-to-open category breakdown.",
   "whats_new_504_profiles": "Switch server profiles directly in Classic and NextGen from one login on Dashboard-backed hosts that list profiles. Drafts, pins, projects, unread state and turn recovery stay separate per profile, and running turns and notification origins are preserved.",

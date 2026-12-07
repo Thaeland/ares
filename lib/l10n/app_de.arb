@@ -7367,6 +7367,7 @@
   "whats_new_510_slider": "Der Regler für den Denkaufwand ist höher und zeigt einen animierten Sternenhimmel, der mit steigendem Aufwand schneller wird.",
   "whats_new_510_notifications": "Die Benachrichtigungseinstellungen passen jetzt auf eine Seite, und Android kann Server-Push über den Hermes Mobile Connector empfangen.",
   "whats_new_510_phone_use": "Telefonnutzung: Mit Ihrer Erlaubnis kann Hermes den Bildschirm lesen, tippen und schreiben, Kalender und Kontakte prüfen sowie Nachrichten entwerfen – mit Bestätigung für jede sensible Aktion.",
+  "whats_new_510_phone_use_ios": "Telefonnutzung: Mit Ihrer Erlaubnis kann Hermes Kalender und Kontakte prüfen, Ihren Standort nutzen, Links und Apps öffnen sowie Nachrichten und Anrufe entwerfen – mit Bestätigung für jede sensible Aktion.",
   "whats_new_506_play_packaging": "Die Play-Version für Smartphones enthält keine Android Auto-Unterstützung mehr.",
   "whats_new_505_context_meter": "Ständig sichtbare Live-Kontextanzeige direkt am Eingabefeld in Classic und NextGen. Zeigt die aktuelle Auslastung des Kontextfensters in Prozent (Grün, Gelb oder Rot je nach Füllstand, ~ für Schätzungen und — wenn nicht verfügbar) und öffnet per Tipp eine Kategorienaufschlüsselung.",
   "whats_new_504_profiles": "Wechsle Serverprofile direkt in Classic und NextGen mit einem Login auf Dashboard-gestützten Hosts, die Profile auflisten. Entwürfe, angeheftete Chats, Projekte, Ungelesen-Status und Wiederherstellung bleiben pro Profil getrennt; laufende Antworten und Benachrichtigungsquellen bleiben erhalten.",

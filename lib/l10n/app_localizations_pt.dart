@@ -16101,6 +16101,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Utilização do telemóvel: com a sua permissão, o Hermes pode ler o ecrã, tocar e escrever, consultar o seu calendário e contactos e preparar rascunhos de mensagens, pedindo aprovação para cada ação sensível.';
 
   @override
+  String get whats_new_510_phone_use_ios =>
+      'Utilização do telemóvel: com a sua permissão, o Hermes pode consultar o seu calendário e contactos, utilizar a sua localização, abrir ligações e aplicações e preparar rascunhos de mensagens e chamadas, pedindo aprovação para cada ação sensível.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'A versão para telemóveis do Play já não inclui suporte para Android Auto.';
 
@@ -32952,6 +32956,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_510_phone_use =>
       'Uso do celular: com a sua permissão, o Hermes pode ler a tela, tocar e digitar, consultar seu calendário e contatos e preparar rascunhos de mensagens, pedindo aprovação para cada ação sensível.';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      'Uso do celular: com a sua permissão, o Hermes pode consultar seu calendário e contatos, usar sua localização, abrir links e apps e preparar rascunhos de mensagens e chamadas, pedindo aprovação para cada ação sensível.';
 
   @override
   String get whats_new_506_play_packaging =>

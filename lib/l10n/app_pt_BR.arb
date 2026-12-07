@@ -7367,6 +7367,7 @@
   "whats_new_510_slider": "O controle de esforço de raciocínio está mais alto, com um céu estrelado animado que acelera conforme o esforço aumenta.",
   "whats_new_510_notifications": "As configurações de notificação agora cabem em uma só página, e o Android pode receber push do servidor pelo conector Hermes Mobile.",
   "whats_new_510_phone_use": "Uso do celular: com a sua permissão, o Hermes pode ler a tela, tocar e digitar, consultar seu calendário e contatos e preparar rascunhos de mensagens, pedindo aprovação para cada ação sensível.",
+  "whats_new_510_phone_use_ios": "Uso do celular: com a sua permissão, o Hermes pode consultar seu calendário e contatos, usar sua localização, abrir links e apps e preparar rascunhos de mensagens e chamadas, pedindo aprovação para cada ação sensível.",
   "whats_new_506_play_packaging": "A versão para celulares do Play não inclui mais suporte ao Android Auto.",
   "whats_new_505_context_meter": "Medidor de contexto em tempo real sempre visível perto da caixa de mensagem no Classic e no NextGen. Mostra o uso atual da janela de contexto em porcentagem (verde, âmbar ou vermelho conforme enche, ~ para estimativas e — quando indisponível) e abre o detalhamento por categorias ao tocar.",
   "whats_new_504_profiles": "Troque de perfil do servidor diretamente no Classic e no NextGen a partir de um único login em servidores com Dashboard que listem perfis. Rascunhos, conversas fixadas, projetos, status de não lidas e recuperação ficam separados por perfil, preservando turnos em andamento e a origem das notificações.",

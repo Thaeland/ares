@@ -28,6 +28,7 @@ String _picker510(AppLocalizations l) => l.whats_new_510_picker;
 String _slider510(AppLocalizations l) => l.whats_new_510_slider;
 String _notifications510(AppLocalizations l) => l.whats_new_510_notifications;
 String _phoneUse510(AppLocalizations l) => l.whats_new_510_phone_use;
+String _phoneUse510Ios(AppLocalizations l) => l.whats_new_510_phone_use_ios;
 String _playPackaging506(AppLocalizations l) => l.whats_new_506_play_packaging;
 String _contextMeter505(AppLocalizations l) => l.whats_new_505_context_meter;
 String _profiles504(AppLocalizations l) => l.whats_new_504_profiles;
@@ -52,7 +53,11 @@ const List<ReleaseNote> releaseNotes = [
     ReleaseNoteItem(_notifications510),
     ReleaseNoteItem(
       _phoneUse510,
-      platforms: {TargetPlatform.android, TargetPlatform.iOS},
+      platforms: {TargetPlatform.android},
+    ),
+    ReleaseNoteItem(
+      _phoneUse510Ios,
+      platforms: {TargetPlatform.iOS},
     ),
   ]),
   ReleaseNote('5.0.6', [

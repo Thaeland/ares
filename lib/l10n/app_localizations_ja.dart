@@ -15434,6 +15434,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'スマートフォン操作：許可すると、Hermes が画面の読み取り、タップや文字入力、カレンダーや連絡先の確認、メッセージの下書き作成を行えます。重要な操作には毎回承認を求めます。';
 
   @override
+  String get whats_new_510_phone_use_ios =>
+      'スマートフォン操作：許可すると、Hermes がカレンダーや連絡先の確認、位置情報の利用、リンクやアプリの起動、メッセージや通話の下書き作成を行えます。重要な操作には毎回承認を求めます。';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Play のスマートフォン版では Android Auto のサポートを削除しました。';
 
