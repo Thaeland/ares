@@ -46,11 +46,29 @@ class PhoneUsePolicyPartsTest {
     fun settingsStoreIsAtomicAndReadsFresh() {
         val store = PhoneUseSettingsStore(File(tmp.root, "phone_use"))
         assertEquals(PhoneUseSettings(), store.load())
-        store.save(PhoneUseSettings(masterEnabled = true, enabled = setOf(PhoneCategory.ALARMS)))
-        assertTrue(store.load().categoryEnabled(PhoneCategory.ALARMS))
+        store.save(
+            PhoneUseSettings(
+                masterEnabled = true,
+                enabled = setOf(PhoneCategory.ALARMS),
+                disclosuresAccepted = setOf("accessibility", "calendar"),
+            ),
+        )
+        val loaded = store.load()
+        assertTrue(loaded.categoryEnabled(PhoneCategory.ALARMS))
+        assertEquals(setOf("accessibility", "calendar"), loaded.disclosuresAccepted)
         // A second store instance (= the other process) sees the write.
         assertTrue(PhoneUseSettingsStore(File(tmp.root, "phone_use")).load().masterEnabled)
         assertFalse(File(tmp.root, "phone_use").listFiles()!!.any { it.name.endsWith(".tmp") })
+        // Clearing consent persists cleanly.
+        store.save(loaded.copy(disclosuresAccepted = emptySet()))
+        assertTrue(store.load().disclosuresAccepted.isEmpty())
+    }
+
+    @Test
+    fun disclosuresParsingFailsClosedAndIgnoresUnknownKeys() {
+        val bad = """{"master_enabled":true,"disclosures_accepted":{"accessibility":"true","calendar":1,"contacts":true,"unknown":true}}"""
+        val parsed = PhoneUseSettings.fromJson(bad)
+        assertEquals(setOf("contacts"), parsed.disclosuresAccepted)
     }
 
     // ---- policy ----

@@ -3332,82 +3332,85 @@ class AppLocalizationsPt extends AppLocalizations {
   String get client_certificate_mtls => 'Certificado de cliente (mTLS)';
 
   @override
-  String get tailnet_title => 'Embedded Tailscale';
+  String get tailnet_title => 'Tailscale incorporado';
 
   @override
   String get tailnet_subtitle =>
-      'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.';
+      'Encaminha apenas este anfitrião e porta Hermes guardados através de um nó no processo. Não é utilizada nenhuma VPN Android.';
 
   @override
-  String get tailnet_enable => 'Use embedded Tailscale for this connection';
+  String get tailnet_enable =>
+      'Utilizar Tailscale incorporado para esta ligação';
 
   @override
   String get tailnet_unavailable =>
-      'Native Tailscale support is not present in this build. The connection remains unchanged.';
+      'O suporte nativo do Tailscale não está presente nesta versão. A ligação permanece inalterada.';
 
   @override
-  String get tailnet_auth_key => 'Tailscale auth key';
+  String get tailnet_auth_key => 'Chave de autenticação Tailscale';
 
   @override
   String get tailnet_auth_key_hint =>
-      'Required for first registration; cleared after success';
+      'Necessária para o primeiro registo; limpa após sucesso';
 
   @override
-  String get tailnet_auth_key_masked => 'Auth key stored securely: ';
+  String get tailnet_auth_key_masked =>
+      'Chave de autenticação guardada com segurança: ';
 
   @override
-  String get tailnet_control_url => 'Control URL (optional, for Headscale)';
+  String get tailnet_control_url =>
+      'URL de controlo (opcional, para Headscale)';
 
   @override
   String get tailnet_control_url_hint => 'https://headscale.example';
 
   @override
-  String get tailnet_hostname => 'Tailnet hostname';
+  String get tailnet_hostname => 'Nome de anfitrião Tailnet';
 
   @override
-  String get tailnet_ephemeral => 'Ephemeral node';
+  String get tailnet_ephemeral => 'Nó efémero';
 
   @override
   String get tailnet_ephemeral_hint =>
-      'Remove this node automatically after it goes offline.';
+      'Remover automaticamente este nó após ficar offline.';
 
   @override
-  String get tailnet_status => 'Node status';
+  String get tailnet_status => 'Estado do nó';
 
   @override
-  String get tailnet_retry => 'Retry start';
+  String get tailnet_retry => 'Tentar iniciar novamente';
 
   @override
-  String get tailnet_forget => 'Forget node';
+  String get tailnet_forget => 'Esquecer nó';
 
   @override
-  String get tailnet_forget_title => 'Forget this Tailscale node?';
+  String get tailnet_forget_title => 'Esquecer este nó Tailscale?';
 
   @override
   String get tailnet_forget_body =>
-      'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.';
+      'O Ares irá terminar sessão no nó, fechar o respetivo proxy, desativar esta opção na ligação e apagar a chave de autenticação guardada. O estado reutilizável do nó não pode ser restaurado após terminar sessão.';
 
   @override
-  String get tailnet_forget_confirm => 'Forget node';
+  String get tailnet_forget_confirm => 'Esquecer nó';
 
   @override
-  String get tailnet_cancel => 'Cancel';
+  String get tailnet_cancel => 'Cancelar';
 
   @override
   String get tailnet_acl_guidance =>
-      'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.';
+      'Utilize uma chave de autenticação etiquetada e reutilizável restrita a este dispositivo. A ACL do tailnet deve permitir que este nó aceda apenas ao anfitrião e à porta do Hermes. URL externos, início de sessão no navegador, WebRTC e rádio não são encaminhados.';
 
   @override
   String get tailnet_validation =>
-      'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.';
+      'Verifique o nome de anfitrião, o URL de controlo e a chave de autenticação tskey-. O URL de controlo não pode conter credenciais, consulta nem fragmento.';
 
   @override
   String get tailnet_save_first =>
-      'Save this connection before configuring embedded Tailscale.';
+      'Guarde esta ligação antes de configurar o Tailscale incorporado.';
 
   @override
   String get tailnet_operation_failed =>
-      'The Tailscale settings could not be changed. No direct-network fallback was enabled.';
+      'Não foi possível alterar as definições do Tailscale. Não foi ativado nenhum recurso de rede direta.';
 
   @override
   String get client_certificate_mtls_description =>
@@ -16081,6 +16084,30 @@ class AppLocalizationsPt extends AppLocalizations {
       'Após cada atualização, o Ares mostra-lhe agora o que mudou.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'O Ares passa a usar a interface NextGen em todo o lado. O modo clássico foi removido.';
+
+  @override
+  String get whats_new_510_picker =>
+      'Nova roda de modelos: rode até um fornecedor, toque nele e escolha um modelo. Voltar regressa aos fornecedores.';
+
+  @override
+  String get whats_new_510_slider =>
+      'O controlo de esforço de raciocínio é mais alto, com um céu estrelado animado que acelera à medida que o esforço aumenta.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'As definições de notificações cabem agora numa só página, e o Android pode receber notificações push do servidor através do conector Hermes Mobile.';
+
+  @override
+  String get whats_new_510_phone_use =>
+      'Utilização do telemóvel: com a sua permissão, o Hermes pode ler o ecrã, tocar e escrever, consultar o seu calendário e contactos e preparar rascunhos de mensagens, pedindo aprovação para cada ação sensível.';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      'Utilização do telemóvel: com a sua permissão, o Hermes pode consultar o seu calendário e contactos, utilizar a sua localização, abrir ligações e aplicações e preparar rascunhos de mensagens e chamadas, pedindo aprovação para cada ação sensível.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'A versão para telemóveis do Play já não inclui suporte para Android Auto.';
 
@@ -16562,6 +16589,382 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get ng_local_background_failed =>
       'Não foi possível alterar o funcionamento em segundo plano. Tente de novo.';
+
+  @override
+  String get ng_phone_use_title => 'Utilização do telemóvel';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Permitir que o Hermes (neste telemóvel ou num servidor remoto) utilize este telemóvel';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'utilização telemóvel acessibilidade ecrã tocar escrever calendário contactos servidor remoto';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'A utilização do telemóvel não está disponível neste dispositivo ou nesta versão do Ares.';
+
+  @override
+  String get ng_phone_use_save_failed =>
+      'Não foi possível guardar as definições de utilização do telemóvel.';
+
+  @override
+  String get ng_phone_use_intro_heading =>
+      'Permitir que o Hermes utilize este telemóvel';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'O Hermes pode ler o ecrã, tocar e escrever por si e utilizar o seu calendário, contactos, rascunhos de SMS/chamadas, alarmes, localização, notificações e área de transferência: apenas enquanto estiver ativo, apenas nas categorias que permitir e pedindo sempre confirmação antes de alterar algo. Nunca lê nem escreve palavras-passe e nunca atua dentro do Ares.';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'O Hermes pode consultar o seu calendário e contactos, utilizar a sua localização, abrir ligações e aplicações, preparar rascunhos de mensagens e chamadas e utilizar a área de transferência: apenas enquanto estiver ativo, apenas nas categorias que permitir e pedindo sempre confirmação antes de alterar algo.';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      'Hermes no dispositivo: funciona como está, sem nada para instalar. Já inclui o patch client-toolsets e o plugin ares_phone.\nServidor Hermes remoto: requer o patch client-toolsets e o plugin ares_phone no servidor.';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'Servidor Hermes remoto: requer o patch client-toolsets e o plugin ares_phone no servidor.';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'Como configurar a utilização do telemóvel num servidor Hermes remoto';
+
+  @override
+  String get ng_phone_use_master_on =>
+      'Ativo. Os novos chats podem utilizar as categorias abaixo.';
+
+  @override
+  String get ng_phone_use_master_off =>
+      'Desativado. O Hermes não pode utilizar este telemóvel.';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Acesso Android';
+
+  @override
+  String get ng_phone_use_section_permissions => 'Permissões';
+
+  @override
+  String get ng_phone_use_reset_disclosures => 'Repor avisos';
+
+  @override
+  String get ng_phone_use_section_categories => 'O que o Hermes pode utilizar';
+
+  @override
+  String get ng_phone_use_section_activity => 'Atividade';
+
+  @override
+  String get ng_phone_use_clear_activity => 'Limpar';
+
+  @override
+  String get ng_phone_use_no_activity =>
+      'Ainda não existem ações do telemóvel.';
+
+  @override
+  String get ng_phone_use_allow_without_asking => 'Permitir sem perguntar';
+
+  @override
+  String get ng_phone_use_access_open => 'Abrir';
+
+  @override
+  String get ng_phone_use_status_on => 'Ativo';
+
+  @override
+  String get ng_phone_use_status_granted => 'Concedida';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'Serviço de acessibilidade';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      'Necessário para ler e controlar o ecrã. Ative «Ares phone use».';
+
+  @override
+  String get ng_phone_use_access_notifications_title =>
+      'Acesso às notificações';
+
+  @override
+  String get ng_phone_use_access_notifications_fix =>
+      'Opcional: necessário apenas para ler notificações.';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'Permissão de calendário';
+
+  @override
+  String get ng_phone_use_access_calendar_fix =>
+      'Opcional: necessária para ler eventos.';
+
+  @override
+  String get ng_phone_use_access_contacts_title => 'Permissão de contactos';
+
+  @override
+  String get ng_phone_use_access_contacts_fix =>
+      'Opcional: necessária para pesquisar contactos.';
+
+  @override
+  String get ng_phone_use_access_location_title => 'Permissão de localização';
+
+  @override
+  String get ng_phone_use_access_location_fix =>
+      'Opcional: necessária para a localização.';
+
+  @override
+  String get ng_phone_use_location_precise => 'Precisa';
+
+  @override
+  String get ng_phone_use_location_approximate => 'Aproximada';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => 'Ler o ecrã';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      'O que está no ecrã e capturas de ecrã (precisa do serviço de acessibilidade)';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => 'Controlar o ecrã';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'Tocar, escrever, deslizar, deslocar, voltar/início';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'Abrir aplicações e ligações';
+
+  @override
+  String get ng_phone_use_cat_apps_desc =>
+      'Iniciar aplicações pelo nome e abrir ligações web';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios =>
+      'Abrir aplicações por esquema URL e abrir ligações web';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'Calendário';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc =>
+      'Ler eventos; novos eventos abrem no seu calendário para guardar';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => 'Contactos';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc =>
+      'Pesquisar nomes, números e endereços de e-mail';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'Rascunhos de SMS e chamadas';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      'Abre um rascunho ou o marcador; carrega em Enviar/Ligar';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'Alarmes e temporizadores';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc =>
+      'Abre a aplicação Relógio com o alarme ou temporizador';
+
+  @override
+  String get ng_phone_use_cat_location_title => 'Localização';
+
+  @override
+  String get ng_phone_use_cat_location_desc =>
+      'Última localização conhecida (o GPS não é ligado)';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      'Localização pontual durante a utilização (sem seguimento em segundo plano)';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => 'Notificações';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc =>
+      'Ler notificações atuais (precisa de acesso às notificações)';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'Área de transferência';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'Ler e copiar texto';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title =>
+      'Aviso de acesso à acessibilidade';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'Quando pede ao Hermes para ler ou controlar o ecrã, o Ares utiliza a Acessibilidade do Android para ler texto no ecrã, elementos interativos, o nome da aplicação em primeiro plano e (se pedido) capturas de ecrã, bem como tocar, escrever, deslizar, deslocar e navegar em seu nome. Os campos de palavra-passe e os ecrãs do próprio Ares estão sempre bloqueados.';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title =>
+      'Aviso de acesso às notificações';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'Quando pede ao Hermes para verificar as suas notificações, o Ares lê as notificações atualmente ativas. As notificações nunca são guardadas nem recolhidas em segundo plano.';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title =>
+      'Aviso de acesso ao calendário';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'Quando pede ao Hermes para consultar a sua agenda, o Ares lê os eventos do calendário do dispositivo (apenas leitura; criar um evento abre a aplicação de calendário para que o possa guardar).';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title =>
+      'Aviso de acesso aos contactos';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'Quando pede ao Hermes para encontrar um contacto, o Ares pesquisa nomes, números de telefone e endereços de e-mail no seu dispositivo.';
+
+  @override
+  String get ng_phone_use_disclosure_location_title =>
+      'Aviso de acesso à localização';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'Quando pede ao Hermes a sua localização, o Ares lê a última localização conhecida do dispositivo (sem ativar o seguimento contínuo por GPS).';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'Quando pede ao Hermes a sua localização, o Ares solicita uma leitura pontual enquanto a aplicação está em utilização (sem seguimento contínuo nem em segundo plano).';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'Como estes dados são utilizados: o acesso ocorre apenas enquanto a Utilização do telemóvel e a respetiva categoria estiverem ativas e apenas quando necessário para responder ao seu pedido. Os dados são enviados apenas para o servidor Hermes ligado (ou processados localmente no dispositivo) e nunca são partilhados com terceiros pelo Ares.';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => 'Agora não';
+
+  @override
+  String get ng_phone_use_disclosure_agree => 'Concordar e continuar';
+
+  @override
+  String get ng_phone_use_remote_guide_title =>
+      'Configuração do servidor remoto';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'Abrir no GitHub';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error =>
+      'Não foi possível abrir o navegador.';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error =>
+      'Não foi possível carregar o guia de configuração.';
+
+  @override
+  String get ng_phone_use_approval_title => 'Permitir esta ação do telemóvel?';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return 'Tocar no elemento $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return 'Premir continuamente o elemento $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return 'Tocar em ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return 'Premir continuamente em ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Escrever $count caracteres: «$text»',
+      one: 'Escrever $count carácter: «$text»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return 'Deslizar de ($x1, $y1) para ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return 'Deslocar para $direction';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return 'Premir $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'Abrir a aplicação «$app»';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return 'Abrir $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return 'Abrir o Calendário com «$title» (terá de tocar em Guardar)';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return 'Abrir um rascunho de SMS para $recipient (terá de premir Enviar)';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return 'Abrir o marcador com $number (terá de premir Ligar)';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return 'Iniciar um temporizador de $seconds s';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'Mostrar alarmes';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return 'Definir um alarme para as $time';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copiar $count caracteres para a área de transferência',
+      one: 'Copiar $count carácter para a área de transferência',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return 'Executar $tool';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -19889,6 +20292,86 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get client_certificate_mtls => 'Certificado de cliente (mTLS)';
+
+  @override
+  String get tailnet_title => 'Tailscale integrado';
+
+  @override
+  String get tailnet_subtitle =>
+      'Encaminha apenas este host e porta do Hermes salvos por um nó no processo. Nenhuma VPN do Android é usada.';
+
+  @override
+  String get tailnet_enable => 'Usar Tailscale integrado nesta conexão';
+
+  @override
+  String get tailnet_unavailable =>
+      'O suporte nativo ao Tailscale não está presente nesta versão. A conexão permanece inalterada.';
+
+  @override
+  String get tailnet_auth_key => 'Chave de autenticação Tailscale';
+
+  @override
+  String get tailnet_auth_key_hint =>
+      'Obrigatória no primeiro registro; apagada após sucesso';
+
+  @override
+  String get tailnet_auth_key_masked =>
+      'Chave de autenticação armazenada com segurança: ';
+
+  @override
+  String get tailnet_control_url =>
+      'URL de controle (opcional, para Headscale)';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'Nome do host Tailnet';
+
+  @override
+  String get tailnet_ephemeral => 'Nó efêmero';
+
+  @override
+  String get tailnet_ephemeral_hint =>
+      'Remover este nó automaticamente quando ele ficar offline.';
+
+  @override
+  String get tailnet_status => 'Status do nó';
+
+  @override
+  String get tailnet_retry => 'Tentar iniciar novamente';
+
+  @override
+  String get tailnet_forget => 'Esquecer nó';
+
+  @override
+  String get tailnet_forget_title => 'Esquecer este nó Tailscale?';
+
+  @override
+  String get tailnet_forget_body =>
+      'O Ares desconectará o nó, fechará seu proxy, desativará esta opção da conexão e apagará a chave de autenticação salva. O estado reutilizável do nó não pode ser restaurado após sair com sucesso.';
+
+  @override
+  String get tailnet_forget_confirm => 'Esquecer nó';
+
+  @override
+  String get tailnet_cancel => 'Cancelar';
+
+  @override
+  String get tailnet_acl_guidance =>
+      'Use uma chave de autenticação com tag e reutilizável restrita a este dispositivo. A ACL da tailnet deve permitir que este nó alcance apenas o host e a porta do Hermes. URLs externas, login no navegador, WebRTC e rádio não são roteados.';
+
+  @override
+  String get tailnet_validation =>
+      'Verifique o nome do host, a URL de controle e a chave tskey-. A URL de controle não pode conter credenciais, consulta ou fragmento.';
+
+  @override
+  String get tailnet_save_first =>
+      'Salve esta conexão antes de configurar o Tailscale integrado.';
+
+  @override
+  String get tailnet_operation_failed =>
+      'Não foi possível alterar as configurações do Tailscale. Nenhum fallback de rede direta foi ativado.';
 
   @override
   String get client_certificate_mtls_description =>
@@ -32538,6 +33021,30 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Após cada atualização, o Ares agora mostra o que mudou.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'O Ares agora usa a interface NextGen em todos os lugares. O modo clássico foi removido.';
+
+  @override
+  String get whats_new_510_picker =>
+      'Nova roda de modelos: gire até um provedor, toque nele e escolha um modelo. Voltar retorna aos provedores.';
+
+  @override
+  String get whats_new_510_slider =>
+      'O controle de esforço de raciocínio está mais alto, com um céu estrelado animado que acelera conforme o esforço aumenta.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'As configurações de notificação agora cabem em uma só página, e o Android pode receber push do servidor pelo conector Hermes Mobile.';
+
+  @override
+  String get whats_new_510_phone_use =>
+      'Uso do celular: com a sua permissão, o Hermes pode ler a tela, tocar e digitar, consultar seu calendário e contatos e preparar rascunhos de mensagens, pedindo aprovação para cada ação sensível.';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      'Uso do celular: com a sua permissão, o Hermes pode consultar seu calendário e contatos, usar sua localização, abrir links e apps e preparar rascunhos de mensagens e chamadas, pedindo aprovação para cada ação sensível.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'A versão para celulares do Play não inclui mais suporte ao Android Auto.';
 
@@ -33019,4 +33526,378 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_local_background_failed =>
       'Não foi possível alterar o funcionamento em segundo plano. Tente de novo.';
+
+  @override
+  String get ng_phone_use_title => 'Uso do celular';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Permitir que o Hermes (neste celular ou em um servidor remoto) use este celular';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'uso do celular acessibilidade tela tocar digitar calendário contatos servidor remoto';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'O uso do celular não está disponível neste dispositivo ou nesta versão do Ares.';
+
+  @override
+  String get ng_phone_use_save_failed =>
+      'Não foi possível salvar as configurações de uso do celular.';
+
+  @override
+  String get ng_phone_use_intro_heading =>
+      'Permitir que o Hermes use este celular';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'O Hermes pode ler a tela, tocar e digitar por você e usar seu calendário, contatos, rascunhos de SMS/chamadas, alarmes, localização, notificações e área de transferência: só enquanto estiver ativado, só nas categorias que você permitir e pedindo confirmação antes de alterar qualquer coisa. Nunca lê nem digita senhas e nunca age dentro do Ares.';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'O Hermes pode consultar seu calendário e contatos, usar sua localização, abrir links e apps, preparar rascunhos de mensagens e chamadas e usar sua área de transferência: só enquanto estiver ativado, só nas categorias que você permitir e pedindo confirmação antes de alterar qualquer coisa.';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      'Hermes no dispositivo: funciona direto, sem precisar instalar nada. Já inclui o patch client-toolsets e o plugin ares_phone.\nServidor Hermes remoto: exige o patch client-toolsets e o plugin ares_phone no servidor.';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'Servidor Hermes remoto: exige o patch client-toolsets e o plugin ares_phone no servidor.';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'Como configurar o uso do celular em um servidor Hermes remoto';
+
+  @override
+  String get ng_phone_use_master_on =>
+      'Ativado. Novos chats podem usar as categorias abaixo.';
+
+  @override
+  String get ng_phone_use_master_off =>
+      'Desativado. O Hermes não pode usar este celular.';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Acesso do Android';
+
+  @override
+  String get ng_phone_use_section_permissions => 'Permissões';
+
+  @override
+  String get ng_phone_use_reset_disclosures => 'Redefinir avisos';
+
+  @override
+  String get ng_phone_use_section_categories => 'O que o Hermes pode usar';
+
+  @override
+  String get ng_phone_use_section_activity => 'Atividade';
+
+  @override
+  String get ng_phone_use_clear_activity => 'Limpar';
+
+  @override
+  String get ng_phone_use_no_activity => 'Nenhuma ação do celular ainda.';
+
+  @override
+  String get ng_phone_use_allow_without_asking => 'Permitir sem perguntar';
+
+  @override
+  String get ng_phone_use_access_open => 'Abrir';
+
+  @override
+  String get ng_phone_use_status_on => 'Ativado';
+
+  @override
+  String get ng_phone_use_status_granted => 'Concedida';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'Serviço de acessibilidade';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      'Necessário para ler e controlar a tela. Ative \"Ares phone use\".';
+
+  @override
+  String get ng_phone_use_access_notifications_title => 'Acesso a notificações';
+
+  @override
+  String get ng_phone_use_access_notifications_fix =>
+      'Opcional: necessário apenas para ler notificações.';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'Permissão de calendário';
+
+  @override
+  String get ng_phone_use_access_calendar_fix =>
+      'Opcional: necessária para ler eventos.';
+
+  @override
+  String get ng_phone_use_access_contacts_title => 'Permissão de contatos';
+
+  @override
+  String get ng_phone_use_access_contacts_fix =>
+      'Opcional: necessária para pesquisar contatos.';
+
+  @override
+  String get ng_phone_use_access_location_title => 'Permissão de localização';
+
+  @override
+  String get ng_phone_use_access_location_fix =>
+      'Opcional: necessária para a localização.';
+
+  @override
+  String get ng_phone_use_location_precise => 'Precisa';
+
+  @override
+  String get ng_phone_use_location_approximate => 'Aproximada';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => 'Ler a tela';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      'O que está na tela e capturas de tela (precisa do serviço de acessibilidade)';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => 'Controlar a tela';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'Tocar, digitar, deslizar, rolar, voltar/início';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'Abrir apps e links';
+
+  @override
+  String get ng_phone_use_cat_apps_desc =>
+      'Abrir apps pelo nome e abrir links da web';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios =>
+      'Abrir apps por esquema de URL e abrir links da web';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'Calendário';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc =>
+      'Ler eventos; novos eventos abrem no seu calendário para salvar';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => 'Contatos';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc =>
+      'Pesquisar nomes, números e e-mails';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'Rascunhos de SMS e chamadas';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      'Abre um rascunho ou o discador; você toca em Enviar/Ligar';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'Alarmes e timers';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc =>
+      'Abre o app Relógio com o alarme ou timer';
+
+  @override
+  String get ng_phone_use_cat_location_title => 'Localização';
+
+  @override
+  String get ng_phone_use_cat_location_desc =>
+      'Última localização conhecida (o GPS não é ligado)';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      'Localização única durante o uso (sem rastreamento em segundo plano)';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => 'Notificações';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc =>
+      'Ler notificações atuais (precisa de acesso a notificações)';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'Área de transferência';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'Ler e copiar texto';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title =>
+      'Aviso de acesso à acessibilidade';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'Quando você pede ao Hermes para ler ou controlar sua tela, o Ares usa a Acessibilidade do Android para ler texto na tela, elementos interativos, o nome do app em primeiro plano e (se solicitado) capturas de tela, além de tocar, digitar, deslizar, rolar e navegar por você. Campos de senha e as próprias telas do Ares ficam sempre bloqueados.';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title =>
+      'Aviso de acesso a notificações';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'Quando você pede ao Hermes para verificar suas notificações, o Ares lê as notificações ativas no momento. As notificações nunca são armazenadas nem coletadas em segundo plano.';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title =>
+      'Aviso de acesso ao calendário';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'Quando você pede ao Hermes para ver sua agenda, o Ares lê os eventos do calendário do dispositivo (somente leitura; criar um evento abre seu app de calendário para você salvar).';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title =>
+      'Aviso de acesso aos contatos';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'Quando você pede ao Hermes para encontrar um contato, o Ares pesquisa nomes, números de telefone e endereços de e-mail no seu dispositivo.';
+
+  @override
+  String get ng_phone_use_disclosure_location_title =>
+      'Aviso de acesso à localização';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'Quando você pede sua localização ao Hermes, o Ares lê a última localização conhecida do dispositivo (sem ativar rastreamento contínuo por GPS).';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'Quando você pede sua localização ao Hermes, o Ares solicita uma leitura única enquanto o app está em uso (sem rastreamento contínuo ou em segundo plano).';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'Como esses dados são usados: o acesso acontece apenas enquanto Uso do celular e a categoria correspondente estiverem ativados e somente quando necessário para atender ao seu pedido. Os dados são enviados apenas ao servidor Hermes conectado (ou processados localmente no dispositivo) e nunca são compartilhados com terceiros pelo Ares.';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => 'Agora não';
+
+  @override
+  String get ng_phone_use_disclosure_agree => 'Concordar e continuar';
+
+  @override
+  String get ng_phone_use_remote_guide_title =>
+      'Configuração do servidor remoto';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'Abrir no GitHub';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error =>
+      'Não foi possível abrir o navegador.';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error =>
+      'Não foi possível carregar o guia de configuração.';
+
+  @override
+  String get ng_phone_use_approval_title => 'Permitir esta ação do celular?';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return 'Tocar no elemento $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return 'Manter pressionado o elemento $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return 'Tocar em ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return 'Manter pressionado em ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Digitar $count caracteres: “$text”',
+      one: 'Digitar $count caractere: “$text”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return 'Deslizar de ($x1, $y1) para ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return 'Rolar $direction';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return 'Pressionar $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'Abrir o app “$app”';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return 'Abrir $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return 'Abrir o Calendário com “$title” (você ainda toca em Salvar)';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return 'Abrir um rascunho de SMS para $recipient (você ainda toca em Enviar)';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return 'Abrir o discador com $number (você ainda toca em Ligar)';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return 'Iniciar um timer de $seconds s';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'Mostrar alarmes';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return 'Definir um alarme para $time';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copiar $count caracteres para a área de transferência',
+      one: 'Copiar $count caractere para a área de transferência',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return 'Executar $tool';
+  }
 }

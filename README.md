@@ -389,6 +389,20 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.1.0
+
+- **NextGen everywhere.** Classic mode has been removed; stay on 5.0.6 if you
+  still need it.
+- **Model picker wheel** for providers and models, and a taller **thinking
+  slider** with an animated starfield.
+- **Notifications on one page**, with server push on Android through the
+  Hermes Mobile connector.
+- **On-device Hermes** with local models and embedded Tailscale, as a separate
+  Android arm64 download.
+- **Linux** tarball and AppImage builds.
+
+See [5.1.0 release notes](docs/releases/5.1.0.md).
+
 ## What's new in v5.0.6
 
 - **Play phone compatibility.** The Google Play phone build no longer advertises
@@ -416,18 +430,6 @@ See [5.0.6 release notes](docs/releases/5.0.6.md).
   outbox worker.
 
 See [5.0.5 release notes](docs/releases/5.0.5.md).
-
-## What's new in v5.0.4
-
-- **Switch server profiles directly.** On Dashboard-backed single-login hosts
-  that list profiles, use the **Server profile** picker in Classic and NextGen
-  to switch profiles on one saved connection without duplicating connections or
-  changing the server's global CLI default. Drafts, pins, projects, unread
-  state and turn recovery stay isolated per profile, while running turns and
-  notification origins are preserved. Legacy API-key-only servers continue
-  working unchanged.
-
-See [5.0.4 release notes](docs/releases/5.0.4.md).
 
 ## Features
 

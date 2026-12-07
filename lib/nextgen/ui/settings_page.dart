@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/parked_automotive.dart';
@@ -24,10 +25,12 @@ import '../../core/widgets/voice_live_controls.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import '../../core/services/local_runtime_platform.dart';
+import '../../core/services/phone_use_platform.dart';
 import '../data/local_background_controller.dart';
 import 'cloud_providers_page.dart';
 import 'local_runtime_screen.dart';
 import 'mobile_connector_card.dart';
+import 'phone_use_settings.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
 import 'widgets.dart';
@@ -350,6 +353,32 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                         controller: scope.gateway.wakeWord,
                       ),
                     ],
+                  ),
+                ),
+              ),
+            if (!isParkedAutomotive &&
+                PhoneUsePlatform.instance.isSupportedPlatform)
+              SettingsItem(
+                id: 'ng.phone_use',
+                category: SettingsCategory.device,
+                title: (l) => l.ng_phone_use_title,
+                summary: (l) => l.ng_phone_use_settings_subtitle,
+                terms: (l) => l.ng_phone_use_search_terms,
+                builder: (_) => NgCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: NgRow(
+                    key: const ValueKey('ng-settings-phone-use'),
+                    icon: Icons.touch_app_rounded,
+                    title: ngL.ng_phone_use_title,
+                    subtitle: ngL.ng_phone_use_settings_subtitle,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PhoneUseSettingsPage(),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1002,12 +1031,17 @@ class NgNotificationSettings extends StatelessWidget {
             // for the on-device loopback: there is no second device to push to.
             if (!scope.connection.isLocalDevice) ...[
               NgSectionLabel(ngL.ng_notify_section_server),
-              NgMobileConnectorCard(
-                dashboard: scope.gateway.dashboard,
-                connectionId: scope.connection.id,
-                profile: scope.connection.gatewayProfile,
-              ),
-              const SizedBox(height: 10),
+              // The connector's push relay is Android-only (ConnectorPush
+              // returns early elsewhere), so other platforms show only the
+              // activity share, which any gateway notification plugin reads.
+              if (defaultTargetPlatform == TargetPlatform.android) ...[
+                NgMobileConnectorCard(
+                  dashboard: scope.gateway.dashboard,
+                  connectionId: scope.connection.id,
+                  profile: scope.connection.gatewayProfile,
+                ),
+                const SizedBox(height: 10),
+              ],
               NgCard(
                 key: const ValueKey('ng-notify-server-card'),
                 padding: const EdgeInsets.symmetric(

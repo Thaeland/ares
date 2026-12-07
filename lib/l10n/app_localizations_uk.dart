@@ -3329,82 +3329,84 @@ class AppLocalizationsUk extends AppLocalizations {
   String get client_certificate_mtls => 'Клієнтський сертифікат (mTLS)';
 
   @override
-  String get tailnet_title => 'Embedded Tailscale';
+  String get tailnet_title => 'Вбудований Tailscale';
 
   @override
   String get tailnet_subtitle =>
-      'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.';
+      'Маршрутизує лише цей збережений хост і порт Hermes через вбудований вузол. VPN Android не використовується.';
 
   @override
-  String get tailnet_enable => 'Use embedded Tailscale for this connection';
+  String get tailnet_enable =>
+      'Використовувати вбудований Tailscale для цього підключення';
 
   @override
   String get tailnet_unavailable =>
-      'Native Tailscale support is not present in this build. The connection remains unchanged.';
+      'Нативна підтримка Tailscale відсутня в цій збірці. Підключення залишилося без змін.';
 
   @override
-  String get tailnet_auth_key => 'Tailscale auth key';
+  String get tailnet_auth_key => 'Ключ авторизації Tailscale';
 
   @override
   String get tailnet_auth_key_hint =>
-      'Required for first registration; cleared after success';
+      'Потрібен для першої реєстрації; очищається після успіху';
 
   @override
-  String get tailnet_auth_key_masked => 'Auth key stored securely: ';
+  String get tailnet_auth_key_masked => 'Ключ авторизації надійно збережено: ';
 
   @override
-  String get tailnet_control_url => 'Control URL (optional, for Headscale)';
+  String get tailnet_control_url =>
+      'URL керування (необов’язково, для Headscale)';
 
   @override
   String get tailnet_control_url_hint => 'https://headscale.example';
 
   @override
-  String get tailnet_hostname => 'Tailnet hostname';
+  String get tailnet_hostname => 'Ім’я хоста Tailnet';
 
   @override
-  String get tailnet_ephemeral => 'Ephemeral node';
+  String get tailnet_ephemeral => 'Ефемерний вузол';
 
   @override
   String get tailnet_ephemeral_hint =>
-      'Remove this node automatically after it goes offline.';
+      'Автоматично видаляти цей вузол після виходу в офлайн.';
 
   @override
-  String get tailnet_status => 'Node status';
+  String get tailnet_status => 'Стан вузла';
 
   @override
-  String get tailnet_retry => 'Retry start';
+  String get tailnet_retry => 'Повторити запуск';
 
   @override
-  String get tailnet_forget => 'Forget node';
+  String get tailnet_forget => 'Забути вузол';
 
   @override
-  String get tailnet_forget_title => 'Forget this Tailscale node?';
+  String get tailnet_forget_title => 'Забути цей вузол Tailscale?';
 
   @override
   String get tailnet_forget_body =>
-      'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.';
+      'Ares вийде з вузла, закриє його проксі, вимкне цю опцію для підключення та зітре збережений ключ авторизації. Повторно використовуваний стан вузла неможливо відновити після успішного виходу.';
 
   @override
-  String get tailnet_forget_confirm => 'Forget node';
+  String get tailnet_forget_confirm => 'Забути вузол';
 
   @override
-  String get tailnet_cancel => 'Cancel';
+  String get tailnet_cancel => 'Скасувати';
 
   @override
   String get tailnet_acl_guidance =>
-      'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.';
+      'Використовуйте багаторазовий ключ авторизації з тегом, обмежений цим пристроєм. ACL tailnet має дозволяти цьому вузлу доступ лише до хоста й порту Hermes. Зовнішні URL, вхід у браузері, WebRTC та радіо не маршрутизуються.';
 
   @override
   String get tailnet_validation =>
-      'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.';
+      'Перевірте ім’я хоста, URL керування та ключ tskey-. URL керування не може містити облікові дані, рядок запиту або фрагмент.';
 
   @override
   String get tailnet_save_first =>
-      'Save this connection before configuring embedded Tailscale.';
+      'Збережіть це підключення перед налаштуванням вбудованого Tailscale.';
 
   @override
   String get tailnet_operation_failed =>
-      'The Tailscale settings could not be changed. No direct-network fallback was enabled.';
+      'Не вдалося змінити налаштування Tailscale. Резервне пряме підключення не вмикалося.';
 
   @override
   String get client_certificate_mtls_description =>
@@ -16032,6 +16034,30 @@ class AppLocalizationsUk extends AppLocalizations {
       'Після кожного оновлення Ares тепер показує, що змінилося.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'Тепер Ares скрізь використовує інтерфейс NextGen. Класичний режим вилучено.';
+
+  @override
+  String get whats_new_510_picker =>
+      'Нове колесо вибору моделі: прокрутіть до провайдера, торкніться його й виберіть модель. «Назад» повертає до провайдерів.';
+
+  @override
+  String get whats_new_510_slider =>
+      'Повзунок глибини міркувань став вищим і показує анімоване зоряне небо, що прискорюється зі зростанням зусилля.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'Налаштування сповіщень тепер уміщуються на одній сторінці, а Android може отримувати push-сповіщення сервера через конектор Hermes Mobile.';
+
+  @override
+  String get whats_new_510_phone_use =>
+      'Керування телефоном: із вашого дозволу Hermes може читати екран, натискати й вводити текст, перевіряти календар і контакти та готувати чернетки повідомлень, запитуючи підтвердження для кожної важливої дії.';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      'Керування телефоном: із вашого дозволу Hermes може перевіряти календар і контакти, визначати ваше місцезнаходження, відкривати посилання й додатки та готувати чернетки повідомлень і дзвінків, запитуючи підтвердження для кожної важливої дії.';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Версія для телефонів із Play більше не підтримує Android Auto.';
 
@@ -16511,4 +16537,383 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_local_background_failed =>
       'Не вдалося змінити роботу у фоні. Спробуйте ще раз.';
+
+  @override
+  String get ng_phone_use_title => 'Керування телефоном';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Дозволити Hermes (на цьому телефоні або на віддаленому сервері) керувати цим телефоном';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'керування телефоном спеціальні можливості екран натискання введення календар контакти віддалений сервер';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'Керування телефоном недоступне на цьому пристрої або в цій збірці Ares.';
+
+  @override
+  String get ng_phone_use_save_failed =>
+      'Не вдалося зберегти налаштування керування телефоном.';
+
+  @override
+  String get ng_phone_use_intro_heading =>
+      'Дозволити Hermes керувати цим телефоном';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes може читати екран, натискати й вводити текст, а також користуватися календарем, контактами, чернетками SMS і дзвінків, будильниками, геолокацією, сповіщеннями та буфером обміну — лише поки це увімкнено, лише для дозволених категорій і із запитом підтвердження перед будь-якими змінами. Він ніколи не читає й не вводить паролі та не діє всередині Ares.';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes може перевіряти календар і контакти, визначати ваше місцезнаходження, відкривати посилання й додатки, готувати чернетки повідомлень і дзвінків та користуватися буфером обміну — лише поки це увімкнено, лише для дозволених категорій і із запитом підтвердження перед будь-якими змінами.';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      'Hermes на пристрої: працює одразу, нічого встановлювати не потрібно. Патч client-toolsets і плагін ares_phone вже вбудовані.\nВіддалений сервер Hermes: потрібні патч client-toolsets і плагін ares_phone на сервері.';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'Віддалений сервер Hermes: потрібні патч client-toolsets і плагін ares_phone на сервері.';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'Як налаштувати керування телефоном на віддаленому сервері Hermes';
+
+  @override
+  String get ng_phone_use_master_on =>
+      'Увімкнено. Нові чати можуть використовувати вибрані нижче категорії.';
+
+  @override
+  String get ng_phone_use_master_off =>
+      'Вимкнено. Hermes не може використовувати цей телефон.';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Доступ Android';
+
+  @override
+  String get ng_phone_use_section_permissions => 'Дозволи';
+
+  @override
+  String get ng_phone_use_reset_disclosures => 'Скинути згоди';
+
+  @override
+  String get ng_phone_use_section_categories =>
+      'Що може використовувати Hermes';
+
+  @override
+  String get ng_phone_use_section_activity => 'Активність';
+
+  @override
+  String get ng_phone_use_clear_activity => 'Очистити';
+
+  @override
+  String get ng_phone_use_no_activity => 'Дій на телефоні ще не було.';
+
+  @override
+  String get ng_phone_use_allow_without_asking => 'Дозволяти без запиту';
+
+  @override
+  String get ng_phone_use_access_open => 'Відкрити';
+
+  @override
+  String get ng_phone_use_status_on => 'Увімк.';
+
+  @override
+  String get ng_phone_use_status_granted => 'Надано';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'Служба спеціальних можливостей';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      'Потрібна для читання й керування екраном. Увімкніть «Ares phone use».';
+
+  @override
+  String get ng_phone_use_access_notifications_title => 'Доступ до сповіщень';
+
+  @override
+  String get ng_phone_use_access_notifications_fix =>
+      'Необов’язково: потрібен лише для читання сповіщень.';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'Дозвіл на календар';
+
+  @override
+  String get ng_phone_use_access_calendar_fix =>
+      'Необов’язково: потрібен для читання подій.';
+
+  @override
+  String get ng_phone_use_access_contacts_title => 'Дозвіл на контакти';
+
+  @override
+  String get ng_phone_use_access_contacts_fix =>
+      'Необов’язково: потрібен для пошуку контактів.';
+
+  @override
+  String get ng_phone_use_access_location_title => 'Дозвіл на геолокацію';
+
+  @override
+  String get ng_phone_use_access_location_fix =>
+      'Необов’язково: потрібен для місцезнаходження.';
+
+  @override
+  String get ng_phone_use_location_precise => 'Точна';
+
+  @override
+  String get ng_phone_use_location_approximate => 'Приблизна';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => 'Читання екрана';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      'Вміст екрана та знімки екрана (потрібна служба спецможливостей)';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => 'Керування екраном';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'Натискання, введення тексту, свайпи, прокручування, «Назад»/«Додому»';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'Відкриття додатків і посилань';
+
+  @override
+  String get ng_phone_use_cat_apps_desc =>
+      'Запуск додатків за назвою, відкриття вебпосилань';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios =>
+      'Відкриття додатків за URL-схемою та вебпосилань';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'Календар';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc =>
+      'Читання подій; нові події відкриваються у календарі для збереження';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => 'Контакти';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc =>
+      'Пошук імен, номерів і адрес пошти';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'Чернетки SMS і дзвінків';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      'Відкриває чернетку або набір номера; ви самі натискаєте Надіслати/Подзвонити';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'Будильники й таймери';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc =>
+      'Відкриває додаток «Годинник» із будильником або таймером';
+
+  @override
+  String get ng_phone_use_cat_location_title => 'Геолокація';
+
+  @override
+  String get ng_phone_use_cat_location_desc =>
+      'Останнє відоме місцезнаходження (GPS не вмикається)';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      'Разове визначення під час користування (без фонового стеження)';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => 'Сповіщення';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc =>
+      'Читання поточних сповіщень (потрібен доступ до сповіщень)';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'Буфер обміну';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'Читання й копіювання тексту';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title =>
+      'Повідомлення про доступ до спецможливостей';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'Коли ви просите Hermes прочитати екран або керувати ним, Ares використовує спеціальні можливості Android, щоб читати текст на екрані, інтерактивні елементи, назву активного додатка та (за запитом) знімки екрана, а також виконувати натискання, введення тексту, свайпи, прокручування й навігацію. Поля паролів і екрани самого Ares завжди заблоковано.';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title =>
+      'Повідомлення про доступ до сповіщень';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'Коли ви просите Hermes перевірити сповіщення, Ares читає лише активні зараз сповіщення. Сповіщення ніколи не буферизуються й не збираються у фоні.';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title =>
+      'Повідомлення про доступ до календаря';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'Коли ви просите Hermes перевірити розклад, Ares читає події з календаря пристрою (лише читання; створення події відкриває додаток календаря, щоб ви зберегли її самі).';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title =>
+      'Повідомлення про доступ до контактів';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'Коли ви просите Hermes знайти контакт, Ares шукає імена, номери телефонів і адреси електронної пошти на вашому пристрої.';
+
+  @override
+  String get ng_phone_use_disclosure_location_title =>
+      'Повідомлення про доступ до геолокації';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'Коли ви питаєте у Hermes своє місцезнаходження, Ares читає останні відомі координати пристрою (без увімкнення безперервного GPS-стеження).';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'Коли ви питаєте у Hermes своє місцезнаходження, Ares робить разовий запит координат під час користування додатком (без безперервного або фонового стеження).';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'Як використовуються ці дані: доступ відбувається лише тоді, коли увімкнено «Керування телефоном» і відповідну категорію, і лише для виконання вашого запиту. Дані надсилаються лише на підключений сервер Hermes (або обробляються локально на пристрої) і не передаються Ares третім сторонам.';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => 'Не зараз';
+
+  @override
+  String get ng_phone_use_disclosure_agree => 'Погодитися й продовжити';
+
+  @override
+  String get ng_phone_use_remote_guide_title =>
+      'Налаштування віддаленого сервера';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'Відкрити на GitHub';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error =>
+      'Не вдалося відкрити браузер.';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error =>
+      'Не вдалося завантажити посібник із налаштування.';
+
+  @override
+  String get ng_phone_use_approval_title => 'Дозволити цю дію на телефоні?';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return 'Натиснути на елемент $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return 'Утримувати елемент $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return 'Натиснути в точці ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return 'Утримувати в точці ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ввести $count символів: «$text»',
+      many: 'Ввести $count символів: «$text»',
+      few: 'Ввести $count символи: «$text»',
+      one: 'Ввести $count символ: «$text»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return 'Свайп від ($x1, $y1) до ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return 'Прокрутити: $direction';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return 'Натиснути $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'Відкрити додаток «$app»';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return 'Відкрити $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return 'Відкрити календар із «$title» (збереження підтверджуєте ви)';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return 'Відкрити чернетку SMS для $recipient (надсилання підтверджуєте ви)';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return 'Відкрити набір номера $number (виклик підтверджуєте ви)';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return 'Запустити таймер на $seconds с';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'Показати будильники';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return 'Встановити будильник на $time';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Скопіювати $count символів у буфер обміну',
+      many: 'Скопіювати $count символів у буфер обміну',
+      few: 'Скопіювати $count символи у буфер обміну',
+      one: 'Скопіювати $count символ у буфер обміну',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return 'Виконати $tool';
+  }
 }

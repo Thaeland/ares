@@ -23,6 +23,12 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
+String _nextgen510(AppLocalizations l) => l.whats_new_510_nextgen;
+String _picker510(AppLocalizations l) => l.whats_new_510_picker;
+String _slider510(AppLocalizations l) => l.whats_new_510_slider;
+String _notifications510(AppLocalizations l) => l.whats_new_510_notifications;
+String _phoneUse510(AppLocalizations l) => l.whats_new_510_phone_use;
+String _phoneUse510Ios(AppLocalizations l) => l.whats_new_510_phone_use_ios;
 String _playPackaging506(AppLocalizations l) => l.whats_new_506_play_packaging;
 String _contextMeter505(AppLocalizations l) => l.whats_new_505_context_meter;
 String _profiles504(AppLocalizations l) => l.whats_new_504_profiles;
@@ -40,6 +46,20 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.1.0', [
+    ReleaseNoteItem(_nextgen510),
+    ReleaseNoteItem(_picker510),
+    ReleaseNoteItem(_slider510),
+    ReleaseNoteItem(_notifications510),
+    ReleaseNoteItem(
+      _phoneUse510,
+      platforms: {TargetPlatform.android},
+    ),
+    ReleaseNoteItem(
+      _phoneUse510Ios,
+      platforms: {TargetPlatform.iOS},
+    ),
+  ]),
   ReleaseNote('5.0.6', [
     ReleaseNoteItem(_playPackaging506, platforms: {TargetPlatform.android}),
   ]),

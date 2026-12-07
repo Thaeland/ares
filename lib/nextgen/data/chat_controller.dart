@@ -42,6 +42,7 @@ import 'history_rows.dart';
 import 'nextgen_gateway.dart';
 import 'session_control.dart';
 import 'slash_exec.dart';
+import 'phone_tool_requests.dart';
 import '../nextgen_l10n.dart';
 
 /// The gateway outcome for a per-chat model pick.
@@ -493,6 +494,22 @@ class NgInputRequest {
     final p = request.params;
     String s(String key) => p[key]?.toString() ?? '';
     switch (request.method) {
+      case 'client.tool':
+        if (s('toolset') != PhoneToolRequestBroker.toolset) return null;
+        final rawArgs = p['args'];
+        final args = <String, Object?>{
+          if (rawArgs is Map)
+            for (final e in rawArgs.entries)
+              if (e.key != '_timeout_ms') e.key.toString(): e.value,
+        };
+        return NgInputRequest._(
+          request,
+          kind: NgRequestKind.approval,
+          title: ngL.ng_phone_use_approval_title,
+          body: PhoneToolRequestBroker.describe(s('tool'), args),
+          command: 'phone_${s('tool')}',
+          choices: const ['once', 'deny'],
+        );
       case 'approval':
         final offered = _strings(p['choices']);
         final choices = <String>{'once'};
@@ -2518,6 +2535,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     if (_disposed) return;
     final id = req.sessionId;
     if (id == null || (id != runtimeId && id != storedId)) return;
+    if (PhoneToolRequestBroker.handles(req)) {
+      _acceptPhoneTool(req);
+      return;
+    }
     final parsed = NgInputRequest.parse(req);
     if (parsed == null) return;
     request = parsed;
@@ -3756,7 +3777,80 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     return ok;
   }
 
-  bool answerApproval(String choice) => _answer({'choice': choice});
+  bool answerApproval(String choice, {NgInputRequest? expected}) {
+    final current = request;
+    if (current != null && PhoneToolRequestBroker.handles(current.request)) {
+      return _answerPhoneTool(current, choice, expected);
+    }
+    if (expected != null && !identical(current, expected)) return false;
+    return _answer({'choice': choice});
+  }
+
+  // ── Phone use (client.tool) ──────────────────────────────────────────
+  // The broker owns policy/execution; this chat only proves ownership and
+  // shows the approval card (the same card and fences as a command approval).
+
+  void _acceptPhoneTool(NgServerRequest req) {
+    bool current() =>
+        !_disposed &&
+        draftOwnerCurrent &&
+        (req.sessionId == runtimeId || req.sessionId == storedId);
+    unawaited(
+      PhoneToolRequestBroker.instance.accept(
+        req,
+        PhoneToolOwner(
+          isCurrent: current,
+          isOpen: (r) => identical(gateway.openRequests[r.id]?.raw, r.raw),
+          present: (_) {
+            final parsed = NgInputRequest.parse(req);
+            if (parsed == null ||
+                !current() ||
+                !identical(gateway.openRequests[req.id]?.raw, req.raw)) {
+              return false;
+            }
+            request = parsed;
+            gateway.noteChatActivityChanged();
+            _changedNow();
+            return true;
+          },
+          withdraw: (requestId) {
+            if (_disposed) return;
+            if (request?.request.id == requestId) request = null;
+            gateway.noteChatActivityChanged();
+            _changed();
+          },
+          settled: gateway.forgetRequest,
+        ),
+      ),
+    );
+  }
+
+  bool _answerPhoneTool(
+    NgInputRequest current,
+    String choice,
+    NgInputRequest? expected,
+  ) {
+    if (_disposed ||
+        !draftOwnerCurrent ||
+        current.kind != NgRequestKind.approval ||
+        (expected != null && !identical(current, expected)) ||
+        !identical(
+          gateway.openRequests[current.request.id]?.raw,
+          current.request.raw,
+        )) {
+      return false;
+    }
+    request = null;
+    unawaited(
+      PhoneToolRequestBroker.instance.decide(
+        current.request.id,
+        allow: choice == 'once',
+      ),
+    );
+    gateway.noteChatActivityChanged();
+    _changed();
+    return true;
+  }
 
   /// Answers this chat's waiting setup card [requestId] on the socket it
   /// arrived on. False when that card is no longer the one waiting here
