@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
+import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/core/services/android_launch_intent_service.dart';
 import 'package:hermes_android/core/services/connection_keepalive_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -115,14 +115,7 @@ class MutationObserverRootFixture {
         launchIntents: launch,
       ),
     );
-    await until(tester, () => find.byType(ChatScreen).evaluate().isNotEmpty);
-    await until(
-      tester,
-      () => find
-          .byKey(const ValueKey('legacy-transport-notice'))
-          .evaluate()
-          .isNotEmpty,
-    );
+    await until(tester, () => find.byType(NgChatView).evaluate().isNotEmpty);
     await drain(tester);
   }
 

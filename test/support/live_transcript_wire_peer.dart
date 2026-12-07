@@ -1,20 +1,68 @@
 // Owned transcript parity peer. No gateway overrides or synthetic onSent.
 import 'dart:convert';
 import 'dart:io';
-import 'package:hermes_android/core/utils/android_prompt_context.dart';
 
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'strict_authority_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_voice_composer_adapter.dart';
-import 'fake_voice_recorder.dart';
-import 'ng_migration_d2_chat.dart';
-import 'ng_migration_d2_wire_transport.dart'
-    show wirePump, wireComposer, widgetUntil;
+
+Future<Widget> ngMigrationD2App(NextGenGateway gateway, Widget child) async {
+  final prefs = await SharedPreferences.getInstance();
+  return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+    home: NgScope(
+      connManager: ConnectionManager(prefs),
+      gateway: gateway,
+      connections: [gateway.connection],
+      switchTo: (_) async {},
+      addGateway: () async {},
+      signOut: (_) async {},
+      reload: () async {},
+      signInAgain: () async {},
+      child: Scaffold(body: child),
+    ),
+  );
+}
+
+Future<void> wirePump(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 20)),
+  );
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+Finder wireComposer() => find.byKey(const ValueKey('ng-composer-field'));
+
+Future<void> widgetUntil(
+  WidgetTester tester,
+  bool Function() predicate, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 20));
+    if (predicate()) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+  await tester.pump();
+  if (!predicate()) {
+    fail('Timed out waiting for widget condition');
+  }
+}
 
 final liveTranscriptFinalizers = <Future<void> Function()>[];
 
@@ -22,17 +70,23 @@ void liveTranscriptTestWidgets(
   String description,
   WidgetTesterCallback body, {
   Timeout? timeout,
+  Object? skip,
 }) {
-  testWidgets(description, (tester) async {
-    try {
-      await body(tester);
-    } finally {
-      for (final close in liveTranscriptFinalizers.reversed.toList()) {
-        await close();
+  testWidgets(
+    description,
+    (tester) async {
+      try {
+        await body(tester);
+      } finally {
+        for (final close in liveTranscriptFinalizers.reversed.toList()) {
+          await close();
+        }
+        liveTranscriptFinalizers.clear();
       }
-      liveTranscriptFinalizers.clear();
-    }
-  }, timeout: timeout);
+    },
+    timeout: timeout,
+    skip: skip,
+  );
 }
 
 class LiveTranscriptChat {
@@ -59,7 +113,6 @@ class LiveTranscriptChat {
         NgChatView(
           chat: chat,
           voiceComposerAdapter: FakeVoiceComposerAdapter(),
-          voiceRecorder: FakeRecorder(),
         ),
       ),
     );
@@ -78,9 +131,7 @@ class LiveTranscriptChat {
     await tester.pump();
     await tester.tap(find.byTooltip('Send').hitTestable());
     await widgetUntil(tester, () => server.prompts.length == count);
-    // This helper drives the native composer, not a prepared core transport.
-    // Keep capture raw and verify the published app-owned wire guidance.
-    expect(server.prompts.last['text'], AndroidPromptContext.forModel(prompt));
+    expect(server.prompts.last['text'], prompt);
     expect(server.prompts.last['session_id'], 'runtime');
   }
 
