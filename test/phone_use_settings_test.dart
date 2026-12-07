@@ -86,7 +86,15 @@ void main() {
     expect(phone.saved.last.allowWithoutAsking, {'alarms'});
     await tester.tap(find.byKey(const ValueKey('phone-use-a11y')));
     await tester.pumpAndSettle();
+    expect(phone.opened, isEmpty, reason: 'disclosure must be shown first');
+    expect(
+      find.byKey(const ValueKey('phone-use-disclosure-dialog-accessibility')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('phone-use-disclosure-agree')));
+    await tester.pumpAndSettle();
     expect(phone.opened, ['a11y']);
+    expect(phone.saved.last.disclosuresAccepted, {'accessibility'});
     expect(find.text('phone_tap'), findsOneWidget, reason: 'activity log is shown');
   });
 

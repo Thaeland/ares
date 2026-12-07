@@ -178,6 +178,9 @@ class PhoneToolRequestBroker with WidgetsBindingObserver {
       return _refusal('phone_use_disabled', 'Phone use is turned off in Ares → Settings → Phone use.');
     }
     final category = PhoneTools.categoryOf[wire];
+    if (category != null && !status.supportedCategories.contains(category)) {
+      return _refusal('phone_use_unsupported', "The '$category' phone-use category is not supported on this platform.");
+    }
     if (category != null && !status.settings.enabled.contains(category)) {
       return _refusal('category_disabled', "The '$category' phone-use category is turned off in Ares settings.");
     }

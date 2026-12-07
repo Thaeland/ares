@@ -2,22 +2,22 @@
 
 Phone use lets Hermes read your Android phone's screen and act on it (tap, type, swipe, open apps), and use your calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard, all through the Ares app.
 
-**Hermes running on this phone (Ares → Local Hermes) needs no install.** Follow this guide only when Ares talks to a Hermes server on another computer.
+**Hermes running on this phone (Ares → Local Hermes) needs no install: the on-device runtime already includes both the client-toolsets patch and the `ares_phone` plugin.** Follow this guide only when Ares talks to a remote Hermes server on another computer, which needs both the client-toolsets patch and the `ares_phone` plugin installed.
 
 All phone actions run on the phone, inside Ares. The server only asks; Ares checks your switches and asks you to approve before anything changes. Nothing new is opened on the server's network.
 
 ## What you need
 
 - Ares for Android with **Settings → Phone use** switched on (and the categories you want).
-- A Hermes server that includes the *client-executed toolsets* support (the `agent.client_tools` module). Check it with the Python that runs your Hermes (for example `~/.hermes/hermes-agent/venv/bin/python`):
+- **The client-toolsets patch** (`docs/patches/hermes-client-toolsets.patch` in the Ares repository), which adds the `agent.client_tools` module and `client.tool` gateway support to Hermes. Check whether your remote Hermes already includes it using the Python that runs your Hermes (for example `~/.hermes/hermes-agent/venv/bin/python`):
 
 ```sh
 ~/.hermes/hermes-agent/venv/bin/python -c "import agent.client_tools" && echo supported
 ```
 
-If it prints an error, update Hermes first. Until your Hermes includes it, apply the patch from the Ares repository: `docs/patches/hermes-client-toolsets.patch`.
+If it prints an error, update Hermes or apply `docs/patches/hermes-client-toolsets.patch` first.
 
-- The `ares_phone` Hermes plugin (the `hermes_plugins/ares_phone` folder of the Ares repository).
+- **The `ares_phone` Hermes plugin** (the `hermes_plugins/ares_phone` folder of the Ares repository), installed and enabled on the remote Hermes server.
 
 ## 1. Install the plugin
 

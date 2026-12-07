@@ -25,6 +25,7 @@ import '../../core/widgets/voice_live_controls.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import '../../core/services/local_runtime_platform.dart';
+import '../../core/services/phone_use_platform.dart';
 import '../data/local_background_controller.dart';
 import 'cloud_providers_page.dart';
 import 'local_runtime_screen.dart';
@@ -355,7 +356,8 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                   ),
                 ),
               ),
-            if (!isParkedAutomotive)
+            if (!isParkedAutomotive &&
+                PhoneUsePlatform.instance.isSupportedPlatform)
               SettingsItem(
                 id: 'ng.phone_use',
                 category: SettingsCategory.device,

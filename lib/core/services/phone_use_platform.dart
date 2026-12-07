@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../parked_automotive.dart';
+
 /// Phone use: Hermes (on this device OR a remote server) runs `phone_*` tools on
-/// this Android phone through Ares. This file is the Dart side of the native
+/// this phone through Ares. This file is the Dart side of the native
 /// `com.hermesagent.ares/phone_use` channel (Kotlin `PhoneUseHostApi`), plus
 /// the pure policy shared by the settings page and the request broker.
 ///
-/// The Kotlin engine re-checks every toggle and blocks Ares itself, password
+/// The native engine re-checks every toggle and blocks Ares itself, password
 /// fields and protected system apps on its own; nothing here can widen that.
 const String phoneUseChannelName = 'com.hermesagent.ares/phone_use';
 
@@ -38,6 +40,19 @@ abstract final class PhoneCategories {
     clipboard,
   ];
 
+  static const allSet = <String>{
+    screenRead,
+    screenControl,
+    apps,
+    calendar,
+    contacts,
+    messaging,
+    alarms,
+    location,
+    notifications,
+    clipboard,
+  };
+
   /// Categories with no state-changing tool never ask, so "allow without
   /// asking" is meaningless for them.
   static const withActions = <String>{
@@ -47,6 +62,34 @@ abstract final class PhoneCategories {
     messaging,
     alarms,
     clipboard,
+  };
+}
+
+/// Prominent in-app disclosure categories, identical to Kotlin
+/// `PhoneUseSettings.DISCLOSURE_KEYS`.
+abstract final class PhoneDisclosures {
+  static const accessibility = 'accessibility';
+  static const notifications = 'notifications';
+  static const calendar = 'calendar';
+  static const contacts = 'contacts';
+  static const location = 'location';
+
+  static const all = <String>[
+    accessibility,
+    notifications,
+    calendar,
+    contacts,
+    location,
+  ];
+
+  /// Returns the disclosure key required for [category], or null if none.
+  static String? forCategory(String category) => switch (category) {
+    PhoneCategories.screenRead || PhoneCategories.screenControl => accessibility,
+    PhoneCategories.notifications => notifications,
+    PhoneCategories.calendar => calendar,
+    PhoneCategories.contacts => contacts,
+    PhoneCategories.location => location,
+    _ => null,
   };
 }
 
@@ -99,14 +142,19 @@ class PhoneUseSettings {
     this.masterEnabled = false,
     this.enabled = const {},
     this.allowWithoutAsking = const {},
+    this.disclosuresAccepted = const {},
   });
 
   final bool masterEnabled;
   final Set<String> enabled;
   final Set<String> allowWithoutAsking;
+  final Set<String> disclosuresAccepted;
 
   bool categoryOn(String category) =>
       masterEnabled && enabled.contains(category);
+
+  bool hasAcceptedDisclosure(String disclosureKey) =>
+      disclosuresAccepted.contains(disclosureKey);
 
   /// Fail-closed: unknown tools and state-changing tools ask unless the user
   /// allowed that category without asking.
@@ -121,10 +169,12 @@ class PhoneUseSettings {
     bool? masterEnabled,
     Set<String>? enabled,
     Set<String>? allowWithoutAsking,
+    Set<String>? disclosuresAccepted,
   }) => PhoneUseSettings(
     masterEnabled: masterEnabled ?? this.masterEnabled,
     enabled: enabled ?? this.enabled,
     allowWithoutAsking: allowWithoutAsking ?? this.allowWithoutAsking,
+    disclosuresAccepted: disclosuresAccepted ?? this.disclosuresAccepted,
   );
 
   /// Same shape as Kotlin `PhoneUseSettings.toJson`.
@@ -135,21 +185,31 @@ class PhoneUseSettings {
     'allow_without_asking': {
       for (final c in PhoneCategories.all) c: allowWithoutAsking.contains(c),
     },
+    'disclosures_accepted': {
+      for (final d in PhoneDisclosures.all) d: disclosuresAccepted.contains(d),
+    },
   };
 
   /// Only literal `true` enables anything (mirrors Kotlin).
   factory PhoneUseSettings.fromMap(Object? raw) {
     if (raw is! Map) return const PhoneUseSettings();
-    Set<String> flags(Object? m) => m is Map
+    Set<String> flags(Object? m, List<String> allowedKeys) => m is Map
         ? {
-            for (final c in PhoneCategories.all)
-              if (m[c] == true) c,
+            for (final k in allowedKeys)
+              if (m[k] == true) k,
           }
         : const {};
     return PhoneUseSettings(
       masterEnabled: raw['master_enabled'] == true,
-      enabled: flags(raw['categories']),
-      allowWithoutAsking: flags(raw['allow_without_asking']),
+      enabled: flags(raw['categories'], PhoneCategories.all),
+      allowWithoutAsking: flags(
+        raw['allow_without_asking'],
+        PhoneCategories.all,
+      ),
+      disclosuresAccepted: flags(
+        raw['disclosures_accepted'],
+        PhoneDisclosures.all,
+      ),
     );
   }
 }
@@ -164,7 +224,10 @@ class PhoneUseStatus {
     this.screenshotSupported = false,
     this.permissions = const {},
     this.sdkInt = 0,
-  });
+    Set<String>? supportedCategories,
+  }) : supportedCategories = supported
+           ? (supportedCategories ?? PhoneCategories.allSet)
+           : const <String>{};
 
   static const unsupported = PhoneUseStatus(supported: false);
 
@@ -176,9 +239,23 @@ class PhoneUseStatus {
   final Map<String, bool> permissions;
   final int sdkInt;
 
-  factory PhoneUseStatus.fromMap(Object? raw) {
+  /// Tool categories supported on this platform/device.
+  final Set<String> supportedCategories;
+
+  factory PhoneUseStatus.fromMap(
+    Object? raw, {
+    Set<String>? fallbackCategories,
+  }) {
     if (raw is! Map || raw['supported'] != true) return unsupported;
     final perms = raw['permissions'];
+    final rawCats = raw['supportedCategories'];
+    final Set<String>? parsedCats = rawCats is List
+        ? {
+            for (final item in rawCats)
+              if (item is String && PhoneCategories.allSet.contains(item)) item,
+          }
+        : fallbackCategories;
+    if (parsedCats != null && parsedCats.isEmpty) return unsupported;
     return PhoneUseStatus(
       supported: true,
       settings: PhoneUseSettings.fromMap(raw['settings']),
@@ -192,6 +269,7 @@ class PhoneUseStatus {
             }
           : const {},
       sdkInt: (raw['sdkInt'] as num?)?.toInt() ?? 0,
+      supportedCategories: parsedCats,
     );
   }
 }
@@ -209,14 +287,41 @@ class PhoneUsePlatform {
   /// The last status read (no I/O); null before the first [status] call.
   PhoneUseStatus? get lastStatus => _last;
 
-  bool get _android =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  /// Tool categories supported on [platform].
+  ///
+  /// Android supports every category in all builds except parked Automotive.
+  /// iOS returns an empty set for now (until the iOS native implementation
+  /// lands and declares its supported subset here). Desktop and web return
+  /// empty.
+  static Set<String> supportedCategoriesFor({
+    TargetPlatform? platform,
+    bool isWeb = kIsWeb,
+    bool parkedAutomotive = isParkedAutomotive,
+  }) {
+    if (isWeb || parkedAutomotive) return const <String>{};
+    return switch (platform ?? defaultTargetPlatform) {
+      TargetPlatform.android => PhoneCategories.allSet,
+      TargetPlatform.iOS => const <String>{},
+      TargetPlatform.fuchsia ||
+      TargetPlatform.linux ||
+      TargetPlatform.macOS ||
+      TargetPlatform.windows => const <String>{},
+    };
+  }
+
+  /// Categories supported by this platform instance. Subclasses/tests may
+  /// override to exercise platform subsets (e.g. a future iOS subset).
+  Set<String> get supportedCategories => supportedCategoriesFor();
+
+  /// Whether this platform and build can host Phone use at all.
+  bool get isSupportedPlatform => supportedCategories.isNotEmpty;
 
   Future<PhoneUseStatus> status() async {
-    if (!_android) return _last = PhoneUseStatus.unsupported;
+    if (!isSupportedPlatform) return _last = PhoneUseStatus.unsupported;
     try {
       return _last = PhoneUseStatus.fromMap(
         await _channel.invokeMethod<Object?>('getStatus'),
+        fallbackCategories: supportedCategories,
       );
     } on MissingPluginException {
       return _last = PhoneUseStatus.unsupported;
@@ -226,13 +331,18 @@ class PhoneUsePlatform {
   }
 
   Future<PhoneUseStatus> saveSettings(PhoneUseSettings settings) async {
+    if (!isSupportedPlatform) return _last = PhoneUseStatus.unsupported;
     final raw = await _channel.invokeMethod<Object?>('saveSettings', {
       'settings': settings.toMap(),
     });
-    return _last = PhoneUseStatus.fromMap(raw);
+    return _last = PhoneUseStatus.fromMap(
+      raw,
+      fallbackCategories: supportedCategories,
+    );
   }
 
   Future<List<Map<String, Object?>>> audit({int limit = 100}) async {
+    if (!isSupportedPlatform) return const [];
     final raw = await _channel.invokeMethod<Object?>('readAudit', {
       'limit': limit,
     });
@@ -258,13 +368,20 @@ class PhoneUsePlatform {
       }) ==
       true;
 
-  /// Runs one phone tool through the Kotlin engine (policy + audit). Never
+  /// Runs one phone tool through the native engine (policy + audit). Never
   /// throws: a channel failure becomes an `{ok: false}` result.
   Future<Map<String, Object?>> execute(
     String wire,
     Map<String, Object?> args, {
     Duration timeout = const Duration(seconds: 20),
   }) async {
+    if (!isSupportedPlatform) {
+      return const {
+        'ok': false,
+        'error': 'phone_use_unsupported',
+        'message': 'Phone use is not available on this device or Ares build.',
+      };
+    }
     try {
       final raw = await _channel
           .invokeMethod<Object?>('execute', {
