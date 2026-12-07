@@ -43,7 +43,7 @@ object RuntimeWorkNotification {
             )
         }
         return builder
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(R.drawable.ic_stat_ares_runtime)
             .setContentTitle(TITLE)
             .setContentText(text)
             .setOngoing(true)
