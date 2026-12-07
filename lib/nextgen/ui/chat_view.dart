@@ -103,6 +103,7 @@ import '../data/slash_catalog.dart';
 import '../data/slash_exec.dart';
 import '../theme/nextgen_theme.dart';
 import 'model_sheet.dart';
+import 'provider_logos.dart';
 import '../data/model_capabilities.dart';
 import 'nextgen_scope.dart';
 import 'project_greeting.dart';
@@ -3941,23 +3942,24 @@ class _NgChatViewState extends State<NgChatView>
                       icon: Icon(Icons.add_circle_outline, color: c.text2),
                       onPressed: _preparing ? null : _attach,
                     ),
-                    // Expanded + Spacer split the free width evenly, so the
-                    // pill keeps its half-width cap while the row is always
-                    // filled and mic/send end flush right. A loose Flexible
-                    // left its unused share after the send button instead,
-                    // which on wide desktop windows put both buttons mid-row.
+                    // The model pill may grow into the row's available width;
+                    // its text only truncates when that real limit is reached.
+                    // Align keeps shorter names left of the trailing controls.
                     Expanded(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: NgPill(
                           key: const ValueKey('ng-model-picker'),
                           modelLabel,
-                          icon: Icons.auto_awesome,
+                          leading: NgProviderLogo(
+                            provider: chat.provider ?? '',
+                            model: chat.model,
+                            size: 12,
+                          ),
                           onTap: () => showNgModelSheet(context, chat),
                         ),
                       ),
                     ),
-                    const Spacer(),
                     if (_liveEngine case final live? when live.active) ...[
                       VoiceLiveInlineControls(
                         engine: live,

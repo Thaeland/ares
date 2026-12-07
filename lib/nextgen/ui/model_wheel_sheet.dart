@@ -165,6 +165,20 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     }
   }
 
+  void _backSwipe() {
+    if (_mode == _WheelMode.models) {
+      _ticker.stop();
+      setState(() {
+        _mode = _WheelMode.providers;
+        _position = _provider.toDouble();
+        _target = null;
+        _velocity = 0;
+      });
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
   void _tick(Duration elapsed) {
     if (!mounted || _dragging || _count == 0) return;
     final dt = math.min(
@@ -266,58 +280,65 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 
   Widget _header(NgColors c) {
     final provider = _currentProvider;
-    return SizedBox(
-      width: double.infinity,
-      height: 45,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 64),
       child: Stack(
         alignment: Alignment.center,
         children: [
           Column(
             children: [
-              Text(
-                provider.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: NgType.heading.copyWith(color: c.text),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 56),
+                child: Text(
+                  provider.name,
+                  softWrap: true,
+                  overflow: TextOverflow.visible,
+                  textAlign: TextAlign.center,
+                  style: NgType.heading.copyWith(color: c.text),
+                ),
               ),
-              Text(
-                '${provider.models.length} ${ngL.ng_models.toUpperCase()}',
-                style: NgType.label.copyWith(
-                  color: c.text3,
-                  fontSize: 9,
-                  letterSpacing: 1.2,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 56),
+                child: Text(
+                  '${provider.models.length} ${ngL.ng_models.toUpperCase()}',
+                  softWrap: true,
+                  overflow: TextOverflow.visible,
+                  textAlign: TextAlign.center,
+                  style: NgType.label.copyWith(
+                    color: c.text3,
+                    fontSize: 9,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
             ],
           ),
-          if (_mode == _WheelMode.models)
-            Positioned(
-              left: 12,
-              top: 0,
-              width: 48,
-              height: 48,
-              child: Tooltip(
-                message: MaterialLocalizations.of(context).backButtonTooltip,
-                child: GestureDetector(
-                  key: const ValueKey('ng-wheel-back'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() {
-                    _mode = _WheelMode.providers;
-                    _position = _provider.toDouble();
-                    _target = null;
-                    _velocity = 0;
-                  }),
-                  child: Container(
-                    margin: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: c.surface2,
-                    ),
-                    child: Icon(Icons.chevron_left, color: c.text2),
+          Positioned(
+            left: 12,
+            top: 0,
+            width: 48,
+            height: 48,
+            child: Tooltip(
+              message: MaterialLocalizations.of(context).backButtonTooltip,
+              child: GestureDetector(
+                key: ValueKey(
+                  _mode == _WheelMode.models
+                      ? 'ng-wheel-back'
+                      : 'ng-wheel-close',
+                ),
+                behavior: HitTestBehavior.opaque,
+                onTap: _backSwipe,
+                child: Container(
+                  margin: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: c.surface3,
                   ),
+                  child: Icon(Icons.chevron_left, color: c.text),
                 ),
               ),
             ),
+          ),
           Positioned(
             right: 8,
             top: 0,
@@ -362,7 +383,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
             while (relative < -_count / 2) {
               relative += _count;
             }
-            if (relative.abs() > 2.65) continue;
+            if (relative.abs() > (_mode == _WheelMode.models ? 1.35 : 2.65)) {
+              continue;
+            }
             final angle = -math.pi / 2 + relative * _step;
             final x = cx + math.cos(angle) * iconRadius;
             final y = 180 + math.sin(angle) * iconRadius;
@@ -377,10 +400,10 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                 model == widget.chat.model;
             children.add(
               Positioned(
-                left: x - 30,
-                top: y - 21,
-                width: 60,
-                height: 42,
+                left: x - (isProvider ? 36 : 48),
+                top: y - (isProvider ? 32 : 28),
+                width: isProvider ? 72 : 96,
+                height: isProvider ? 64 : 56,
                 child: Semantics(
                   key: ValueKey(
                     isProvider
@@ -391,24 +414,48 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                   selected: active || committed,
                   label: label,
                   onTap: () => _tapItem(i),
-                  child: Opacity(
-                    opacity: math.max(0.3, 1 - relative.abs() * 0.22),
-                    child: isProvider
-                        ? NgProviderLogo(provider: itemProvider.slug, size: 29)
-                        : Text(
-                            _shortModel(model!, provider.slug),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: NgType.bodySmall.copyWith(
-                              color: active ? c.text : c.text2,
-                              fontSize: 10,
-                              height: 1.05,
-                              fontWeight: active
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _tapItem(i),
+                    child: Opacity(
+                      opacity: isProvider
+                          ? math.max(0.3, 1 - relative.abs() * 0.22)
+                          : 1.0,
+                      child: isProvider
+                          ? Center(
+                              child: NgProviderLogo(
+                                provider: itemProvider.slug,
+                                size: 29,
+                              ),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: active ? c.surface3 : c.surface2,
+                                border: Border.all(
+                                  color: active ? c.accentText : c.stroke,
+                                ),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  _shortModel(model!, provider.slug),
+                                  textAlign: TextAlign.center,
+                                  softWrap: true,
+                                  overflow: TextOverflow.visible,
+                                  style: NgType.bodySmall.copyWith(
+                                    color: active ? c.text : c.text2,
+                                    fontSize: 10,
+                                    height: 1.05,
+                                    fontWeight: active
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                 ),
               ),
@@ -440,7 +487,15 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
             },
             onHorizontalDragEnd: (details) {
               _dragging = false;
-              _velocity = -(details.primaryVelocity ?? 0) / 62;
+              final primaryVelocity = details.primaryVelocity ?? 0;
+              // A deliberate right/back swipe leaves models for providers,
+              // then leaves the provider picker for chat. Slower gestures keep
+              // their normal inertial wheel behaviour.
+              if (primaryVelocity > 600) {
+                _backSwipe();
+                return;
+              }
+              _velocity = -primaryVelocity / 62;
               if (_velocity.abs() < 0.2) {
                 _target = _position.round().toDouble();
               }
@@ -481,6 +536,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                               provider.slug == widget.chat.provider
                           ? provider.models.indexOf(widget.chat.model ?? '')
                           : -1,
+                      visibleRange: _mode == _WheelMode.models ? 1.35 : 2.65,
                     ),
                   ),
                   ...children,
@@ -517,15 +573,20 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 5,
                               ),
-                              child: Text(
-                                hubName,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: NgType.bodySmall.copyWith(
-                                  color: c.text,
-                                  fontSize: 10,
-                                  height: 1.05,
+                              child: SizedBox(
+                                height: 36,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    hubName,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    style: NgType.bodySmall.copyWith(
+                                      color: c.text,
+                                      fontSize: 10,
+                                      height: 1.05,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -545,6 +606,16 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _mode != _WheelMode.models,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _mode == _WheelMode.models) _backSwipe();
+      },
+      child: _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final c = NgColors.of(context);
     if (_loading) {
       return const SizedBox(
@@ -598,100 +669,109 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
           ),
     ];
     final isLocal = NgScope.of(context).connection.isLocalDevice;
-    return SizedBox(
+    return ConstrainedBox(
       key: const ValueKey('ng-model-wheel'),
-      height: isLocal ? 500 : 420,
-      child: Column(
-        children: [
-          _header(c),
-          _wheel(c),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 143,
-                  height: 44,
-                  child: NgCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+      constraints: BoxConstraints(
+        maxHeight: math.min(
+          isLocal ? 560.0 : 500.0,
+          MediaQuery.sizeOf(context).height * 0.85,
+        ),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            _header(c),
+            _wheel(c),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 143,
+                    child: NgCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        children: [
+                          NgProviderLogo(
+                            provider: pillProvider.slug,
+                            model: pillModel,
+                            size: 21,
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              pillModel,
+                              softWrap: true,
+                              overflow: TextOverflow.visible,
+                              style: NgType.bodySmall.copyWith(color: c.text),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(child: _NgSpaceThinkingSlider(chat: widget.chat)),
+                ],
+              ),
+            ),
+            if (capabilityBadges.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
+                child: SizedBox(
+                  height: 32,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        NgProviderLogo(
-                          provider: pillProvider.slug,
-                          model: pillModel,
-                          size: 21,
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            pillModel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: NgType.bodySmall.copyWith(color: c.text),
+                        for (final badge in capabilityBadges)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: badge,
                           ),
-                        ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 13),
-                Expanded(child: _NgSpaceThinkingSlider(chat: widget.chat)),
-              ],
-            ),
-          ),
-          if (capabilityBadges.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
-              child: SizedBox(
-                height: 32,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final badge in capabilityBadges)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: badge,
+              ),
+            if (isLocal)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                child: NgRow(
+                  key: const ValueKey('ng-model-sheet-cloud-providers'),
+                  icon: Icons.cloud_outlined,
+                  title: ngL.ng_cloud_providers,
+                  subtitle: ngL.ng_cloud_providers_subtitle,
+                  onTap: () {
+                    if (!mounted) return;
+                    final scope = NgScope.of(context);
+                    final navigator = Navigator.of(context);
+                    navigator.pop();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NgCloudProvidersPage(
+                          connection: scope.connection,
+                          client: scope.gateway.dashboard,
                         ),
-                    ],
-                  ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: Text(
+                _mode == _WheelMode.providers
+                    ? ngL.ng_wheel_providers_hint
+                    : ngL.ng_wheel_models_hint,
+                style: NgType.bodySmall.copyWith(
+                  color: c.textMuted,
+                  fontSize: 9,
                 ),
               ),
             ),
-          if (isLocal)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
-              child: NgRow(
-                key: const ValueKey('ng-model-sheet-cloud-providers'),
-                icon: Icons.cloud_outlined,
-                title: ngL.ng_cloud_providers,
-                subtitle: ngL.ng_cloud_providers_subtitle,
-                onTap: () {
-                  if (!mounted) return;
-                  final scope = NgScope.of(context);
-                  final navigator = Navigator.of(context);
-                  navigator.pop();
-                  navigator.push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => NgCloudProvidersPage(
-                        connection: scope.connection,
-                        client: scope.gateway.dashboard,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(top: 9),
-            child: Text(
-              _mode == _WheelMode.providers
-                  ? ngL.ng_wheel_providers_hint
-                  : ngL.ng_wheel_models_hint,
-              style: NgType.bodySmall.copyWith(color: c.textMuted, fontSize: 9),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -706,6 +786,7 @@ class _RainbowPainter extends CustomPainter {
     required this.outer,
     required this.colors,
     required this.committed,
+    required this.visibleRange,
   });
 
   final double position;
@@ -715,6 +796,7 @@ class _RainbowPainter extends CustomPainter {
   final double outer;
   final NgColors colors;
   final int committed;
+  final double visibleRange;
   static const _step = 34 * math.pi / 180;
 
   @override
@@ -727,7 +809,7 @@ class _RainbowPainter extends CustomPainter {
       while (relative < -count / 2) {
         relative += count;
       }
-      if (relative.abs() > 2.65) continue;
+      if (relative.abs() > visibleRange) continue;
       final mid = -math.pi / 2 + relative * _step;
       final start = mid - _step * 0.45;
       final end = mid + _step * 0.45;
@@ -769,6 +851,7 @@ class _RainbowPainter extends CustomPainter {
       old.position != position ||
       old.focus != focus ||
       old.committed != committed ||
+      old.visibleRange != visibleRange ||
       old.colors != colors;
 }
 

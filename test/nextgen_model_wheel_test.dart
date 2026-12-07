@@ -34,55 +34,65 @@ SavedConnection _connection() => SavedConnection(
   dashboardProxied: true,
 );
 
-List<Map<String, Object>> _providerRows(int count) => [
-  {
-    'slug': 'anthropic',
-    'name': 'Anthropic',
-    'models': ['claude-sonnet-4-5', 'claude-opus-4-5', 'claude-haiku-4-5'],
-    'is_current': true,
-    'authenticated': true,
-  },
-  {
-    'slug': 'openai',
-    'name': 'OpenAI',
-    'models': ['gpt-5.2', 'gpt-5.2-codex'],
-    'is_current': true,
-    'authenticated': true,
-  },
-  {
-    'slug': 'nous',
-    'name': 'Nous Portal',
-    'models': ['hermes-4-405b'],
-    'is_current': true,
-    'authenticated': true,
-  },
-  for (var i = 3; i < count; i++)
-    {
-      'slug': 'custom-$i',
-      'name': 'Custom $i',
-      'models': ['model-$i'],
-      'is_current': true,
-      'authenticated': true,
-    },
-];
+const _longProviderName = 'Claude Subscription DirectSDK (Experimental)';
+const _longModel = 'claude-sonnet-4-5-with-a-very-long-model-name-for-wrapping';
 
-MockClient _client(int count) => MockClient((request) async {
-  if (request.url.path.endsWith('/model/options')) {
-    return http.Response(
-      jsonEncode({'providers': _providerRows(count)}),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
-  }
-  if (request.url.path.endsWith('/openapi.json')) {
-    return http.Response(currentDashboardOpenApi, 200);
-  }
-  return http.Response(
-    '{}',
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-});
+List<Map<String, Object>> _providerRows(int count, {bool longNames = false}) =>
+    [
+      {
+        'slug': 'anthropic',
+        'name': longNames ? _longProviderName : 'Anthropic',
+        'models': [
+          if (longNames) _longModel,
+          'claude-sonnet-4-5',
+          'claude-opus-4-5',
+          'claude-haiku-4-5',
+        ],
+        'is_current': true,
+        'authenticated': true,
+      },
+      {
+        'slug': 'openai',
+        'name': 'OpenAI',
+        'models': ['gpt-5.2', 'gpt-5.2-codex'],
+        'is_current': true,
+        'authenticated': true,
+      },
+      {
+        'slug': 'nous',
+        'name': 'Nous Portal',
+        'models': ['hermes-4-405b'],
+        'is_current': true,
+        'authenticated': true,
+      },
+      for (var i = 3; i < count; i++)
+        {
+          'slug': 'custom-$i',
+          'name': 'Custom $i',
+          'models': ['model-$i'],
+          'is_current': true,
+          'authenticated': true,
+        },
+    ];
+
+MockClient _client(int count, {bool longNames = false}) =>
+    MockClient((request) async {
+      if (request.url.path.endsWith('/model/options')) {
+        return http.Response(
+          jsonEncode({'providers': _providerRows(count, longNames: longNames)}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path.endsWith('/openapi.json')) {
+        return http.Response(currentDashboardOpenApi, 200);
+      }
+      return http.Response(
+        '{}',
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
 
 Widget _app({
   required NgChatController chat,
@@ -142,11 +152,15 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 Future<({NgChatController chat, NextGenGateway gateway, MockClient client})>
-_openWheel(WidgetTester tester, {int providers = 3}) async {
+_openWheel(
+  WidgetTester tester, {
+  int providers = 3,
+  bool longNames = false,
+}) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(780, 1688);
   addTearDown(tester.view.reset);
-  final client = _client(providers);
+  final client = _client(providers, longNames: longNames);
   final dashboard = DashboardClient(
     host: '10.0.0.5',
     proxied: true,
@@ -320,6 +334,133 @@ void main() {
       find.byKey(const ValueKey('ng-wheel-provider-custom-3')),
       findsOneWidget,
     );
+    await _dispose(tester, opened);
+  });
+
+  testWidgets(
+    'back swipe returns models to providers, then providers to chat',
+    (tester) async {
+      final opened = await _openWheel(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('ng-wheel-provider-openai')),
+        warnIfMissed: false,
+      );
+      await _frames(tester, 30);
+      expect(find.byKey(const ValueKey('ng-wheel-back')), findsOneWidget);
+
+      final stage = find.byKey(const ValueKey('ng-wheel-stage'));
+      await tester.fling(stage, const Offset(400, 0), 1200);
+      await _frames(tester, 10);
+      expect(
+        find.byKey(const ValueKey('ng-wheel-provider-openai')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('ng-model-wheel')), findsOneWidget);
+
+      await tester.fling(stage, const Offset(400, 0), 1200);
+      await _frames(tester, 10);
+      expect(find.byKey(const ValueKey('ng-model-wheel')), findsNothing);
+      await _dispose(tester, opened);
+    },
+  );
+
+  testWidgets('system Back steps models to providers before closing', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester);
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-provider-openai')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    expect(find.byKey(const ValueKey('ng-wheel-back')), findsOneWidget);
+
+    await tester.pageBack();
+    await _frames(tester, 10);
+    expect(find.byKey(const ValueKey('ng-model-wheel')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('ng-wheel-provider-openai')),
+      findsOneWidget,
+    );
+
+    await tester.pageBack();
+    await _frames(tester, 10);
+    expect(find.byKey(const ValueKey('ng-model-wheel')), findsNothing);
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('composer model button uses a very small provider logo', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester);
+    final logo = tester.widget<NgProviderLogo>(
+      find.descendant(
+        of: find.byKey(const ValueKey('ng-model-picker')),
+        matching: find.byType(NgProviderLogo),
+      ),
+    );
+    expect(logo.size, 12);
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('composer model button grows with a long current model name', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(780, 1688);
+    addTearDown(tester.view.reset);
+    final client = _client(3);
+    final gateway = NextGenGateway(
+      _connection(),
+      dashboard: DashboardClient(
+        host: '10.0.0.5',
+        proxied: true,
+        httpClient: client,
+      ),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    final chat = NgChatController(gateway)
+      ..provider = 'anthropic'
+      ..model = _longModel;
+    await tester.pumpWidget(
+      _app(chat: chat, gateway: gateway, connections: ConnectionManager(prefs)),
+    );
+    await _frames(tester, 5);
+    final width = tester
+        .getSize(find.byKey(const ValueKey('ng-model-picker')))
+        .width;
+    expect(width, greaterThan(180));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    chat.dispose();
+    gateway.dispose();
+    client.close();
+  });
+
+  testWidgets('long provider and model names wrap without ellipsis', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester, longNames: true);
+    final provider = tester.widget<Text>(find.text(_longProviderName).first);
+    expect(provider.maxLines, isNull);
+    expect(provider.softWrap, isTrue);
+    expect(provider.overflow, TextOverflow.visible);
+
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-provider-anthropic')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    expect(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-$_longModel')),
+      findsOneWidget,
+    );
+    final model = tester.widget<Text>(
+      find.textContaining('very long model name').first,
+    );
+    expect(model.softWrap, isTrue);
+    expect(model.overflow, TextOverflow.visible);
+    expect(tester.takeException(), isNull);
     await _dispose(tester, opened);
   });
 

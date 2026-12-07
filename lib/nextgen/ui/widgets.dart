@@ -212,12 +212,14 @@ class NgPill extends StatelessWidget {
     super.key,
     this.tone = NgTone.neutral,
     this.icon,
+    this.leading,
     this.onTap,
   });
 
   final String text;
   final NgTone tone;
   final IconData? icon;
+  final Widget? leading;
   final VoidCallback? onTap;
 
   @override
@@ -241,8 +243,12 @@ class NgPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: fg),
+              if (icon != null || leading != null) ...[
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: leading ?? Icon(icon, size: 14, color: fg),
+                ),
                 const SizedBox(width: 5),
               ],
               Flexible(
