@@ -25,6 +25,7 @@ import '../core/services/tailnet_runtime.dart';
 import '../core/services/turn_notification_service.dart';
 import '../core/utils/platform_capabilities.dart';
 import '../core/widgets/server_profile_sheet.dart';
+import '../core/widgets/tailnet_connection_card.dart';
 import '../core/workspace/profile_presentation_store.dart';
 import 'data/chat_controller.dart';
 import 'data/local_background_controller.dart';
@@ -102,6 +103,9 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   final LinkedHashMap<String, _RetainedNextGenGateway> _retained =
       LinkedHashMap();
   String? _loadError;
+  SavedConnection? _tailnetRecovery;
+  String? _tailnetRecoveryError;
+  int _reloadGeneration = 0;
   int _profileSwitchGeneration = 0;
   int _localResumeGeneration = 0;
   bool _localResuming = false;
@@ -939,10 +943,56 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     if (stored != null) gw.postedReplySessionIds.add(stored);
   }
 
+  Future<bool> _startTailnet(SavedConnection connection, int generation) async {
+    if (!connection.tailnetEnabled) return true;
+    if (mounted && generation == _reloadGeneration) {
+      setState(() {
+        _tailnetRecovery = connection;
+        _tailnetRecoveryError = null;
+      });
+    }
+    try {
+      await TailnetRuntime.instance.ensureStarted(connection);
+    } catch (error) {
+      if (mounted && generation == _reloadGeneration) {
+        setState(() {
+          _tailnetRecovery = connection;
+          _tailnetRecoveryError = '$error';
+        });
+      }
+      return false;
+    }
+    if (!mounted || generation != _reloadGeneration) return false;
+    setState(() {
+      _tailnetRecovery = null;
+      _tailnetRecoveryError = null;
+    });
+    return true;
+  }
+
+  void _tailnetConnectionChanged(SavedConnection updated) {
+    if (!mounted) return;
+    setState(() {
+      _tailnetRecovery = null;
+      _tailnetRecoveryError = null;
+      _loadError = null;
+      _connections = _connections
+          ?.map(
+            (connection) => connection.id == updated.id ? updated : connection,
+          )
+          .toList();
+    });
+    // Reload immediately invalidates any older registration continuation. The
+    // updated opt-in is authoritative; disabling never resurrects a saved
+    // Tailscale-enabled gateway when the old native call completes.
+    unawaited(_reload(force: true));
+  }
+
   Future<void> _reload({String? select, bool force = false}) async {
+    final generation = ++_reloadGeneration;
     try {
       final list = await _manager.loadConnectionsWithSecrets();
-      if (!mounted) return;
+      if (!mounted || generation != _reloadGeneration) return;
       _pruneInvalidRetained(list);
       // A notification's connection (and immutable origin profile) is an
       // explicit choice. Always evaluate it: _pendingTarget also clears stale
@@ -964,10 +1014,17 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
             list.where((c) => c.singleLogin).firstOrNull ??
             list.firstOrNull;
       }
+      setState(() {
+        _connections = list;
+        _loadError = null;
+        _tailnetRecovery = null;
+        _tailnetRecoveryError = null;
+      });
       if (pick != null && pick.tailnetEnabled) {
-        await TailnetRuntime.instance.ensureStarted(pick);
-        if (!mounted) return;
+        final started = await _startTailnet(pick, generation);
+        if (!started) return;
       }
+      if (!mounted || generation != _reloadGeneration) return;
       // Launching on the primary is routing, not a last-used choice. Keep that
       // true across later reloads of the same automatically chosen gateway.
       final automatic =
@@ -975,15 +1032,13 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
           pick != null &&
           pick.id == primary &&
           (_gateway == null || _startedOnPrimary);
-      setState(() {
-        _connections = list;
-        _loadError = null;
-      });
       _use(pick, force: force, remember: !automatic, revokeSiblings: force);
       // A connection request that arrived before the list loaded.
       if (nextGenConnectionRequest.value != null) _onConnectionRequest();
     } catch (e) {
-      if (mounted) setState(() => _loadError = '$e');
+      if (mounted && generation == _reloadGeneration) {
+        setState(() => _loadError = '$e');
+      }
     }
   }
 
@@ -1144,7 +1199,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       a.desktopGatewayUrl == b.desktopGatewayUrl &&
       a.dashboardUsername == b.dashboardUsername &&
       a.dashboardPassword == b.dashboardPassword &&
-      a.signInMethod == b.signInMethod;
+      a.signInMethod == b.signInMethod &&
+      a.tailnetEnabled == b.tailnetEnabled;
 
   static bool _sameAccess(SavedConnection a, SavedConnection b) =>
       _sameServerAccessIgnoringProfile(a, b) &&
@@ -1153,12 +1209,14 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   Future<void> _switchTo(String id) async {
     _profileSwitchGeneration++;
+    final generation = ++_reloadGeneration;
     final target = _connections?.where((c) => c.id == id).firstOrNull;
     if (target == null) return;
     if (target.tailnetEnabled) {
-      await TailnetRuntime.instance.ensureStarted(target);
-      if (!mounted) return;
+      final started = await _startTailnet(target, generation);
+      if (!started || !mounted || generation != _reloadGeneration) return;
     }
+    if (!mounted || generation != _reloadGeneration) return;
     _navigator.currentState?.popUntil((r) => r.isFirst);
     _use(target);
   }
@@ -1298,6 +1356,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
     final connections = _connections;
+    final tailnetRecovery = _tailnetRecovery;
+    if (tailnetRecovery != null) {
+      return _tailnetRecoveryView(c, tailnetRecovery);
+    }
     if (_loadError != null) {
       return Scaffold(
         backgroundColor: c.background,
@@ -1361,6 +1423,59 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
               }
               return routes;
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tailnetRecoveryView(NgColors c, SavedConnection connection) {
+    final error = _tailnetRecoveryError;
+    return Scaffold(
+      backgroundColor: c.background,
+      body: NgGlow(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: NgCard(
+                  key: const ValueKey('ng-tailnet-recovery'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.dns_outlined, color: c.accentText),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              connection.label,
+                              style: NgType.heading.copyWith(color: c.text),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (error == null)
+                        const LinearProgressIndicator()
+                      else
+                        Text(
+                          error,
+                          key: const ValueKey('ng-tailnet-recovery-error'),
+                          style: NgType.bodySmall.copyWith(color: c.danger),
+                        ),
+                      TailnetConnectionCard(
+                        connection: connection,
+                        connectionManager: _manager,
+                        onConnectionChanged: _tailnetConnectionChanged,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

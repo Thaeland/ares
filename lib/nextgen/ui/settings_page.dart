@@ -467,9 +467,7 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                       child: TailnetConnectionCard(
                         connection: conn,
                         connectionManager: scope.connManager,
-                        onConnectionChanged: (updated) {
-                          if (mounted) setState(() {});
-                        },
+                        onConnectionChanged: (_) => unawaited(scope.reload()),
                       ),
                     ),
                   ],

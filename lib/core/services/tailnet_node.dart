@@ -69,6 +69,18 @@ final class TailnetNodeService {
         authKey: await _settings.authKeyForStart(connection.id) ?? '',
         settings: stored.settings,
       );
+      // Disabling is an explicit user choice and must win over a registration
+      // that was still in flight. Re-read the physical store before publishing
+      // a dialer; otherwise a late native result could resurrect the opted-in
+      // transport after the connection had already reopened directly.
+      final current = await _settings.read(connection.id);
+      if (!current.settings.enabled) {
+        await _backend.close();
+        _clearTransport();
+        _suspendedConnection = null;
+        _status = const TailnetNodeStatus(state: 'disabled');
+        return _status;
+      }
       final dialer = TailnetDialer.forConnection(
         connection,
         proxyHost: result.proxyHost,

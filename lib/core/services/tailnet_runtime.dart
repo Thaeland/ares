@@ -110,12 +110,9 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
     }
     _initialized = true;
     notifyListeners();
-    final selected = connections
-        .where((connection) => connection.id == selectedConnectionId)
-        .firstOrNull;
-    if (selected != null && selected.tailnetEnabled && _available) {
-      await ensureStarted(selected);
-    }
+    // Registration belongs to the connection owner, which can present a
+    // recoverable Tailscale screen. Never hold the root startup scaffold on a
+    // control-plane round trip (the native registration timeout is 90 seconds).
   }
 
   @visibleForTesting
