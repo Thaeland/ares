@@ -219,7 +219,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
         if (!isParkedAutomotive &&
-            (supportsLocalNotifications || isWindowsPlatform))
+            (supportsLocalNotifications || isWindowsPlatform) &&
+            // NextGen supplies its own consolidated notifications page.
+            !extraIds.contains('ng.notifications'))
           SettingsItem(
             id: 'notifications',
             category: SettingsCategory.notifications,
@@ -262,7 +264,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             builder: (_) => const _NotificationSettings(),
           ),
         if (supportsAndroidBackgroundWork) ...[
-          if (supportsEmbeddedMobilePush && !isParkedAutomotive)
+          if (supportsEmbeddedMobilePush &&
+              !isParkedAutomotive &&
+              // Classic UnifiedPush hints; NextGen uses the connector relay.
+              !extraIds.contains('ng.notifications'))
             SettingsItem(
               id: 'notifications.push',
               category: SettingsCategory.notifications,

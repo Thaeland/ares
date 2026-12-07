@@ -13118,6 +13118,8 @@
       }
     }
   },
+  "ng_notify_section_device": "On this device",
+  "ng_notify_section_server": "Server push",
 "ng_connector_title": "Hermes Mobile connector",
   "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
   "ng_connector_checking": "Checking",

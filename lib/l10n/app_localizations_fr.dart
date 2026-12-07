@@ -16320,6 +16320,12 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get ng_notify_section_device => 'On this device';
+
+  @override
+  String get ng_notify_section_server => 'Server push';
+
+  @override
   String get ng_connector_title => 'Hermes Mobile connector';
 
   @override

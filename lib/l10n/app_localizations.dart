@@ -26262,6 +26262,18 @@ abstract class AppLocalizations {
   /// **'This phone receives server push. {received} received, {shown} shown.'**
   String ng_connector_this_phone(int received, int shown);
 
+  /// No description provided for @ng_notify_section_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get ng_notify_section_device;
+
+  /// No description provided for @ng_notify_section_server.
+  ///
+  /// In en, this message translates to:
+  /// **'Server push'**
+  String get ng_notify_section_server;
+
   /// No description provided for @ng_connector_title.
   ///
   /// In en, this message translates to:

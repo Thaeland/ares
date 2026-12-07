@@ -66,6 +66,13 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
 
   ConnectorPush get _push => widget.push ?? ConnectorPush.instance;
 
+  /// Link buttons start at the card's left edge like the rows above them.
+  static final _flush = TextButton.styleFrom(
+    padding: const EdgeInsets.only(right: 12),
+    minimumSize: const Size(0, 40),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -232,9 +239,8 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: c.accentText),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,8 +271,9 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
           ],
           const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
+            spacing: 4,
             runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (_state == _ConnectorState.notPaired)
                 FilledButton.icon(
@@ -291,18 +298,21 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
                 ),
               TextButton.icon(
                 key: const ValueKey('ng-mobile-connector-plugin-link'),
+                style: _flush,
                 onPressed: () => _open(NgMobileConnectorCard.pluginUrl),
                 icon: const Icon(Icons.open_in_new, size: 18),
                 label: Text(ngL.ng_connector_plugin_page),
               ),
               TextButton.icon(
                 key: const ValueKey('ng-mobile-connector-announcement-link'),
+                style: _flush,
                 onPressed: () => _open(NgMobileConnectorCard.announcementUrl),
                 icon: const Icon(Icons.campaign_outlined, size: 18),
                 label: Text(ngL.ng_connector_announcement),
               ),
               TextButton.icon(
                 key: const ValueKey('ng-mobile-connector-refresh'),
+                style: _flush,
                 onPressed: _state == _ConnectorState.loading || _busy
                     ? null
                     : _refresh,

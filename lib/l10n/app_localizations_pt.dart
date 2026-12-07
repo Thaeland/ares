@@ -16275,6 +16275,12 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get ng_notify_section_device => 'On this device';
+
+  @override
+  String get ng_notify_section_server => 'Server push';
+
+  @override
   String get ng_connector_title => 'Hermes Mobile connector';
 
   @override
@@ -32724,6 +32730,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String ng_connector_this_phone(int received, int shown) {
     return 'This phone receives server push. $received received, $shown shown.';
   }
+
+  @override
+  String get ng_notify_section_device => 'On this device';
+
+  @override
+  String get ng_notify_section_server => 'Server push';
 
   @override
   String get ng_connector_title => 'Hermes Mobile connector';

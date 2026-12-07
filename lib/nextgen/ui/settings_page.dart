@@ -10,7 +10,6 @@ import '../../core/models/connection.dart';
 import '../../core/screens/model_picker_settings_screen.dart';
 import '../../core/screens/settings_screen.dart';
 import '../../core/settings/settings_browser.dart';
-import '../../core/services/background_work_prefs.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/widgets/completion_sound_settings.dart';
 import '../../core/utils/platform_capabilities.dart';
@@ -862,6 +861,11 @@ class NgNotificationSettings extends StatelessWidget {
     HermesNotificationKind.approval,
     HermesNotificationKind.input,
   ];
+  static const _jobKinds = [HermesNotificationKind.backgroundDone];
+
+  /// One inset for every row so titles share a left edge: the card supplies
+  /// the 16 px gutter, rows add none, and no row carries a leading icon.
+  static const _row = EdgeInsets.zero;
 
   Future<void> _setKinds(List<HermesNotificationKind> kinds, bool on) async {
     for (final k in kinds) {
@@ -872,128 +876,157 @@ class NgNotificationSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
-    return NgCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: ListenableBuilder(
-        listenable: Listenable.merge([
-          notificationPrefs,
-          backgroundWorkEnabled,
-        ]),
-        builder: (context, _) {
-          final prefs = notificationPrefs.value;
-          final on = prefs.enabled;
-          bool all(List<HermesNotificationKind> kinds) =>
-              kinds.every((k) => prefs.kinds[k] == true);
-          return Column(
-            children: [
-              SwitchListTile(
-                key: const ValueKey('ng-notify-enabled'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(ngL.ng_notifications),
-                subtitle: Text(ngL.ng_notifications_hint),
-                value: on,
-                onChanged: (v) async {
-                  await NotificationPrefsStore.setEnabled(v);
-                  if (v) {
-                    await TurnNotificationService.shared.ensureInitialized(
-                      requestPermission: true,
-                    );
-                  }
-                },
-              ),
-              SwitchListTile(
-                key: const ValueKey('ng-notify-replies'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(ngL.ng_notify_replies),
-                subtitle: Text(ngL.ng_notify_replies_hint),
-                value: on && all(_replyKinds),
-                onChanged: on ? (v) => _setKinds(_replyKinds, v) : null,
-              ),
-              SwitchListTile(
-                key: const ValueKey('ng-notify-requests'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(ngL.ng_notify_requests),
-                subtitle: Text(ngL.ng_notify_requests_hint),
-                value: on && all(_requestKinds),
-                onChanged: on ? (v) => _setKinds(_requestKinds, v) : null,
-              ),
-              CompletionSoundSettings(prefs: prefs),
-              if (!isWindowsPlatform)
-                SwitchListTile(
-                  key: const ValueKey('ng-keep-running'),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  title: Text(ngL.ng_keep_running),
-                  subtitle: Text(ngL.ng_keep_running_hint),
-                  value: backgroundWorkEnabled.value,
-                  onChanged: (v) =>
-                      BackgroundWorkPrefsStore.setEnabled(v).catchError((_) {}),
-                ),
-              if (!isWindowsPlatform)
-                NgRow(
-                  icon: Icons.battery_saver_outlined,
-                  title: ngL.ng_battery_settings,
-                  subtitle: ngL.ng_battery_settings_hint,
-                  onTap: () => BackgroundWorkPlatform.openBatterySettings(),
-                ),
-              // Server-side push via Nous's official connector plugin. Not for
-              // the on-device loopback: there is no second device to push to.
-              if (!NgScope.of(context).connection.isLocalDevice) ...[
-                const SizedBox(height: 10),
-                NgMobileConnectorCard(
-                  dashboard: NgScope.of(context).gateway.dashboard,
-                  connectionId: NgScope.of(context).connection.id,
-                  profile: NgScope.of(context).connection.gatewayProfile,
-                ),
-                const SizedBox(height: 6),
-              ],
-              NgRow(
-                key: const ValueKey('ng-recent-notifications'),
-                icon: Icons.history,
-                title: ngL.ng_recent_notifications,
-                subtitle: isWindowsPlatform
-                    ? ngL.windows_notification_diagnostics
-                    : ngL.ng_recent_notifications_hint,
-                onTap: () {
-                  unawaited(TurnNotificationService.loadRecentAttempts());
-                  showNgSheet<void>(
-                    context,
-                    builder: (_) => const NgRecentNotificationsSheet(),
-                  );
-                },
-              ),
-              NgRow(
-                icon: Icons.notifications_active_outlined,
-                title: ngL.ng_send_test_notification,
-                onTap: () async {
-                  final ok = await TurnNotificationService.shared
-                      .sendTestNotification(
-                        title: ngL.ng_test_notification_title,
-                        body: ngL.ng_test_notification_body,
-                      );
-                  if (context.mounted) {
-                    ngToast(
-                      context,
-                      ok
-                          ? ngL.ng_test_notification_sent
-                          : isWindowsPlatform
-                          ? ngL.windows_notifications_blocked
-                          : ngL.ng_notifications_blocked,
-                    );
-                  }
-                },
-              ),
-              if (!on)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-                  child: Text(
-                    ngL.ng_notifications_off_hint,
-                    style: NgType.caption.copyWith(color: c.text3),
+    final scope = NgScope.of(context);
+    return ListenableBuilder(
+      listenable: notificationPrefs,
+      builder: (context, _) {
+        final prefs = notificationPrefs.value;
+        final on = prefs.enabled;
+        bool all(List<HermesNotificationKind> kinds) =>
+            kinds.every((k) => prefs.kinds[k] == true);
+        Widget kindSwitch(
+          String key,
+          String title,
+          String subtitle,
+          List<HermesNotificationKind> kinds,
+        ) => SwitchListTile(
+          key: ValueKey(key),
+          contentPadding: _row,
+          title: Text(title),
+          subtitle: Text(subtitle),
+          value: on && all(kinds),
+          onChanged: on ? (v) => _setKinds(kinds, v) : null,
+        );
+        return Column(
+          key: const ValueKey('ng-notification-settings'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NgSectionLabel(ngL.ng_notify_section_device),
+            NgCard(
+              key: const ValueKey('ng-notify-device-card'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwitchListTile(
+                    key: const ValueKey('ng-notify-enabled'),
+                    contentPadding: _row,
+                    title: Text(ngL.ng_notifications),
+                    subtitle: Text(ngL.ng_notifications_hint),
+                    value: on,
+                    onChanged: (v) async {
+                      await NotificationPrefsStore.setEnabled(v);
+                      if (v) {
+                        await TurnNotificationService.shared.ensureInitialized(
+                          requestPermission: true,
+                        );
+                      }
+                    },
                   ),
+                  kindSwitch(
+                    'ng-notify-replies',
+                    ngL.ng_notify_replies,
+                    ngL.ng_notify_replies_hint,
+                    _replyKinds,
+                  ),
+                  kindSwitch(
+                    'ng-notify-requests',
+                    ngL.ng_notify_requests,
+                    ngL.ng_notify_requests_hint,
+                    _requestKinds,
+                  ),
+                  kindSwitch(
+                    'ng-notify-jobs',
+                    ngL.background_task_completed,
+                    ngL.background_task_completed_description,
+                    _jobKinds,
+                  ),
+                  CompletionSoundSettings(
+                    prefs: prefs,
+                    contentPadding: _row,
+                    showActivityShare: false,
+                  ),
+                  ListTile(
+                    key: const ValueKey('ng-send-test-notification'),
+                    contentPadding: _row,
+                    title: Text(ngL.ng_send_test_notification),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final ok = await TurnNotificationService.shared
+                          .sendTestNotification(
+                            title: ngL.ng_test_notification_title,
+                            body: ngL.ng_test_notification_body,
+                          );
+                      if (context.mounted) {
+                        ngToast(
+                          context,
+                          ok
+                              ? ngL.ng_test_notification_sent
+                              : isWindowsPlatform
+                              ? ngL.windows_notifications_blocked
+                              : ngL.ng_notifications_blocked,
+                        );
+                      }
+                    },
+                  ),
+                  ListTile(
+                    key: const ValueKey('ng-recent-notifications'),
+                    contentPadding: _row,
+                    title: Text(ngL.ng_recent_notifications),
+                    subtitle: Text(
+                      isWindowsPlatform
+                          ? ngL.windows_notification_diagnostics
+                          : ngL.ng_recent_notifications_hint,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      unawaited(TurnNotificationService.loadRecentAttempts());
+                      showNgSheet<void>(
+                        context,
+                        builder: (_) => const NgRecentNotificationsSheet(),
+                      );
+                    },
+                  ),
+                  if (!on)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        ngL.ng_notifications_off_hint,
+                        style: NgType.caption.copyWith(color: c.text3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // Server push via Nous's connector plugin and the Ares relay. Not
+            // for the on-device loopback: there is no second device to push to.
+            if (!scope.connection.isLocalDevice) ...[
+              NgSectionLabel(ngL.ng_notify_section_server),
+              NgMobileConnectorCard(
+                dashboard: scope.gateway.dashboard,
+                connectionId: scope.connection.id,
+                profile: scope.connection.gatewayProfile,
+              ),
+              const SizedBox(height: 10),
+              NgCard(
+                key: const ValueKey('ng-notify-server-card'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
                 ),
+                child: SwitchListTile(
+                  key: const ValueKey('share-chat-activity'),
+                  contentPadding: _row,
+                  title: Text(ngL.chat_activity_share),
+                  subtitle: Text(ngL.chat_activity_share_hint),
+                  value: prefs.shareWindowActivity,
+                  onChanged: NotificationPrefsStore.setShareWindowActivity,
+                ),
+              ),
             ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 }
