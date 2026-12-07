@@ -4,6 +4,7 @@ import UIKit
 class SceneDelegate: FlutterSceneDelegate {
   private var aresChannels: AresAppleChannels?
   private var keepAwake: AresKeepAwakeChannel?
+  private var phoneUse: PhoneUsePlugin?
   private let deepLinks = AresDeepLinkInbox()
 
   override func scene(
@@ -39,6 +40,7 @@ class SceneDelegate: FlutterSceneDelegate {
     else { return }
     aresChannels = AresAppleChannels(messenger: controller.binaryMessenger)
     keepAwake = AresKeepAwakeChannel(messenger: controller.binaryMessenger)
+    phoneUse = PhoneUsePlugin(messenger: controller.binaryMessenger)
     deepLinks.attach(messenger: controller.binaryMessenger)
   }
 }
