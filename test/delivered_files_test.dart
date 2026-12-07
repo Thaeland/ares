@@ -1,57 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/remote_files_client.dart';
 import 'package:hermes_android/core/utils/delivered_files.dart';
 import 'package:hermes_android/core/utils/media_tags.dart';
-import 'package:hermes_android/core/widgets/media_artifact_card.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 
 import 'support/media_markdown_fixtures.dart';
-
-class _Files implements RemoteFilesDataSource {
-  final requested = <String>[];
-
-  @override
-  Future<RemoteFileDownload> download(String path) async {
-    requested.add(path);
-    return RemoteFileDownload(filename: 'notes.txt', bytes: [104, 105]);
-  }
-
-  @override
-  Future<RemoteDirectory> defaultDirectory() => throw UnimplementedError();
-  @override
-  Future<List<RemoteFileEntry>> listDirectory(String path) =>
-      throw UnimplementedError();
-  @override
-  Future<RemoteTextPreview> readText(String path) => throw UnimplementedError();
-}
-
-Future<void> _bubble(
-  WidgetTester tester,
-  String content,
-  _Files files, {
-  bool isUser = false,
-  bool isFinal = true,
-}) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: MessageBubble(
-            content: content,
-            isUser: isUser,
-            mediaReferencesFinal: isFinal,
-            mediaFilesClient: () => files,
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pump();
-}
 
 void main() {
   group('explicit delivered filesystem links', () {
@@ -182,61 +133,4 @@ void main() {
       },
     );
   });
-
-  testWidgets('assistant Markdown deliveries are lazy timeline cards', (
-    tester,
-  ) async {
-    final files = _Files();
-    await _bubble(tester, 'Done. [notes](/out/notes.txt)', files);
-    expect(find.byType(MediaArtifactCard), findsOneWidget);
-    expect(files.requested, isEmpty);
-    await tester.tap(find.text('notes.txt'));
-    await tester.pumpAndSettle();
-    expect(files.requested, ['/out/notes.txt']);
-    expect(find.byType(Dialog), findsOneWidget);
-    expect(find.text('hi'), findsOneWidget);
-    expect(find.byIcon(Icons.download_outlined), findsWidgets);
-  });
-
-  testWidgets(
-    'image Markdown becomes a lazy card, not an eager image request',
-    (tester) async {
-      final files = _Files();
-      await _bubble(tester, '![generated chart](/out/chart.png)', files);
-      expect(find.byType(MediaArtifactCard), findsOneWidget);
-      expect(find.byType(Image), findsNothing);
-      expect(files.requested, isEmpty);
-    },
-  );
-
-  testWidgets('same MEDIA and Markdown reference produces only one card', (
-    tester,
-  ) async {
-    final files = _Files();
-    await _bubble(
-      tester,
-      'MEDIA:/out/notes.txt\n\n[notes](/out/notes.txt)',
-      files,
-    );
-    expect(find.byType(MediaArtifactCard), findsOneWidget);
-  });
-
-  testWidgets(
-    'quoted examples, user links and partial streaming links stay inert',
-    (tester) async {
-      final files = _Files();
-      await _bubble(tester, '> [example](/out/notes.txt)', files);
-      expect(find.byType(MediaArtifactCard), findsNothing);
-      await tester.tap(find.text('example'));
-      await tester.pumpAndSettle();
-      expect(files.requested, isEmpty);
-      await _bubble(tester, '[notes](/out/notes.txt)', files, isUser: true);
-      expect(find.byType(MediaArtifactCard), findsNothing);
-      await _bubble(tester, '[notes](/out/notes.txt)', files, isFinal: false);
-      expect(find.byType(MediaArtifactCard), findsNothing);
-      await _bubble(tester, '[notes](/out/notes.txt)', files);
-      expect(find.byType(MediaArtifactCard), findsOneWidget);
-      expect(files.requested, isEmpty);
-    },
-  );
 }

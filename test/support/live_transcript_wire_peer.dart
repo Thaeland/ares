@@ -85,7 +85,7 @@ void liveTranscriptTestWidgets(
       }
     },
     timeout: timeout,
-    skip: skip,
+    skip: skip is bool ? skip : skip != null,
   );
 }
 
