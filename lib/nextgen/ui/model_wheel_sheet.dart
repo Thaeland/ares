@@ -32,6 +32,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
   bool _dragging = false;
   bool _switching = false;
   Size _stageSize = Size.zero;
+  NgModelCapabilities? _capabilities;
 
   @override
   void initState() {
@@ -48,6 +49,17 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 
   Future<void> _load() async {
     try {
+      final scope = NgScope.of(context);
+      if (scope.connection.isLocalDevice) {
+        final caps = _capabilities = NgModelCapabilities.of(
+          scope.gateway.dashboard,
+        );
+        unawaited(
+          caps.load().whenComplete(() {
+            if (mounted) setState(() {});
+          }),
+        );
+      }
       final data = await _loadNgModelPickerData(context);
       if (!mounted) return;
       final filtered = _visibleNgProviders(
@@ -577,9 +589,18 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
         ? _providers[_provider]
         : currentProvider.first;
     final pillModel = widget.chat.model ?? pillProvider.models.first;
+    final capabilityBadges = <Widget>[
+      for (final provider in _providers)
+        for (final model in provider.models)
+          ?ngModelCapabilityBadge(
+            NgModelChoice(provider.slug, provider.name, model),
+            _capabilities,
+          ),
+    ];
+    final isLocal = NgScope.of(context).connection.isLocalDevice;
     return SizedBox(
       key: const ValueKey('ng-model-wheel'),
-      height: 420,
+      height: isLocal ? 500 : 420,
       child: Column(
         children: [
           _header(c),
@@ -618,6 +639,49 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
               ],
             ),
           ),
+          if (capabilityBadges.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
+              child: SizedBox(
+                height: 32,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final badge in capabilityBadges)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: badge,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (isLocal)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+              child: NgRow(
+                key: const ValueKey('ng-model-sheet-cloud-providers'),
+                icon: Icons.cloud_outlined,
+                title: ngL.ng_cloud_providers,
+                subtitle: ngL.ng_cloud_providers_subtitle,
+                onTap: () {
+                  if (!mounted) return;
+                  final scope = NgScope.of(context);
+                  final navigator = Navigator.of(context);
+                  navigator.pop();
+                  navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => NgCloudProvidersPage(
+                        connection: scope.connection,
+                        client: scope.gateway.dashboard,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.only(top: 9),
             child: Text(

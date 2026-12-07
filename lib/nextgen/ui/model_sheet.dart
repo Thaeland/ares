@@ -234,6 +234,49 @@ Future<void> showNgModelSheet(BuildContext context, NgChatController chat) {
   );
 }
 
+/// On the device account, describes where a model runs and its actual tools.
+/// Unknown capabilities deliberately produce no badge.
+Widget? ngModelCapabilityBadge(
+  NgModelChoice choice,
+  NgModelCapabilities? capabilities,
+) {
+  final caps = capabilities;
+  if (caps == null) return null;
+  final cap = caps.forModel(choice.provider, choice.model);
+  final key = ValueKey('ng-model-badge-${choice.key}');
+  if (cap.onDevice) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: NgPill(
+        ngL.ng_model_badge_on_device,
+        key: key,
+        icon: Icons.phone_android_rounded,
+        tone: NgTone.warning,
+      ),
+    );
+  }
+  final String text;
+  switch (cap.tools) {
+    case NgToolAvailability.available:
+      text = ngL.ng_model_badge_tools(ngToolsetList(cap.toolsetLabels));
+    case NgToolAvailability.none:
+      text = ngL.ng_model_badge_no_tools;
+    case NgToolAvailability.unknown:
+      return null;
+  }
+  return Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: NgPill(
+      text,
+      key: key,
+      icon: Icons.build_outlined,
+      tone: cap.tools == NgToolAvailability.available
+          ? NgTone.accent
+          : NgTone.neutral,
+    ),
+  );
+}
+
 class _ModelSheet extends StatefulWidget {
   const _ModelSheet({required this.chat});
   final NgChatController chat;
@@ -306,43 +349,7 @@ class _ModelSheetState extends State<_ModelSheet> {
 
   /// On the device account: where [m] runs and which tools it gets, from
   /// the server. Nothing is shown for an unconfirmed answer.
-  Widget? _badge(NgModelChoice m) {
-    final caps = _capabilities;
-    if (caps == null) return null;
-    final cap = caps.forModel(m.provider, m.model);
-    final key = ValueKey('ng-model-badge-${m.key}');
-    if (cap.onDevice) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: NgPill(
-          ngL.ng_model_badge_on_device,
-          key: key,
-          icon: Icons.phone_android_rounded,
-          tone: NgTone.warning,
-        ),
-      );
-    }
-    final String text;
-    switch (cap.tools) {
-      case NgToolAvailability.available:
-        text = ngL.ng_model_badge_tools(ngToolsetList(cap.toolsetLabels));
-      case NgToolAvailability.none:
-        text = ngL.ng_model_badge_no_tools;
-      case NgToolAvailability.unknown:
-        return null;
-    }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: NgPill(
-        text,
-        key: key,
-        icon: Icons.build_outlined,
-        tone: cap.tools == NgToolAvailability.available
-            ? NgTone.accent
-            : NgTone.neutral,
-      ),
-    );
-  }
+  Widget? _badge(NgModelChoice m) => ngModelCapabilityBadge(m, _capabilities);
 
   @override
   Widget build(BuildContext context) {
