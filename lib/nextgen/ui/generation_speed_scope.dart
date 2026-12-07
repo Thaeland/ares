@@ -131,7 +131,6 @@ class _NgGenerationSpeedBoundaryState extends State<NgGenerationSpeedBoundary> {
     final payload = params is Map ? params['payload'] : null;
     final capabilities = payload is Map ? payload : ready;
     if (target != null &&
-        !gateway.isRestOnly &&
         capabilities?['generation_speed_stats'] == true &&
         current()) {
       // One read per binding; old servers can decline it without affecting chat.
