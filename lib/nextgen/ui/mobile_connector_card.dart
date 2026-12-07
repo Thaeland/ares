@@ -254,10 +254,14 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
                 ),
               ),
               const SizedBox(width: 8),
-              NgPill(
-                status,
-                key: const ValueKey('ng-mobile-connector-status'),
-                tone: tone,
+              // Flexible: at narrow widths with large text the status shares
+              // the row with the title (and ellipsises) instead of overflowing.
+              Flexible(
+                child: NgPill(
+                  status,
+                  key: const ValueKey('ng-mobile-connector-status'),
+                  tone: tone,
+                ),
               ),
             ],
           ),

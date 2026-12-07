@@ -325,9 +325,6 @@ void main() {
         }
         expect(tester.takeException(), isNull);
       },
-      // ARES-510: real lib/ layout bug — NgNotificationSettings / NgMobileConnectorCard
-      // overflows RenderFlex by 35px on the right at 320px, 2.0x text, Arabic RTL.
-      skip: category == SettingsCategory.notifications,
     );
   }
 }
