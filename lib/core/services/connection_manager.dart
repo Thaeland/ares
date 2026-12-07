@@ -358,6 +358,18 @@ class ConnectionManager {
     return hydrated;
   }
 
+  /// Tailscale settings share the credential store, so a failed read is a
+  /// credential read failure: never let a raw provider error escape.
+  Future<String?> _snapshotTailnetForRestore(String connectionId) async {
+    try {
+      return await _tailnetSettings.snapshotForRestore(connectionId);
+    } catch (_) {
+      throw const CredentialStorageException(
+        'Connection credentials could not be read safely.',
+      );
+    }
+  }
+
   Future<String?> _readEncodedCredentials(String connectionId) async {
     try {
       return await _credentialStore.read(_credentialKey(connectionId));
@@ -418,7 +430,9 @@ class ConnectionManager {
   }) async {
     await _withSavedListTransaction([connectionId], () async {
       final list = _connectionsFromMaps(_readConnectionMaps());
-      final index = list.indexWhere((connection) => connection.id == connectionId);
+      final index = list.indexWhere(
+        (connection) => connection.id == connectionId,
+      );
       if (index < 0) throw StateError('Connection not found');
       final previous = list[index];
       if (settings.enabled) {
@@ -428,7 +442,9 @@ class ConnectionManager {
           throw StateError('Embedded Tailscale native support is unavailable');
         }
       }
-      final previousRaw = await _tailnetSettings.snapshotForRestore(connectionId);
+      final previousRaw = await _tailnetSettings.snapshotForRestore(
+        connectionId,
+      );
       final previousMetadata = prefs.getStringList(_key);
       list[index] = previous.copyWith(tailnetEnabled: settings.enabled);
       await _withConnectionMutation([connectionId], () async {
@@ -522,8 +538,9 @@ class ConnectionManager {
             final encoded = await _readEncodedCredentials(connection.id);
             if (encoded != null) _ConnectionCredentials.decode(encoded);
             previousCredentials[connection.id] = encoded;
-            previousTailnet[connection.id] = await _tailnetSettings
-                .snapshotForRestore(connection.id);
+            previousTailnet[connection.id] = await _snapshotTailnetForRestore(
+              connection.id,
+            );
           }
           try {
             for (final connection in [...ordered, ...removed]) {
@@ -878,7 +895,9 @@ class ConnectionManager {
         (current[idx].host != normalized.host ||
             current[idx].port != normalized.port ||
             current[idx].useHttps != normalized.useHttps)) {
-      throw StateError('Disable embedded Tailscale before changing the gateway origin');
+      throw StateError(
+        'Disable embedded Tailscale before changing the gateway origin',
+      );
     }
     final gateway = gatewayPrefix?.trim();
     final dashboard = dashboardPrefix?.trim();
@@ -1066,25 +1085,22 @@ class ConnectionManager {
           current[index],
         );
         final previousConnections = List<SavedConnection>.of(current);
-        final previousTailnet = await _tailnetSettings.snapshotForRestore(id);
+        final previousTailnet = await _snapshotTailnetForRestore(id);
         await TailnetRuntime.instance.closeForImport(<String>{id});
         current.removeWhere((c) => c.id == id);
-        try {
-          await _tailnetSettings.clear(id);
-          await _commitCredentialAndMetadata(
-            connectionId: id,
-            previousCredentials: previousCredentials,
-            nextCredentials: const _ConnectionCredentials(
-              apiKey: '',
-              dashboardPassword: null,
-            ),
-            connections: current,
-            previousConnections: previousConnections,
-          );
-        } catch (_) {
-          await _tailnetSettings.restoreSnapshot(id, previousTailnet);
-          rethrow;
-        }
+        await _commitCredentialAndMetadata(
+          connectionId: id,
+          previousCredentials: previousCredentials,
+          nextCredentials: const _ConnectionCredentials(
+            apiKey: '',
+            dashboardPassword: null,
+          ),
+          connections: current,
+          previousConnections: previousConnections,
+          clearExtra: () => _tailnetSettings.clear(id),
+          restoreExtra: () =>
+              _tailnetSettings.restoreSnapshot(id, previousTailnet),
+        );
         // A forgotten single-login gateway also forgets its browser sign-in,
         // unless another saved connection still uses the same dashboard.
         final removed = previousConnections[index];
@@ -1368,9 +1384,12 @@ class ConnectionManager {
     required List<SavedConnection> connections,
     required List<SavedConnection> previousConnections,
     bool Function()? isCurrent,
+    Future<void> Function()? clearExtra,
+    Future<void> Function()? restoreExtra,
   }) async {
     await _withConnectionMutation([connectionId], () async {
       var metadataAttempted = false;
+      var extraCleared = false;
       void requireCurrent() {
         if (isCurrent != null && !isCurrent()) {
           throw StateError('Local runtime binding superseded');
@@ -1379,6 +1398,11 @@ class ConnectionManager {
 
       try {
         requireCurrent();
+        if (clearExtra != null) {
+          // Inside the fence: native push authority is already revoked.
+          extraCleared = true;
+          await clearExtra();
+        }
         await _writeAndVerifyCredentials(connectionId, nextCredentials);
         requireCurrent();
         metadataAttempted = true;
@@ -1394,6 +1418,13 @@ class ConnectionManager {
           }
         } catch (_) {
           // Never attach platform errors: they may include storage secrets.
+        }
+        if (extraCleared && restoreExtra != null) {
+          try {
+            await restoreExtra();
+          } catch (_) {
+            // Same rule: the original failure is reported, sanitised.
+          }
         }
         throw const CredentialStorageException(
           'Connection credentials could not be saved safely.',
