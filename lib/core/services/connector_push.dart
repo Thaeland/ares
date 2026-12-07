@@ -54,6 +54,39 @@ class ConnectorPushState {
 
   bool get hasEndpoint => endpoint != null && p256dh != null && auth != null;
 
+  // Value equality: refresh() re-reads native status constantly; an unchanged
+  // status must not notify listeners (a new-but-equal object did, and the
+  // settings card's listener restarted its refresh forever).
+  @override
+  bool operator ==(Object other) =>
+      other is ConnectorPushState &&
+      other.deviceId == deviceId &&
+      other.endpoint == endpoint &&
+      other.p256dh == p256dh &&
+      other.auth == auth &&
+      other.installId == installId &&
+      other.connectionId == connectionId &&
+      other.paired == paired &&
+      other.registering == registering &&
+      other.lastError == lastError &&
+      other.received == received &&
+      other.shown == shown;
+
+  @override
+  int get hashCode => Object.hash(
+    deviceId,
+    endpoint,
+    p256dh,
+    auth,
+    installId,
+    connectionId,
+    paired,
+    registering,
+    lastError,
+    received,
+    shown,
+  );
+
   /// Server push owns reply alerts for this connection; Ares's own reply
   /// notifications stand down so the user does not get two.
   bool deliversRepliesFor(String connectionId) =>

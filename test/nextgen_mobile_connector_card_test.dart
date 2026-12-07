@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connector_push.dart';
@@ -196,5 +197,46 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('settles with the real ConnectorPush (status returns a fresh '
+      'map every call)', (tester) async {
+    // Regression: refresh() publishing a new-but-equal state re-triggered the
+    // card's listener, which restarted refresh() forever: stuck on Checking.
+    var statusCalls = 0;
+    const channel = MethodChannel(ConnectorPush.channelName);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'status') statusCalls++;
+          return call.method == 'status'
+              ? <String, Object?>{'deviceId': 'ares-x', 'paired': false}
+              : null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    final dash = _Dashboard(relay: _running);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+        home: Scaffold(
+          body: NgMobileConnectorCard(
+            dashboard: dash,
+            connectionId: 'conn-1',
+            push: ConnectorPush.forTest(),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(_pillText(tester), 'Not paired');
+    expect(statusCalls, lessThan(5), reason: 'refresh must not loop');
+    expect(dash.requests.length, lessThan(5));
   });
 }

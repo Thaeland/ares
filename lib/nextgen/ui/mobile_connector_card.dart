@@ -55,6 +55,10 @@ enum _ConnectorState {
 
 class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
   _ConnectorState _state = _ConnectorState.loading;
+  // Server facts from the last completed refresh; local pairing changes are
+  // re-derived against these without another network round trip.
+  bool _serverChecked = false;
+  bool _relayRunning = false;
   String? _detail;
   bool _busy = false;
   String? _actionError;
@@ -85,8 +89,20 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
     super.dispose();
   }
 
+  /// Local pairing changed (native counters, pair/unpair): re-derive only.
+  /// Never start a refresh here: refresh() itself updates the local state.
   void _onLocal() {
-    if (mounted && !_busy) unawaited(_refresh(quiet: true));
+    if (!mounted || !_serverChecked) return;
+    setState(() => _state = _derive());
+  }
+
+  _ConnectorState _derive() {
+    if (_push.state.value.deliversRepliesFor(widget.connectionId)) {
+      return _ConnectorState.paired;
+    }
+    return _relayRunning
+        ? _ConnectorState.notPaired
+        : _ConnectorState.relayMissing;
   }
 
   Future<void> _refresh({bool quiet = false}) async {
@@ -113,18 +129,14 @@ class _NgMobileConnectorCardState extends State<NgMobileConnectorCard> {
         });
         return;
       }
-      final local = await _push.refresh();
+      await _push.refresh();
       final relay = await _push.relayStatus(widget.dashboard);
       if (!mounted || generation != _generation) return;
       setState(() {
         _detail = null;
-        if (local.deliversRepliesFor(widget.connectionId)) {
-          _state = _ConnectorState.paired;
-        } else if (relay == null || relay['relay_running'] != true) {
-          _state = _ConnectorState.relayMissing;
-        } else {
-          _state = _ConnectorState.notPaired;
-        }
+        _serverChecked = true;
+        _relayRunning = relay != null && relay['relay_running'] == true;
+        _state = _derive();
       });
     } catch (e) {
       if (!mounted || generation != _generation) return;
