@@ -297,8 +297,8 @@ Future<void> _checkNextGen(
           '${showsStop ? 'stop' : 'send'} ${_r(actionRect)}',
         );
       }
-      // The model pill keeps its geometry: it hugs the attach button and is
-      // capped at half of the width the fixed controls leave free.
+      // The model pill hugs the attach button and may grow into the available
+      // width between attach and the trailing mic/send controls.
       final freeWidth =
           row.width - attachRect.width - micRect.width - actionRect.width;
       checks.near(
@@ -306,10 +306,10 @@ Future<void> _checkNextGen(
         pillRect.left,
         attachRect.right,
       );
-      if (pillRect.width > freeWidth / 2 + _tolerance) {
+      if (pillRect.width > freeWidth + _tolerance) {
         checks.failures.add(
           '$label pill width ${pillRect.width.toStringAsFixed(1)} exceeds '
-          'half the free width ${(freeWidth / 2).toStringAsFixed(1)}',
+          'the free width ${freeWidth.toStringAsFixed(1)}',
         );
       }
 

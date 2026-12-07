@@ -126,14 +126,18 @@ Future<void> _openFromSettings(
       locale: locale,
     ),
   );
-  await tester.pumpAndSettle();
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
   final entry = find.byKey(const ValueKey('ng-settings-model-picker'));
   await tester.scrollUntilVisible(
     entry,
     200,
     scrollable: find.byType(Scrollable).first,
   );
-  await tester.pumpAndSettle();
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
   // Settings itself performs no model discovery.
   expect(gateway.modelReads, isEmpty);
   await tester.tap(entry);
@@ -199,7 +203,9 @@ void main() {
 
     // Survives leaving and reopening (and a restart: it is preferences).
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     final reopened = find.byKey(const ValueKey('ng-settings-model-picker'));
     await tester.tap(reopened);
     await tester.pumpAndSettle();

@@ -25,14 +25,13 @@ void main() {
         TargetPlatform.macOS,
         TargetPlatform.windows,
       }.contains(defaultTargetPlatform);
-      expect(
-        ids.contains('notifications.push'),
-        android && !isParkedAutomotive,
-      );
+      // NextGen consolidates notifications (including push relay) under
+      // ng.notifications and omits Classic UnifiedPush notifications.push.
+      expect(ids.contains('notifications.push'), isFalse);
       expect(ids.contains('background'), android);
       expect(ids.contains('voice.reply'), !isParkedAutomotive);
       expect(ids.contains('voice.gateway'), !isParkedAutomotive);
-      expect(ids.contains('notifications'), !isParkedAutomotive);
+      expect(ids.contains('ng.notifications'), !isParkedAutomotive);
       expect(ids.contains('desktop'), desktop);
       expect(ids.contains('shortcuts'), desktop);
       expect(tester.takeException(), isNull);
