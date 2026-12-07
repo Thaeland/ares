@@ -830,12 +830,34 @@ class _RainbowPainter extends CustomPainter {
           ? colors.surface3
           : colors.surface2;
       final opacity = math.max(0.25, 1 - relative.abs() * 0.25);
+      if (active) {
+        // Theme-colour glow: a soft blurred halo outside the wedge plus an
+        // inner accent wash, instead of a thin outline only.
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = colors.accentText.withValues(alpha: 0.55 * opacity)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 14),
+        );
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = colors.accentText.withValues(alpha: 0.30 * opacity)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+        );
+      }
       canvas.drawPath(path, Paint()..color = fill.withValues(alpha: opacity));
+      if (active) {
+        canvas.drawPath(
+          path,
+          Paint()..color = colors.accentText.withValues(alpha: 0.14 * opacity),
+        );
+      }
       canvas.drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = active ? 1.1 : 0.7
+          ..strokeWidth = active ? 1.4 : 0.7
           ..color = (active ? colors.accentText : colors.stroke).withValues(
             alpha: opacity,
           ),
