@@ -125,10 +125,16 @@ class LocalRuntimeService : Service() {
                 val downloader = LocalModelDownloader(paths)
                 val modelInstalled = downloader.verifyInstalledModel(model)
 
-                val preflight = DevicePreflightProbe.probe(applicationContext)
+                val preflight = DevicePreflightProbe.probe(applicationContext, model)
                 val requestedCtx = msg.data?.getInt(KEY_N_CTX, preflight.recommendedContextLength)
                     ?: preflight.recommendedContextLength
-                val safeCtx = if (requestedCtx >= 4096) 4096 else 2048
+                val safeCtx = if (model.supportsTools) {
+                    model.maxContextLength
+                } else if (requestedCtx >= 4096) {
+                    4096
+                } else {
+                    2048
+                }
                 val requestedThreads = msg.data?.getInt(KEY_N_THREADS, preflight.recommendedThreads)
                     ?: preflight.recommendedThreads
                 val safeThreads = requestedThreads.coerceIn(1, 4)
@@ -151,6 +157,7 @@ class LocalRuntimeService : Service() {
                     appInfo.nativeLibraryDir ?: "",
                     appInfo.sourceDir ?: "",
                     tmpDir.absolutePath,
+                    paths.draftModelFile(model)?.absolutePath ?: "",
                 ).toString()
             }
 

@@ -30,6 +30,7 @@ object LlamaNative {
     @JvmStatic
     private external fun nativeLoadModel(
         modelPathUtf8: ByteArray,
+        draftModelPathUtf8: ByteArray,
         nCtx: Int,
         nBatch: Int,
         nThreads: Int,
@@ -77,13 +78,20 @@ object LlamaNative {
     @JvmStatic
     fun loadModel(
         modelPath: String,
+        draftModelPath: String = "",
         nCtx: Int = 2048,
         nBatch: Int = 256,
         nThreads: Int = 2,
     ): String {
         ensureLibraryLoaded()
         return String(
-            nativeLoadModel(modelPath.toByteArray(Charsets.UTF_8), nCtx, nBatch, nThreads),
+            nativeLoadModel(
+                modelPath.toByteArray(Charsets.UTF_8),
+                draftModelPath.toByteArray(Charsets.UTF_8),
+                nCtx,
+                nBatch,
+                nThreads,
+            ),
             Charsets.UTF_8,
         )
     }

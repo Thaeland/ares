@@ -18,8 +18,10 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <memory>
 #include <mutex>
+#include <numeric>
 #include <string>
 #include <vector>
 
@@ -28,6 +30,7 @@
 #include "json.h"
 #include "llama.h"
 #include "sampling.h"
+#include "speculative.h"
 
 #define LOG_TAG "AresLlamaJNI"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -175,6 +178,12 @@ struct ActiveGeneration {
     std::string pending_utf8;
     std::string generated_tail;
     std::vector<std::string> stop_strings;
+    std::deque<llama_token> spec_ready_tokens;
+    llama_tokens spec_prompt_anchor;
+    llama_tokens spec_draft;
+    llama_token spec_last_tok = LLAMA_TOKEN_NULL;
+    int64_t spec_drafted_tokens = 0;
+    int64_t spec_accepted_tokens = 0;
     std::chrono::steady_clock::time_point t_start;
     std::chrono::steady_clock::time_point t_prefill_done;
 
@@ -192,6 +201,12 @@ struct ActiveGeneration {
         pending_utf8.clear();
         generated_tail.clear();
         stop_strings.clear();
+        spec_ready_tokens.clear();
+        spec_prompt_anchor.clear();
+        spec_draft.clear();
+        spec_last_tok = LLAMA_TOKEN_NULL;
+        spec_drafted_tokens = 0;
+        spec_accepted_tokens = 0;
     }
 
     ~ActiveGeneration() {
@@ -206,10 +221,16 @@ struct EngineState {
     bool backend_initialized = false;
     llama_model * model = nullptr;
     llama_context * ctx = nullptr;
+    llama_model * model_dft = nullptr;
+    llama_context * ctx_dft = nullptr;
+    common_speculative * spec = nullptr;
     common_batch batch;
     common_chat_templates_ptr templates;
 
     std::string model_path;
+    std::string draft_model_path;
+    int32_t spec_n_max = 0;
+    int32_t mtp_n_embd_out = 0;
     int32_t n_ctx = 0;
     int32_t n_batch = 0;
     int32_t n_threads = 2;
@@ -241,6 +262,18 @@ struct EngineState {
         active.reset();
         templates.reset();
         batch = common_batch();
+        if (spec != nullptr) {
+            common_speculative_free(spec);
+            spec = nullptr;
+        }
+        if (ctx_dft != nullptr) {
+            llama_free(ctx_dft);
+            ctx_dft = nullptr;
+        }
+        if (model_dft != nullptr) {
+            llama_model_free(model_dft);
+            model_dft = nullptr;
+        }
         if (ctx != nullptr) {
             llama_free(ctx);
             ctx = nullptr;
@@ -250,6 +283,9 @@ struct EngineState {
             model = nullptr;
         }
         model_path.clear();
+        draft_model_path.clear();
+        spec_n_max = 0;
+        mtp_n_embd_out = 0;
         n_ctx = 0;
         n_batch = 0;
         load_ms = 0;
@@ -266,6 +302,11 @@ struct EngineState {
         obj["n_ctx"] = n_ctx;
         obj["n_batch"] = n_batch;
         obj["load_ms"] = load_ms;
+        obj["speculative_enabled"] = spec != nullptr && ctx_dft != nullptr;
+        obj["speculative_type"] = spec != nullptr ? "draft-mtp" : "";
+        obj["speculative_n_max"] = spec_n_max;
+        obj["draft_model_path"] = draft_model_path;
+        obj["n_rs_seq"] = ctx != nullptr ? llama_n_rs_seq(ctx) : 0;
         if (model != nullptr && ctx != nullptr) {
             char desc[256] = {0};
             llama_model_desc(model, desc, sizeof(desc));
@@ -335,11 +376,13 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
     JNIEnv * env,
     jclass /*clazz*/,
     jbyteArray j_model_path,
+    jbyteArray j_draft_model_path,
     jint n_ctx,
     jint n_batch,
     jint n_threads
 ) {
     const std::string path = jbytes_to_string(env, j_model_path);
+    const std::string draft_path = jbytes_to_string(env, j_draft_model_path);
     if (path.empty()) {
         return string_to_jbytes(env, json_error("invalid_args", "model_path is empty"));
     }
@@ -347,62 +390,129 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
     auto & st = engine();
     std::unique_lock<std::mutex> lk(st.lifecycle_mu);
     st.ensure_backend_locked();
-
-    // Unload any previously loaded model cleanly first.
     st.unload_locked(lk);
 
-    const int32_t safe_ctx = std::max<int32_t>(512, std::min<int32_t>(n_ctx, 32768));
+    auto fail_load = [&](const std::string & code, const std::string & message) {
+        st.unload_locked(lk);
+        return string_to_jbytes(env, json_error(code, message));
+    };
+
+    const bool want_mtp = !draft_path.empty();
+    const int32_t draft_max = want_mtp ? 2 : 0;
+    const int32_t safe_ctx = std::max<int32_t>(512, std::min<int32_t>(n_ctx, 65536));
     const int32_t safe_batch = std::max<int32_t>(64, std::min<int32_t>(n_batch, safe_ctx));
     const int32_t safe_threads = std::max<int32_t>(1, std::min<int32_t>(n_threads, 4));
-
     const auto t0 = std::chrono::steady_clock::now();
 
     llama_model_params mparams = llama_model_default_params();
-    mparams.n_gpu_layers = 0;  // CPU NEON only
-
-    llama_model * mdl = llama_model_load_from_file(path.c_str(), mparams);
-    if (mdl == nullptr) {
-        return string_to_jbytes(env, json_error("load_failed", "llama_model_load_from_file failed for " + path));
+    mparams.n_gpu_layers = 0;
+    mparams.load_mtp = false; // the companion GGUF owns the MTP block
+    st.model = llama_model_load_from_file(path.c_str(), mparams);
+    if (st.model == nullptr) {
+        return fail_load("load_failed", "llama_model_load_from_file failed for " + path);
     }
+    st.model_path = path;
 
     llama_context_params cparams = llama_context_default_params();
     cparams.n_ctx = static_cast<uint32_t>(safe_ctx);
     cparams.n_batch = static_cast<uint32_t>(safe_batch);
     cparams.n_ubatch = static_cast<uint32_t>(safe_batch);
     cparams.n_seq_max = 1;
+    cparams.n_rs_seq = static_cast<uint32_t>(draft_max);
+    cparams.n_outputs_max = static_cast<uint32_t>(want_mtp ? draft_max + 1 : 1);
+    cparams.n_outputs_max_per_seq = cparams.n_outputs_max;
     cparams.n_threads = safe_threads;
     cparams.n_threads_batch = safe_threads;
     cparams.offload_kqv = false;
     cparams.abort_callback = EngineState::abort_cb;
     cparams.abort_callback_data = &st;
 
-    llama_context * ctx = llama_init_from_model(mdl, cparams);
-    if (ctx == nullptr) {
-        llama_model_free(mdl);
-        return string_to_jbytes(env, json_error("context_init_failed", "llama_init_from_model failed"));
+    st.ctx = llama_init_from_model(st.model, cparams);
+    if (st.ctx == nullptr) {
+        return fail_load("context_init_failed", "llama_init_from_model failed");
     }
-
-    common_chat_templates_ptr tmpls = common_chat_templates_init(mdl, "");
-    if (tmpls == nullptr) {
-        llama_free(ctx);
-        llama_model_free(mdl);
-        return string_to_jbytes(env, json_error("template_init_failed", "common_chat_templates_init failed"));
-    }
-
-    const auto t1 = std::chrono::steady_clock::now();
-    st.model = mdl;
-    st.ctx = ctx;
-    st.batch = common_batch(ctx);
-    st.templates = std::move(tmpls);
-    st.model_path = path;
-    st.n_ctx = static_cast<int32_t>(llama_n_ctx(ctx));
+    st.n_ctx = static_cast<int32_t>(llama_n_ctx(st.ctx));
     st.n_batch = safe_batch;
     st.n_threads = safe_threads;
+
+    if (want_mtp) {
+        const auto rm_type = common_context_can_seq_rm(st.ctx);
+        const bool rollback_ok = rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_PART ||
+            (rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS && llama_n_rs_seq(st.ctx) >= static_cast<uint32_t>(draft_max));
+        if (!rollback_ok) {
+            return fail_load("spec_unsupported_target", "Target context cannot roll back a two-token MTP draft");
+        }
+    }
+
+    common_chat_templates_ptr tmpls = common_chat_templates_init(st.model, "");
+    if (tmpls == nullptr) {
+        return fail_load("template_init_failed", "common_chat_templates_init failed");
+    }
+    st.templates = std::move(tmpls);
+
+    if (want_mtp) {
+        llama_model_params dparams = llama_model_default_params();
+        dparams.n_gpu_layers = 0;
+        dparams.load_mtp = true;
+        st.model_dft = llama_model_load_from_file(draft_path.c_str(), dparams);
+        if (st.model_dft == nullptr) {
+            return fail_load("draft_load_failed", "Failed to load native MTP draft GGUF");
+        }
+        st.draft_model_path = draft_path;
+        if (llama_model_n_layer_nextn(st.model_dft) <= 0 ||
+            llama_model_n_embd_out(st.model_dft) != llama_model_n_embd_out(st.model) ||
+            !common_speculative_are_compatible(st.model, st.model_dft)) {
+            return fail_load("spec_incompatible_draft", "MTP draft is incompatible with the target model");
+        }
+
+        llama_context_params dcparams = llama_context_default_params();
+        dcparams.ctx_type = LLAMA_CONTEXT_TYPE_MTP;
+        dcparams.n_ctx = llama_n_ctx(st.ctx);
+        dcparams.n_batch = static_cast<uint32_t>(safe_batch);
+        dcparams.n_ubatch = static_cast<uint32_t>(safe_batch);
+        dcparams.n_seq_max = 1;
+        dcparams.n_rs_seq = 0;
+        dcparams.n_outputs_max = 1;
+        dcparams.n_outputs_max_per_seq = 1;
+        dcparams.n_threads = safe_threads;
+        dcparams.n_threads_batch = safe_threads;
+        dcparams.offload_kqv = false;
+        dcparams.ctx_other = st.ctx;
+        dcparams.abort_callback = EngineState::abort_cb;
+        dcparams.abort_callback_data = &st;
+        st.ctx_dft = llama_init_from_model(st.model_dft, dcparams);
+        if (st.ctx_dft == nullptr || common_context_can_seq_rm(st.ctx_dft) != COMMON_CONTEXT_SEQ_RM_TYPE_PART) {
+            return fail_load("spec_draft_ctx_failed", "Could not create rollback-capable native MTP draft context");
+        }
+
+        common_params_speculative sparams;
+        sparams.types = { COMMON_SPECULATIVE_TYPE_DRAFT_MTP };
+        sparams.draft.n_max = draft_max;
+        sparams.draft.n_min = 0;
+        sparams.draft.p_min = 0.0f;
+        sparams.draft.backend_sampling = false;
+        sparams.draft.probabilistic = false;
+        sparams.draft.ctx_tgt = st.ctx;
+        sparams.draft.ctx_dft = st.ctx_dft;
+        try {
+            st.spec = common_speculative_init(sparams, 1);
+        } catch (const std::exception & exc) {
+            return fail_load("spec_init_failed", exc.what());
+        }
+        if (st.spec == nullptr || common_speculative_n_max(st.spec) < draft_max) {
+            return fail_load("spec_init_failed", "Native MTP speculative decoding did not initialize");
+        }
+        st.spec_n_max = draft_max;
+        st.mtp_n_embd_out = llama_model_n_embd_out(st.model);
+    }
+
+    st.batch = common_batch(st.ctx);
+    const auto t1 = std::chrono::steady_clock::now();
     st.load_ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
 
-    LOGI("Loaded model %s (n_ctx=%d, n_batch=%d, n_threads=%d, load_ms=%lld)",
-         path.c_str(), st.n_ctx, st.n_batch, st.n_threads, static_cast<long long>(st.load_ms));
-
+    LOGI("Loaded model %s (draft=%s, n_ctx=%d, n_batch=%d, n_threads=%d, load_ms=%lld)",
+         path.c_str(), want_mtp ? draft_path.c_str() : "none", st.n_ctx, st.n_batch,
+         st.n_threads, static_cast<long long>(st.load_ms));
     return string_to_jbytes(env, st.build_info_locked().dump_safe());
 }
 
@@ -540,6 +650,13 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeBeginGeneration(
 
             // Reset KV cache cleanly for this completion request.
             llama_memory_clear(llama_get_memory(st.ctx), true);
+            if (st.ctx_dft != nullptr) {
+                llama_memory_clear(llama_get_memory(st.ctx_dft), true);
+            }
+            if (st.spec != nullptr) {
+                std::vector<uint8_t> zeros(static_cast<size_t>(st.mtp_n_embd_out) * sizeof(float), 0);
+                common_speculative_set_state(st.spec, 0, zeros);
+            }
 
             // Configure sampler.
             common_params_sampling sparams;

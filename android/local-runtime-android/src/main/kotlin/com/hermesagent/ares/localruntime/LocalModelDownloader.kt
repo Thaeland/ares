@@ -62,36 +62,40 @@ class LocalModelDownloader(
         return inspectOnDisk(model)
     }
 
+    private val bundleActive = AtomicBoolean(false)
+
     fun inspectOnDisk(model: PinnedLocalModel): Snapshot {
+        val artifacts = model.downloadTargets().map { inspectArtifactOnDisk(it) }
+        val downloaded = artifacts.sumOf { it.downloadedBytes }
+        val total = model.totalDownloadBytes
+        val state = when {
+            artifacts.all { it.state == State.READY } -> State.READY
+            artifacts.any { it.state == State.PAUSED } -> State.PAUSED
+            else -> State.IDLE
+        }
+        return Snapshot(state = state, modelId = model.id, downloadedBytes = downloaded, totalBytes = total)
+    }
+
+    private fun inspectArtifactOnDisk(model: PinnedLocalModel): Snapshot {
         val finalFile = paths.modelFile(model)
         val markerFile = paths.modelVerifiedMarker(model)
         if (isInstalledVerifiedFast(finalFile, markerFile, model)) {
-            return Snapshot(
-                state = State.READY,
-                modelId = model.id,
-                downloadedBytes = model.expectedBytes,
-                totalBytes = model.expectedBytes,
-            )
+            return Snapshot(State.READY, model.id, model.expectedBytes, model.expectedBytes)
         }
         val partFile = paths.modelPartialFile(model)
         if (partFile.isFile && partFile.length() > 0L) {
             return Snapshot(
-                state = State.PAUSED,
-                modelId = model.id,
-                downloadedBytes = partFile.length().coerceAtMost(model.expectedBytes),
-                totalBytes = model.expectedBytes,
+                State.PAUSED,
+                model.id,
+                partFile.length().coerceAtMost(model.expectedBytes),
+                model.expectedBytes,
             )
         }
-        return Snapshot(
-            state = State.IDLE,
-            modelId = model.id,
-            downloadedBytes = 0L,
-            totalBytes = model.expectedBytes,
-        )
+        return Snapshot(State.IDLE, model.id, 0L, model.expectedBytes)
     }
 
     fun currentSnapshot(model: PinnedLocalModel = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0): Snapshot {
-        if (active.get()) return lastSnapshot
+        if (active.get() || bundleActive.get()) return lastSnapshot
         val disk = inspectOnDisk(model)
         // Preserve terminal error message until next start/cancel/delete if no partial/ready supersedes it.
         if (lastSnapshot.state == State.ERROR && disk.state != State.READY) {
@@ -107,7 +111,10 @@ class LocalModelDownloader(
      * Supports verified seeding in emulator testing while preventing corrupt files
      * from ever reporting ready.
      */
-    fun verifyInstalledModel(model: PinnedLocalModel): Boolean {
+    fun verifyInstalledModel(model: PinnedLocalModel): Boolean =
+        model.downloadTargets().all { verifyInstalledArtifact(it) }
+
+    private fun verifyInstalledArtifact(model: PinnedLocalModel): Boolean {
         val finalFile = paths.modelFile(model)
         val markerFile = paths.modelVerifiedMarker(model)
         if (!finalFile.isFile || finalFile.length() != model.expectedBytes) {
@@ -149,7 +156,7 @@ class LocalModelDownloader(
         )
     }
 
-    fun isDownloading(): Boolean = active.get()
+    fun isDownloading(): Boolean = active.get() || bundleActive.get()
 
     fun pause() {
         pauseRequested.set(true)
@@ -160,17 +167,20 @@ class LocalModelDownloader(
         cancelRequested.set(true)
         pauseRequested.set(false)
         activeConnection.get()?.disconnect()
-        if (!active.get()) {
+        if (!active.get() && !bundleActive.get()) {
             clearPartialFiles(model)
             lastSnapshot = inspectOnDisk(model)
         }
     }
 
     fun deleteInstalled(model: PinnedLocalModel = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0): Boolean {
-        if (active.get()) return false
+        if (isDownloading()) return false
         clearPartialFiles(model)
-        paths.modelVerifiedMarker(model).delete()
-        val deleted = !paths.modelFile(model).exists() || paths.modelFile(model).delete()
+        var deleted = true
+        model.downloadTargets().forEach { artifact ->
+            paths.modelVerifiedMarker(artifact).delete()
+            deleted = (!paths.modelFile(artifact).exists() || paths.modelFile(artifact).delete()) && deleted
+        }
         lastSnapshot = inspectOnDisk(model)
         return deleted
     }
@@ -180,6 +190,51 @@ class LocalModelDownloader(
      * Callers run this on a dedicated background thread.
      */
     fun downloadBlocking(
+        model: PinnedLocalModel,
+        overrideUrlForTests: String? = null,
+        onProgress: (Snapshot) -> Unit = {},
+    ): Snapshot {
+        if (active.get() || !bundleActive.compareAndSet(false, true)) {
+            return Snapshot(
+                State.ERROR,
+                model.id,
+                lastSnapshot.downloadedBytes,
+                model.totalDownloadBytes,
+                "download_in_progress",
+                "A model download is already in progress.",
+            )
+        }
+        try {
+            val targets = model.downloadTargets()
+            var completedBytes = 0L
+            targets.forEachIndexed { index, artifact ->
+                fun aggregate(snapshot: Snapshot): Snapshot = snapshot.copy(
+                    downloadedBytes = (completedBytes + snapshot.downloadedBytes).coerceAtMost(model.totalDownloadBytes),
+                    totalBytes = model.totalDownloadBytes,
+                )
+                val result = downloadArtifactBlocking(
+                    artifact,
+                    if (index == 0) overrideUrlForTests else null,
+                ) { snapshot ->
+                    lastSnapshot = aggregate(snapshot)
+                    onProgress(lastSnapshot)
+                }
+                val aggregated = aggregate(result)
+                lastSnapshot = aggregated
+                onProgress(aggregated)
+                if (result.state != State.READY) return aggregated
+                completedBytes += artifact.expectedBytes
+            }
+            return Snapshot(State.READY, model.id, model.totalDownloadBytes, model.totalDownloadBytes).also {
+                lastSnapshot = it
+                onProgress(it)
+            }
+        } finally {
+            bundleActive.set(false)
+        }
+    }
+
+    private fun downloadArtifactBlocking(
         model: PinnedLocalModel,
         overrideUrlForTests: String? = null,
         onProgress: (Snapshot) -> Unit = {},
@@ -592,8 +647,10 @@ class LocalModelDownloader(
 
     private fun clearPartialFiles(model: PinnedLocalModel) {
         synchronized(lock) {
-            paths.modelPartialFile(model).delete()
-            paths.modelMetaFile(model).delete()
+            model.downloadTargets().forEach { artifact ->
+                paths.modelPartialFile(artifact).delete()
+                paths.modelMetaFile(artifact).delete()
+            }
         }
     }
 

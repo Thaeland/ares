@@ -119,6 +119,10 @@ class _FakeRuntimePlatform implements LocalRuntimePlatform {
   Stream<LocalRuntimeStatus> statusStream() => statusEvents.stream;
 
   @override
+  Future<Map<String, Object?>> selectModel({String? modelId}) async =>
+      const {'ok': false, 'errorCode': 'not_implemented'};
+
+  @override
   Future<LocalRuntimeStartResult> startRuntime({String? modelId}) async {
     startRuntimeCalls++;
     final hold = holdStart;

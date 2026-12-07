@@ -118,6 +118,15 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
     }
   }
 
+  Future<void> _selectModel(String modelId) async {
+    setState(() => _actionError = null);
+    final result = await widget.controller.selectModel(modelId);
+    if (!mounted || result['ok'] == true) return;
+    setState(() {
+      _actionError = result['error']?.toString() ?? 'Could not select model.';
+    });
+  }
+
   Future<void> _download() async {
     setState(() => _actionError = null);
     final res = await widget.controller.startDownload();
@@ -232,6 +241,13 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
     }
   }
 
+  static String _modelMenuLabel(LocalRuntimeModelSpec model) {
+    final suffix = model.minimumTotalRamBytes >= 11000000000
+        ? '12 GB+ · ${model.capabilityLabel}'
+        : model.capabilityLabel;
+    return '${model.displayName} — $suffix';
+  }
+
   static String _formatBytes(int bytes) {
     if (bytes <= 0) return '0 B';
     const gib = 1024 * 1024 * 1024;
@@ -295,7 +311,13 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                 );
               }
 
-              final model = caps.model;
+              final models = caps.availableModels;
+              var model = caps.model;
+              for (final candidate in models) {
+                if (candidate.id == status.modelId) model = candidate;
+              }
+              final selectionLocked =
+                  _busyAction || status.running || status.isStarting || status.isDownloading;
               final dlError = status.downloadErrorMessage;
               final rtError = status.runtimeErrorMessage;
               final visibleError = _actionError ?? rtError ?? dlError;
@@ -324,11 +346,13 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                             ngL.ng_local_experimental_notice,
                             style: NgType.bodySmall.copyWith(color: c.text),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            ngL.ng_local_single_model_notice,
-                            style: NgType.caption.copyWith(color: c.text2),
-                          ),
+                          if (caps.singlePinnedModelOnly) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              ngL.ng_local_single_model_notice,
+                              style: NgType.caption.copyWith(color: c.text2),
+                            ),
+                          ],
                         ],
                       ),
                     )
@@ -449,6 +473,36 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (models.length > 1 && model != null) ...[
+                          DropdownButtonFormField<String>(
+                            key: const ValueKey('ng-local-model-picker'),
+                            initialValue: model.id,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'On-device model',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: [
+                              for (final candidate in models)
+                                DropdownMenuItem<String>(
+                                  value: candidate.id,
+                                  child: Text(
+                                    _modelMenuLabel(candidate),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: selectionLocked
+                                ? null
+                                : (id) {
+                                    if (id != null && id != model?.id) {
+                                      unawaited(_selectModel(id));
+                                    }
+                                  },
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         Row(
                           children: [
                             Expanded(
@@ -467,17 +521,41 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        if (model != null)
+                        if (model != null) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              NgPill(
+                                model.capabilityLabel,
+                                key: const ValueKey('ng-local-basic-chat-badge'),
+                                icon: Icons.chat_bubble_outline_rounded,
+                                tone: NgTone.warning,
+                              ),
+                              NgPill(
+                                model.decodeBackend,
+                                tone: NgTone.neutral,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
                           Text(
                             '${model.filename} · ${model.license} · rev ${model.revision.length > 8 ? model.revision.substring(0, 8) : model.revision}',
                             style: NgType.caption.copyWith(color: c.text3),
                           ),
-                        const SizedBox(height: 8),
-                        Text(
-                          ngL.ng_local_model_size_ram_note,
-                          style: NgType.bodySmall.copyWith(color: c.text2),
-                        ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${_formatBytes(model.effectiveDownloadBytes)} download. ${model.description}',
+                            style: NgType.bodySmall.copyWith(color: c.text2),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            ngL.ng_local_model_size_ram_note,
+                            style: NgType.bodySmall.copyWith(color: c.text2),
+                          ),
+                        ],
                         if (status.isDownloading || status.isPaused) ...[
                           const SizedBox(height: 14),
                           LinearProgressIndicator(
@@ -502,7 +580,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                               FilledButton.icon(
                                 key: const ValueKey('ng-local-download-btn'),
                                 onPressed:
-                                    (!caps.storageSufficient &&
+                                    ((!caps.storageSufficient || !caps.memorySufficient) &&
                                         !status.isPaused)
                                     ? null
                                     : _download,

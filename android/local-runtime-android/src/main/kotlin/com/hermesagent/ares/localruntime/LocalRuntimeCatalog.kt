@@ -7,7 +7,9 @@ import android.os.StatFs
 import java.io.File
 
 /**
- * Single pinned on-device model specification and verified runtime provenance.
+ * Allow-listed on-device model specifications and verified runtime provenance.
+ * Optional companion artifacts reuse the same downloader and integrity marker
+ * machinery by projecting each artifact to a [PinnedLocalModel] download target.
  *
  * All filesystem paths are derived natively from [Context.getFilesDir]; Dart
  * never supplies filesystem paths, URLs, or commands.
@@ -24,7 +26,42 @@ data class PinnedLocalModel(
     val license: String,
     val fp16KvBytesAt4096: Long,
     val estimatedMinRuntimeRamBytes: Long,
-)
+    val capabilityLabel: String = "Basic chat only",
+    val description: String = "Small default model with a 2–4K context, non-thinking replies and no tools.",
+    val minimumTotalRamBytes: Long = 2_000_000_000L,
+    val experimental: Boolean = true,
+    val supportsTools: Boolean = false,
+    val maxContextLength: Int = 4096,
+    val decodeBackend: String = "llama.cpp",
+    val draftFilename: String? = null,
+    val draftDownloadUrl: String? = null,
+    val draftExpectedBytes: Long = 0L,
+    val draftExpectedSha256: String = "",
+) {
+    val totalDownloadBytes: Long get() = expectedBytes + draftExpectedBytes
+    val hasDraftModel: Boolean get() = !draftFilename.isNullOrBlank()
+
+    fun downloadTargets(): List<PinnedLocalModel> {
+        val draft = draftArtifact()
+        return if (draft == null) listOf(this) else listOf(this, draft)
+    }
+
+    fun draftArtifact(): PinnedLocalModel? {
+        val name = draftFilename ?: return null
+        val url = draftDownloadUrl ?: return null
+        require(draftExpectedBytes > 0L && draftExpectedSha256.length == 64)
+        return copy(
+            filename = name,
+            downloadUrl = url,
+            expectedBytes = draftExpectedBytes,
+            expectedSha256 = draftExpectedSha256,
+            draftFilename = null,
+            draftDownloadUrl = null,
+            draftExpectedBytes = 0L,
+            draftExpectedSha256 = "",
+        )
+    }
+}
 
 object LocalRuntimeCatalog {
     const val HERMES_FORK_COMMIT = "dc723f2eb5654229d6c9c0cbd9a4ce9f709bfcc9"
@@ -35,6 +72,7 @@ object LocalRuntimeCatalog {
     const val LLAMA_CPP_COMMIT = "1579b02545274244eb159d204218d8dfab37baf0"
 
     const val DEFAULT_MODEL_ID = "qwen3-0.6b-q8_0"
+    const val QWEN4_TARKH_96E_MODEL_ID = "qwen4-35b-a3b-tarkh-96e"
 
     // Exact verified pin from android/local-runtime/llama.lock.json.
     val QWEN3_0_6B_Q8_0 = PinnedLocalModel(
@@ -53,8 +91,43 @@ object LocalRuntimeCatalog {
         estimatedMinRuntimeRamBytes = 1_600_000_000L,
     )
 
+    /**
+     * Community Tarkh target plus its llama.cpp-compatible native MTP companion.
+     * This is NOT the Tarkh-only qwen4-dflash2-q4.pack. The MTP Q4_0 GGUF uses
+     * upstream COMMON_SPECULATIVE_TYPE_DRAFT_MTP with a bounded two-token draft.
+     */
+    val QWEN4_35B_A3B_TARKH_96E = PinnedLocalModel(
+        id = QWEN4_TARKH_96E_MODEL_ID,
+        displayName = "Qwen4 35B A3B 96E (Tarkh + MTP)",
+        filename = "Qwen4-35B-A3B-Tarkh-Mobile-96E-Turbo-Q4Core-Q2-PV.gguf",
+        repository = "https://huggingface.co/RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF",
+        revision = "862d684cd1fb8bce5a48425a6f4df164539a695e",
+        downloadUrl = "https://huggingface.co/RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF/resolve/862d684cd1fb8bce5a48425a6f4df164539a695e/Qwen4-35B-A3B-Tarkh-Mobile-96E-Turbo-Q4Core-Q2-PV.gguf",
+        expectedBytes = 10_842_199_232L,
+        expectedSha256 = "ce2f417e7ca77ffd2042bb2b5da385d7d936d0ab7861dcd3637a2bdc5b821c5c",
+        license = "Apache-2.0",
+        // Approximation from the publisher's 60.5 MB FP16 KV measurement at 2048 ctx.
+        fp16KvBytesAt4096 = 121_000_000L,
+        // Publisher reports 4.74 GiB active target memory and ~430 MiB active MTP.
+        // Reserve additional room for full embedded Hermes, Flutter and Android.
+        estimatedMinRuntimeRamBytes = 9_000_000_000L,
+        capabilityLabel = "Tools enabled",
+        description = "Experimental tool-capable option with a 64K context and native two-token MTP Q4_0. 11.22 GiB verified download; 12 GB+ RAM minimum, 16 GB recommended. Physical-device speed and memory remain unverified.",
+        // ActivityManager reports below a device's marketed 12 GB capacity.
+        minimumTotalRamBytes = 11_000_000_000L,
+        supportsTools = true,
+        maxContextLength = 65_536,
+        decodeBackend = "llama.cpp + native MTP Q4_0",
+        draftFilename = "mtp-Qwen4-35B-A3B-Q4_0.gguf",
+        draftDownloadUrl = "https://huggingface.co/RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF/resolve/862d684cd1fb8bce5a48425a6f4df164539a695e/mtp-Qwen4-35B-A3B-Q4_0.gguf",
+        draftExpectedBytes = 1_200_983_648L,
+        draftExpectedSha256 = "65cd136a86ee765a35a0f52ef928580a2b05081bd6ae4ed71d7d001de66d8ce6",
+    )
+
+    val MODELS: List<PinnedLocalModel> = listOf(QWEN3_0_6B_Q8_0, QWEN4_35B_A3B_TARKH_96E)
+
     fun modelById(modelId: String?): PinnedLocalModel? =
-        if (modelId == null || modelId == DEFAULT_MODEL_ID) QWEN3_0_6B_Q8_0 else null
+        if (modelId == null) QWEN3_0_6B_Q8_0 else MODELS.firstOrNull { it.id == modelId }
 
     /**
      * Choose a safe context window based on observed device RAM.
@@ -65,12 +138,11 @@ object LocalRuntimeCatalog {
     fun recommendedContextLength(totalRamBytes: Long, availableRamBytes: Long): Int {
         val fourPointFiveGiB = 4_831_838_208L
         val twoPointTwoGiB = 2_362_232_012L
-        return if (totalRamBytes > fourPointFiveGiB && availableRamBytes > twoPointTwoGiB) {
-            4096
-        } else {
-            2048
-        }
+        return if (totalRamBytes > fourPointFiveGiB && availableRamBytes > twoPointTwoGiB) 4096 else 2048
     }
+
+    fun recommendedContextLength(model: PinnedLocalModel, totalRamBytes: Long, availableRamBytes: Long): Int =
+        if (model.supportsTools) model.maxContextLength else recommendedContextLength(totalRamBytes, availableRamBytes)
 
     fun recommendedThreads(): Int {
         val cores = Runtime.getRuntime().availableProcessors()
@@ -81,9 +153,9 @@ object LocalRuntimeCatalog {
         }
     }
 
-    /** Require weight size + 300 MiB headroom for safe download & staging. */
+    /** Require all artifact sizes + 300 MiB headroom for safe download & staging. */
     fun requiredFreeStorageBytes(model: PinnedLocalModel): Long =
-        model.expectedBytes + 300L * 1024L * 1024L
+        model.totalDownloadBytes + 300L * 1024L * 1024L
 }
 
 class LocalRuntimePaths(private val filesDir: File) {
@@ -94,6 +166,7 @@ class LocalRuntimePaths(private val filesDir: File) {
     val bundleDir: File get() = File(runtimeRoot, "bundle")
 
     fun modelFile(model: PinnedLocalModel): File = File(modelsDir, model.filename)
+    fun draftModelFile(model: PinnedLocalModel): File? = model.draftArtifact()?.let { modelFile(it) }
     fun modelPartialFile(model: PinnedLocalModel): File = File(modelsDir, "${model.filename}.part")
     fun modelMetaFile(model: PinnedLocalModel): File = File(modelsDir, "${model.filename}.part.meta.json")
     fun modelVerifiedMarker(model: PinnedLocalModel): File = File(modelsDir, "${model.filename}.verified.sha256")
@@ -114,7 +187,10 @@ data class DevicePreflight(
 )
 
 object DevicePreflightProbe {
-    fun probe(context: Context): DevicePreflight {
+    fun probe(
+        context: Context,
+        model: PinnedLocalModel = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0,
+    ): DevicePreflight {
         val abis = Build.SUPPORTED_ABIS ?: emptyArray()
         val hasArm64 = abis.contains("arm64-v8a")
         val primaryAbi = abis.firstOrNull() ?: "unknown"
@@ -122,15 +198,12 @@ object DevicePreflightProbe {
 
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memInfo = ActivityManager.MemoryInfo()
-        if (am != null) {
-            am.getMemoryInfo(memInfo)
-        }
+        if (am != null) am.getMemoryInfo(memInfo)
         val totalRam = memInfo.totalMem
         val availRam = memInfo.availMem
 
         val freeStorage = try {
-            val stat = StatFs(context.filesDir.absolutePath)
-            stat.availableBytes
+            StatFs(context.filesDir.absolutePath).availableBytes
         } catch (_: Throwable) {
             0L
         }
@@ -140,14 +213,6 @@ object DevicePreflightProbe {
             apiLevel < 24 -> "unsupported_api"
             else -> null
         }
-
-        val model = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
-        val recCtx = LocalRuntimeCatalog.recommendedContextLength(totalRam, availRam)
-        val storageOk = freeStorage >= LocalRuntimeCatalog.requiredFreeStorageBytes(model)
-        // Minimum ~2.0 GiB total RAM to safely load 639 MB weights + 2048 KV + CPython + Flutter.
-        val minTotalRam = 2_000_000_000L
-        val memOk = totalRam >= minTotalRam
-
         return DevicePreflight(
             supported = unsupportedReason == null,
             unsupportedReason = unsupportedReason,
@@ -156,10 +221,10 @@ object DevicePreflightProbe {
             totalRamBytes = totalRam,
             availableRamBytes = availRam,
             freeStorageBytes = freeStorage,
-            recommendedContextLength = recCtx,
+            recommendedContextLength = LocalRuntimeCatalog.recommendedContextLength(model, totalRam, availRam),
             recommendedThreads = LocalRuntimeCatalog.recommendedThreads(),
-            storageSufficient = storageOk,
-            memorySufficient = memOk,
+            storageSufficient = freeStorage >= LocalRuntimeCatalog.requiredFreeStorageBytes(model),
+            memorySufficient = totalRam >= model.minimumTotalRamBytes,
         )
     }
 }

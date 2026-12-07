@@ -335,6 +335,7 @@ def run_python_cli_selftest(home_dir: str, *, environ: dict[str, str] | None = N
 def _load_model_locked(backend: Any) -> dict[str, Any]:
     return backend.load_model(
         _RUNTIME_STATE["model_path"],
+        draft_model_path=str(_RUNTIME_STATE.get("draft_model_path") or ""),
         n_ctx=int(_RUNTIME_STATE["n_ctx"]),
         n_batch=256,
         n_threads=int(_RUNTIME_STATE["n_threads"]),
@@ -458,6 +459,7 @@ def start_local_hermes(
     native_lib_dir: str = "",
     apk_path: str = "",
     tmp_dir: str = "",
+    draft_model_path: str = "",
 ) -> str:
     """Boot private on-device Hermes (network enabled) + embedded llama.cpp JNI on loopback.
 
@@ -486,7 +488,7 @@ def start_local_hermes(
         try:
             ensure_hermes_source_on_path(source_dir)
 
-            safe_ctx = 4096 if int(n_ctx) >= 4096 else 2048
+            safe_ctx = max(2048, min(int(n_ctx), 65536))
             safe_threads = max(1, min(int(n_threads), 4))
 
             model_info: dict[str, Any] = {"loaded": False, "n_ctx": safe_ctx, "n_threads": safe_threads}
@@ -496,6 +498,7 @@ def start_local_hermes(
                 backend.init()
                 model_info = backend.load_model(
                     model_path,
+                    draft_model_path=draft_model_path,
                     n_ctx=safe_ctx,
                     n_batch=256,
                     n_threads=safe_threads,
@@ -656,6 +659,7 @@ def start_local_hermes(
                     "model_path": model_path,
                     "home_dir": str(home),
                     "source_dir": source_dir,
+                    "draft_model_path": draft_model_path,
                     "n_ctx": int(model_info.get("n_ctx", safe_ctx)),
                     "n_threads": int(model_info.get("n_threads", safe_threads)),
                 }
@@ -668,6 +672,9 @@ def start_local_hermes(
                     "token": hermes_token,
                     "model_id": model_id,
                     "model_loaded": bool(model_info.get("loaded")),
+                    "speculative_enabled": bool(model_info.get("speculative_enabled")),
+                    "speculative_type": str(model_info.get("speculative_type") or ""),
+                    "speculative_n_max": int(model_info.get("speculative_n_max", 0)),
                     "n_ctx": int(model_info.get("n_ctx", safe_ctx)),
                     "n_threads": int(model_info.get("n_threads", safe_threads)),
                     "python_cli_ready": env_info.get("python_cli_ready", False),

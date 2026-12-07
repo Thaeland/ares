@@ -66,12 +66,19 @@ class JniLlamaBackend:
         self,
         model_path: str,
         *,
+        draft_model_path: str = "",
         n_ctx: int = 2048,
         n_batch: int = 256,
         n_threads: int = 2,
     ) -> dict[str, Any]:
         return json.loads(
-            str(self._native.loadModel(model_path, int(n_ctx), int(n_batch), int(n_threads)))
+            str(self._native.loadModel(
+                model_path,
+                draft_model_path,
+                int(n_ctx),
+                int(n_batch),
+                int(n_threads),
+            ))
         )
 
     def model_info(self) -> dict[str, Any]:

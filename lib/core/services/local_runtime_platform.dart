@@ -24,6 +24,21 @@ class LocalRuntimeModelSpec {
     required this.expectedSha256,
     required this.license,
     required this.fp16KvBytesAt4096,
+    this.capabilityLabel = 'Basic chat only',
+    this.description = '',
+    this.estimatedMinRuntimeRamBytes = 0,
+    this.minimumTotalRamBytes = 2000000000,
+    this.experimental = true,
+    this.decodeBackend = 'llama.cpp',
+    this.totalDownloadBytes = 0,
+    this.requiredFreeStorageBytes = 0,
+    this.recommendedContextLength = 2048,
+    this.recommendedThreads = 2,
+    this.storageSufficient = true,
+    this.memorySufficient = true,
+    this.draftFilename,
+    this.draftExpectedBytes = 0,
+    this.draftExpectedSha256 = '',
   });
 
   final String id;
@@ -35,6 +50,24 @@ class LocalRuntimeModelSpec {
   final String expectedSha256;
   final String license;
   final int fp16KvBytesAt4096;
+  final String capabilityLabel;
+  final String description;
+  final int estimatedMinRuntimeRamBytes;
+  final int minimumTotalRamBytes;
+  final bool experimental;
+  final String decodeBackend;
+  final int totalDownloadBytes;
+  final int requiredFreeStorageBytes;
+  final int recommendedContextLength;
+  final int recommendedThreads;
+  final bool storageSufficient;
+  final bool memorySufficient;
+  final String? draftFilename;
+  final int draftExpectedBytes;
+  final String draftExpectedSha256;
+
+  int get effectiveDownloadBytes =>
+      totalDownloadBytes > 0 ? totalDownloadBytes : expectedBytes;
 
   factory LocalRuntimeModelSpec.fromMap(Map<Object?, Object?> map) {
     return LocalRuntimeModelSpec(
@@ -50,6 +83,26 @@ class LocalRuntimeModelSpec {
       license: (map['license'] as String?) ?? 'Apache-2.0',
       fp16KvBytesAt4096:
           (map['fp16KvBytesAt4096'] as num?)?.toInt() ?? 469762048,
+      capabilityLabel:
+          (map['capabilityLabel'] as String?) ?? 'Basic chat only',
+      description: (map['description'] as String?) ?? '',
+      estimatedMinRuntimeRamBytes:
+          (map['estimatedMinRuntimeRamBytes'] as num?)?.toInt() ?? 0,
+      minimumTotalRamBytes:
+          (map['minimumTotalRamBytes'] as num?)?.toInt() ?? 2000000000,
+      experimental: map['experimental'] != false,
+      decodeBackend: (map['decodeBackend'] as String?) ?? 'llama.cpp',
+      totalDownloadBytes: (map['totalDownloadBytes'] as num?)?.toInt() ?? 0,
+      requiredFreeStorageBytes:
+          (map['requiredFreeStorageBytes'] as num?)?.toInt() ?? 0,
+      recommendedContextLength:
+          (map['recommendedContextLength'] as num?)?.toInt() ?? 2048,
+      recommendedThreads: (map['recommendedThreads'] as num?)?.toInt() ?? 2,
+      storageSufficient: map['storageSufficient'] != false,
+      memorySufficient: map['memorySufficient'] != false,
+      draftFilename: map['draftFilename'] as String?,
+      draftExpectedBytes: (map['draftExpectedBytes'] as num?)?.toInt() ?? 0,
+      draftExpectedSha256: (map['draftExpectedSha256'] as String?) ?? '',
     );
   }
 }
@@ -81,6 +134,7 @@ class LocalRuntimeCapabilities {
     this.singlePinnedModelOnly = true,
     this.basicChatTextOnly = true,
     this.model,
+    this.models = const <LocalRuntimeModelSpec>[],
   });
 
   static const unsupported = LocalRuntimeCapabilities(
@@ -113,9 +167,17 @@ class LocalRuntimeCapabilities {
   final bool singlePinnedModelOnly;
   final bool basicChatTextOnly;
   final LocalRuntimeModelSpec? model;
+  final List<LocalRuntimeModelSpec> models;
+
+  List<LocalRuntimeModelSpec> get availableModels {
+    if (models.isNotEmpty) return models;
+    final selected = model;
+    return selected == null ? const [] : [selected];
+  }
 
   factory LocalRuntimeCapabilities.fromMap(Map<Object?, Object?> map) {
     final modelRaw = map['model'];
+    final modelsRaw = map['models'];
     return LocalRuntimeCapabilities(
       supported: map['supported'] == true,
       buildEnabled: map['buildEnabled'] == true,
@@ -148,6 +210,12 @@ class LocalRuntimeCapabilities {
       model: modelRaw is Map<Object?, Object?>
           ? LocalRuntimeModelSpec.fromMap(modelRaw)
           : null,
+      models: modelsRaw is List
+          ? modelsRaw
+                .whereType<Map<Object?, Object?>>()
+                .map(LocalRuntimeModelSpec.fromMap)
+                .toList(growable: false)
+          : const [],
     );
   }
 }
@@ -278,6 +346,7 @@ abstract interface class LocalRuntimePlatform {
   Future<LocalRuntimeCapabilities> getCapabilities();
   Future<LocalRuntimeStatus> getStatus();
   Stream<LocalRuntimeStatus> statusStream();
+  Future<Map<String, Object?>> selectModel({String? modelId});
   Future<Map<String, Object?>> startDownload({String? modelId});
   Future<LocalRuntimeStatus> pauseDownload();
   Future<LocalRuntimeStatus> cancelDownload();
@@ -368,6 +437,20 @@ class MethodChannelLocalRuntimePlatform
         .map(
           (event) => LocalRuntimeStatus.fromMap(event as Map<Object?, Object?>),
         );
+  }
+
+  @override
+  Future<Map<String, Object?>> selectModel({String? modelId}) async {
+    if (!buildEnabled) {
+      return const {'ok': false, 'errorCode': 'build_disabled'};
+    }
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'selectModel',
+      {'modelId': modelId},
+    );
+    return raw == null
+        ? const {'ok': false, 'errorCode': 'no_reply'}
+        : raw.map((k, v) => MapEntry(k.toString(), v));
   }
 
   @override
@@ -749,6 +832,23 @@ class LocalRuntimeController extends ChangeNotifier {
       _liveToken = null;
     }
     notifyListeners();
+  }
+
+  Future<Map<String, Object?>> selectModel(String modelId) async {
+    if (_startInFlight != null || _status.running || _status.isDownloading) {
+      return const {
+        'ok': false,
+        'errorCode': 'model_switch_blocked',
+        'error': 'Stop Local Hermes before changing models.',
+      };
+    }
+    final result = await _platform.selectModel(modelId: modelId);
+    if (result['ok'] == true) {
+      await refresh();
+    } else {
+      notifyListeners();
+    }
+    return result;
   }
 
   Future<Map<String, Object?>> startDownload() async {

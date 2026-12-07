@@ -120,6 +120,11 @@ internal object LocalRuntimeHost {
                         val map = clazz.getMethod("getStatus").invoke(bridge)
                         result.success(map)
                     }
+                    "selectModel" -> {
+                        val modelId = call.argument<String>("modelId")
+                        val map = clazz.getMethod("selectModel", String::class.java).invoke(bridge, modelId)
+                        result.success(map)
+                    }
                     "startDownload" -> {
                         val modelId = call.argument<String>("modelId")
                         val cb: (Map<String, Any?>) -> Unit = { payload -> result.success(payload) }

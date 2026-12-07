@@ -137,6 +137,12 @@ def merge_managed_config(cfg: MutableMapping[str, Any] | None, *, local_base_url
             cfg["model"] = model
 
     migrated = False
+    raw_existing_model = cfg.get("model")
+    if (not created and isinstance(raw_existing_model, MutableMapping)
+            and str(raw_existing_model.get("provider") or "") == MANAGED_PROVIDER_KEY):
+        # The single managed local provider exposes whichever allow-listed model
+        # the user selected in Ares. Cloud defaults remain untouched.
+        raw_existing_model["default"] = model_id
     if local_model_available and not created and is_legacy_v1_profile(cfg, model_id):
         model = map_factory()
         model["provider"] = MANAGED_PROVIDER_KEY

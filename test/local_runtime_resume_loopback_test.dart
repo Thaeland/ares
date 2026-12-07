@@ -186,6 +186,10 @@ class _PeerPlatform implements LocalRuntimePlatform {
   Future<LocalRuntimeStatus> getStatus() async => status;
   @override
   Stream<LocalRuntimeStatus> statusStream() => events.stream;
+
+  @override
+  Future<Map<String, Object?>> selectModel({String? modelId}) async =>
+      const {'ok': false, 'errorCode': 'not_implemented'};
   @override
   Future<LocalRuntimeStartResult> startRuntime({String? modelId}) async {
     startRuntimeCalls++;

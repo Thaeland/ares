@@ -43,6 +43,14 @@ class LocalRuntimeBridge(context: Context) {
     private val appContext: Context = context.applicationContext
     private val paths = LocalRuntimePaths(appContext.filesDir)
     private val downloader = LocalModelDownloader(paths)
+    private val selectionPrefs = appContext.getSharedPreferences("ares_local_runtime_selection", Context.MODE_PRIVATE)
+
+    @Volatile
+    private var selectedModelId: String = selectionPrefs.getString("selected_model_id", null)
+        .let { LocalRuntimeCatalog.modelById(it)?.id ?: LocalRuntimeCatalog.DEFAULT_MODEL_ID }
+
+    private fun selectedModel(): PinnedLocalModel =
+        LocalRuntimeCatalog.modelById(selectedModelId) ?: LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val controlExecutor = Executors.newSingleThreadExecutor { r ->
@@ -100,13 +108,15 @@ class LocalRuntimeBridge(context: Context) {
     }
 
     init {
-        val model = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
-        val finalFile = paths.modelFile(model)
-        val markerFile = paths.modelVerifiedMarker(model)
-        if (finalFile.isFile && finalFile.length() == model.expectedBytes && !markerFile.isFile) {
-            downloadExecutor.execute {
-                if (downloader.verifyInstalledModel(model)) {
-                    emitStatus()
+        LocalRuntimeCatalog.MODELS.forEach { model ->
+            val needsVerification = model.downloadTargets().any { artifact ->
+                val finalFile = paths.modelFile(artifact)
+                val markerFile = paths.modelVerifiedMarker(artifact)
+                finalFile.isFile && finalFile.length() == artifact.expectedBytes && !markerFile.isFile
+            }
+            if (needsVerification) {
+                downloadExecutor.execute {
+                    if (downloader.verifyInstalledModel(model)) emitStatus()
                 }
             }
         }
@@ -199,9 +209,38 @@ class LocalRuntimeBridge(context: Context) {
         }
     }
 
+    private fun modelToMap(model: PinnedLocalModel, preflight: DevicePreflight): Map<String, Any?> = mapOf(
+        "id" to model.id,
+        "displayName" to model.displayName,
+        "filename" to model.filename,
+        "repository" to model.repository,
+        "revision" to model.revision,
+        "expectedBytes" to model.expectedBytes,
+        "expectedSha256" to model.expectedSha256,
+        "license" to model.license,
+        "fp16KvBytesAt4096" to model.fp16KvBytesAt4096,
+        "capabilityLabel" to model.capabilityLabel,
+        "description" to model.description,
+        "estimatedMinRuntimeRamBytes" to model.estimatedMinRuntimeRamBytes,
+        "minimumTotalRamBytes" to model.minimumTotalRamBytes,
+        "experimental" to model.experimental,
+        "supportsTools" to model.supportsTools,
+        "maxContextLength" to model.maxContextLength,
+        "decodeBackend" to model.decodeBackend,
+        "totalDownloadBytes" to model.totalDownloadBytes,
+        "requiredFreeStorageBytes" to LocalRuntimeCatalog.requiredFreeStorageBytes(model),
+        "recommendedContextLength" to preflight.recommendedContextLength,
+        "recommendedThreads" to preflight.recommendedThreads,
+        "storageSufficient" to preflight.storageSufficient,
+        "memorySufficient" to preflight.memorySufficient,
+        "draftFilename" to model.draftFilename,
+        "draftExpectedBytes" to model.draftExpectedBytes,
+        "draftExpectedSha256" to model.draftExpectedSha256,
+    )
+
     fun getCapabilities(): Map<String, Any?> {
-        val preflight = DevicePreflightProbe.probe(appContext)
-        val model = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
+        val model = selectedModel()
+        val preflight = DevicePreflightProbe.probe(appContext, model)
         return mapOf(
             "supported" to preflight.supported,
             "buildEnabled" to true,
@@ -224,27 +263,36 @@ class LocalRuntimeBridge(context: Context) {
             "runtimeForkBranch" to LocalRuntimeCatalog.HERMES_FORK_BRANCH,
             "runtimePublishedUpstream" to false,
             "llamaCppCommit" to LocalRuntimeCatalog.LLAMA_CPP_COMMIT,
-            "singlePinnedModelOnly" to true,
+            "singlePinnedModelOnly" to false,
             "basicChatTextOnly" to FullRuntimeContract.profileFlags["basicChatTextOnly"],
-            "model" to mapOf(
-                "id" to model.id,
-                "displayName" to model.displayName,
-                "filename" to model.filename,
-                "repository" to model.repository,
-                "revision" to model.revision,
-                "expectedBytes" to model.expectedBytes,
-                "expectedSha256" to model.expectedSha256,
-                "license" to model.license,
-                "fp16KvBytesAt4096" to model.fp16KvBytesAt4096,
-            ),
+            "model" to modelToMap(model, preflight),
+            "models" to LocalRuntimeCatalog.MODELS.map { candidate ->
+                modelToMap(candidate, DevicePreflightProbe.probe(appContext, candidate))
+            },
         )
+    }
+
+    fun selectModel(modelId: String?): Map<String, Any?> {
+        val model = LocalRuntimeCatalog.modelById(modelId)
+            ?: return mapOf("ok" to false, "errorCode" to "unknown_model", "error" to "Unsupported local model id.")
+        if (runtimeState != "stopped" || downloader.isDownloading()) {
+            return mapOf(
+                "ok" to false,
+                "errorCode" to "model_switch_blocked",
+                "error" to "Stop Local Hermes and finish or cancel the download before changing models.",
+            )
+        }
+        selectedModelId = model.id
+        selectionPrefs.edit().putString("selected_model_id", model.id).apply()
+        emitStatus()
+        return getStatus() + mapOf("ok" to true)
     }
 
     /**
      * Non-secret status map. NEVER contains session tokens or credentials.
      */
     fun getStatus(): Map<String, Any?> {
-        val model = LocalRuntimeCatalog.QWEN3_0_6B_Q8_0
+        val model = selectedModel()
         val dl = downloader.currentSnapshot(model)
         val modelInstalled = dl.state == LocalModelDownloader.State.READY
         return mapOf(
@@ -286,7 +334,7 @@ class LocalRuntimeBridge(context: Context) {
             "cloudProviders" to true,
             "localModelForegroundOnly" to true,
             "localProviderId" to LOCAL_PROVIDER_ID,
-            "localModelId" to LocalRuntimeCatalog.DEFAULT_MODEL_ID,
+            "localModelId" to selectedModelId,
             "pythonLauncherPresent" to (launcher.isFile && launcher.canExecute()),
             "pythonLauncherPath" to launcher.absolutePath,
             "shell" to "/system/bin/sh",
@@ -413,9 +461,19 @@ class LocalRuntimeBridge(context: Context) {
             postCallback(callback, mapOf("ok" to false, "errorCode" to "unknown_model", "error" to "Unsupported local model id."))
             return
         }
-        val preflight = DevicePreflightProbe.probe(appContext)
+        val selection = selectModel(model.id)
+        if (selection["ok"] != true) {
+            postCallback(callback, selection)
+            return
+        }
+        val preflight = DevicePreflightProbe.probe(appContext, model)
         if (!preflight.supported) {
             postCallback(callback, mapOf("ok" to false, "errorCode" to (preflight.unsupportedReason ?: "unsupported"), "error" to "This device is not supported for local Hermes."))
+            return
+        }
+        if (!preflight.memorySufficient) {
+            val requirement = if (model.minimumTotalRamBytes >= 11_000_000_000L) "12 GB+" else "2 GB+"
+            postCallback(callback, mapOf("ok" to false, "errorCode" to "insufficient_memory", "error" to "${model.displayName} requires a $requirement RAM device."))
             return
         }
         val alreadyInstalled = downloader.inspectOnDisk(model).state == LocalModelDownloader.State.READY
@@ -458,7 +516,7 @@ class LocalRuntimeBridge(context: Context) {
     }
 
     fun cancelDownload(): Map<String, Any?> {
-        downloader.cancel(LocalRuntimeCatalog.QWEN3_0_6B_Q8_0)
+        downloader.cancel(selectedModel())
         emitStatus()
         return getStatus()
     }
@@ -486,9 +544,19 @@ class LocalRuntimeBridge(context: Context) {
             postCallback(callback, mapOf("ok" to false, "errorCode" to "unknown_model", "error" to "Unsupported local model id."))
             return
         }
-        val preflight = DevicePreflightProbe.probe(appContext)
+        val selection = selectModel(model.id)
+        if (selection["ok"] != true) {
+            postCallback(callback, selection)
+            return
+        }
+        val preflight = DevicePreflightProbe.probe(appContext, model)
         if (!preflight.supported) {
             postCallback(callback, mapOf("ok" to false, "errorCode" to (preflight.unsupportedReason ?: "unsupported"), "error" to "Device does not support local Hermes."))
+            return
+        }
+        if (!preflight.memorySufficient) {
+            val requirement = if (model.minimumTotalRamBytes >= 11_000_000_000L) "12 GB+" else "2 GB+"
+            postCallback(callback, mapOf("ok" to false, "errorCode" to "insufficient_memory", "error" to "${model.displayName} requires a $requirement RAM device."))
             return
         }
         if (!startInFlight.compareAndSet(false, true)) {
@@ -504,6 +572,7 @@ class LocalRuntimeBridge(context: Context) {
 
         controlExecutor.execute {
             try {
+
                 if (operationGeneration.get() != myGen) {
                     cancelledStart(myGen, callback)
                     return@execute
