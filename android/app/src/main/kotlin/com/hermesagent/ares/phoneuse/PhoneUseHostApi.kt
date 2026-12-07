@@ -14,8 +14,8 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Main-process API behind Ares → Settings → Phone use. `:app` reaches it by
- * reflection (no Flutter dependency here), mirroring LocalRuntimeHost.
+ * Main-process API behind Ares → Settings → Phone use. Called directly by
+ * [com.hermesagent.hermes_android.PhoneUseHost] in `:app`.
  * Returns only plain Map/List/primitive values for StandardMessageCodec.
  *
  * It never enables anything on the user's behalf: accessibility and
