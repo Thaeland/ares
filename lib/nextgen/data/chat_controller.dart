@@ -3770,6 +3770,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     final current = request;
     if (current == null) return false;
     final ok = current.request.raw.respond(result);
+    // A refused answer stays on screen: claiming delivery while the answer
+    // never reached the gateway would drop the user's input silently and
+    // leave the agent waiting out its own deadline for it.
+    if (!ok) return false;
     gateway.forgetRequest(current.request.id);
     request = null;
     gateway.noteChatActivityChanged();
