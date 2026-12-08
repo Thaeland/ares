@@ -16097,24 +16097,28 @@ class AppLocalizationsRu extends AppLocalizations {
       'После каждого обновления Ares теперь показывает, что изменилось.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'Колесо выбора модели выглядит по-новому: объёмные клавиши, уходящие в экран, пять моделей одновременно и поиск по всем моделям.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'Виджеты в ответах теперь работают прямо в чате, а не показываются текстом.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'Виджеты в ответах теперь можно открыть в рабочем виде в браузере.';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       'Индикатор контекста стал более толстой полосой с движущимся звёздным полем; слово «Контекст» и процент показаны внутри неё.';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'Ares теперь может установить и запустить Hermes на этом компьютере, в том числе с локальными моделями. Ищите пункт «Запустить Hermes на этом компьютере» при добавлении подключения или в настройках.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'Установка и загрузка моделей показывают прогресс, а пока вы ждёте, можно сыграть в небольшую игру со скейтбордом.';
 
   @override
   String get whats_new_512_slider =>

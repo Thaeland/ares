@@ -15466,24 +15466,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_501_popup => 'アップデートのたびに、変更点が表示されるようになりました。';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'モデル選択ホイールの見た目が新しくなりました。画面の中へ滑り込む立体的なキー、一度に5つのモデル表示、そしてモデル検索に対応しています。';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       '返信内のウィジェットが、テキスト表示ではなくチャット内でそのまま動作するようになりました。';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       '返信内のウィジェットを、動作する状態でブラウザで開けるようになりました。';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       'コンテキストメーターが太いバーになり、動く星空が表示されます。「コンテキスト」の文字とパーセントはバーの中に表示されます。';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'Ares がこのコンピューターに Hermes をインストールして実行できるようになり、ローカルモデルも使えます。接続の追加時の「このコンピューターで Hermes を実行」または設定から利用できます。';
+
+  @override
+  String get whats_new_520_install_game =>
+      'インストールとモデルのダウンロードに進み具合が表示され、待ち時間に遊べる小さなスケートボードゲームが付きました。';
 
   @override
   String get whats_new_512_slider =>

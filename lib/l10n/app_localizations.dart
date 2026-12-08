@@ -26014,35 +26014,41 @@ abstract class AppLocalizations {
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
 
-  /// No description provided for @whats_new_513_picker.
+  /// No description provided for @whats_new_520_picker.
   ///
   /// In en, this message translates to:
   /// **'The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.'**
-  String get whats_new_513_picker;
+  String get whats_new_520_picker;
 
-  /// No description provided for @whats_new_513_widgets.
+  /// No description provided for @whats_new_520_widgets.
   ///
   /// In en, this message translates to:
   /// **'Widgets in replies now run live in the chat instead of showing as plain text.'**
-  String get whats_new_513_widgets;
+  String get whats_new_520_widgets;
 
-  /// No description provided for @whats_new_513_widgets_browser.
+  /// No description provided for @whats_new_520_widgets_browser.
   ///
   /// In en, this message translates to:
   /// **'Widgets in replies can now be opened, running, in your browser.'**
-  String get whats_new_513_widgets_browser;
+  String get whats_new_520_widgets_browser;
 
-  /// No description provided for @whats_new_513_context.
+  /// No description provided for @whats_new_520_context.
   ///
   /// In en, this message translates to:
   /// **'The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.'**
-  String get whats_new_513_context;
+  String get whats_new_520_context;
 
-  /// No description provided for @whats_new_513_local_hermes.
+  /// No description provided for @whats_new_520_local_hermes.
   ///
   /// In en, this message translates to:
   /// **'Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.'**
-  String get whats_new_513_local_hermes;
+  String get whats_new_520_local_hermes;
+
+  /// No description provided for @whats_new_520_install_game.
+  ///
+  /// In en, this message translates to:
+  /// **'Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.'**
+  String get whats_new_520_install_game;
 
   /// No description provided for @whats_new_512_slider.
   ///

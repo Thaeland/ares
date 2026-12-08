@@ -15167,20 +15167,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
-  String get whats_new_513_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
+  String get whats_new_520_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
 
   @override
-  String get whats_new_513_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
+  String get whats_new_520_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
 
   @override
-  String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
+  String get whats_new_520_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
 
   @override
-  String get whats_new_513_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+  String get whats_new_520_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
+
+  @override
+  String get whats_new_520_install_game => '安装和模型下载现在会显示进度，等待时还可以玩一个滑板小游戏。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -31472,20 +31475,23 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
-  String get whats_new_513_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
+  String get whats_new_520_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
 
   @override
-  String get whats_new_513_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
+  String get whats_new_520_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
 
   @override
-  String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
+  String get whats_new_520_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
 
   @override
-  String get whats_new_513_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+  String get whats_new_520_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
+
+  @override
+  String get whats_new_520_install_game => '安装和模型下载现在会显示进度，等待时还可以玩一个滑板小游戏。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -47785,20 +47791,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
 
   @override
-  String get whats_new_513_picker => '模型選擇轉盤全新改版：立體按鍵會滑入螢幕，一次顯示五個模型，並可搜尋任何模型。';
+  String get whats_new_520_picker => '模型選擇轉盤全新改版：立體按鍵會滑入螢幕，一次顯示五個模型，並可搜尋任何模型。';
 
   @override
-  String get whats_new_513_widgets => '回覆中的小工具現在會直接在聊天中執行，不再顯示為文字。';
+  String get whats_new_520_widgets => '回覆中的小工具現在會直接在聊天中執行，不再顯示為文字。';
 
   @override
-  String get whats_new_513_widgets_browser => '回覆中的小工具現在可以在瀏覽器中開啟並執行。';
+  String get whats_new_520_widgets_browser => '回覆中的小工具現在可以在瀏覽器中開啟並執行。';
 
   @override
-  String get whats_new_513_context => '上下文指示條現在更粗，並帶有流動的星空效果，「上下文」字樣和百分比顯示在條內。';
+  String get whats_new_520_context => '上下文指示條現在更粗，並帶有流動的星空效果，「上下文」字樣和百分比顯示在條內。';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'Ares 現在可以在這台電腦上安裝並執行 Hermes，並支援本機模型。新增連線時選擇「在此電腦上執行 Hermes」，或在設定中找到它。';
+
+  @override
+  String get whats_new_520_install_game => '安裝和模型下載現在會顯示進度，等待時還可以玩一個滑板小遊戲。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';

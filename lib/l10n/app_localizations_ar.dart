@@ -15892,24 +15892,28 @@ class AppLocalizationsAr extends AppLocalizations {
       'بعد كل تحديث، يعرض Ares الآن ما الذي تغيّر.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'عجلة اختيار النموذج بمظهر جديد: مفاتيح بارزة تنزلق داخل الشاشة، وخمسة نماذج في وقت واحد، وبحث عن أي نموذج.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'الأدوات في الردود تعمل الآن مباشرة داخل الدردشة بدلًا من عرضها كنص.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'يمكن الآن فتح الأدوات الواردة في الردود وهي تعمل في متصفحك.';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       'أصبح مؤشر السياق شريطًا أكثر سماكة مع حقل نجوم متحرك، وتظهر كلمة «السياق» والنسبة المئوية داخله.';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'يستطيع Ares الآن تثبيت Hermes وتشغيله على هذا الكمبيوتر مع نماذج محلية. تجده ضمن «تشغيل Hermes على هذا الكمبيوتر» عند إضافة اتصال، أو في الإعدادات.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'تعرض عمليات التثبيت وتنزيل النماذج مقدار التقدم، وهناك لعبة لوح تزلج صغيرة للتسلية أثناء الانتظار.';
 
   @override
   String get whats_new_512_slider =>
