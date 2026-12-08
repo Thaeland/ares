@@ -374,6 +374,18 @@ class HermesInstaller {
           '(Debian/Ubuntu: sudo apt install libatomic1; Fedora: sudo dnf '
           'install libatomic), then try again.';
     }
+    // Windows refuses folder links made by an ordinary user to a process
+    // carrying RedirectionGuard, which Ares inherits when a setup program
+    // starts it. A copy started normally does not have it.
+    if (lines.any(
+      (line) =>
+          line.contains('os error 448') ||
+          line.contains('untrusted mount point'),
+    )) {
+      return '$base Windows blocked a folder link the installer needs. This '
+          'happens when Ares was opened by its setup program: close Ares, '
+          'open it again from the Start menu, then try again.';
+    }
     return base;
   }
 
