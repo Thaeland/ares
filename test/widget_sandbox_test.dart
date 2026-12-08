@@ -35,7 +35,9 @@ void main() {
     expect(document.renderHtml, isNot(contains('<iframe')));
     expect(document.renderHtml, isNot(contains('javascript:')));
     expect(document.renderHtml, isNot(contains('onclick')));
-    expect(document.renderHtml, isNot(contains('data-hermes-send')));
+    // Send buttons stay in the live page; the bridge forwards their taps.
+    expect(document.renderHtml, contains('data-hermes-send="run"'));
+    expect(document.renderHtml, isNot(contains('AresWidget')));
   });
 
   test('the render keeps data images and drops external sources', () {
@@ -63,5 +65,36 @@ void main() {
     expect(document.renderHtml, isNot(contains('expression(')));
     expect(document.renderHtml, contains('background:none'));
     expect(document.renderHtml, contains('data:image/png;base64'));
+  });
+
+  test('the frame adds theme variables and the bridge before page styles', () {
+    final document = parseSandboxedHtml('''
+      <!doctype html><html><head>
+        <style>.card{color:var(--foreground)}</style>
+      </head><body><button data-hermes-send="go">Go</button></body></html>
+    ''')!;
+    final framed = frameWidgetHtml(
+      document.renderHtml,
+      foreground: 'rgba(242, 242, 245, 1.000)',
+      mutedForeground: 'rgba(154, 154, 166, 1.000)',
+      accent: 'rgba(123, 97, 255, 1.000)',
+      border: 'rgba(255, 255, 255, 0.200)',
+      card: 'rgba(28, 28, 34, 1.000)',
+      dark: true,
+    );
+
+    expect(framed, contains('--foreground:rgba(242, 242, 245, 1.000)'));
+    expect(framed, contains('--border:rgba(255, 255, 255, 0.200)'));
+    expect(framed, contains('color-scheme:dark'));
+    expect(framed, contains('$widgetBridgeChannel.postMessage'));
+    expect(framed, contains('window.hermes'));
+    expect(framed, isNot(contains('ares-widget-frame')));
+    // CSP first, then the frame, then the widget's own styles.
+    final csp = framed.indexOf('Content-Security-Policy');
+    final theme = framed.indexOf('--foreground:rgba');
+    final own = framed.indexOf('.card{color');
+    expect(csp, greaterThanOrEqualTo(0));
+    expect(theme, greaterThan(csp));
+    expect(own, greaterThan(theme));
   });
 }

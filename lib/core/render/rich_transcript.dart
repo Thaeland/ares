@@ -846,17 +846,18 @@ class _HtmlBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (preview) ...[
+        // The live preview replaces the extracted text: showing both repeats
+        // the page with its scripts' output missing.
+        if (preview)
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              height: 360,
-              child: SandboxWebView(html: document.renderHtml, height: 360),
-            ),
-          ),
-        ] else if (document.droppedActiveContent)
-          Text(context.sharedL10n.render_active_content_removed),
-        Text(document.text),
+            child: SandboxWebView(html: document.renderHtml),
+          )
+        else ...[
+          if (document.droppedActiveContent)
+            Text(context.sharedL10n.render_active_content_removed),
+          Text(document.text),
+        ],
       ],
     );
   }
@@ -926,7 +927,7 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
     });
   }
 
-  Future<void> _send(String prompt) async {
+  Future<void> _send(String prompt, {bool userGesture = true}) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final decision = evaluateWidgetIntent(
       data: {
@@ -938,7 +939,7 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
       token: _token,
       nowMs: now,
       lastAcceptedAtMs: _lastAcceptedAt,
-      userGesture: true,
+      userGesture: userGesture,
       origin: opaqueWidgetOrigin(widget.file),
       expectedOrigin: opaqueWidgetOrigin(widget.file),
       inFlight: _delivering,
@@ -998,9 +999,10 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
             else if (preview) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: 380,
-                  child: SandboxWebView(html: document.renderHtml, height: 380),
+                child: SandboxWebView(
+                  html: document.renderHtml,
+                  onSend: (prompt, gesture) =>
+                      unawaited(_send(prompt, userGesture: gesture)),
                 ),
               ),
             ] else if (document != null) ...[
@@ -1018,14 +1020,18 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
                   l.render_widget_file_truncated,
                   key: const Key('widget-file-truncated'),
                 ),
-              Text(document.text),
-              for (final control in document.controls)
-                TextButton(
-                  onPressed: () => unawaited(_send(control.prompt)),
-                  child: Text(
-                    control.label.isEmpty ? control.prompt : control.label,
+              // The live preview already shows the page and its own send
+              // buttons; the extracted text and controls are the fallback.
+              if (!preview) ...[
+                Text(document.text),
+                for (final control in document.controls)
+                  TextButton(
+                    onPressed: () => unawaited(_send(control.prompt)),
+                    child: Text(
+                      control.label.isEmpty ? control.prompt : control.label,
+                    ),
                   ),
-                ),
+              ],
             ],
             if (_status case final status?) Text(_statusText(l, status)),
           ],
@@ -1045,7 +1051,12 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
             ),
             title: Text(widget.file),
           ),
-          body: SandboxWebView(html: html),
+          body: SandboxWebView(
+            html: html,
+            fill: true,
+            onSend: (prompt, gesture) =>
+                unawaited(_send(prompt, userGesture: gesture)),
+          ),
         ),
       ),
     );

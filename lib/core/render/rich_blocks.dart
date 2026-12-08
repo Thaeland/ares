@@ -556,10 +556,6 @@ void _sanitizeRenderElement(dom.Element element) {
         (key == 'src' && !_isDataUrl(value));
     if (drop) element.attributes.remove(entry.key);
   }
-  if (element.attributes.containsKey('data-hermes-send')) {
-    element.remove();
-    return;
-  }
   for (final child in element.nodes.toList()) {
     if (child is dom.Element) _sanitizeRenderElement(child);
   }
@@ -579,7 +575,82 @@ String _buildRenderHtml(dom.Document document) {
     ..attributes['http-equiv'] = 'Content-Security-Policy'
     ..attributes['content'] = _widgetCsp;
   head.nodes.insert(0, csp);
+  // Where the host puts its theme and bridge: after the CSP, before any of
+  // the widget's own styles so those still win.
+  head.nodes.insert(1, dom.Comment(_widgetFrameMarker));
   return '<!doctype html>${root.outerHtml}';
+}
+
+const _widgetFrameMarker = 'ares-widget-frame';
+
+/// The JavaScript channel a rendered widget talks to its host through.
+const widgetBridgeChannel = 'AresWidget';
+
+/// Reports the content height and forwards send requests. A prompt only
+/// leaves the page as a message; the host decides whether to act on it.
+const _widgetBridgeScript =
+    '''
+(function () {
+  function post(message) {
+    try { $widgetBridgeChannel.postMessage(JSON.stringify(message)); } catch (e) {}
+  }
+  window.hermes = { send: function (prompt) { post({ send: String(prompt) }); } };
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    var el = target && target.closest ? target.closest('[data-hermes-send]') : null;
+    if (!el) return;
+    event.preventDefault();
+    post({ send: el.getAttribute('data-hermes-send') || '' });
+  }, true);
+  var last = 0;
+  function size() {
+    var root = document.documentElement;
+    var height = Math.ceil(root.getBoundingClientRect().height) || root.scrollHeight;
+    if (height && height !== last) { last = height; post({ height: height }); }
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    size();
+    if (window.ResizeObserver) new ResizeObserver(size).observe(document.documentElement);
+  });
+  window.addEventListener('load', size);
+  setTimeout(size, 300);
+  setTimeout(size, 1200);
+})();
+''';
+
+/// Frames a sanitised [SandboxDocument.renderHtml] for display: the app's
+/// theme (CSS colour values) as the variables widgets are written against,
+/// a transparent zero-margin page, and the bridge script.
+String frameWidgetHtml(
+  String renderHtml, {
+  required String foreground,
+  required String mutedForeground,
+  required String accent,
+  required String border,
+  required String card,
+  required bool dark,
+}) {
+  final frame =
+      '<meta name="viewport" content="width=device-width, initial-scale=1">'
+      '<style>'
+      ':root{'
+      'color-scheme:${dark ? 'dark' : 'light'};'
+      '--foreground:$foreground;'
+      '--muted-foreground:$mutedForeground;'
+      '--accent:$accent;'
+      '--border:$border;'
+      '--card:$card;'
+      '}'
+      'html,body{margin:0;padding:0;background:transparent;'
+      'color:var(--foreground);'
+      'font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}'
+      '</style>'
+      '<script>$_widgetBridgeScript</script>';
+  const marker = '<!--$_widgetFrameMarker-->';
+  if (renderHtml.contains(marker)) {
+    return renderHtml.replaceFirst(marker, frame);
+  }
+  return renderHtml.replaceFirst('</head>', '$frame</head>');
 }
 
 bool htmlFilePath(String path) {
