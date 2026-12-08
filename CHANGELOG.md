@@ -21,6 +21,34 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.1.3] - 2026-12-08
+
+Patch `5.1.3+6013` for Android, iOS, macOS, Windows and Linux.
+
+### Added
+- **Model search on the wheel.** A magnifying glass in the picker header
+  searches every provider's models. Results appear as wedges carrying the
+  provider's logo and the model name.
+- **Live widgets.** A `::preview` widget in a reply now runs in a sandboxed
+  web view inside the chat on Android, iOS, macOS and Windows: its scripts and
+  styles work, it takes the app's theme colours, sizes itself to its content,
+  and its send buttons post to the chat after a tap. Linux has no web view, so
+  the card there opens the widget, sandboxed, in the default browser.
+
+### Changed
+- **Model picker wheel.** Wedges are raised keys with a side wall, shadow and
+  embossed rim, and they slide into a slot at each end of the fan instead of
+  fading out. A provider with five or more models shows five wedges. The hub
+  and the current-model key share the style, and tapping the current-model key
+  turns the wheel back to the model the chat is using.
+- **Composer model button** is a glass pill.
+- Model labels drop a catalogue path prefix such as `models/`, and shrink
+  before they truncate.
+
+### Dependencies
+- Adds `webview_flutter` 4.14.1 (BSD-3-Clause) and `webview_windows` 0.4.0
+  (BSD-3-Clause, uses the system WebView2 runtime).
+
 ## [5.1.2] - 2026-12-08
 
 Patch `5.1.2+6012` for Android, iOS, macOS, Windows and Linux. It carries the

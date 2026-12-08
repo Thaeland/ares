@@ -1,6 +1,6 @@
 part of 'model_sheet.dart';
 
-enum _WheelMode { providers, models }
+enum _WheelMode { providers, models, search }
 
 /// A compact two-level picker. The same inertial rainbow presents providers,
 /// then the selected provider's models; model IDs and selection stay canonical.
@@ -16,7 +16,20 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     with SingleTickerProviderStateMixin {
   static const _providerStep = 34 * math.pi / 180;
   static const _modelStep = 46 * math.pi / 180;
-  double get _step => _mode == _WheelMode.models ? _modelStep : _providerStep;
+  // Five model wedges share the fan the three wide ones used to fill.
+  static const _modelStepFive = 36 * math.pi / 180;
+  double get _step => _mode == _WheelMode.providers
+      ? _providerStep
+      : (_count >= 5 ? _modelStepFive : _modelStep);
+
+  /// Wedges visible either side of the focused one before the slot.
+  double get _half => _wheelVisibleHalf(_count);
+  // Search wedges are deeper: they carry a provider logo above the name.
+  double get _innerRatio => switch (_mode) {
+    _WheelMode.providers => 0.62,
+    _WheelMode.models => 0.58,
+    _WheelMode.search => 0.52,
+  };
   static const _stageHeight = 250.0;
 
   late final Ticker _ticker;
@@ -35,6 +48,8 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
   bool _switching = false;
   Size _stageSize = Size.zero;
   NgModelCapabilities? _capabilities;
+  final _search = TextEditingController();
+  List<NgModelChoice> _results = const [];
 
   @override
   void initState() {
@@ -46,6 +61,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
   @override
   void dispose() {
     _ticker.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -95,14 +111,90 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
   int get _count => switch (_mode) {
     _WheelMode.providers => _providers.length,
     _WheelMode.models => _providers[_provider].models.length,
+    _WheelMode.search => _results.length,
   };
+
+  /// Two items cannot circle without the same wedge showing on both sides,
+  /// so a pair sits side by side and the wheel stops at each end.
+  bool get _wraps => _count != 2;
 
   int get _focus {
     if (_count == 0) return 0;
-    return _position.round() % _count;
+    return _wraps
+        ? _position.round() % _count
+        : _position.round().clamp(0, _count - 1);
+  }
+
+  /// Where the fan is centred. A pair stays put, centred between its two
+  /// wedges, and only the focus moves.
+  double get _view => _wraps ? _position : (_count - 1) / 2;
+
+  /// Keeps a wheel that does not circle between its first and last item.
+  void _settleWithinEnds() {
+    if (_wraps || _count == 0) return;
+    final clamped = _position.clamp(0.0, _count - 1.0);
+    if (clamped != _position) {
+      _position = clamped;
+      _velocity = 0;
+    }
   }
 
   NgProviderModels get _currentProvider => _providers[_provider];
+
+  /// What the wedges offer once the wheel is past the provider level.
+  List<NgModelChoice> get _choices => switch (_mode) {
+    _WheelMode.providers => const [],
+    _WheelMode.models => [
+      for (final model in _currentProvider.models)
+        NgModelChoice(_currentProvider.slug, _currentProvider.name, model),
+    ],
+    _WheelMode.search => _results,
+  };
+
+  /// Every model whose ID or provider contains all of the query's words.
+  List<NgModelChoice> _matches(String query) {
+    final words = query
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty);
+    return [
+      for (final provider in _providers)
+        for (final model in provider.models)
+          if (words.every(
+            (word) =>
+                model.toLowerCase().contains(word) ||
+                provider.name.toLowerCase().contains(word) ||
+                provider.slug.toLowerCase().contains(word),
+          ))
+            NgModelChoice(provider.slug, provider.name, model),
+    ];
+  }
+
+  void _showResults(String query) {
+    _ticker.stop();
+    final results = _matches(query);
+    // An empty query lists everything, opened at the chat's own model.
+    final current = query.trim().isNotEmpty
+        ? -1
+        : results.indexWhere(
+            (r) =>
+                r.provider == widget.chat.provider &&
+                r.model == widget.chat.model,
+          );
+    setState(() {
+      _mode = _WheelMode.search;
+      _results = results;
+      _position = current < 0 ? 0 : current.toDouble();
+      _target = null;
+      _afterTarget = null;
+      _velocity = 0;
+    });
+  }
+
+  void _openSearch() {
+    _search.clear();
+    _showResults('');
+  }
 
   void _startTicker() {
     _lastTick = null;
@@ -111,6 +203,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 
   double _wrappedDelta(int index) {
     var delta = index - _position;
+    if (!_wraps) return delta;
     while (delta > _count / 2) {
       delta -= _count;
     }
@@ -148,13 +241,8 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
       );
       return;
     }
-    final provider = _currentProvider;
-    _animateTo(
-      index,
-      after: () => _pick(
-        NgModelChoice(provider.slug, provider.name, provider.models[index]),
-      ),
-    );
+    final choice = _choices[index];
+    _animateTo(index, after: () => _pick(choice));
   }
 
   Future<void> _pick(NgModelChoice choice) async {
@@ -168,8 +256,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
   }
 
   void _backSwipe() {
-    if (_mode == _WheelMode.models) {
+    if (_mode != _WheelMode.providers) {
       _ticker.stop();
+      FocusManager.instance.primaryFocus?.unfocus();
       setState(() {
         _mode = _WheelMode.providers;
         _position = _provider.toDouble();
@@ -179,6 +268,25 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
       return;
     }
     Navigator.of(context).pop();
+  }
+
+  /// Turn the wheel back to the model this chat is using.
+  void _showCurrent() {
+    final provider = _providers.indexWhere(
+      (p) => p.slug == widget.chat.provider,
+    );
+    if (provider < 0 || _switching) return;
+    final model = _providers[provider].models.indexOf(widget.chat.model ?? '');
+    _ticker.stop();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _provider = provider;
+      _mode = _WheelMode.models;
+      _position = model < 0 ? 0 : model.toDouble();
+      _target = null;
+      _afterTarget = null;
+      _velocity = 0;
+    });
   }
 
   void _tick(Duration elapsed) {
@@ -204,6 +312,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     } else {
       _position += _velocity * dt;
       _velocity *= math.pow(0.035, dt);
+      _settleWithinEnds();
       if (_velocity.abs() < 0.7) {
         _target = _position.round().toDouble();
       }
@@ -215,7 +324,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     if (_count == 0 || _stageSize.isEmpty) return;
     final cx = _stageSize.width / 2;
     final outer = math.min(150.0, _stageSize.width * 0.39);
-    final inner = outer * 0.67;
+    final inner = outer * _innerRatio;
     final dx = point.dx - cx;
     final dy = point.dy - 180;
     final radius = math.sqrt(dx * dx + dy * dy);
@@ -226,14 +335,18 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
       math.cos(angle + math.pi / 2),
     );
     final offset = relative / _step;
-    if (offset.abs() > 2.7) return;
-    final exact = _position + offset;
+    if (offset.abs() > _half + 0.05) return;
+    final exact = _view + offset;
     if ((exact - exact.round()).abs() > 0.58) return;
+    if (!_wraps && (exact.round() < 0 || exact.round() >= _count)) return;
     _tapItem(exact.round() % _count);
   }
 
   String _shortModel(String model, String provider) {
     final key = providerLogoKey(provider, model);
+    // Catalogue paths ("models/gemini-…", "anthropic/claude-…") name the
+    // vendor the logo already shows: label the model by its last segment.
+    model = model.substring(model.lastIndexOf('/') + 1);
     var value = switch (key) {
       'anthropic' => model.replaceFirst(RegExp(r'^claude[- ]'), ''),
       'google' => model.replaceFirst(RegExp(r'^gemini[- ]'), ''),
@@ -287,34 +400,83 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 56),
-                child: Text(
-                  provider.name,
-                  softWrap: true,
-                  overflow: TextOverflow.visible,
-                  textAlign: TextAlign.center,
-                  style: NgType.heading.copyWith(color: c.text),
-                ),
+          if (_mode == _WheelMode.search)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(68, 2, 16, 0),
+              child: Column(
+                children: [
+                  TextField(
+                    key: const ValueKey('ng-wheel-search-field'),
+                    controller: _search,
+                    autofocus: true,
+                    textInputAction: TextInputAction.search,
+                    onChanged: _showResults,
+                    style: NgType.bodySmall.copyWith(color: c.text),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: c.input,
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              key: const ValueKey('ng-wheel-search-clear'),
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).deleteButtonTooltip,
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: _openSearch,
+                            ),
+                      hintText: ngL.ng_search_models,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(NgRadii.full),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${_results.length} ${ngL.ng_models.toUpperCase()}',
+                      style: NgType.label.copyWith(
+                        color: c.text3,
+                        fontSize: 9,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 56),
-                child: Text(
-                  '${provider.models.length} ${ngL.ng_models.toUpperCase()}',
-                  softWrap: true,
-                  overflow: TextOverflow.visible,
-                  textAlign: TextAlign.center,
-                  style: NgType.label.copyWith(
-                    color: c.text3,
-                    fontSize: 9,
-                    letterSpacing: 1.2,
+            )
+          else
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 100),
+                  child: Text(
+                    provider.name,
+                    softWrap: true,
+                    overflow: TextOverflow.visible,
+                    textAlign: TextAlign.center,
+                    style: NgType.heading.copyWith(color: c.text),
                   ),
                 ),
-              ),
-            ],
-          ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 100),
+                  child: Text(
+                    '${provider.models.length} ${ngL.ng_models.toUpperCase()}',
+                    softWrap: true,
+                    overflow: TextOverflow.visible,
+                    textAlign: TextAlign.center,
+                    style: NgType.label.copyWith(
+                      color: c.text3,
+                      fontSize: 9,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           Positioned(
             left: 12,
             top: 0,
@@ -324,9 +486,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
               message: MaterialLocalizations.of(context).backButtonTooltip,
               child: GestureDetector(
                 key: ValueKey(
-                  _mode == _WheelMode.models
-                      ? 'ng-wheel-back'
-                      : 'ng-wheel-close',
+                  _mode == _WheelMode.providers
+                      ? 'ng-wheel-close'
+                      : 'ng-wheel-back',
                 ),
                 behavior: HitTestBehavior.opaque,
                 onTap: _backSwipe,
@@ -341,33 +503,61 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
               ),
             ),
           ),
-          Positioned(
-            right: 8,
-            top: 0,
-            width: 48,
-            height: 48,
-            child: IconButton(
-              key: const ValueKey('ng-model-sheet-management'),
-              tooltip: ngL.model_picker_settings_title,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ModelPickerSettingsScreen(
-                    connection: NgScope.of(context).connection,
-                    preferences: NgScope.of(context).prefs,
-                    nextGen: true,
+          if (_mode != _WheelMode.search)
+            Positioned(
+              right: 52,
+              top: 0,
+              width: 48,
+              height: 48,
+              child: IconButton(
+                key: const ValueKey('ng-wheel-search'),
+                tooltip: ngL.ng_search_models,
+                onPressed: _openSearch,
+                icon: Icon(Icons.search, color: c.text3),
+              ),
+            ),
+          if (_mode != _WheelMode.search)
+            Positioned(
+              right: 8,
+              top: 0,
+              width: 48,
+              height: 48,
+              child: IconButton(
+                key: const ValueKey('ng-model-sheet-management'),
+                tooltip: ngL.model_picker_settings_title,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ModelPickerSettingsScreen(
+                      connection: NgScope.of(context).connection,
+                      preferences: NgScope.of(context).prefs,
+                      nextGen: true,
+                    ),
                   ),
                 ),
+                icon: Icon(Icons.tune, color: c.text3),
               ),
-              icon: Icon(Icons.tune, color: c.text3),
             ),
-          ),
         ],
       ),
     );
   }
 
   Widget _wheel(NgColors c) {
-    final provider = _currentProvider;
+    if (_count == 0) {
+      return SizedBox(
+        height: _stageHeight,
+        child: Center(
+          child: Text(
+            ngL.ng_no_models_match,
+            key: const ValueKey('ng-wheel-no-results'),
+            textAlign: TextAlign.center,
+            style: NgType.bodySmall.copyWith(color: c.text3),
+          ),
+        ),
+      );
+    }
+    final choices = _choices;
+    final searching = _mode == _WheelMode.search;
     return SizedBox(
       height: _stageHeight,
       child: LayoutBuilder(
@@ -375,76 +565,102 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
           _stageSize = Size(constraints.maxWidth, _stageHeight);
           final cx = _stageSize.width / 2;
           final outer = math.min(150.0, _stageSize.width * 0.39);
-          final iconRadius = _mode == _WheelMode.models
-              ? outer * (1 + 0.58) / 2
-              : outer * 0.835;
+          final iconRadius = outer * (1 + _innerRatio) / 2;
+          final bound = _half * _step;
           final children = <Widget>[];
-          for (var i = 0; i < _count; i++) {
-            var relative = i - _position;
-            while (relative > _count / 2) {
-              relative -= _count;
-            }
-            while (relative < -_count / 2) {
-              relative += _count;
-            }
-            if (relative.abs() > (_mode == _WheelMode.models ? 1.35 : 2.65)) {
-              continue;
-            }
+          // Slots tile around the wheel, so a wedge leaving one slot is
+          // already emerging from the other. Only the nearest copy of an
+          // item carries its key, semantics and tap target.
+          final range = _half + 0.45;
+          final lo = math.max((_view - range).ceil(), _wraps ? -1 << 30 : 0);
+          final hi = math.min(
+            (_view + range).floor(),
+            _wraps ? 1 << 30 : _count - 1,
+          );
+          for (var k = lo; k <= hi; k++) {
+            final i = k % _count;
+            final relative = k - _view;
+            final primary =
+                !_wraps || (relative - _wrappedDelta(i)).abs() < 1e-6;
+            final isProvider = _mode == _WheelMode.providers;
+            // Model wedges are painted labels: only logos need a second copy.
+            if (!primary && !isProvider && !searching) continue;
             final angle = -math.pi / 2 + relative * _step;
             final x = cx + math.cos(angle) * iconRadius;
             final y = 180 + math.sin(angle) * iconRadius;
             final active = i == _focus;
-            final isProvider = _mode == _WheelMode.providers;
-            final itemProvider = isProvider ? _providers[i] : provider;
-            final model = isProvider ? null : provider.models[i];
-            final label = isProvider ? itemProvider.name : model!;
+            final choice = isProvider ? null : choices[i];
+            final slug = isProvider ? _providers[i].slug : choice!.provider;
+            final model = choice?.model;
+            // A result names its provider for screen readers; sighted users
+            // get the logo.
+            final label = isProvider
+                ? _providers[i].name
+                : searching
+                ? '$model, ${choice!.providerName}'
+                : model!;
             final committed =
                 !isProvider &&
-                provider.slug == widget.chat.provider &&
+                slug == widget.chat.provider &&
                 model == widget.chat.model;
+            // Logos sink with their wedge: dim towards the slot lip.
+            final sink = ((_half + 0.3 - relative.abs()) / 0.5).clamp(0.0, 1.0);
+            final logo = Opacity(
+              opacity: isProvider
+                  ? math.max(0.45, 1 - relative.abs() * 0.16) * sink
+                  : sink,
+              child: isProvider
+                  ? Center(child: NgProviderLogo(provider: slug, size: 29))
+                  : searching
+                  ? Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: NgProviderLogo(
+                          provider: slug,
+                          model: model,
+                          size: 16,
+                        ),
+                      ),
+                    )
+                  : const SizedBox.expand(),
+            );
             children.add(
               Positioned(
                 left: x - (isProvider ? 36 : 40),
-                top: y - (isProvider ? 32 : 30),
+                top: y - (isProvider ? 32 : 30) - (active ? 2.5 : 0),
                 width: isProvider ? 72 : 80,
                 height: isProvider ? 64 : 60,
-                child: Semantics(
-                  key: ValueKey(
-                    isProvider
-                        ? 'ng-wheel-provider-${itemProvider.slug}'
-                        : 'ng-wheel-model-${itemProvider.slug}-$model',
-                  ),
-                  button: true,
-                  selected: active || committed,
-                  label: label,
-                  onTap: () => _tapItem(i),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _tapItem(i),
-                    child: Opacity(
-                      opacity: isProvider
-                          ? math.max(0.3, 1 - relative.abs() * 0.22)
-                          : 1.0,
-                      child: isProvider
-                          ? Center(
-                              child: NgProviderLogo(
-                                provider: itemProvider.slug,
-                                size: 29,
-                              ),
-                            )
-                          : const SizedBox.expand(),
-                    ),
-                  ),
-                ),
+                child: !primary
+                    ? IgnorePointer(child: ExcludeSemantics(child: logo))
+                    : Semantics(
+                        key: ValueKey(
+                          isProvider
+                              ? 'ng-wheel-provider-$slug'
+                              : searching
+                              ? 'ng-wheel-result-$slug-$model'
+                              : 'ng-wheel-model-$slug-$model',
+                        ),
+                        button: true,
+                        selected: active || committed,
+                        label: label,
+                        onTap: () => _tapItem(i),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _tapItem(i),
+                          child: logo,
+                        ),
+                      ),
               ),
             );
           }
-          final hubProvider = _mode == _WheelMode.providers
-              ? _providers[_focus]
-              : provider;
-          final hubName = _mode == _WheelMode.providers
-              ? hubProvider.name
-              : _shortModel(provider.models[_focus], provider.slug);
+          final focused = _mode == _WheelMode.providers
+              ? null
+              : choices[_focus];
+          final hubSlug = focused?.provider ?? _providers[_focus].slug;
+          final hubName = focused == null
+              ? _providers[_focus].name
+              : _shortModel(focused.model, focused.provider);
           return GestureDetector(
             key: const ValueKey('ng-wheel-stage'),
             behavior: HitTestBehavior.opaque,
@@ -461,6 +677,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
               setState(() {
                 _position += delta;
                 _velocity = 0;
+                _settleWithinEnds();
               });
             },
             onHorizontalDragEnd: (details) {
@@ -495,68 +712,77 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
               },
               child: Stack(
                 children: [
-                  CustomPaint(
-                    size: Size(constraints.maxWidth, _stageHeight),
-                    painter: _RainbowPainter(
-                      position: _position,
-                      count: _count,
-                      focus: _focus,
-                      center: Offset(cx, 180),
-                      outer: outer,
-                      colors: c,
-                      committed:
-                          _mode == _WheelMode.models &&
-                              provider.slug == widget.chat.provider
-                          ? provider.models.indexOf(widget.chat.model ?? '')
-                          : -1,
-                      visibleRange: _mode == _WheelMode.models ? 1.35 : 2.65,
-                      step: _step,
-                      labels: _mode == _WheelMode.models
-                          ? [
-                              for (final m in provider.models)
-                                _shortModel(m, provider.slug),
-                            ]
-                          : const [],
-                      textColor: c.text,
-                      mutedTextColor: c.text2,
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _RainbowPainter(
+                        position: _view,
+                        focusSlot: _wraps ? _position.round() : _focus,
+                        count: _count,
+                        center: Offset(cx, 180),
+                        outer: outer,
+                        innerRatio: _innerRatio,
+                        colors: c,
+                        committed: choices.indexWhere(
+                          (choice) =>
+                              choice.provider == widget.chat.provider &&
+                              choice.model == widget.chat.model,
+                        ),
+                        visibleHalf: _half,
+                        wraps: _wraps,
+                        step: _step,
+                        labels: [
+                          for (final choice in choices)
+                            _shortModel(choice.model, choice.provider),
+                        ],
+                        withLogos: searching,
+                        textColor: c.text,
+                        mutedTextColor: c.text2,
+                      ),
+                      foregroundPainter: _WheelSlotShadePainter(
+                        center: Offset(cx, 180),
+                        outer: outer,
+                        innerRatio: _innerRatio,
+                        bound: bound,
+                        colors: c,
+                      ),
+                      child: ClipPath(
+                        clipper: _WheelClipper(
+                          center: Offset(cx, 180),
+                          outer: outer,
+                          bound: bound,
+                        ),
+                        child: Stack(children: children),
+                      ),
                     ),
                   ),
-                  ...children,
+                  // The hub is a round key in the wedges' style, rimmed in the
+                  // accent like the focused wedge it describes.
                   Positioned(
                     left: cx - 44,
                     top: 136,
                     width: 88,
-                    height: 88,
                     child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: c.well,
-                          border: Border.all(color: c.strokeStrong),
-                          boxShadow: [
-                            BoxShadow(
-                              color: c.text.withValues(alpha: 0.16),
-                              blurRadius: 18,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            NgProviderLogo(
-                              provider: hubProvider.slug,
-                              model: _mode == _WheelMode.models
-                                  ? provider.models[_focus]
-                                  : null,
-                              size: 22,
-                            ),
-                            const SizedBox(height: 4),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
+                      child: NgRaisedKey(
+                        key: const ValueKey('ng-wheel-hub'),
+                        radius: 44,
+                        accentRim: true,
+                        padding: EdgeInsets.zero,
+                        child: SizedBox(
+                          height: 88,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              NgProviderLogo(
+                                provider: hubSlug,
+                                model: focused?.model,
+                                size: 20,
                               ),
-                              child: SizedBox(
-                                height: 36,
+                              const SizedBox(height: 3),
+                              // Sized to the chord of the circle at the
+                              // text's lowest line, so no name reaches the rim.
+                              SizedBox(
+                                width: 56,
+                                height: 28,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text(
@@ -571,8 +797,8 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -589,9 +815,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _mode != _WheelMode.models,
+      canPop: _mode == _WheelMode.providers,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _mode == _WheelMode.models) _backSwipe();
+        if (!didPop && _mode != _WheelMode.providers) _backSwipe();
       },
       child: _buildContent(context),
     );
@@ -651,215 +877,550 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
           ),
     ];
     final isLocal = NgScope.of(context).connection.isLocalDevice;
+    // The sheet sits at the bottom of the screen, so the keyboard would
+    // cover the wheel: lift the content above it, and while typing drop the
+    // rows the search does not need so the wedges stay in view.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final typing = _mode == _WheelMode.search && keyboard > 0;
     return ConstrainedBox(
       key: const ValueKey('ng-model-wheel'),
       constraints: BoxConstraints(
         maxHeight: math.min(
-          isLocal ? 560.0 : 500.0,
+          (isLocal ? 560.0 : 500.0) + keyboard,
           MediaQuery.sizeOf(context).height * 0.85,
         ),
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            _header(c),
-            _wheel(c),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 143,
-                    child: NgCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              _header(c),
+              _wheel(c),
+              if (!typing)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 143,
+                        child: NgRaisedKey(
+                          key: const ValueKey('ng-wheel-current'),
+                          onTap: currentProvider.isEmpty ? null : _showCurrent,
+                          child: Row(
+                            children: [
+                              NgProviderLogo(
+                                provider: pillProvider.slug,
+                                model: pillModel,
+                                size: 21,
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  pillModel,
+                                  softWrap: true,
+                                  overflow: TextOverflow.visible,
+                                  style: NgType.bodySmall.copyWith(
+                                    color: c.text,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: _NgSpaceThinkingSlider(chat: widget.chat),
+                      ),
+                    ],
+                  ),
+                ),
+              if (!typing && capabilityBadges.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
+                  child: SizedBox(
+                    height: 32,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          NgProviderLogo(
-                            provider: pillProvider.slug,
-                            model: pillModel,
-                            size: 21,
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              pillModel,
-                              softWrap: true,
-                              overflow: TextOverflow.visible,
-                              style: NgType.bodySmall.copyWith(color: c.text),
+                          for (final badge in capabilityBadges)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: badge,
                             ),
-                          ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 13),
-                  Expanded(child: _NgSpaceThinkingSlider(chat: widget.chat)),
-                ],
-              ),
-            ),
-            if (capabilityBadges.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
-                child: SizedBox(
-                  height: 32,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final badge in capabilityBadges)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: badge,
+                ),
+              if (!typing && isLocal)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                  child: NgRow(
+                    key: const ValueKey('ng-model-sheet-cloud-providers'),
+                    icon: Icons.cloud_outlined,
+                    title: ngL.ng_cloud_providers,
+                    subtitle: ngL.ng_cloud_providers_subtitle,
+                    onTap: () {
+                      if (!mounted) return;
+                      final scope = NgScope.of(context);
+                      final navigator = Navigator.of(context);
+                      navigator.pop();
+                      navigator.push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NgCloudProvidersPage(
+                            connection: scope.connection,
+                            client: scope.gateway.dashboard,
                           ),
-                      ],
-                    ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Text(
+                  _mode == _WheelMode.providers
+                      ? ngL.ng_wheel_providers_hint
+                      : ngL.ng_wheel_models_hint,
+                  style: NgType.bodySmall.copyWith(
+                    color: c.textMuted,
+                    fontSize: 9,
                   ),
                 ),
               ),
-            if (isLocal)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
-                child: NgRow(
-                  key: const ValueKey('ng-model-sheet-cloud-providers'),
-                  icon: Icons.cloud_outlined,
-                  title: ngL.ng_cloud_providers,
-                  subtitle: ngL.ng_cloud_providers_subtitle,
-                  onTap: () {
-                    if (!mounted) return;
-                    final scope = NgScope.of(context);
-                    final navigator = Navigator.of(context);
-                    navigator.pop();
-                    navigator.push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => NgCloudProvidersPage(
-                          connection: scope.connection,
-                          client: scope.gateway.dashboard,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(top: 9),
-              child: Text(
-                _mode == _WheelMode.providers
-                    ? ngL.ng_wheel_providers_hint
-                    : ngL.ng_wheel_models_hint,
-                style: NgType.bodySmall.copyWith(
-                  color: c.textMuted,
-                  fontSize: 9,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// Width of the slot the wedges slide into at each end of the fan.
+const _wheelSlotWidth = 16.0;
+
+/// Wedges shown either side of centre: five when there are enough items,
+/// otherwise three; a pair or a lone wedge fills the fan by itself.
+double _wheelVisibleHalf(int count) => switch (count) {
+  >= 5 => 2.5,
+  >= 3 => 1.5,
+  _ => count / 2,
+};
+
+/// How far past the slot lip (radians) a wedge stays visible inside it.
+double _wheelSlotReach(double outer) =>
+    math.asin(_wheelSlotWidth / (outer + 6)) * 0.85;
+
+bool _wheelDark(NgColors c) => c.sheet.computeLuminance() < 0.5;
+
+Color _wheelSlotColor(NgColors c) =>
+    Color.lerp(c.sheet, Colors.black, _wheelDark(c) ? 0.82 : 0.5)!;
+
+/// The fan between the two slots: everything outside is under the screen.
+Path _wheelClipPath(Offset center, double outer, double bound) {
+  final reach = math.min(math.pi - 0.02, bound + _wheelSlotReach(outer));
+  return Path()
+    ..moveTo(center.dx, center.dy)
+    ..arcTo(
+      Rect.fromCircle(center: center, radius: outer + 40),
+      -math.pi / 2 - reach,
+      reach * 2,
+      false,
+    )
+    ..close();
+}
+
+/// Darkness that deepens into each slot. With [approach] the shade starts
+/// before the lip, so a wedge dims as it tips over the edge.
+ui.Gradient _wheelSlotShader(
+  Offset center,
+  double outer,
+  double bound,
+  Color color, {
+  double approach = 0,
+}) {
+  const turn = 2 * math.pi;
+  final reach = _wheelSlotReach(outer);
+  final clear = color.withValues(alpha: 0);
+  final lip = color.withValues(alpha: 0.5);
+  // Rotated a quarter turn so the seam sits at the bottom, clear of the fan.
+  final rotate =
+      Matrix4.translationValues(center.dx, center.dy, 0) *
+              Matrix4.rotationZ(math.pi / 2) *
+              Matrix4.translationValues(-center.dx, -center.dy, 0)
+          as Matrix4;
+  double stop(double angle) => (angle / turn).clamp(0.0, 1.0);
+  return ui.Gradient.sweep(
+    center,
+    [color, color, lip, clear, clear, lip, color, color],
+    [
+      0,
+      stop(math.pi - bound - reach),
+      stop(math.pi - bound),
+      stop(math.pi - bound + approach),
+      stop(math.pi + bound - approach),
+      stop(math.pi + bound),
+      stop(math.pi + bound + reach),
+      1,
+    ],
+    TileMode.clamp,
+    0,
+    turn,
+    rotate.storage,
+  );
+}
+
+class _WheelClipper extends CustomClipper<Path> {
+  const _WheelClipper({
+    required this.center,
+    required this.outer,
+    required this.bound,
+  });
+  final Offset center;
+  final double outer;
+  final double bound;
+
+  @override
+  Path getClip(Size size) => _wheelClipPath(center, outer, bound);
+
+  @override
+  bool shouldReclip(_WheelClipper old) =>
+      old.center != center || old.outer != outer || old.bound != bound;
+}
+
+/// Shades whatever sits inside a slot (logos included) into its darkness.
+class _WheelSlotShadePainter extends CustomPainter {
+  _WheelSlotShadePainter({
+    required this.center,
+    required this.outer,
+    required this.innerRatio,
+    required this.bound,
+    required this.colors,
+  });
+  final Offset center;
+  final double outer;
+  final double innerRatio;
+  final double bound;
+  final NgColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inner = outer * innerRatio;
+    // Only the fan up to the back of each slot: the sweep is solid beyond it.
+    canvas.save();
+    canvas.clipPath(_wheelClipPath(center, outer, bound));
+    canvas.drawCircle(
+      center,
+      (outer + inner) / 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = outer - inner
+        ..shader = _wheelSlotShader(
+          center,
+          outer,
+          bound,
+          _wheelSlotColor(colors),
+        ),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_WheelSlotShadePainter old) =>
+      old.center != center ||
+      old.outer != outer ||
+      old.innerRatio != innerRatio ||
+      old.bound != bound ||
+      old.colors != colors;
+}
+
 class _RainbowPainter extends CustomPainter {
   _RainbowPainter({
     required this.position,
+    required this.focusSlot,
     required this.count,
-    required this.focus,
     required this.center,
     required this.outer,
+    required this.innerRatio,
     required this.colors,
     required this.committed,
-    required this.visibleRange,
+    required this.visibleHalf,
+    this.wraps = true,
     required this.step,
     required this.labels,
+    this.withLogos = false,
     required this.textColor,
     required this.mutedTextColor,
   });
 
   final double position;
+  final int focusSlot;
   final int count;
-  final int focus;
   final Offset center;
   final double outer;
+  final double innerRatio;
   final NgColors colors;
   final int committed;
-  final double visibleRange;
+  final double visibleHalf;
+
+  /// False when the items sit in a row instead of circling.
+  final bool wraps;
   final double step;
   final List<String> labels;
+
+  /// A provider logo sits above each label: keep the name to one line, lower.
+  final bool withLogos;
   final Color textColor;
   final Color mutedTextColor;
-  double get _step => step;
-  bool get _labelled => labels.isNotEmpty;
-  double get innerRatio => _labelled ? 0.58 : 0.67;
+
+  /// Half the gap between neighbouring keys, their corner radius, how far the
+  /// raised rim sits inside the edge, and how tall a key stands.
+  static const _gap = 2.5;
+  static const _round = 4.0;
+  static const _rimInset = 3.0;
+  static const _depth = 5.0;
+  static const _raise = 2.5;
+
+  double get _inner => outer * innerRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < count; i++) {
-      var relative = i - position;
-      while (relative > count / 2) {
-        relative -= count;
-      }
-      while (relative < -count / 2) {
-        relative += count;
-      }
-      if (relative.abs() > visibleRange) continue;
-      final mid = -math.pi / 2 + relative * _step;
-      final start = mid - _step * 0.45;
-      final end = mid + _step * 0.45;
-      final path = Path()
-        ..addArc(
-          Rect.fromCircle(center: center, radius: outer),
-          start,
-          end - start,
-        )
-        ..arcTo(
-          Rect.fromCircle(center: center, radius: outer * innerRatio),
-          end,
-          start - end,
-          false,
-        )
-        ..close();
-      final active = i == focus;
-      final fill = i == committed
-          ? colors.accentSoft
-          : active
-          ? colors.surface3
-          : colors.surface2;
-      final opacity = math.max(0.25, 1 - relative.abs() * 0.25);
-      if (active) {
-        // Theme-colour glow: a soft blurred halo outside the wedge plus an
-        // inner accent wash, instead of a thin outline only.
-        canvas.drawPath(
-          path,
-          Paint()
-            ..color = colors.accentText.withValues(alpha: 0.55 * opacity)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 14),
-        );
-        canvas.drawPath(
-          path,
-          Paint()
-            ..color = colors.accentText.withValues(alpha: 0.30 * opacity)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-        );
-      }
-      canvas.drawPath(path, Paint()..color = fill.withValues(alpha: opacity));
-      if (active) {
-        canvas.drawPath(
-          path,
-          Paint()..color = colors.accentText.withValues(alpha: 0.14 * opacity),
-        );
-      }
+    if (count == 0) return;
+    final bound = visibleHalf * step;
+    final dark = _wheelDark(colors);
+    _paintSlot(canvas, 1, bound, dark);
+    _paintSlot(canvas, -1, bound, dark);
+
+    // Keys live in their own layer so the slot shade only ever darkens keys,
+    // never the sheet showing between them.
+    canvas.save();
+    canvas.clipPath(_wheelClipPath(center, outer, bound));
+    canvas.saveLayer(Offset.zero & size, Paint());
+    final range = visibleHalf + 0.5 + _wheelSlotReach(outer) / step;
+    final slots = [
+      for (
+        var k = (position - range).ceil();
+        k <= (position + range).floor();
+        k++
+      )
+        if (wraps || (k >= 0 && k < count)) k,
+    ]..sort((a, b) => (b - position).abs().compareTo((a - position).abs()));
+    for (final k in slots) {
+      _paintKey(canvas, k % count, k - position, k == focusSlot);
+    }
+    canvas.drawCircle(
+      center,
+      (outer + _inner) / 2,
+      Paint()
+        ..blendMode = BlendMode.srcATop
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = outer - _inner + 60
+        ..shader = _wheelSlotShader(
+          center,
+          outer,
+          bound,
+          _wheelSlotColor(colors),
+          approach: math.min(9 * math.pi / 180, bound * 0.5),
+        ),
+    );
+    canvas.restore();
+    canvas.restore();
+  }
+
+  /// A key outline whose sides stay parallel to its radial edges, [inset]
+  /// pixels inside the full wedge, so gaps and rims keep an even width.
+  Path _keyPath(double mid, double inset) {
+    final rOut = outer - inset + _gap;
+    final rIn = _inner + inset - _gap;
+    final dOut = math.asin(math.min(1, inset / rOut));
+    final dIn = math.asin(math.min(1, inset / rIn));
+    final half = step / 2;
+    return Path()
+      ..addArc(
+        Rect.fromCircle(center: center, radius: rOut),
+        mid - half + dOut,
+        2 * (half - dOut),
+      )
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: rIn),
+        mid + half - dIn,
+        -2 * (half - dIn),
+        false,
+      )
+      ..close();
+  }
+
+  /// Fill plus a round-joined stroke: the path grown by [round] with soft
+  /// corners.
+  void _solid(Canvas canvas, Path path, Paint paint, [double round = _round]) {
+    canvas.drawPath(path, paint..style = PaintingStyle.fill);
+    canvas.drawPath(
+      path,
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = round * 2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  /// A recessed slot at one end of the fan ([side] is 1 right, -1 left).
+  void _paintSlot(Canvas canvas, int side, double bound, bool dark) {
+    final r0 = _inner - 3;
+    final r1 = outer + 3;
+    double at(double t) => -math.pi / 2 + side * t;
+    Offset point(double r, double t) =>
+        center + Offset(math.cos(at(t)), math.sin(at(t))) * r;
+    final d0 = math.asin(_wheelSlotWidth / r0);
+    final d1 = math.asin(_wheelSlotWidth / r1);
+    final a = point(r0, bound);
+    final b = point(r1, bound);
+    final c = point(r0, bound + d0);
+    final path = Path()
+      ..moveTo(a.dx, a.dy)
+      ..lineTo(b.dx, b.dy)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: r1),
+        at(bound),
+        side * d1,
+        false,
+      )
+      ..lineTo(c.dx, c.dy)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: r0),
+        at(bound + d0),
+        -side * d0,
+        false,
+      )
+      ..close();
+    const round = 3.0;
+    // Light catching the lower lip, then the dark mouth, then the shadow the
+    // upper lip throws down into it.
+    _solid(
+      canvas,
+      path.shift(const Offset(0, 1.3)),
+      Paint()..color = Colors.white.withValues(alpha: dark ? 0.16 : 0.95),
+      round,
+    );
+    _solid(
+      canvas,
+      path.shift(const Offset(0, -0.8)),
+      Paint()..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.28),
+      round,
+    );
+    final slot = _wheelSlotColor(colors);
+    _solid(canvas, path, Paint()..color = slot, round);
+    final box = path.getBounds();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = ui.Gradient.linear(box.topCenter, box.bottomCenter, [
+          Colors.black.withValues(alpha: dark ? 0.75 : 0.4),
+          Colors.black.withValues(alpha: 0),
+        ]),
+    );
+  }
+
+  void _paintKey(Canvas canvas, int index, double relative, bool active) {
+    final mid = -math.pi / 2 + relative * step;
+    final lift = Offset(0, active ? -_raise : 0);
+    final body = _keyPath(mid, _gap + _round);
+    final face = body.shift(lift);
+    final rim = _keyPath(mid, _gap + _round + _rimInset).shift(lift);
+
+    var base = index == committed
+        ? Color.alphaBlend(colors.accentSoft, colors.surface2)
+        : active
+        ? colors.surface3
+        : colors.surface2;
+    if (active) {
+      base = Color.alphaBlend(colors.accentText.withValues(alpha: 0.14), base);
+    }
+    // Keys further round the fan sit a little further from the light.
+    final look = NgKeyLook(
+      colors,
+      face: base,
+      recede: math.min(0.3, relative.abs() * 0.09),
+    );
+
+    // Cast shadow on the sheet.
+    canvas.drawPath(
+      body.shift(const Offset(0, _depth + 3)),
+      Paint()
+        ..color = look.castShadow
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _round * 2
+        ..strokeJoin = StrokeJoin.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawPath(
+      body.shift(const Offset(0, _depth + 3)),
+      Paint()
+        ..color = look.castShadow
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    if (active) {
+      // Theme-colour halo around the raised, focused key.
       canvas.drawPath(
-        path,
+        face,
         Paint()
+          ..color = colors.accentText.withValues(alpha: 0.6)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = active ? 1.4 : 0.7
-          ..color = (active ? colors.accentText : colors.stroke).withValues(
-            alpha: opacity,
-          ),
+          ..strokeWidth = _round * 2
+          ..strokeJoin = StrokeJoin.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
       );
-      if (i < labels.length && labels[i].isNotEmpty) {
-        _paintLabel(canvas, labels[i], mid, active, opacity);
-      }
+    }
+
+    // Side wall: the key's outline stacked from the sheet up to its face.
+    for (var dy = _depth; dy > lift.dy; dy -= 1) {
+      _solid(
+        canvas,
+        body.shift(Offset(0, dy)),
+        Paint()..color = dy == _depth ? look.foot : look.wall,
+      );
+    }
+
+    // Top edge catching the light, then the face one pixel lower.
+    _solid(canvas, face.shift(const Offset(0, -1)), Paint()..color = look.edge);
+    final box = face.getBounds().inflate(_round);
+    _solid(
+      canvas,
+      face,
+      Paint()
+        ..shader = ui.Gradient.linear(box.topCenter, box.bottomCenter, [
+          look.faceTop,
+          look.faceBottom,
+        ]),
+    );
+
+    // Raised rim: shadow below-right, highlight above-left, then the line.
+    Paint line(Color color, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+    canvas.drawPath(
+      rim.shift(const Offset(0.7, 1.2)),
+      line(look.rimShadow, 1.8),
+    );
+    canvas.drawPath(
+      rim.shift(const Offset(-0.5, -1)),
+      line(look.rimLight, 1.2),
+    );
+    if (active) {
+      canvas.drawPath(
+        rim,
+        line(colors.accentText.withValues(alpha: 0.7), 3)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+    }
+    canvas.drawPath(rim, line(active ? colors.accentText : look.rimLine, 1.4));
+
+    if (index < labels.length && labels[index].isNotEmpty) {
+      _paintLabel(canvas, labels[index], mid, active, lift.dy);
     }
   }
 
@@ -868,38 +1429,52 @@ class _RainbowPainter extends CustomPainter {
     String label,
     double mid,
     bool active,
-    double opacity,
+    double dy,
   ) {
+    const opacity = 1.0;
     final parts = _splitLabel(label);
     final radius = outer * (1 + innerRatio) / 2;
     final centerPoint = Offset(
       center.dx + math.cos(mid) * radius,
-      center.dy + math.sin(mid) * radius,
+      center.dy + math.sin(mid) * radius + dy + (withLogos ? 9 : 0),
     );
-    final maxWidth = outer * 0.5;
-    final name = TextPainter(
-      text: TextSpan(
-        text: parts.$1,
-        style: TextStyle(
-          color: (active ? textColor : mutedTextColor).withValues(
-            alpha: opacity,
+    // Stay inside the raised rim, however narrow the key.
+    final maxWidth = math.min(
+      outer * 0.5,
+      radius * step - 2 * (_gap + _round + _rimInset) - 8,
+    );
+    // A logo leaves room for two lines in all, a bare label for three. Step
+    // the type down before letting a name end in an ellipsis.
+    final nameLines = withLogos && parts.$2.isNotEmpty ? 1 : 2;
+    late TextPainter name;
+    for (final size in const [11.0, 10.0, 9.0, 8.0]) {
+      name = TextPainter(
+        text: TextSpan(
+          text: parts.$1,
+          style: TextStyle(
+            fontFamily: NgType.family,
+            color: (active ? textColor : mutedTextColor).withValues(
+              alpha: opacity,
+            ),
+            fontSize: size,
+            height: 1.1,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
           ),
-          fontSize: 11,
-          height: 1.1,
-          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
         ),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-      maxLines: 2,
-      ellipsis: '…',
-    )..layout(maxWidth: maxWidth);
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+        maxLines: nameLines,
+        ellipsis: '…',
+      )..layout(maxWidth: maxWidth);
+      if (!name.didExceedMaxLines) break;
+    }
     final version = parts.$2.isEmpty
         ? null
         : (TextPainter(
             text: TextSpan(
               text: parts.$2,
               style: TextStyle(
+                fontFamily: NgType.family,
                 color: mutedTextColor.withValues(alpha: opacity),
                 fontSize: 9.5,
                 height: 1.1,
@@ -941,11 +1516,17 @@ class _RainbowPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RainbowPainter old) =>
       old.position != position ||
-      old.focus != focus ||
+      old.focusSlot != focusSlot ||
+      old.count != count ||
+      old.center != center ||
+      old.outer != outer ||
+      old.innerRatio != innerRatio ||
       old.committed != committed ||
-      old.visibleRange != visibleRange ||
+      old.visibleHalf != visibleHalf ||
+      old.wraps != wraps ||
       old.step != step ||
       old.labels != labels ||
+      old.withLogos != withLogos ||
       old.textColor != textColor ||
       old.mutedTextColor != mutedTextColor ||
       old.colors != colors;

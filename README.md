@@ -389,6 +389,16 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.1.3
+
+- **Model picker wheel.** Raised keys that slide into a slot at each end of
+  the fan, five models at a time, and a search across every provider's models.
+- **Live widgets.** Widgets in replies run inside the chat on Android, iOS,
+  macOS and Windows, with working scripts, styles and send buttons. On Linux
+  the card opens the widget in your browser.
+
+See [5.1.3 release notes](docs/releases/5.1.3.md).
+
 ## What's new in v5.1.2
 
 - **Thinking-effort slider.** Dragging the slider in the model picker to either
@@ -408,20 +418,6 @@ See [5.1.2 release notes](docs/releases/5.1.2.md).
   these fixes in 5.1.2.
 
 See [5.1.1 release notes](docs/releases/5.1.1.md).
-
-## What's new in v5.1.0
-
-- **NextGen everywhere.** Classic mode has been removed; stay on 5.0.6 if you
-  still need it.
-- **Model picker wheel** for providers and models, and a taller **thinking
-  slider** with an animated starfield.
-- **Notifications on one page**, with server push on Android through the
-  Hermes Mobile connector.
-- **On-device Hermes** with local models and embedded Tailscale, as a separate
-  Android arm64 download.
-- **Linux** tarball and AppImage builds.
-
-See [5.1.0 release notes](docs/releases/5.1.0.md).
 
 ## Features
 
