@@ -16965,6 +16965,20 @@ class AppLocalizationsAr extends AppLocalizations {
       'النماذج المنزّلة والمستوردة';
 
   @override
+  String get ng_desktop_local_phone_section => 'نماذج الهاتف';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ذاكرة $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'أدوات';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'محادثة أساسية فقط';
+
+  @override
   String get ng_desktop_local_pill_recommended => 'موصى به';
 
   @override

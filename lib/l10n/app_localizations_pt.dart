@@ -17222,6 +17222,20 @@ class AppLocalizationsPt extends AppLocalizations {
       'Modelos transferidos e importados';
 
   @override
+  String get ng_desktop_local_phone_section => 'Modelos de telemóvel';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram de RAM';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Ferramentas';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Apenas conversa básica';
+
+  @override
   String get ng_desktop_local_pill_recommended => 'Recomendado';
 
   @override
@@ -34498,6 +34512,20 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_desktop_local_custom_models_section =>
       'Modelos baixados e importados';
+
+  @override
+  String get ng_desktop_local_phone_section => 'Modelos de celular';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram de RAM';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Ferramentas';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Somente chat básico';
 
   @override
   String get ng_desktop_local_pill_recommended => 'Recomendado';

@@ -13,6 +13,7 @@ import '../../core/services/desktop_local_runtime/desktop_local_runtime_platform
 import '../../core/services/desktop_local_runtime/hermes_install_progress.dart';
 import '../../core/services/desktop_local_runtime/hermes_serve_supervisor.dart';
 import '../../core/services/desktop_local_runtime/local_models_client.dart';
+import '../../core/services/desktop_local_runtime/phone_models.dart';
 import '../../core/services/local_runtime_platform.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
@@ -811,6 +812,11 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
           _buildCatalogRow(c, entry, status),
           const SizedBox(height: 10),
         ],
+      NgSectionLabel(ngL.ng_desktop_local_phone_section),
+      for (final model in phoneLocalModels) ...[
+        _buildPhoneModelRow(c, model, status),
+        const SizedBox(height: 10),
+      ],
       if (customStaged.isNotEmpty) ...[
         NgSectionLabel(ngL.ng_desktop_local_custom_models_section),
         for (final staged in customStaged) ...[
@@ -1014,6 +1020,75 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
       ),
     );
   }
+
+  Widget _buildPhoneModelRow(
+    NgColors c,
+    PhoneLocalModel model,
+    LocalModelsStatus? status,
+  ) {
+    final downloaded = (status?.models ?? const <StagedLocalModel>[]).any(
+      (staged) => model.matchesStaged(staged.id),
+    );
+    final busy = _jobs.any(
+      (j) => j.isActive && j.target.contains(model.filename),
+    );
+    return NgCard(
+      key: ValueKey('ng-desktop-phone-${model.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            model.displayName,
+            style: NgType.heading.copyWith(color: c.text),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            [
+              _phoneSize(model.bytes),
+              ngL.ng_desktop_local_phone_ram(model.ramLabel),
+              model.license,
+            ].join(' · '),
+            style: NgType.caption.copyWith(color: c.text3),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              NgPill(
+                model.tools
+                    ? ngL.ng_desktop_local_phone_tools
+                    : ngL.ng_desktop_local_phone_chat,
+                tone: NgTone.neutral,
+              ),
+              if (downloaded)
+                NgPill(
+                  ngL.ng_desktop_local_pill_downloaded,
+                  tone: NgTone.neutral,
+                ),
+            ],
+          ),
+          if (!downloaded) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: ValueKey('ng-desktop-phone-download-${model.id}'),
+              onPressed: busy
+                  ? null
+                  : () => _runModelAction((a) async {
+                      await a.downloadBrowsed(model.repo, [model.filename]);
+                    }),
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: Text(ngL.ng_desktop_local_action_download),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _phoneSize(int bytes) => bytes >= 1 << 30
+      ? '${(bytes / (1 << 30)).toStringAsFixed(1)} GB'
+      : '${(bytes / (1 << 20)).round()} MB';
 
   Widget _buildCatalogRow(
     NgColors c,

@@ -17270,6 +17270,20 @@ class AppLocalizationsFr extends AppLocalizations {
       'Modèles téléchargés et importés';
 
   @override
+  String get ng_desktop_local_phone_section => 'Modèles pour téléphone';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram de RAM';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Outils';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Discussion simple uniquement';
+
+  @override
   String get ng_desktop_local_pill_recommended => 'Recommandé';
 
   @override

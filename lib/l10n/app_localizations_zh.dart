@@ -16158,6 +16158,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
 
   @override
+  String get ng_desktop_local_phone_section => '手机模型';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram 内存';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '支持工具';
+
+  @override
+  String get ng_desktop_local_phone_chat => '仅基础聊天';
+
+  @override
   String get ng_desktop_local_pill_recommended => '推荐';
 
   @override
@@ -32392,6 +32406,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
+
+  @override
+  String get ng_desktop_local_phone_section => '手机模型';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram 内存';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '支持工具';
+
+  @override
+  String get ng_desktop_local_phone_chat => '仅基础聊天';
 
   @override
   String get ng_desktop_local_pill_recommended => '推荐';
@@ -48636,6 +48664,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_desktop_local_custom_models_section => '已下載與匯入的模型';
+
+  @override
+  String get ng_desktop_local_phone_section => '手機模型';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram 記憶體';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '支援工具';
+
+  @override
+  String get ng_desktop_local_phone_chat => '僅基本聊天';
 
   @override
   String get ng_desktop_local_pill_recommended => '推薦';

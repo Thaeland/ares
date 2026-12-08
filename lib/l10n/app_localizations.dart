@@ -27768,6 +27768,30 @@ abstract class AppLocalizations {
   /// **'Downloaded & imported models'**
   String get ng_desktop_local_custom_models_section;
 
+  /// No description provided for @ng_desktop_local_phone_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone models'**
+  String get ng_desktop_local_phone_section;
+
+  /// No description provided for @ng_desktop_local_phone_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'{ram} RAM'**
+  String ng_desktop_local_phone_ram(String ram);
+
+  /// No description provided for @ng_desktop_local_phone_tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get ng_desktop_local_phone_tools;
+
+  /// No description provided for @ng_desktop_local_phone_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic chat only'**
+  String get ng_desktop_local_phone_chat;
+
   /// No description provided for @ng_desktop_local_pill_recommended.
   ///
   /// In en, this message translates to:

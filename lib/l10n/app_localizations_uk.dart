@@ -17174,6 +17174,20 @@ class AppLocalizationsUk extends AppLocalizations {
       'Завантажені та імпортовані моделі';
 
   @override
+  String get ng_desktop_local_phone_section => 'Моделі для телефона';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ОЗП $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Інструменти';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Лише простий чат';
+
+  @override
   String get ng_desktop_local_pill_recommended => 'Рекомендовано';
 
   @override

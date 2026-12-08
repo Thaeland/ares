@@ -17186,6 +17186,20 @@ class AppLocalizationsRu extends AppLocalizations {
       'Скачанные и импортированные модели';
 
   @override
+  String get ng_desktop_local_phone_section => 'Модели для телефона';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ОЗУ $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Инструменты';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Только простой чат';
+
+  @override
   String get ng_desktop_local_pill_recommended => 'Рекомендуется';
 
   @override

@@ -16491,6 +16491,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_desktop_local_custom_models_section => 'ダウンロード・インポート済みモデル';
 
   @override
+  String get ng_desktop_local_phone_section => 'スマートフォン向けモデル';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'RAM $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'ツール対応';
+
+  @override
+  String get ng_desktop_local_phone_chat => '基本チャットのみ';
+
+  @override
   String get ng_desktop_local_pill_recommended => 'おすすめ';
 
   @override

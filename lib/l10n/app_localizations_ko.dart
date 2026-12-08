@@ -16494,6 +16494,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_desktop_local_custom_models_section => '다운로드 및 가져온 모델';
 
   @override
+  String get ng_desktop_local_phone_section => '휴대폰용 모델';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'RAM $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '도구 지원';
+
+  @override
+  String get ng_desktop_local_phone_chat => '기본 채팅만';
+
+  @override
   String get ng_desktop_local_pill_recommended => '추천';
 
   @override

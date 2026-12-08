@@ -17224,6 +17224,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'Modelos descargados e importados';
 
   @override
+  String get ng_desktop_local_phone_section => 'Modelos de móvil';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram de RAM';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Herramientas';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Solo chat básico';
+
+  @override
   String get ng_desktop_local_pill_recommended => 'Recomendado';
 
   @override

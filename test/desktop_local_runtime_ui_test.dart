@@ -707,6 +707,29 @@ void main() {
         await tester.pump();
         expect(api.calls, contains('download:qwen3-8b'));
 
+        // Phone models: the four the phone app offers, fetched through
+        // Hermes's Hugging Face download.
+        await tester.scrollUntilVisible(
+          find.byKey(
+            const ValueKey('ng-desktop-phone-download-qwen3-0.6b-q8_0'),
+          ),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Qwen3 0.6B (Q8_0)'), findsOneWidget);
+        await tester.tap(
+          find.byKey(
+            const ValueKey('ng-desktop-phone-download-qwen3-0.6b-q8_0'),
+          ),
+        );
+        await tester.pump();
+        expect(
+          api.calls,
+          contains('downloadBrowsed:Qwen/Qwen3-0.6B-GGUF:Qwen3-0.6B-Q8_0.gguf'),
+        );
+
+        api.calls.clear();
+
         // HF search -> repo files sheet -> download-browsed
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('ng-desktop-hf-input')),
