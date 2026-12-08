@@ -554,6 +554,17 @@ final class AresLocalRuntimeBridge {
 
   func loadLocalModel(completion: @escaping ([String: Any]) -> Void) {
     let model = currentModel()
+    stateLock.lock()
+    let isRunning = snapshot.runtimeState == "running"
+    stateLock.unlock()
+    if !isRunning {
+      // NgLocalRuntimeScreen._useThisDevice() calls loadLocalModel() before
+      // ensureRunningAndBind() when a model is installed on disk but not yet
+      // loaded. Booting the runtime here loads the model and leaves startRuntime()
+      // idempotent for the immediate bind step that follows.
+      startRuntime(modelId: model.id, completion: completion)
+      return
+    }
     ctrlQueue.async { [weak self] in
       guard let self else { return }
       guard ares_py_is_initialized() != 0 else {
