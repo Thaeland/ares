@@ -907,6 +907,38 @@ void main() {
 
   group('Controller platform selection & DesktopLocalRuntimePlatform', () {
     test(
+      'desktopHermesHealthProbe checks /api/status and Bearer /api/config',
+      () async {
+        final seen = <String>[];
+        final ok = await desktopHermesHealthProbe(
+          41234,
+          'probe-secret-tok',
+          client: MockClient((req) async {
+            seen.add('${req.method} ${req.url.path}');
+            if (req.url.path == '/api/status') return http.Response('{}', 200);
+            if (req.url.path == '/api/config') {
+              expect(req.headers['Authorization'], 'Bearer probe-secret-tok');
+              return http.Response('{}', 200);
+            }
+            return http.Response('unexpected', 500);
+          }),
+        );
+        expect(ok, isTrue);
+        expect(seen, ['GET /api/status', 'GET /api/config']);
+
+        final badAuth = await desktopHermesHealthProbe(
+          41234,
+          'wrong-tok',
+          client: MockClient((req) async {
+            if (req.url.path == '/api/status') return http.Response('{}', 200);
+            return http.Response('{"detail":"Unauthorized"}', 401);
+          }),
+        );
+        expect(badAuth, isFalse);
+      },
+    );
+
+    test(
       'selects MethodChannel on Android and DesktopLocalRuntimePlatform on Windows/Linux',
       () {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;

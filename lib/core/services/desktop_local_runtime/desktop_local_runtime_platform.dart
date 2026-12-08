@@ -22,7 +22,8 @@ import 'hermes_serve_supervisor.dart';
 import 'local_models_client.dart';
 
 /// Health check for the managed Hermes: `/api/status` answers and the
-/// session token authorises `/api/sessions`. Never logs the token.
+/// session token authorises `/api/config` (which returns 200 even on a fresh
+/// HERMES_HOME before any chat has created `state.db`). Never logs the token.
 Future<bool> desktopHermesHealthProbe(
   int port,
   String token, {
@@ -37,7 +38,7 @@ Future<bool> desktopHermesHealthProbe(
     if (status.statusCode != 200) return false;
     final authed = await c
         .get(
-          Uri.parse('http://127.0.0.1:$port/api/sessions?limit=1'),
+          Uri.parse('http://127.0.0.1:$port/api/config'),
           headers: {'Authorization': 'Bearer $token'},
         )
         .timeout(const Duration(seconds: 10));
