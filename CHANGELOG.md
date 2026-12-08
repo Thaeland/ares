@@ -26,6 +26,12 @@ The paging change it names (#284) first ships in the published 4.0.7 APKs.
 Release `5.2.0+6021` for Android, iOS, macOS, Windows and Linux. It replaces
 5.1.3, which was prepared but never published.
 
+Google Play gets build `6022`: the same release without the accessibility
+service. Google Play does not accept an assistant that reads and controls the
+screen through the Accessibility API, so Phone use in the Google Play version
+has no **Read the screen** or **Control the screen**; its other categories
+are unchanged. GitHub APKs keep every category.
+
 ### Added
 - **Agents.** The sidebar has an Agents entry where Archived was (Archived
   chats are now under More). It lists rooms and agents in flat rows; a tap

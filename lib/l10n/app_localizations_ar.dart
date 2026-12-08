@@ -16540,6 +16540,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'يمكن لـ Hermes التحقق من التقويم وجهات الاتصال، واستخدام موقعك، وفتح الروابط والتطبيقات، وإعداد مسودات الرسائل والمكالمات، واستخدام الحافظة: فقط أثناء تشغيل هذا الخيار، وللفئات التي تسمح بها فقط، مع طلب موافقتك قبل أي تغيير.';
 
   @override
+  String get ng_phone_use_play_note =>
+      'نسخة Ares على Google Play لا تتضمن قراءة الشاشة أو التحكم بها.';
+
+  @override
   String get ng_phone_use_intro_servers =>
       'Hermes على الجهاز: يعمل مباشرةً دون الحاجة إلى تثبيت أي شيء، إذ يتضمّن بالفعل رقعة client-toolsets وإضافة ares_phone.\nخادم Hermes البعيد: يتطلّب رقعة client-toolsets وإضافة ares_phone على الخادم.';
 

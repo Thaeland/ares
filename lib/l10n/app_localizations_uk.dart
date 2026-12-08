@@ -16749,6 +16749,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Hermes може перевіряти календар і контакти, визначати ваше місцезнаходження, відкривати посилання й додатки, готувати чернетки повідомлень і дзвінків та користуватися буфером обміну — лише поки це увімкнено, лише для дозволених категорій і із запитом підтвердження перед будь-якими змінами.';
 
   @override
+  String get ng_phone_use_play_note =>
+      'Версія Ares із Google Play не вміє читати екран і керувати ним.';
+
+  @override
   String get ng_phone_use_intro_servers =>
       'Hermes на пристрої: працює одразу, нічого встановлювати не потрібно. Патч client-toolsets і плагін ares_phone вже вбудовані.\nВіддалений сервер Hermes: потрібні патч client-toolsets і плагін ares_phone на сервері.';
 

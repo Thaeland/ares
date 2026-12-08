@@ -7621,6 +7621,7 @@
   "ng_phone_use_intro_heading": "Hermes가 이 휴대폰을 사용하도록 허용",
   "ng_phone_use_intro_body": "Hermes는 화면 읽기, 탭 및 입력과 함께 캘린더, 연락처, SMS/통화 초안, 알람, 위치, 알림, 클립보드를 사용할 수 있습니다. 이 기능이 켜져 있고 사용자가 허용한 범주에서만 동작하며, 변경 전에는 항상 확인합니다. 비밀번호를 읽거나 입력하지 않으며 Ares 내부에서는 동작하지 않습니다.",
   "ng_phone_use_intro_body_ios": "Hermes는 캘린더와 연락처 확인, 위치 사용, 링크 및 앱 열기, 메시지·통화 초안 작성, 클립보드 사용을 할 수 있습니다. 이 기능이 켜져 있고 사용자가 허용한 범주에서만 동작하며, 변경 전에는 항상 확인합니다.",
+  "ng_phone_use_play_note": "Google Play 버전의 Ares에는 화면 읽기와 화면 제어가 포함되어 있지 않습니다.",
   "ng_phone_use_intro_servers": "기기 내 Hermes: 별도 설치 없이 바로 작동합니다. client-toolsets 패치와 ares_phone 플러그인이 이미 포함되어 있습니다.\n원격 Hermes 서버: 서버에 client-toolsets 패치와 ares_phone 플러그인이 필요합니다.",
   "ng_phone_use_intro_servers_ios": "원격 Hermes 서버: 서버에 client-toolsets 패치와 ares_phone 플러그인이 필요합니다.",
   "ng_phone_use_remote_guide_link": "원격 Hermes 서버에서 휴대폰 사용 설정하기",

@@ -8579,6 +8579,7 @@
   "ng_phone_use_intro_heading": "讓 Hermes 操作此手機",
   "ng_phone_use_intro_body": "Hermes 可以讀取螢幕、為你點擊和輸入文字，並使用行事曆、聯絡人、簡訊／通話草稿、鬧鐘、位置、通知與剪貼簿：僅在此開關開啟時、僅限你允許的類別，且在變更任何內容前都會先徵求確認。它絕不讀取或輸入密碼，也絕不會在 Ares 內操作。",
   "ng_phone_use_intro_body_ios": "Hermes 可以查看行事曆和聯絡人、使用你的位置、開啟連結和 App、起草訊息與通話草稿以及使用剪貼簿：僅在此開關開啟時、僅限你允許的類別，且在變更任何內容前都會先徵求確認。",
+  "ng_phone_use_play_note": "Google Play 版 Ares 不包含讀取螢幕和控制螢幕的功能。",
   "ng_phone_use_intro_servers": "本機 Hermes：開箱即用，無需安裝。已內建 client-toolsets 修補程式與 ares_phone 外掛。\n遠端 Hermes 伺服器：需要在伺服器上安裝 client-toolsets 修補程式與 ares_phone 外掛。",
   "ng_phone_use_intro_servers_ios": "遠端 Hermes 伺服器：需要在伺服器上安裝 client-toolsets 修補程式與 ares_phone 外掛。",
   "ng_phone_use_remote_guide_link": "如何在遠端 Hermes 伺服器上設定手機操控",

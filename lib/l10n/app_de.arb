@@ -7621,6 +7621,7 @@
   "ng_phone_use_intro_heading": "Hermes dieses Telefon nutzen lassen",
   "ng_phone_use_intro_body": "Hermes kann den Bildschirm lesen, für dich tippen und schreiben sowie Kalender, Kontakte, SMS-/Anrufentwürfe, Wecker, Standort, Benachrichtigungen und die Zwischenablage nutzen: nur solange dies eingeschaltet ist, nur für die von dir erlaubten Kategorien und mit Rückfrage vor jeder Änderung. Passwörter werden nie gelesen oder eingegeben, und innerhalb von Ares wird nie gehandelt.",
   "ng_phone_use_intro_body_ios": "Hermes kann Kalender und Kontakte prüfen, deinen Standort nutzen, Links und Apps öffnen, Nachrichten- und Anrufentwürfe erstellen sowie die Zwischenablage nutzen: nur solange dies eingeschaltet ist, nur für die von dir erlaubten Kategorien und mit Rückfrage vor jeder Änderung.",
+  "ng_phone_use_play_note": "Die Google-Play-Version von Ares kann den Bildschirm weder lesen noch steuern.",
   "ng_phone_use_intro_servers": "Hermes auf diesem Gerät: funktioniert direkt, nichts zu installieren. Der Patch client-toolsets und das Plugin ares_phone sind bereits enthalten.\nRemote-Hermes-Server: erfordert den Patch client-toolsets und das Plugin ares_phone auf dem Server.",
   "ng_phone_use_intro_servers_ios": "Remote-Hermes-Server: erfordert den Patch client-toolsets und das Plugin ares_phone auf dem Server.",
   "ng_phone_use_remote_guide_link": "Telefonnutzung auf einem Remote-Hermes-Server einrichten",

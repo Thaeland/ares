@@ -16800,6 +16800,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Hermes puede consultar tu calendario y contactos, usar tu ubicación, abrir enlaces y apps, preparar borradores de mensajes y llamadas y usar tu portapapeles: solo mientras esté activado, solo en las categorías que permitas y siempre pidiendo confirmación antes de cambiar algo.';
 
   @override
+  String get ng_phone_use_play_note =>
+      'La versión de Ares en Google Play no incluye leer ni controlar la pantalla.';
+
+  @override
   String get ng_phone_use_intro_servers =>
       'Hermes en el dispositivo: funciona tal cual, sin instalar nada. Ya incluye el parche client-toolsets y el complemento ares_phone.\nServidor Hermes remoto: requiere el parche client-toolsets y el complemento ares_phone en el servidor.';
 

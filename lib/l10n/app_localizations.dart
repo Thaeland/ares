@@ -27094,6 +27094,12 @@ abstract class AppLocalizations {
   /// **'Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.'**
   String get ng_phone_use_intro_body_ios;
 
+  /// No description provided for @ng_phone_use_play_note.
+  ///
+  /// In en, this message translates to:
+  /// **'The Google Play version of Ares does not include reading or controlling the screen.'**
+  String get ng_phone_use_play_note;
+
   /// No description provided for @ng_phone_use_intro_servers.
   ///
   /// In en, this message translates to:

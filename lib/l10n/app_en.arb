@@ -13416,6 +13416,7 @@
   "ng_phone_use_intro_heading": "Let Hermes use this phone",
   "ng_phone_use_intro_body": "Hermes can read the screen, tap and type for you, and use your calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard: only while this is on, only for the categories you allow, and it asks before changing anything. It never reads or types passwords and never acts inside Ares.",
   "ng_phone_use_intro_body_ios": "Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.",
+  "ng_phone_use_play_note": "The Google Play version of Ares does not include reading or controlling the screen.",
   "ng_phone_use_intro_servers": "On-device Hermes: works as is, nothing to install. It already includes the client-toolsets patch and the ares_phone plugin.\nRemote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.",
   "ng_phone_use_intro_servers_ios": "Remote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.",
   "ng_phone_use_remote_guide_link": "How to set up phone use on a remote Hermes server",

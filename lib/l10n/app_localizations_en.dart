@@ -16557,6 +16557,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.';
 
   @override
+  String get ng_phone_use_play_note =>
+      'The Google Play version of Ares does not include reading or controlling the screen.';
+
+  @override
   String get ng_phone_use_intro_servers =>
       'On-device Hermes: works as is, nothing to install. It already includes the client-toolsets patch and the ares_phone plugin.\nRemote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.';
 
