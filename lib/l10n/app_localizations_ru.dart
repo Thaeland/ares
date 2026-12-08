@@ -7120,6 +7120,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get render_load_widget => 'Загрузить виджет';
 
   @override
+  String get render_widget_open_browser => 'Открыть в браузере';
+
+  @override
+  String get render_widget_browser_failed => 'Не удалось открыть браузер.';
+
+  @override
   String get render_not_html_widget => 'Этот файл не является HTML-виджетом.';
 
   @override
@@ -16040,6 +16046,18 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get whats_new_501_popup =>
       'После каждого обновления Ares теперь показывает, что изменилось.';
+
+  @override
+  String get whats_new_513_picker =>
+      'Колесо выбора модели выглядит по-новому: объёмные клавиши, уходящие в экран, пять моделей одновременно и поиск по всем моделям.';
+
+  @override
+  String get whats_new_513_widgets =>
+      'Виджеты в ответах теперь работают прямо в чате, а не показываются текстом.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      'Виджеты в ответах теперь можно открыть в рабочем виде в браузере.';
 
   @override
   String get whats_new_512_slider =>

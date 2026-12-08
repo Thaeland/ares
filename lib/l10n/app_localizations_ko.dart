@@ -6901,6 +6901,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get render_load_widget => '위젯 불러오기';
 
   @override
+  String get render_widget_open_browser => '브라우저에서 열기';
+
+  @override
+  String get render_widget_browser_failed => '브라우저를 열 수 없습니다.';
+
+  @override
   String get render_not_html_widget => '이 파일은 HTML 위젯이 아닙니다.';
 
   @override
@@ -15416,6 +15422,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get whats_new_501_popup => '이제 업데이트할 때마다 변경된 내용을 보여 줍니다.';
+
+  @override
+  String get whats_new_513_picker =>
+      '모델 선택 휠이 새로워졌습니다. 화면 안으로 미끄러져 들어가는 입체 키, 한 번에 다섯 개의 모델, 그리고 모델 검색을 지원합니다.';
+
+  @override
+  String get whats_new_513_widgets =>
+      '답변 속 위젯이 이제 텍스트로 표시되지 않고 채팅 안에서 바로 실행됩니다.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      '답변 속 위젯을 이제 브라우저에서 실행되는 상태로 열 수 있습니다.';
 
   @override
   String get whats_new_512_slider =>

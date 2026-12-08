@@ -592,7 +592,15 @@ const _widgetBridgeScript =
     '''
 (function () {
   function post(message) {
-    try { $widgetBridgeChannel.postMessage(JSON.stringify(message)); } catch (e) {}
+    var text = JSON.stringify(message);
+    // Top-level in a mobile or Mac WebView: the native channel. Inside the
+    // desktop host page's sandboxed frame: the page around it.
+    try {
+      if (window.$widgetBridgeChannel) { $widgetBridgeChannel.postMessage(text); return; }
+    } catch (e) {}
+    try {
+      if (window.parent && window.parent !== window) window.parent.postMessage(text, '*');
+    } catch (e) {}
   }
   window.hermes = { send: function (prompt) { post({ send: String(prompt) }); } };
   document.addEventListener('click', function (event) {
@@ -1039,3 +1047,56 @@ List<TranscriptPiece> splitRichProse(String text) => _prosePieces.lookup(
   text,
   () => List<TranscriptPiece>.unmodifiable(_piecesFromProse(text)),
 );
+
+String _escapeAttribute(String value) => value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+/// Wraps a framed widget ([frameWidgetHtml]) in a host page that holds it
+/// in a sandboxed frame.
+///
+/// For engines with no way to refuse a navigation (WebView2 through
+/// webview_windows, or the user's own browser): the frame may run scripts
+/// but cannot navigate the page around it, open windows or submit forms, and
+/// the host page's CSP stops the frame loading anything from the network.
+/// The host sizes the frame from the widget's height reports and relays
+/// every bridge message to WebView2 when it is there.
+///
+/// [standalone] is the browser tab: a real page background, room around
+/// the widget, and no height cap.
+String hostWidgetHtml(
+  String framedHtml, {
+  required String background,
+  required bool dark,
+  bool standalone = false,
+  double maxHeight = 1200,
+}) {
+  final cap = standalone ? 100000 : maxHeight.round();
+  return '<!doctype html><html><head><meta charset="utf-8">'
+      '<meta http-equiv="Content-Security-Policy" content="$_widgetCsp">'
+      '<meta name="viewport" content="width=device-width, initial-scale=1">'
+      '<style>'
+      'html,body{margin:0;padding:0;'
+      'background:${standalone ? background : 'transparent'};}'
+      '${standalone ? 'body{padding:16px;max-width:960px;margin:0 auto;}' : ''}'
+      'iframe{display:block;width:100%;height:160px;border:0;'
+      'background:transparent;color-scheme:${dark ? 'dark' : 'light'};}'
+      '</style></head><body>'
+      '<iframe id="widget" sandbox="allow-scripts" '
+      'srcdoc="${_escapeAttribute(framedHtml)}"></iframe>'
+      '<script>'
+      '(function(){'
+      "var frame=document.getElementById('widget');"
+      "window.addEventListener('message',function(event){"
+      "if(event.source!==frame.contentWindow||typeof event.data!=='string')return;"
+      'var data;try{data=JSON.parse(event.data);}catch(e){return;}'
+      "if(data&&typeof data.height==='number'&&isFinite(data.height)){"
+      "frame.style.height=Math.max(40,Math.min(data.height,$cap))+'px';}"
+      'try{if(window.chrome&&window.chrome.webview){'
+      'window.chrome.webview.postMessage(event.data);}}catch(e){}'
+      '});'
+      '})();'
+      '</script></body></html>';
+}

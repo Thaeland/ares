@@ -6774,6 +6774,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get render_load_widget => '加载小组件';
 
   @override
+  String get render_widget_open_browser => '在浏览器中打开';
+
+  @override
+  String get render_widget_browser_failed => '无法打开浏览器。';
+
+  @override
   String get render_not_html_widget => '此文件不是 HTML 小组件。';
 
   @override
@@ -15110,6 +15116,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
+
+  @override
+  String get whats_new_513_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
+
+  @override
+  String get whats_new_513_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
+
+  @override
+  String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -22699,6 +22714,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get render_load_widget => '加载小组件';
 
   @override
+  String get render_widget_open_browser => '在浏览器中打开';
+
+  @override
+  String get render_widget_browser_failed => '无法打开浏览器。';
+
+  @override
   String get render_not_html_widget => '此文件不是 HTML 小组件。';
 
   @override
@@ -31035,6 +31056,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
+
+  @override
+  String get whats_new_513_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
+
+  @override
+  String get whats_new_513_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
+
+  @override
+  String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -38627,6 +38657,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get render_load_widget => '載入小工具';
+
+  @override
+  String get render_widget_open_browser => '在瀏覽器中開啟';
+
+  @override
+  String get render_widget_browser_failed => '無法開啟瀏覽器。';
 
   @override
   String get render_not_html_widget => '此檔案不是 HTML 小工具。';
@@ -46968,6 +47004,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
+
+  @override
+  String get whats_new_513_picker => '模型選擇轉盤全新改版：立體按鍵會滑入螢幕，一次顯示五個模型，並可搜尋任何模型。';
+
+  @override
+  String get whats_new_513_widgets => '回覆中的小工具現在會直接在聊天中執行，不再顯示為文字。';
+
+  @override
+  String get whats_new_513_widgets_browser => '回覆中的小工具現在可以在瀏覽器中開啟並執行。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';

@@ -7063,6 +7063,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get render_load_widget => 'Load widget';
 
   @override
+  String get render_widget_open_browser => 'Open in browser';
+
+  @override
+  String get render_widget_browser_failed => 'Could not open the browser.';
+
+  @override
   String get render_not_html_widget => 'This file is not an HTML widget.';
 
   @override
@@ -15850,6 +15856,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whats_new_501_popup =>
       'After each update, Ares now shows you what changed.';
+
+  @override
+  String get whats_new_513_picker =>
+      'The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.';
+
+  @override
+  String get whats_new_513_widgets =>
+      'Widgets in replies now run live in the chat instead of showing as plain text.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      'Widgets in replies can now be opened, running, in your browser.';
 
   @override
   String get whats_new_512_slider =>

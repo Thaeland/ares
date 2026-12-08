@@ -7127,6 +7127,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get render_load_widget => 'Carregar widget';
 
   @override
+  String get render_widget_open_browser => 'Abrir no navegador';
+
+  @override
+  String get render_widget_browser_failed =>
+      'Não foi possível abrir o navegador.';
+
+  @override
   String get render_not_html_widget => 'Este ficheiro não é um widget HTML.';
 
   @override
@@ -16084,6 +16091,18 @@ class AppLocalizationsPt extends AppLocalizations {
       'Após cada atualização, o Ares mostra-lhe agora o que mudou.';
 
   @override
+  String get whats_new_513_picker =>
+      'A roda de modelos tem um novo aspeto: teclas em relevo que deslizam para dentro do ecrã, cinco modelos de cada vez e uma pesquisa de modelos.';
+
+  @override
+  String get whats_new_513_widgets =>
+      'Os widgets nas respostas passam a funcionar em direto na conversa, em vez de aparecerem como texto.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      'Os widgets nas respostas já podem ser abertos, a funcionar, no seu navegador.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -24088,6 +24107,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get render_load_widget => 'Carregar widget';
+
+  @override
+  String get render_widget_open_browser => 'Abrir no navegador';
+
+  @override
+  String get render_widget_browser_failed =>
+      'Não foi possível abrir o navegador.';
 
   @override
   String get render_not_html_widget => 'Este arquivo não é um widget HTML.';
@@ -33027,6 +33053,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_501_popup =>
       'Após cada atualização, o Ares agora mostra o que mudou.';
+
+  @override
+  String get whats_new_513_picker =>
+      'A roda de modelos está de cara nova: teclas em relevo que deslizam para dentro da tela, cinco modelos por vez e uma busca de modelos.';
+
+  @override
+  String get whats_new_513_widgets =>
+      'Os widgets nas respostas agora funcionam ao vivo no chat, em vez de aparecerem como texto.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      'Os widgets nas respostas agora podem ser abertos, funcionando, no seu navegador.';
 
   @override
   String get whats_new_512_slider =>

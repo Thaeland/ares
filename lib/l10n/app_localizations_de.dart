@@ -7127,6 +7127,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get render_load_widget => 'Widget laden';
 
   @override
+  String get render_widget_open_browser => 'Im Browser öffnen';
+
+  @override
+  String get render_widget_browser_failed =>
+      'Der Browser konnte nicht geöffnet werden.';
+
+  @override
   String get render_not_html_widget => 'Diese Datei ist kein HTML-Widget.';
 
   @override
@@ -16063,6 +16070,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get whats_new_501_popup =>
       'Nach jedem Update zeigt Ares jetzt, was sich geändert hat.';
+
+  @override
+  String get whats_new_513_picker =>
+      'Das Modellrad hat ein neues Aussehen: erhabene Tasten, die in den Bildschirm gleiten, fünf Modelle auf einmal und eine Suche nach jedem Modell.';
+
+  @override
+  String get whats_new_513_widgets =>
+      'Widgets in Antworten laufen jetzt live im Chat, statt nur als Text angezeigt zu werden.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      'Widgets in Antworten lassen sich jetzt lauffähig im Browser öffnen.';
 
   @override
   String get whats_new_512_slider =>
