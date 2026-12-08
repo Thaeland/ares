@@ -125,6 +125,10 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
         : _position.round().clamp(0, _count - 1);
   }
 
+  /// Where the fan is centred. A pair stays put, centred between its two
+  /// wedges, and only the focus moves.
+  double get _view => _wraps ? _position : (_count - 1) / 2;
+
   /// Keeps a wheel that does not circle between its first and last item.
   void _settleWithinEnds() {
     if (_wraps || _count == 0) return;
@@ -332,7 +336,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     );
     final offset = relative / _step;
     if (offset.abs() > _half + 0.05) return;
-    final exact = _position + offset;
+    final exact = _view + offset;
     if ((exact - exact.round()).abs() > 0.58) return;
     if (!_wraps && (exact.round() < 0 || exact.round() >= _count)) return;
     _tapItem(exact.round() % _count);
@@ -565,18 +569,16 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
           // already emerging from the other. Only the nearest copy of an
           // item carries its key, semantics and tap target.
           final range = _half + 0.45;
-          final lo = math.max(
-            (_position - range).ceil(),
-            _wraps ? -1 << 30 : 0,
-          );
+          final lo = math.max((_view - range).ceil(), _wraps ? -1 << 30 : 0);
           final hi = math.min(
-            (_position + range).floor(),
+            (_view + range).floor(),
             _wraps ? 1 << 30 : _count - 1,
           );
           for (var k = lo; k <= hi; k++) {
             final i = k % _count;
-            final relative = k - _position;
-            final primary = (relative - _wrappedDelta(i)).abs() < 1e-6;
+            final relative = k - _view;
+            final primary =
+                !_wraps || (relative - _wrappedDelta(i)).abs() < 1e-6;
             final isProvider = _mode == _WheelMode.providers;
             // Model wedges are painted labels: only logos need a second copy.
             if (!primary && !isProvider && !searching) continue;
@@ -710,7 +712,8 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                   Positioned.fill(
                     child: CustomPaint(
                       painter: _RainbowPainter(
-                        position: _position,
+                        position: _view,
+                        focusSlot: _wraps ? _position.round() : _focus,
                         count: _count,
                         center: Offset(cx, 180),
                         outer: outer,
@@ -1002,12 +1005,12 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 const _wheelSlotWidth = 16.0;
 
 /// Wedges shown either side of centre: five when there are enough items,
-/// otherwise three, or the lone wedge on its own.
-double _wheelVisibleHalf(int count) => count >= 5
-    ? 2.5
-    : count >= 2
-    ? 1.5
-    : 0.5;
+/// otherwise three; a pair or a lone wedge fills the fan by itself.
+double _wheelVisibleHalf(int count) => switch (count) {
+  >= 5 => 2.5,
+  >= 3 => 1.5,
+  _ => count / 2,
+};
 
 /// How far past the slot lip (radians) a wedge stays visible inside it.
 double _wheelSlotReach(double outer) =>
@@ -1139,6 +1142,7 @@ class _WheelSlotShadePainter extends CustomPainter {
 class _RainbowPainter extends CustomPainter {
   _RainbowPainter({
     required this.position,
+    required this.focusSlot,
     required this.count,
     required this.center,
     required this.outer,
@@ -1155,6 +1159,7 @@ class _RainbowPainter extends CustomPainter {
   });
 
   final double position;
+  final int focusSlot;
   final int count;
   final Offset center;
   final double outer;
@@ -1197,7 +1202,6 @@ class _RainbowPainter extends CustomPainter {
     canvas.clipPath(_wheelClipPath(center, outer, bound));
     canvas.saveLayer(Offset.zero & size, Paint());
     final range = visibleHalf + 0.5 + _wheelSlotReach(outer) / step;
-    final focusSlot = position.round();
     final slots = [
       for (
         var k = (position - range).ceil();
@@ -1507,6 +1511,7 @@ class _RainbowPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RainbowPainter old) =>
       old.position != position ||
+      old.focusSlot != focusSlot ||
       old.count != count ||
       old.center != center ||
       old.outer != outer ||
