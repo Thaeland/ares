@@ -27,6 +27,8 @@ String _picker513(AppLocalizations l) => l.whats_new_513_picker;
 String _widgets513(AppLocalizations l) => l.whats_new_513_widgets;
 String _widgetsBrowser513(AppLocalizations l) =>
     l.whats_new_513_widgets_browser;
+String _context513(AppLocalizations l) => l.whats_new_513_context;
+String _localHermes513(AppLocalizations l) => l.whats_new_513_local_hermes;
 String _slider512(AppLocalizations l) => l.whats_new_512_slider;
 String _links511(AppLocalizations l) => l.whats_new_511_links;
 String _nextgen510(AppLocalizations l) => l.whats_new_510_nextgen;
@@ -64,6 +66,11 @@ const List<ReleaseNote> releaseNotes = [
       },
     ),
     ReleaseNoteItem(_widgetsBrowser513, platforms: {TargetPlatform.linux}),
+    ReleaseNoteItem(_context513),
+    ReleaseNoteItem(
+      _localHermes513,
+      platforms: {TargetPlatform.windows, TargetPlatform.linux},
+    ),
   ]),
   ReleaseNote('5.1.2', [ReleaseNoteItem(_slider512)]),
   ReleaseNote('5.1.1', [ReleaseNoteItem(_links511)]),

@@ -11,6 +11,7 @@ import '../../core/services/connection_manager.dart';
 import '../../core/services/local_runtime_platform.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
+import 'desktop_local_runtime_view.dart';
 import 'widgets.dart';
 
 /// Pick and verify the same pinned GGUF without changing the resumable downloader.
@@ -81,12 +82,14 @@ class NgLocalRuntimeScreen extends StatefulWidget {
     required this.controller,
     required this.onConnected,
     this.importModel,
+    this.pickDesktopGguf,
   });
 
   final ConnectionManager connManager;
   final LocalRuntimeController controller;
   final ValueChanged<SavedConnection> onConnected;
   final Future<bool> Function()? importModel;
+  final Future<String?> Function()? pickDesktopGguf;
 
   @override
   State<NgLocalRuntimeScreen> createState() => _NgLocalRuntimeScreenState();
@@ -308,6 +311,17 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                       ),
                     ),
                   ),
+                );
+              }
+
+              final desktopService = ctrl.desktopService;
+              if (desktopService != null) {
+                return DesktopLocalRuntimeView(
+                  connManager: widget.connManager,
+                  controller: ctrl,
+                  service: desktopService,
+                  onConnected: widget.onConnected,
+                  pickGgufPath: widget.pickDesktopGguf,
                 );
               }
 

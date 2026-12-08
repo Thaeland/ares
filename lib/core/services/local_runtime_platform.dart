@@ -6,11 +6,18 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import 'connection_manager.dart';
+import 'desktop_local_runtime/desktop_local_runtime_config.dart';
+import 'desktop_local_runtime/desktop_local_runtime_platform.dart';
 
 /// Build-time opt-in gate. Must match the `ARES_LOCAL_RUNTIME` Gradle
 /// environment variable so remote-only, Play, Automotive, and release builds
 /// never expose or ship the experimental local runtime.
 const bool isLocalRuntimeBuild = bool.fromEnvironment('ARES_LOCAL_RUNTIME');
+
+/// True when either the Android embedded runtime or the desktop managed
+/// Hermes runtime is enabled in this build.
+bool get isAnyLocalRuntimeEnabled =>
+    isLocalRuntimeBuild || isDesktopLocalRuntimeEnabled;
 
 @immutable
 class LocalRuntimeModelSpec {
@@ -151,6 +158,7 @@ class LocalRuntimeCapabilities {
     this.llamaCppCommit = '',
     this.singlePinnedModelOnly = true,
     this.basicChatTextOnly = true,
+    this.desktopHost = false,
     this.model,
     this.models = const <LocalRuntimeModelSpec>[],
   });
@@ -184,6 +192,7 @@ class LocalRuntimeCapabilities {
   final String llamaCppCommit;
   final bool singlePinnedModelOnly;
   final bool basicChatTextOnly;
+  final bool desktopHost;
   final LocalRuntimeModelSpec? model;
   final List<LocalRuntimeModelSpec> models;
 
@@ -225,6 +234,7 @@ class LocalRuntimeCapabilities {
       llamaCppCommit: (map['llamaCppCommit'] as String?) ?? '',
       singlePinnedModelOnly: map['singlePinnedModelOnly'] != false,
       basicChatTextOnly: map['basicChatTextOnly'] != false,
+      desktopHost: map['desktopHost'] == true,
       model: modelRaw is Map<Object?, Object?>
           ? LocalRuntimeModelSpec.fromMap(modelRaw)
           : null,
@@ -726,13 +736,30 @@ class LocalRuntimeController extends ChangeNotifier {
   LocalRuntimeController({
     LocalRuntimePlatform? platform,
     LocalHealthProbe? healthProbe,
-  }) : _platform = platform ?? MethodChannelLocalRuntimePlatform(),
-       _healthProbe = healthProbe ?? defaultLocalHealthProbe;
+  }) : _platform =
+           platform ??
+           (isDesktopLocalRuntimeEnabled
+               ? DesktopLocalRuntimePlatform.shared
+               : MethodChannelLocalRuntimePlatform()),
+       _healthProbe =
+           healthProbe ??
+           ((platform is DesktopLocalRuntimePlatform ||
+                   (platform == null && isDesktopLocalRuntimeEnabled))
+               ? desktopHermesHealthProbe
+               : defaultLocalHealthProbe);
 
   static LocalRuntimeController instance = LocalRuntimeController();
 
   final LocalRuntimePlatform _platform;
   final LocalHealthProbe _healthProbe;
+
+  LocalRuntimePlatform get platform => _platform;
+
+  /// Non-null when this controller drives a desktop-managed Hermes install.
+  DesktopLocalHermesService? get desktopService {
+    final Object p = _platform;
+    return p is DesktopLocalHermesService ? p : null;
+  }
 
   StreamSubscription<LocalRuntimeStatus>? _statusSub;
   LocalRuntimeCapabilities _capabilities = LocalRuntimeCapabilities.unsupported;

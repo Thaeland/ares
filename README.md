@@ -396,6 +396,11 @@ See [4.0.0 release notes](docs/releases/4.0.0.md).
 - **Live widgets.** Widgets in replies run inside the chat on Android, iOS,
   macOS and Windows, with working scripts, styles and send buttons. On Linux
   the card opens the widget in your browser.
+- **Context meter.** A thicker starfield bar with its label and percentage
+  inside.
+- **Local Hermes on Windows and Linux.** Ares can install and run Hermes on
+  this computer, with local models. macOS can connect to a Hermes already
+  running on the Mac.
 
 See [5.1.3 release notes](docs/releases/5.1.3.md).
 

@@ -174,30 +174,28 @@ void main() {
 
   for (final width in [320.0, 390.0, 600.0]) {
     for (final entry in {'longest': _longest, 'huge': _huge}.entries) {
-      testWidgets(
-        'bar runs from start inset to the right-justified tok/s '
-        '(${entry.key}) at $width',
-        (tester) async {
-          await tester.pumpWidget(_app(width: width, speed: entry.value));
-          expect(tester.takeException(), isNull);
-          final g = _Geometry(tester);
-          // Context bar starts at the unchanged 16px inset.
-          expect(g.bar.left, closeTo(g.meter.left + 16, 0.1));
-          // ...and stops before the tok/s readout with a visible gap.
-          expect(g.bar.right, lessThanOrEqualTo(g.speed.left - 8));
-          // The readout is right-justified: only the chevron separates it
-          // from the 16px end content edge.
-          expect(g.chevron.right, closeTo(g.meter.right - 16, 0.1));
-          expect(g.speed.right, closeTo(g.chevron.left - 4, 0.1));
-          // Readout sits vertically within the meter, centred on the column.
-          expect(g.speed.top, greaterThanOrEqualTo(g.meter.top));
-          expect(g.speed.bottom, lessThanOrEqualTo(g.meter.bottom));
-          // The percentage stays above the bar's end, not next to tok/s.
-          final pct = tester.getRect(find.text('64%'));
-          expect(pct.right, closeTo(g.bar.right, 0.1));
-          expect(pct.bottom, lessThanOrEqualTo(g.bar.top));
-        },
-      );
+      testWidgets('bar runs from start inset to the right-justified tok/s '
+          '(${entry.key}) at $width', (tester) async {
+        await tester.pumpWidget(_app(width: width, speed: entry.value));
+        expect(tester.takeException(), isNull);
+        final g = _Geometry(tester);
+        // Context bar starts at the unchanged 16px inset.
+        expect(g.bar.left, closeTo(g.meter.left + 16, 0.1));
+        // ...and stops before the tok/s readout with a visible gap.
+        expect(g.bar.right, lessThanOrEqualTo(g.speed.left - 8));
+        // The readout is right-justified: only the chevron separates it
+        // from the 16px end content edge.
+        expect(g.chevron.right, closeTo(g.meter.right - 16, 0.1));
+        expect(g.speed.right, closeTo(g.chevron.left - 4, 0.1));
+        // Readout sits vertically within the meter, centred on the column.
+        expect(g.speed.top, greaterThanOrEqualTo(g.meter.top));
+        expect(g.speed.bottom, lessThanOrEqualTo(g.meter.bottom));
+        // The percentage sits inside the bar at its end, not next to tok/s.
+        final pct = tester.getRect(find.text('64%'));
+        expect(pct.right, closeTo(g.bar.right - 10, 0.1));
+        expect(pct.top, greaterThanOrEqualTo(g.bar.top));
+        expect(pct.bottom, lessThanOrEqualTo(g.bar.bottom));
+      });
     }
   }
 

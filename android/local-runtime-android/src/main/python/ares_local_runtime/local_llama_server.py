@@ -253,6 +253,7 @@ class LocalLlamaHttpServer:
         self._port: int = 0
         self._req_counter = 0
         self._stats_lock = threading.Lock()
+        self.last_generation_stats: dict[str, Any] = {}
 
     @property
     def port(self) -> int:
@@ -483,7 +484,10 @@ class LocalLlamaHttpServer:
                 created = int(time.time())
                 model_name = requested_model
                 prompt_tokens = int(begin.get("prompt_tokens", 0))
+                prefill_ms = int(begin.get("prefill_ms", 0))
                 completion_tokens = 0
+                decode_ms = 0
+                total_ms = 0
                 finish_reason = "stop"
                 cancelled = False
                 generated_pieces: list[str] = []
@@ -558,6 +562,8 @@ class LocalLlamaHttpServer:
                                     break
                             if step.get("done"):
                                 finish_reason = str(step.get("finish_reason") or "stop")
+                                decode_ms = int(step.get("decode_ms", 0))
+                                total_ms = int(step.get("total_ms", 0))
                                 if tools_enabled:
                                     response_content, response_tool_calls = parse_tool_response(
                                         step, "".join(generated_pieces), cid,
@@ -625,6 +631,8 @@ class LocalLlamaHttpServer:
                             completion_tokens = int(step.get("completion_tokens", completion_tokens))
                             if step.get("done"):
                                 finish_reason = str(step.get("finish_reason") or "stop")
+                                decode_ms = int(step.get("decode_ms", 0))
+                                total_ms = int(step.get("total_ms", 0))
                                 cancelled = bool(step.get("cancelled", False))
                                 break
 
@@ -661,6 +669,17 @@ class LocalLlamaHttpServer:
                                 },
                             )
                 finally:
+                    with owner._stats_lock:
+                        tok_s = (completion_tokens / (decode_ms / 1000.0)) if decode_ms > 0 else 0.0
+                        owner.last_generation_stats = {
+                            "prompt_tokens": prompt_tokens,
+                            "completion_tokens": completion_tokens,
+                            "prefill_ms": prefill_ms,
+                            "decode_ms": decode_ms,
+                            "total_ms": total_ms,
+                            "decode_tok_s": round(tok_s, 2),
+                            "finish_reason": finish_reason,
+                        }
                     owner.backend.end_generation()
 
         return _Handler

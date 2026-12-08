@@ -15436,6 +15436,14 @@ class AppLocalizationsKo extends AppLocalizations {
       '답변 속 위젯을 이제 브라우저에서 실행되는 상태로 열 수 있습니다.';
 
   @override
+  String get whats_new_513_context =>
+      '컨텍스트 미터가 움직이는 별빛이 있는 더 두꺼운 막대로 바뀌었고, ‘컨텍스트’ 글자와 백분율이 막대 안에 표시됩니다.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      '이제 Ares가 이 컴퓨터에 Hermes를 설치하고 실행할 수 있으며 로컬 모델도 사용할 수 있습니다. 연결을 추가할 때 ‘이 컴퓨터에서 Hermes 실행’ 또는 설정에서 찾을 수 있습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 
@@ -16271,5 +16279,288 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '$tool 실행';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      '이 컴퓨터에 아직 Hermes가 설치되지 않았습니다.';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return '시작 중 Hermes가 종료되었습니다 (종료 코드 $code).';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes가 예기치 않게 중지되었습니다 (종료 코드 $code).';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout =>
+      'Hermes가 준비되는 데 시간이 너무 오래 걸렸습니다.';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      '이 컴퓨터에서 Hermes를 시작할 수 없습니다.';
+
+  @override
+  String get ng_desktop_local_account_label => '이 컴퓨터 (로컬 Hermes)';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '이 컴퓨터에서 Hermes 실행';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      '로컬 모델 또는 클라우드 공급자와 함께 Hermes를 로컬에 설치하고 실행합니다.';
+
+  @override
+  String get ng_desktop_local_badge_computer => '이 컴퓨터';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '이 컴퓨터 사용';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '이 컴퓨터에서 실행 중 (포트 $port)';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '이 컴퓨터에서 로컬 Hermes 시작 중';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      '이 컴퓨터의 로컬 Hermes가 준비될 때까지 기다리는 중입니다.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '이 Mac의 Hermes에 연결';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '이 컴퓨터에서 이미 실행 중인 Hermes 대시보드(포트 9119)를 찾습니다.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'localhost 포트 9119에서 Hermes 대시보드를 찾을 수 없습니다. 먼저 이 컴퓨터에서 Hermes를 시작한 뒤 다시 시도하세요.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'localhost 포트 9119에서 Hermes를 찾았습니다.';
+
+  @override
+  String get ng_desktop_local_hermes_section => '이 컴퓨터의 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares는 이 컴퓨터의 기존 Hermes 설치와 분리된 전용 폴더에서 프라이빗 Hermes 설치를 관리합니다.';
+
+  @override
+  String get ng_desktop_local_checking => '로컬 Hermes 설치 확인 중…';
+
+  @override
+  String get ng_desktop_local_not_installed => '설치되지 않음';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '최신 공식 Hermes 릴리스를 Ares 전용 폴더에 다운로드하여 설치합니다.';
+
+  @override
+  String get ng_desktop_local_install => 'Hermes 설치';
+
+  @override
+  String get ng_desktop_local_installing => 'Hermes 설치 중…';
+
+  @override
+  String get ng_desktop_local_updating => 'Hermes 업데이트 중…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '취소';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '설치됨 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '설치됨';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '업데이트 가능 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '업데이트';
+
+  @override
+  String get ng_desktop_local_install_failed => '설치 실패';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '설치 실패 (종료 코드 $code)';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '다시 시도';
+
+  @override
+  String get ng_desktop_local_view_log => '로그 보기';
+
+  @override
+  String get ng_desktop_local_log_title => '로컬 Hermes 로그';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '설치 프로그램';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '서버';
+
+  @override
+  String get ng_desktop_local_log_empty => '아직 로그 출력이 없습니다.';
+
+  @override
+  String get ng_desktop_local_log_copied => '로그 복사됨';
+
+  @override
+  String get ng_desktop_local_models_section => '로컬 모델';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '하드웨어 호환성을 확인하고 모델을 다운로드하며 로컬 모델 서버를 관리하려면 위에서 로컬 Hermes를 시작하세요.';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '이 Hermes 버전은 로컬 모델 API를 지원하지 않습니다. 로컬 모델을 관리하려면 Hermes를 업데이트하세요.';
+
+  @override
+  String get ng_desktop_local_hardware_title => '하드웨어 및 엔진';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '통합 메모리: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'GPU 메모리: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '시스템 RAM: $total 중 $available 사용 가능';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '로컬 모델 엔진 준비됨 ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '로컬 모델 엔진이 아직 설치되지 않음';
+
+  @override
+  String get ng_desktop_local_engine_install => '엔진 설치';
+
+  @override
+  String get ng_desktop_local_server_running => '모델 서버 실행 중';
+
+  @override
+  String get ng_desktop_local_server_stopped => '모델 서버 중지됨';
+
+  @override
+  String get ng_desktop_local_server_start => '서버 시작';
+
+  @override
+  String get ng_desktop_local_server_stop => '서버 중지';
+
+  @override
+  String get ng_desktop_local_catalog_section => '모델 카탈로그';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '사용 가능한 카탈로그 모델이 없습니다.';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '다운로드 및 가져온 모델';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '추천';
+
+  @override
+  String get ng_desktop_local_pill_active => '활성';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '로드됨';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '다운로드됨';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '너무 큼';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'RAM 사용';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'GPU 적합';
+
+  @override
+  String get ng_desktop_local_pill_vision => '비전';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '엔진 업데이트 필요';
+
+  @override
+  String get ng_desktop_local_action_download => '다운로드';
+
+  @override
+  String get ng_desktop_local_action_activate => '활성화';
+
+  @override
+  String get ng_desktop_local_action_eject => '언로드';
+
+  @override
+  String get ng_desktop_local_action_delete => '삭제';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '이 컴퓨터에서 $model 모델을 삭제할까요?';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '일시정지됨';
+
+  @override
+  String get ng_desktop_local_hf_section => 'Hugging Face GGUF 검색';
+
+  @override
+  String get ng_desktop_local_hf_hint => 'GGUF 모델 검색 (예: Qwen3, Llama, Gemma)…';
+
+  @override
+  String get ng_desktop_local_hf_search => '검색';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '일치하는 GGUF 저장소를 찾을 수 없습니다.';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo의 GGUF 파일';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      '이 저장소에서 사용할 수 있는 GGUF 파일을 찾을 수 없습니다.';
+
+  @override
+  String get ng_desktop_local_sideload_title => '로컬 GGUF 파일 가져오기';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '이 컴퓨터에 이미 있는 .gguf 파일을 가능하면 복사하지 않고 등록합니다.';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'GGUF 가져오기';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '$model 가져옴';
   }
 }

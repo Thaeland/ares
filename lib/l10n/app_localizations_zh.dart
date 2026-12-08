@@ -15127,6 +15127,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
 
   @override
+  String get whats_new_513_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -15941,6 +15948,283 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '运行 $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed => '此电脑尚未安装 Hermes。';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes 在启动期间退出（退出码 $code）。';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes 意外停止（退出码 $code）。';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout => 'Hermes 准备就绪耗时过长。';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed => '无法在此电脑上启动 Hermes。';
+
+  @override
+  String get ng_desktop_local_account_label => '此电脑（本地 Hermes）';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '在此电脑上运行 Hermes';
+
+  @override
+  String get ng_desktop_local_run_subtitle => '在本地安装并运行 Hermes，支持本地模型或云端提供商。';
+
+  @override
+  String get ng_desktop_local_badge_computer => '此电脑';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '使用此电脑';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '正在此电脑上运行（端口 $port）';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '正在此电脑上启动本地 Hermes';
+
+  @override
+  String get ng_desktop_local_resuming_body => '正在等待此电脑上的本地 Hermes 准备就绪。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '连接到此 Mac 上的 Hermes';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '查找此电脑上已在运行的 Hermes 控制台（端口 9119）。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      '在本地端口 9119 未找到 Hermes 控制台。请先在此电脑上启动 Hermes，然后重试。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      '已在本地端口 9119 找到 Hermes。';
+
+  @override
+  String get ng_desktop_local_hermes_section => '此电脑上的 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares 在自己的独立文件夹中管理私有 Hermes 安装，与此电脑上已有的其他 Hermes 环境相互隔离。';
+
+  @override
+  String get ng_desktop_local_checking => '正在检查本地 Hermes 安装…';
+
+  @override
+  String get ng_desktop_local_not_installed => '未安装';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '将最新官方 Hermes 版本下载并安装到 Ares 私有目录中。';
+
+  @override
+  String get ng_desktop_local_install => '安装 Hermes';
+
+  @override
+  String get ng_desktop_local_installing => '正在安装 Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => '正在更新 Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '取消';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '已安装 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '已安装';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '有可用更新 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '更新';
+
+  @override
+  String get ng_desktop_local_install_failed => '安装失败';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '安装失败（退出码 $code）';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '重试';
+
+  @override
+  String get ng_desktop_local_view_log => '查看日志';
+
+  @override
+  String get ng_desktop_local_log_title => '本地 Hermes 日志';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '安装程序';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '服务器';
+
+  @override
+  String get ng_desktop_local_log_empty => '暂无日志输出。';
+
+  @override
+  String get ng_desktop_local_log_copied => '已复制日志';
+
+  @override
+  String get ng_desktop_local_models_section => '本地模型';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '请先在上方启动本地 Hermes，以查看硬件适配情况、下载模型并管理本地模型服务器。';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '此 Hermes 版本未提供本地模型 API。请更新 Hermes 以在此管理本地模型。';
+
+  @override
+  String get ng_desktop_local_hardware_title => '硬件与引擎';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '统一内存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return '显存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '系统内存：可用 $available / 共 $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '本地模型引擎已就绪（$backend）';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '尚未安装本地模型引擎';
+
+  @override
+  String get ng_desktop_local_engine_install => '安装引擎';
+
+  @override
+  String get ng_desktop_local_server_running => '模型服务器运行中';
+
+  @override
+  String get ng_desktop_local_server_stopped => '模型服务器已停止';
+
+  @override
+  String get ng_desktop_local_server_start => '启动服务器';
+
+  @override
+  String get ng_desktop_local_server_stop => '停止服务器';
+
+  @override
+  String get ng_desktop_local_catalog_section => '模型目录';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '暂无可用目录模型。';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '推荐';
+
+  @override
+  String get ng_desktop_local_pill_active => '当前启用';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '已加载';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '已下载';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '体积过大';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => '使用内存';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => '适配 GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => '视觉';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '需更新引擎';
+
+  @override
+  String get ng_desktop_local_action_download => '下载';
+
+  @override
+  String get ng_desktop_local_action_activate => '启用';
+
+  @override
+  String get ng_desktop_local_action_eject => '卸载内存';
+
+  @override
+  String get ng_desktop_local_action_delete => '删除';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '要从此电脑删除 $model 吗？';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '已暂停';
+
+  @override
+  String get ng_desktop_local_hf_section => '搜索 Hugging Face GGUF';
+
+  @override
+  String get ng_desktop_local_hf_hint => '搜索 GGUF 模型（如 Qwen3、Llama、Gemma）…';
+
+  @override
+  String get ng_desktop_local_hf_search => '搜索';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '未找到匹配的 GGUF 仓库。';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo 中的 GGUF 文件';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files => '此仓库中未找到可用的 GGUF 文件。';
+
+  @override
+  String get ng_desktop_local_sideload_title => '导入本地 GGUF 文件';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '注册此电脑上已有的 .gguf 文件，尽可能不进行复制。';
+
+  @override
+  String get ng_desktop_local_sideload_button => '导入 GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '已导入 $model';
   }
 }
 
@@ -31067,6 +31351,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
 
   @override
+  String get whats_new_513_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31881,6 +32172,283 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '运行 $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed => '此电脑尚未安装 Hermes。';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes 在启动期间退出（退出码 $code）。';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes 意外停止（退出码 $code）。';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout => 'Hermes 准备就绪耗时过长。';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed => '无法在此电脑上启动 Hermes。';
+
+  @override
+  String get ng_desktop_local_account_label => '此电脑（本地 Hermes）';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '在此电脑上运行 Hermes';
+
+  @override
+  String get ng_desktop_local_run_subtitle => '在本地安装并运行 Hermes，支持本地模型或云端提供商。';
+
+  @override
+  String get ng_desktop_local_badge_computer => '此电脑';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '使用此电脑';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '正在此电脑上运行（端口 $port）';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '正在此电脑上启动本地 Hermes';
+
+  @override
+  String get ng_desktop_local_resuming_body => '正在等待此电脑上的本地 Hermes 准备就绪。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '连接到此 Mac 上的 Hermes';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '查找此电脑上已在运行的 Hermes 控制台（端口 9119）。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      '在本地端口 9119 未找到 Hermes 控制台。请先在此电脑上启动 Hermes，然后重试。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      '已在本地端口 9119 找到 Hermes。';
+
+  @override
+  String get ng_desktop_local_hermes_section => '此电脑上的 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares 在自己的独立文件夹中管理私有 Hermes 安装，与此电脑上已有的其他 Hermes 环境相互隔离。';
+
+  @override
+  String get ng_desktop_local_checking => '正在检查本地 Hermes 安装…';
+
+  @override
+  String get ng_desktop_local_not_installed => '未安装';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '将最新官方 Hermes 版本下载并安装到 Ares 私有目录中。';
+
+  @override
+  String get ng_desktop_local_install => '安装 Hermes';
+
+  @override
+  String get ng_desktop_local_installing => '正在安装 Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => '正在更新 Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '取消';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '已安装 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '已安装';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '有可用更新 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '更新';
+
+  @override
+  String get ng_desktop_local_install_failed => '安装失败';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '安装失败（退出码 $code）';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '重试';
+
+  @override
+  String get ng_desktop_local_view_log => '查看日志';
+
+  @override
+  String get ng_desktop_local_log_title => '本地 Hermes 日志';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '安装程序';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '服务器';
+
+  @override
+  String get ng_desktop_local_log_empty => '暂无日志输出。';
+
+  @override
+  String get ng_desktop_local_log_copied => '已复制日志';
+
+  @override
+  String get ng_desktop_local_models_section => '本地模型';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '请先在上方启动本地 Hermes，以查看硬件适配情况、下载模型并管理本地模型服务器。';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '此 Hermes 版本未提供本地模型 API。请更新 Hermes 以在此管理本地模型。';
+
+  @override
+  String get ng_desktop_local_hardware_title => '硬件与引擎';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '统一内存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return '显存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '系统内存：可用 $available / 共 $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '本地模型引擎已就绪（$backend）';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '尚未安装本地模型引擎';
+
+  @override
+  String get ng_desktop_local_engine_install => '安装引擎';
+
+  @override
+  String get ng_desktop_local_server_running => '模型服务器运行中';
+
+  @override
+  String get ng_desktop_local_server_stopped => '模型服务器已停止';
+
+  @override
+  String get ng_desktop_local_server_start => '启动服务器';
+
+  @override
+  String get ng_desktop_local_server_stop => '停止服务器';
+
+  @override
+  String get ng_desktop_local_catalog_section => '模型目录';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '暂无可用目录模型。';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '推荐';
+
+  @override
+  String get ng_desktop_local_pill_active => '当前启用';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '已加载';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '已下载';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '体积过大';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => '使用内存';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => '适配 GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => '视觉';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '需更新引擎';
+
+  @override
+  String get ng_desktop_local_action_download => '下载';
+
+  @override
+  String get ng_desktop_local_action_activate => '启用';
+
+  @override
+  String get ng_desktop_local_action_eject => '卸载内存';
+
+  @override
+  String get ng_desktop_local_action_delete => '删除';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '要从此电脑删除 $model 吗？';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '已暂停';
+
+  @override
+  String get ng_desktop_local_hf_section => '搜索 Hugging Face GGUF';
+
+  @override
+  String get ng_desktop_local_hf_hint => '搜索 GGUF 模型（如 Qwen3、Llama、Gemma）…';
+
+  @override
+  String get ng_desktop_local_hf_search => '搜索';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '未找到匹配的 GGUF 仓库。';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo 中的 GGUF 文件';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files => '此仓库中未找到可用的 GGUF 文件。';
+
+  @override
+  String get ng_desktop_local_sideload_title => '导入本地 GGUF 文件';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '注册此电脑上已有的 .gguf 文件，尽可能不进行复制。';
+
+  @override
+  String get ng_desktop_local_sideload_button => '导入 GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '已导入 $model';
   }
 }
 
@@ -47015,6 +47583,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get whats_new_513_widgets_browser => '回覆中的小工具現在可以在瀏覽器中開啟並執行。';
 
   @override
+  String get whats_new_513_context => '上下文指示條現在更粗，並帶有流動的星空效果，「上下文」字樣和百分比顯示在條內。';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares 現在可以在這台電腦上安裝並執行 Hermes，並支援本機模型。新增連線時選擇「在此電腦上執行 Hermes」，或在設定中找到它。';
+
+  @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';
 
   @override
@@ -47829,5 +48404,282 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '執行 $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed => '此電腦尚未安裝 Hermes。';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes 在啟動期間結束（結束碼 $code）。';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes 意外停止（結束碼 $code）。';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout => 'Hermes 準備就緒耗時過長。';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed => '無法在此電腦上啟動 Hermes。';
+
+  @override
+  String get ng_desktop_local_account_label => '此電腦（本機 Hermes）';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '在此電腦上執行 Hermes';
+
+  @override
+  String get ng_desktop_local_run_subtitle => '在本機安裝並執行 Hermes，支援本機模型或雲端供應商。';
+
+  @override
+  String get ng_desktop_local_badge_computer => '此電腦';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '使用此電腦';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '正在此電腦上執行（連接埠 $port）';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '正在此電腦上啟動本機 Hermes';
+
+  @override
+  String get ng_desktop_local_resuming_body => '正在等待此電腦上的本機 Hermes 準備就緒。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '連線至此 Mac 上的 Hermes';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '尋找此電腦上已在執行的 Hermes 儀表板（連接埠 9119）。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      '在本機連接埠 9119 找不到 Hermes 儀表板。請先在此電腦上啟動 Hermes，然後再試一次。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      '已在本機連接埠 9119 找到 Hermes。';
+
+  @override
+  String get ng_desktop_local_hermes_section => '此電腦上的 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares 在自己的獨立資料夾中管理私有 Hermes 安裝，與此電腦上現有的其他 Hermes 環境相互隔離。';
+
+  @override
+  String get ng_desktop_local_checking => '正在檢查本機 Hermes 安裝…';
+
+  @override
+  String get ng_desktop_local_not_installed => '未安裝';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '下載並安裝最新官方 Hermes 版本至 Ares 私有資料夾。';
+
+  @override
+  String get ng_desktop_local_install => '安裝 Hermes';
+
+  @override
+  String get ng_desktop_local_installing => '正在安裝 Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => '正在更新 Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '取消';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '已安裝 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '已安裝';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '有可用更新 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '更新';
+
+  @override
+  String get ng_desktop_local_install_failed => '安裝失敗';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '安裝失敗（結束碼 $code）';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '重試';
+
+  @override
+  String get ng_desktop_local_view_log => '檢視記錄';
+
+  @override
+  String get ng_desktop_local_log_title => '本機 Hermes 記錄';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '安裝程式';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '伺服器';
+
+  @override
+  String get ng_desktop_local_log_empty => '尚無記錄輸出。';
+
+  @override
+  String get ng_desktop_local_log_copied => '已複製記錄';
+
+  @override
+  String get ng_desktop_local_models_section => '本機模型';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '請先在上方啟動本機 Hermes，以查看硬體相容性、下載模型並管理本機模型伺服器。';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '此 Hermes 版本未提供本機模型 API。請更新 Hermes 以在此管理本機模型。';
+
+  @override
+  String get ng_desktop_local_hardware_title => '硬體與引擎';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '統一記憶體：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return '顯示記憶體：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '系統記憶體：可用 $available / 共 $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '本機模型引擎已就緒（$backend）';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '尚未安裝本機模型引擎';
+
+  @override
+  String get ng_desktop_local_engine_install => '安裝引擎';
+
+  @override
+  String get ng_desktop_local_server_running => '模型伺服器執行中';
+
+  @override
+  String get ng_desktop_local_server_stopped => '模型伺服器已停止';
+
+  @override
+  String get ng_desktop_local_server_start => '啟動伺服器';
+
+  @override
+  String get ng_desktop_local_server_stop => '停止伺服器';
+
+  @override
+  String get ng_desktop_local_catalog_section => '模型目錄';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '尚無可用的目錄模型。';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '已下載與匯入的模型';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '推薦';
+
+  @override
+  String get ng_desktop_local_pill_active => '目前啟用';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '已載入';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '已下載';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '體積過大';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => '使用記憶體';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => '符合 GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => '視覺';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '需更新引擎';
+
+  @override
+  String get ng_desktop_local_action_download => '下載';
+
+  @override
+  String get ng_desktop_local_action_activate => '啟用';
+
+  @override
+  String get ng_desktop_local_action_eject => '卸載';
+
+  @override
+  String get ng_desktop_local_action_delete => '刪除';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '要從此電腦刪除 $model 嗎？';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '已暫停';
+
+  @override
+  String get ng_desktop_local_hf_section => '搜尋 Hugging Face GGUF';
+
+  @override
+  String get ng_desktop_local_hf_hint => '搜尋 GGUF 模型（如 Qwen3、Llama、Gemma）…';
+
+  @override
+  String get ng_desktop_local_hf_search => '搜尋';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '找不到符合的 GGUF 儲存庫。';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo 中的 GGUF 檔案';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files => '此儲存庫中找不到可用的 GGUF 檔案。';
+
+  @override
+  String get ng_desktop_local_sideload_title => '匯入本機 GGUF 檔案';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '註冊此電腦上既有的 .gguf 檔案，盡可能不進行複製。';
+
+  @override
+  String get ng_desktop_local_sideload_button => '匯入 GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '已匯入 $model';
   }
 }

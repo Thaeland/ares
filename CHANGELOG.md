@@ -23,9 +23,19 @@ The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
 ## [5.1.3] - 2026-12-08
 
-Patch `5.1.3+6013` for Android, iOS, macOS, Windows and Linux.
+Patch `5.1.3+6014` for Android, iOS, macOS, Windows and Linux.
 
 ### Added
+- **Local Hermes on Windows and Linux.** Ares can install the official Hermes
+  Agent into its own private folder, run it on loopback and connect to it:
+  **Run Hermes on this computer** when adding a connection, and **Hermes on
+  this computer** in Settings, which also manages local models (hardware fit,
+  downloads, the model server). Nothing in an existing `~/.hermes` or
+  `%LOCALAPPDATA%\hermes` is read or changed. On Linux the installer needs the
+  distro's `libatomic1` package, and Ares says so when it is missing.
+- **Connect to Hermes on this Mac.** The macOS build looks for a Hermes
+  dashboard already running on port 9119 and fills in the connection. The Mac
+  App Store sandbox does not allow Ares to install or run Hermes itself.
 - **Model search on the wheel.** A magnifying glass in the picker header
   searches every provider's models. Results appear as wedges carrying the
   provider's logo and the model name.
@@ -42,6 +52,10 @@ Patch `5.1.3+6013` for Android, iOS, macOS, Windows and Linux.
   and the current-model key share the style, and tapping the current-model key
   turns the wheel back to the model the chat is using.
 - **Composer model button** is a glass pill.
+- **Context meter** is a 24 px bar with the thinking-effort slider's moving
+  starfield in the meter's own green, amber and red. The word Context and the
+  percentage sit inside the bar. It is still while usage is unknown or when
+  the system asks for reduced motion.
 - Model labels drop a catalogue path prefix such as `models/`, and shrink
   before they truncate.
 

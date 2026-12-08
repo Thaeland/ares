@@ -1080,7 +1080,9 @@
   "provider_oauth_browser_instruction": "Autoriza {provider} en el navegador. Si Ares no se reabre automáticamente, copia la URL de redirección completa o el código de autorización y pégalo abajo.",
   "@provider_oauth_browser_instruction": {
     "placeholders": {
-      "provider": {"type": "String"}
+      "provider": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_anthropic_instruction": "Después de autorizar, copia el código completo que muestra Anthropic, incluido # y todo el texto posterior, y pégalo abajo.",
@@ -1093,7 +1095,9 @@
   "provider_oauth_computer_required": "Este proveedor requiere su CLI en una computadora: {command}",
   "@provider_oauth_computer_required": {
     "placeholders": {
-      "command": {"type": "String"}
+      "command": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_qwen_discontinued": "El inicio de sesión OAuth de la CLI antigua de Qwen está descontinuado. En este teléfono, agrega una clave API de Qwen en Proveedores en la nube → Claves API y luego elige un modelo Qwen.",
@@ -7390,6 +7394,8 @@
   "whats_new_513_picker": "La rueda de modelos tiene un nuevo aspecto: teclas en relieve que se deslizan dentro de la pantalla, cinco modelos a la vez y un buscador de modelos.",
   "whats_new_513_widgets": "Los widgets de las respuestas ahora funcionan en vivo en el chat en lugar de mostrarse como texto.",
   "whats_new_513_widgets_browser": "Los widgets de las respuestas ahora se pueden abrir, en funcionamiento, en tu navegador.",
+  "whats_new_513_context": "El medidor de contexto es ahora una barra más gruesa con un campo de estrellas en movimiento, con la palabra Contexto y el porcentaje dentro.",
+  "whats_new_513_local_hermes": "Ares ya puede instalar y ejecutar Hermes en este equipo, con modelos locales. Lo encontrarás en «Ejecutar Hermes en este equipo» al añadir una conexión, o en Ajustes.",
   "whats_new_512_slider": "Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.",
   "whats_new_511_links": "Los enlaces a archivos en las respuestas ahora se abren dentro de Ares en lugar de pedir otra aplicación. Los enlaces de correo y de teléfono también se abren.",
   "whats_new_510_nextgen": "Ares ahora usa la interfaz NextGen en todas partes. Se ha eliminado el modo clásico.",
@@ -7445,7 +7451,7 @@
   "ng_local_memory_low": "Memoria baja; la inferencia puede ser lenta o descargada por Android.",
   "ng_local_download_model": "Descargar modelo (~639 MB)",
   "ng_local_start_without_model": "Start without a local model",
-      "ng_connector_pair": "Pair this phone",
+  "ng_connector_pair": "Pair this phone",
   "ng_connector_unpair": "Unpair",
   "ng_connector_pairing": "Pairing…",
   "ng_connector_relay_missing": "Relay offline",
@@ -7470,7 +7476,7 @@
   },
   "ng_notify_section_device": "On this device",
   "ng_notify_section_server": "Server push",
-"ng_connector_title": "Hermes Mobile connector",
+  "ng_connector_title": "Hermes Mobile connector",
   "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
   "ng_connector_checking": "Checking",
   "ng_connector_paired": "Paired",
@@ -7500,7 +7506,7 @@
       }
     }
   },
-"ng_local_download_offline": "Download for offline use ~{size}",
+  "ng_local_download_offline": "Download for offline use ~{size}",
   "@ng_local_download_offline": {
     "placeholders": {
       "size": {
@@ -7667,5 +7673,86 @@
   "ng_phone_use_desc_show_alarms": "Mostrar alarmas",
   "ng_phone_use_desc_set_alarm": "Poner una alarma a las {time}",
   "ng_phone_use_desc_clipboard_write": "{count, plural, =1{Copiar {count} carácter al portapapeles} other{Copiar {count} caracteres al portapapeles}}",
-  "ng_phone_use_desc_generic": "Ejecutar {tool}"
+  "ng_phone_use_desc_generic": "Ejecutar {tool}",
+  "ng_desktop_local_error_not_installed": "Hermes aún no está instalado en este equipo.",
+  "ng_desktop_local_error_exited": "Hermes se cerró durante el inicio (código de salida {code}).",
+  "ng_desktop_local_error_crashed": "Hermes se detuvo inesperadamente (código de salida {code}).",
+  "ng_desktop_local_error_health_timeout": "Hermes tardó demasiado en estar listo.",
+  "ng_desktop_local_error_spawn_failed": "No se pudo iniciar Hermes en este equipo.",
+  "ng_desktop_local_account_label": "Este equipo (Hermes local)",
+  "ng_desktop_local_run_on_computer": "Ejecutar Hermes en este equipo",
+  "ng_desktop_local_run_subtitle": "Instala y ejecuta Hermes localmente con modelos locales o proveedores en la nube.",
+  "ng_desktop_local_badge_computer": "Este equipo",
+  "ng_desktop_local_use_this_computer": "Usar este equipo",
+  "ng_desktop_local_running_on_port": "En ejecución en este equipo (puerto {port})",
+  "ng_desktop_local_resuming_title": "Iniciando Hermes local en este equipo",
+  "ng_desktop_local_resuming_body": "Esperando a que Hermes local esté listo en este equipo.",
+  "ng_desktop_local_connect_this_mac": "Conectar con Hermes en este Mac",
+  "ng_desktop_local_connect_this_mac_subtitle": "Buscar un panel de Hermes que ya esté ejecutándose en este equipo (puerto 9119).",
+  "ng_desktop_local_connect_this_mac_not_found": "No se encontró ningún panel de Hermes en localhost puerto 9119. Inicia Hermes en este equipo primero e inténtalo de nuevo.",
+  "ng_desktop_local_connect_this_mac_found": "Se encontró Hermes en localhost puerto 9119.",
+  "ng_desktop_local_hermes_section": "Hermes en este equipo",
+  "ng_desktop_local_notice": "Ares gestiona una instalación privada de Hermes en su propia carpeta, separada de cualquier otra instalación existente en este equipo.",
+  "ng_desktop_local_checking": "Comprobando la instalación local de Hermes…",
+  "ng_desktop_local_not_installed": "No instalado",
+  "ng_desktop_local_not_installed_body": "Descarga e instala la última versión oficial de Hermes en la carpeta privada de Ares.",
+  "ng_desktop_local_install": "Instalar Hermes",
+  "ng_desktop_local_installing": "Instalando Hermes…",
+  "ng_desktop_local_updating": "Actualizando Hermes…",
+  "ng_desktop_local_cancel_install": "Cancelar",
+  "ng_desktop_local_installed_version": "Instalado (v{version})",
+  "ng_desktop_local_installed_unknown": "Instalado",
+  "ng_desktop_local_update_available": "Actualización disponible (v{version})",
+  "ng_desktop_local_update": "Actualizar",
+  "ng_desktop_local_install_failed": "Error de instalación",
+  "ng_desktop_local_install_failed_code": "Error de instalación (código de salida {code})",
+  "ng_desktop_local_retry_install": "Reintentar",
+  "ng_desktop_local_view_log": "Ver registro",
+  "ng_desktop_local_log_title": "Registros de Hermes local",
+  "ng_desktop_local_log_install_tab": "Instalador",
+  "ng_desktop_local_log_server_tab": "Servidor",
+  "ng_desktop_local_log_empty": "Aún no hay salida en el registro.",
+  "ng_desktop_local_log_copied": "Registro copiado",
+  "ng_desktop_local_models_section": "Modelos locales",
+  "ng_desktop_local_models_start_hint": "Inicia Hermes local arriba para ver la compatibilidad del hardware, descargar modelos y gestionar el servidor local.",
+  "ng_desktop_local_models_unavailable": "Esta versión de Hermes no expone la API de modelos locales. Actualiza Hermes para gestionarlos aquí.",
+  "ng_desktop_local_hardware_title": "Hardware y motor",
+  "ng_desktop_local_hardware_unified": "Memoria unificada: {vram}",
+  "ng_desktop_local_hardware_vram": "Memoria GPU: {vram}",
+  "ng_desktop_local_hardware_ram": "RAM del sistema: {available} libres de {total}",
+  "ng_desktop_local_engine_installed": "Motor de modelos local listo ({backend})",
+  "ng_desktop_local_engine_not_installed": "Motor de modelos local aún no instalado",
+  "ng_desktop_local_engine_install": "Instalar motor",
+  "ng_desktop_local_server_running": "Servidor de modelos en ejecución",
+  "ng_desktop_local_server_stopped": "Servidor de modelos detenido",
+  "ng_desktop_local_server_start": "Iniciar servidor",
+  "ng_desktop_local_server_stop": "Detener servidor",
+  "ng_desktop_local_catalog_section": "Catálogo de modelos",
+  "ng_desktop_local_catalog_empty": "No hay modelos disponibles en el catálogo.",
+  "ng_desktop_local_custom_models_section": "Modelos descargados e importados",
+  "ng_desktop_local_pill_recommended": "Recomendado",
+  "ng_desktop_local_pill_active": "Activo",
+  "ng_desktop_local_pill_loaded": "Cargado",
+  "ng_desktop_local_pill_downloaded": "Descargado",
+  "ng_desktop_local_pill_too_big": "Demasiado grande",
+  "ng_desktop_local_pill_needs_ram": "Usa RAM",
+  "ng_desktop_local_pill_fits_gpu": "Cabe en GPU",
+  "ng_desktop_local_pill_vision": "Visión",
+  "ng_desktop_local_pill_needs_engine": "Requiere actualizar motor",
+  "ng_desktop_local_action_download": "Descargar",
+  "ng_desktop_local_action_activate": "Activar",
+  "ng_desktop_local_action_eject": "Descargar de memoria",
+  "ng_desktop_local_action_delete": "Eliminar",
+  "ng_desktop_local_delete_confirm": "¿Eliminar {model} de este equipo?",
+  "ng_desktop_local_job_paused": "En pausa",
+  "ng_desktop_local_hf_section": "Buscar GGUF en Hugging Face",
+  "ng_desktop_local_hf_hint": "Buscar modelos GGUF (p. ej. Qwen3, Llama, Gemma)…",
+  "ng_desktop_local_hf_search": "Buscar",
+  "ng_desktop_local_hf_no_results": "No se encontraron repositorios GGUF coincidentes.",
+  "ng_desktop_local_hf_files_title": "Archivos GGUF en {repo}",
+  "ng_desktop_local_hf_no_files": "No se encontraron archivos GGUF utilizables en este repositorio.",
+  "ng_desktop_local_sideload_title": "Importar un archivo GGUF local",
+  "ng_desktop_local_sideload_subtitle": "Registrar un archivo .gguf que ya está en este equipo sin copiarlo cuando sea posible.",
+  "ng_desktop_local_sideload_button": "Importar GGUF",
+  "ng_desktop_local_sideload_success": "{model} importado"
 }
