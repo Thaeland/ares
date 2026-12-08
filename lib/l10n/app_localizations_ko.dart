@@ -15543,6 +15543,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '설치와 모델 다운로드에 진행률이 표시되고, 기다리는 동안 즐길 수 있는 작은 스케이트보드 게임이 생겼습니다.';
 
   @override
+  String get whats_new_520_agents =>
+      '에이전트가 사이드바에 새로 자리 잡았습니다. 각 에이전트는 그리스 신의 메달을 달고 있으며, 만들 때나 아바타 변경에서 고를 수 있습니다. 탭하면 채팅이 열립니다.';
+
+  @override
+  String get whats_new_520_skate => '버튼 하나로 즐기는 스케이트보드 게임 \'스케이트\'가 더보기에 있습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 

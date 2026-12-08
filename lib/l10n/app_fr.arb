@@ -7418,6 +7418,8 @@
   "whats_new_520_context": "L’indicateur de contexte est désormais une barre plus épaisse avec un champ d’étoiles animé, qui contient le mot Contexte et le pourcentage.",
   "whats_new_520_local_hermes": "Ares peut désormais installer et exécuter Hermes sur cet ordinateur, avec des modèles locaux. Retrouvez-le sous « Exécuter Hermes sur cet ordinateur » lors de l’ajout d’une connexion, ou dans les Réglages.",
   "whats_new_520_install_game": "Les installations et les téléchargements de modèles affichent leur progression, et un petit jeu de skateboard vous fait patienter.",
+  "whats_new_520_agents": "Les agents ont une nouvelle place dans la barre latérale. Chaque agent porte le médaillon d’un dieu grec, que vous choisissez à sa création ou via Changer d’avatar, et un appui ouvre sa discussion.",
+  "whats_new_520_skate": "Skate, un jeu de skateboard à un seul bouton, se trouve dans Plus.",
   "whats_new_512_slider": "Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.",
   "whats_new_511_links": "Les liens vers des fichiers dans les réponses s'ouvrent désormais dans Ares au lieu de demander une autre application. Les liens e-mail et téléphone s'ouvrent aussi.",
   "whats_new_510_nextgen": "Ares utilise désormais partout l’interface NextGen. Le mode classique a été supprimé.",

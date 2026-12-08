@@ -15535,6 +15535,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'インストールとモデルのダウンロードに進み具合が表示され、待ち時間に遊べる小さなスケートボードゲームが付きました。';
 
   @override
+  String get whats_new_520_agents =>
+      'エージェントがサイドバーに移りました。各エージェントにはギリシャ神のメダルが付き、作成時や「アバターを変更」から選べます。タップするとチャットが開きます。';
+
+  @override
+  String get whats_new_520_skate => 'ワンボタンのスケートボードゲーム「スケート」が「その他」に加わりました。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 

@@ -16212,6 +16212,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las instalaciones y las descargas de modelos muestran su progreso, y hay un pequeño juego de monopatín para la espera.';
 
   @override
+  String get whats_new_520_agents =>
+      'Los agentes tienen un nuevo lugar en la barra lateral. Cada agente lleva el medallón de un dios griego, que eliges al crearlo o desde Cambiar avatar, y un toque abre su chat.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Patinar, un juego de monopatín de un solo botón, está en Más.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 

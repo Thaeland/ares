@@ -15231,6 +15231,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_520_install_game => '安装和模型下载现在会显示进度，等待时还可以玩一个滑板小游戏。';
 
   @override
+  String get whats_new_520_agents =>
+      '智能体在侧边栏有了新位置。每个智能体都佩戴一枚希腊神祇徽章，可在创建时或通过“更换头像”选择，轻点即可打开其聊天。';
+
+  @override
+  String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31594,6 +31601,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_520_install_game => '安装和模型下载现在会显示进度，等待时还可以玩一个滑板小游戏。';
+
+  @override
+  String get whats_new_520_agents =>
+      '智能体在侧边栏有了新位置。每个智能体都佩戴一枚希腊神祇徽章，可在创建时或通过“更换头像”选择，轻点即可打开其聊天。';
+
+  @override
+  String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -47967,6 +47981,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_520_install_game => '安裝和模型下載現在會顯示進度，等待時還可以玩一個滑板小遊戲。';
+
+  @override
+  String get whats_new_520_agents =>
+      '智慧代理在側邊欄有了新位置。每個智慧代理都佩戴一枚希臘神祇徽章，可在建立時或透過「更換頭像」選擇，輕點即可開啟其聊天。';
+
+  @override
+  String get whats_new_520_skate => '單鍵滑板小遊戲「滑板」現在位於「更多」中。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';

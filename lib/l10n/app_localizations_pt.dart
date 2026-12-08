@@ -16212,6 +16212,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'As instalações e as transferências de modelos mostram o progresso, e há um pequeno jogo de skate para a espera.';
 
   @override
+  String get whats_new_520_agents =>
+      'Os agentes têm um novo lugar na barra lateral. Cada agente usa o medalhão de um deus grego, que escolhe ao criá-lo ou em Alterar avatar, e um toque abre a conversa.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Skate, um jogo de skate de um só botão, está em Mais.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -33624,6 +33632,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_520_install_game =>
       'As instalações e os downloads de modelos mostram o progresso, e há um joguinho de skate para a espera.';
+
+  @override
+  String get whats_new_520_agents =>
+      'Os agentes têm um novo lugar na barra lateral. Cada agente usa o medalhão de um deus grego, que você escolhe ao criá-lo ou em Alterar avatar, e um toque abre a conversa.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Skate, um jogo de skate de um botão só, está em Mais.';
 
   @override
   String get whats_new_512_slider =>

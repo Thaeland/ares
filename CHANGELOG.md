@@ -27,6 +27,19 @@ Release `5.2.0+6021` for Android, iOS, macOS, Windows and Linux. It replaces
 5.1.3, which was prepared but never published.
 
 ### Added
+- **Agents.** The sidebar has an Agents entry where Archived was (Archived
+  chats are now under More). It lists rooms and agents in flat rows; a tap
+  opens an agent's chat, and a long press or the row menu opens its details.
+  On a wide window the roster, the chat and the agent's overview (with its
+  routines) sit side by side.
+- **God medallions.** An agent without a picture of its own is drawn as one
+  of fourteen Greek gods, in the theme colour or mono, with an embossed border
+  that carries the god's motif. The god is picked in the New agent form or
+  from **Change avatar**, is suggested from the agent's title, and is stored
+  on the agent's profile so other devices draw the same one. An uploaded
+  picture still wins.
+- **Skate under More.** The skateboard game opens in a small floating window
+  over the current screen, near the bottom on a phone.
 - **Local Hermes on Windows and Linux.** Ares can install the official Hermes
   Agent into its own private folder, run it on loopback and connect to it:
   **Run Hermes on this computer** when adding a connection, and **Hermes on

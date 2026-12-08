@@ -30,6 +30,8 @@ String _widgetsBrowser520(AppLocalizations l) =>
 String _context520(AppLocalizations l) => l.whats_new_520_context;
 String _localHermes520(AppLocalizations l) => l.whats_new_520_local_hermes;
 String _installGame520(AppLocalizations l) => l.whats_new_520_install_game;
+String _agents520(AppLocalizations l) => l.whats_new_520_agents;
+String _skate520(AppLocalizations l) => l.whats_new_520_skate;
 String _slider512(AppLocalizations l) => l.whats_new_512_slider;
 String _links511(AppLocalizations l) => l.whats_new_511_links;
 String _nextgen510(AppLocalizations l) => l.whats_new_510_nextgen;
@@ -56,6 +58,7 @@ String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
   ReleaseNote('5.2.0', [
+    ReleaseNoteItem(_agents520),
     ReleaseNoteItem(_picker520),
     ReleaseNoteItem(
       _widgets520,
@@ -76,6 +79,7 @@ const List<ReleaseNote> releaseNotes = [
       _installGame520,
       platforms: {TargetPlatform.windows, TargetPlatform.linux},
     ),
+    ReleaseNoteItem(_skate520),
   ]),
   ReleaseNote('5.1.2', [ReleaseNoteItem(_slider512)]),
   ReleaseNote('5.1.1', [ReleaseNoteItem(_links511)]),
