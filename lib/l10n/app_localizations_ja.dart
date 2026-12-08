@@ -15736,6 +15736,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_local_verifying_model => 'SHA-256 チェックサムを検証中…';
 
   @override
+  String get ng_local_downloading => 'ダウンロード中';
+
+  @override
+  String get ng_skate_start => 'タップまたはスペースキーでスタート';
+
+  @override
+  String get ng_skate_again => '転倒しました。タップでもう一度';
+
+  @override
+  String get ng_skate_semantics => 'スケートボードゲーム。タップして障害物を飛び越えます。';
+
+  @override
   String get ng_local_model_ready => '端末上でモデル検証済み';
 
   @override

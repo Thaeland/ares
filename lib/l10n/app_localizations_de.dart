@@ -16402,6 +16402,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ng_local_verifying_model => 'SHA-256-Prüfsumme wird geprüft…';
 
   @override
+  String get ng_local_downloading => 'Wird geladen';
+
+  @override
+  String get ng_skate_start => 'Tippen oder Leertaste drücken zum Skaten';
+
+  @override
+  String get ng_skate_again => 'Gestürzt. Tippen für einen neuen Versuch';
+
+  @override
+  String get ng_skate_semantics =>
+      'Skateboard-Spiel. Tippen, um über Hindernisse zu springen.';
+
+  @override
   String get ng_local_model_ready => 'Modell auf dem Gerät verifiziert';
 
   @override

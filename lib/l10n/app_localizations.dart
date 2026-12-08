@@ -26502,6 +26502,30 @@ abstract class AppLocalizations {
   /// **'Verifying SHA-256 checksum…'**
   String get ng_local_verifying_model;
 
+  /// No description provided for @ng_local_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get ng_local_downloading;
+
+  /// No description provided for @ng_skate_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or press Space to skate'**
+  String get ng_skate_start;
+
+  /// No description provided for @ng_skate_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiped out. Tap to go again'**
+  String get ng_skate_again;
+
+  /// No description provided for @ng_skate_semantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Skateboard game. Tap to jump over obstacles.'**
+  String get ng_skate_semantics;
+
   /// No description provided for @ng_local_model_ready.
   ///
   /// In en, this message translates to:

@@ -15744,6 +15744,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_local_verifying_model => 'SHA-256 체크섬 검증 중…';
 
   @override
+  String get ng_local_downloading => '다운로드 중';
+
+  @override
+  String get ng_skate_start => '탭하거나 스페이스바를 눌러 시작';
+
+  @override
+  String get ng_skate_again => '넘어졌어요. 탭해서 다시 하기';
+
+  @override
+  String get ng_skate_semantics => '스케이트보드 게임. 탭해서 장애물을 뛰어넘으세요.';
+
+  @override
   String get ng_local_model_ready => '기기에서 모델 검증됨';
 
   @override

@@ -15421,6 +15421,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_local_verifying_model => '正在校验 SHA-256…';
 
   @override
+  String get ng_local_downloading => '正在下载';
+
+  @override
+  String get ng_skate_start => '轻点或按空格键开始滑行';
+
+  @override
+  String get ng_skate_again => '摔倒了。轻点再来一次';
+
+  @override
+  String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
+
+  @override
   String get ng_local_model_ready => '模型已在设备上校验';
 
   @override
@@ -31643,6 +31655,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_verifying_model => '正在校验 SHA-256…';
+
+  @override
+  String get ng_local_downloading => '正在下载';
+
+  @override
+  String get ng_skate_start => '轻点或按空格键开始滑行';
+
+  @override
+  String get ng_skate_again => '摔倒了。轻点再来一次';
+
+  @override
+  String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
 
   @override
   String get ng_local_model_ready => '模型已在设备上校验';
@@ -47875,6 +47899,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_verifying_model => '正在驗證 SHA-256…';
+
+  @override
+  String get ng_local_downloading => '正在下載';
+
+  @override
+  String get ng_skate_start => '輕點或按空白鍵開始滑行';
+
+  @override
+  String get ng_skate_again => '摔倒了。輕點再來一次';
+
+  @override
+  String get ng_skate_semantics => '滑板小遊戲。輕點以跳過障礙物。';
 
   @override
   String get ng_local_model_ready => '模型已於裝置上驗證';

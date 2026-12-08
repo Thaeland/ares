@@ -16377,6 +16377,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_local_verifying_model => 'Проверка SHA-256…';
 
   @override
+  String get ng_local_downloading => 'Загрузка';
+
+  @override
+  String get ng_skate_start => 'Коснитесь или нажмите пробел, чтобы поехать';
+
+  @override
+  String get ng_skate_again => 'Падение. Коснитесь, чтобы начать заново';
+
+  @override
+  String get ng_skate_semantics =>
+      'Игра со скейтбордом. Касайтесь, чтобы перепрыгивать препятствия.';
+
+  @override
   String get ng_local_model_ready => 'Модель проверена на устройстве';
 
   @override

@@ -497,6 +497,21 @@ void main() {
       await tester.pump();
 
       expect(find.text('Installing dependencies...'), findsOneWidget);
+      // The bar names the step and shows a percentage; the game waits below.
+      final bar = find.byKey(const ValueKey('ng-desktop-install-bar'));
+      expect(
+        find.descendant(of: bar, matching: find.text('Installing Hermes…')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bar, matching: find.textContaining('%')),
+        findsOneWidget,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(
+        find.byKey(const ValueKey('ng-desktop-install-game')),
+        findsOneWidget,
+      );
       await tester.tap(
         find.byKey(const ValueKey('ng-desktop-cancel-install-btn')),
       );
@@ -660,6 +675,24 @@ void main() {
         expect(api.calls, contains('pause:job-1'));
 
         // Catalog: fits vs too-big + download + eject
+        // The download's bar carries its percentage, and the game waits
+        // under it while the download runs.
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('ng-desktop-job-bar-job-1')),
+            matching: find.text('40%'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('ng-desktop-jobs-game')),
+          findsOneWidget,
+        );
+        await tester.scrollUntilVisible(
+          find.text('Qwen3 72B'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Qwen3 4B'), findsOneWidget);
         expect(find.text('Qwen3 72B'), findsOneWidget);
         expect(find.text('Too large'), findsOneWidget);

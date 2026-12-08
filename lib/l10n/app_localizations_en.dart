@@ -16186,6 +16186,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_local_verifying_model => 'Verifying SHA-256 checksum…';
 
   @override
+  String get ng_local_downloading => 'Downloading';
+
+  @override
+  String get ng_skate_start => 'Tap or press Space to skate';
+
+  @override
+  String get ng_skate_again => 'Wiped out. Tap to go again';
+
+  @override
+  String get ng_skate_semantics =>
+      'Skateboard game. Tap to jump over obstacles.';
+
+  @override
   String get ng_local_model_ready => 'Model verified on device';
 
   @override

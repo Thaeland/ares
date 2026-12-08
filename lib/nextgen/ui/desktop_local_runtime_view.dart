@@ -10,11 +10,14 @@ import 'package:flutter/services.dart';
 
 import '../../core/services/connection_manager.dart';
 import '../../core/services/desktop_local_runtime/desktop_local_runtime_platform.dart';
+import '../../core/services/desktop_local_runtime/hermes_install_progress.dart';
 import '../../core/services/desktop_local_runtime/hermes_serve_supervisor.dart';
 import '../../core/services/desktop_local_runtime/local_models_client.dart';
 import '../../core/services/local_runtime_platform.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
+import 'install_progress_bar.dart';
+import 'skate_game.dart';
 import 'widgets.dart';
 
 /// Default file picker for desktop GGUF sideloading.
@@ -578,7 +581,7 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
           ),
           if (snap.phase == DesktopHermesInstallPhase.checking) ...[
             const SizedBox(height: 12),
-            const LinearProgressIndicator(),
+            NgInstallBar(label: ngL.ng_desktop_local_checking, fraction: null),
           ],
           if (snap.phase == DesktopHermesInstallPhase.notInstalled) ...[
             const SizedBox(height: 8),
@@ -596,7 +599,13 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
           ],
           if (isInstalling) ...[
             const SizedBox(height: 12),
-            const LinearProgressIndicator(),
+            NgInstallBar(
+              key: const ValueKey('ng-desktop-install-bar'),
+              label: snap.updating
+                  ? ngL.ng_desktop_local_updating
+                  : ngL.ng_desktop_local_installing,
+              fraction: hermesInstallProgress(installLog),
+            ),
             if (installLog.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -627,6 +636,8 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            const SkateGame(key: ValueKey('ng-desktop-install-game')),
           ],
           if (snap.phase == DesktopHermesInstallPhase.failed) ...[
             if (snap.installError != null && snap.installError!.isNotEmpty) ...[
@@ -687,7 +698,12 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
             if (serve.state == HermesServeState.starting ||
                 serve.state == HermesServeState.stopping) ...[
               const SizedBox(height: 12),
-              const LinearProgressIndicator(),
+              NgInstallBar(
+                label: serve.state == HermesServeState.starting
+                    ? ngL.ng_local_starting
+                    : ngL.ng_local_stopping,
+                fraction: null,
+              ),
             ],
             if (visibleError != null) ...[
               const SizedBox(height: 10),
@@ -774,6 +790,11 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
         const SizedBox(height: 12),
         for (final job in activeJobs) ...[
           _buildJobCard(c, job),
+          const SizedBox(height: 8),
+        ],
+        // One game for however many downloads are running.
+        if (_jobs.any((j) => j.isActive)) ...[
+          const SkateGame(key: ValueKey('ng-desktop-jobs-game')),
           const SizedBox(height: 8),
         ],
       ],
@@ -949,7 +970,16 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
           ],
           if (job.isActive) ...[
             const SizedBox(height: 8),
-            LinearProgressIndicator(value: job.fraction),
+            NgInstallBar(
+              key: ValueKey('ng-desktop-job-bar-${job.jobId}'),
+              label: switch (job.phase) {
+                'downloading' => ngL.ng_local_downloading,
+                'verifying' => ngL.ng_local_verifying_model,
+                '' => job.kind,
+                final other => other,
+              },
+              fraction: job.fraction,
+            ),
           ],
           if (metrics.isNotEmpty) ...[
             const SizedBox(height: 6),

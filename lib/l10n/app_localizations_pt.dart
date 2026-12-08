@@ -16420,6 +16420,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_local_verifying_model => 'A verificar soma SHA-256…';
 
   @override
+  String get ng_local_downloading => 'A transferir';
+
+  @override
+  String get ng_skate_start => 'Toque ou prima Espaço para andar de skate';
+
+  @override
+  String get ng_skate_again => 'Caiu. Toque para tentar de novo';
+
+  @override
+  String get ng_skate_semantics =>
+      'Jogo de skate. Toque para saltar os obstáculos.';
+
+  @override
   String get ng_local_model_ready => 'Modelo verificado no dispositivo';
 
   @override
@@ -33684,6 +33697,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_local_verifying_model => 'Verificando SHA-256…';
+
+  @override
+  String get ng_local_downloading => 'Baixando';
+
+  @override
+  String get ng_skate_start => 'Toque ou pressione Espaço para andar de skate';
+
+  @override
+  String get ng_skate_again => 'Você caiu. Toque para tentar de novo';
+
+  @override
+  String get ng_skate_semantics =>
+      'Jogo de skate. Toque para pular os obstáculos.';
 
   @override
   String get ng_local_model_ready => 'Modelo verificado no dispositivo';

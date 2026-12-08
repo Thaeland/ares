@@ -16170,6 +16170,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_local_verifying_model => 'جارٍ التحقق من SHA-256…';
 
   @override
+  String get ng_local_downloading => 'جارٍ التنزيل';
+
+  @override
+  String get ng_skate_start => 'انقر أو اضغط مفتاح المسافة للتزلج';
+
+  @override
+  String get ng_skate_again => 'سقطت. انقر للمحاولة مجددًا';
+
+  @override
+  String get ng_skate_semantics => 'لعبة لوح التزلج. انقر للقفز فوق العوائق.';
+
+  @override
   String get ng_local_model_ready => 'تم التحقق من النموذج على الجهاز';
 
   @override

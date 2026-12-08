@@ -12,6 +12,8 @@ import '../../core/services/local_runtime_platform.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 import 'desktop_local_runtime_view.dart';
+import 'install_progress_bar.dart';
+import 'skate_game.dart';
 import 'widgets.dart';
 
 /// Pick and verify the same pinned GGUF without changing the resumable downloader.
@@ -574,8 +576,14 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                         ],
                         if (status.isDownloading || status.isPaused) ...[
                           const SizedBox(height: 14),
-                          LinearProgressIndicator(
-                            value: status.downloadState == 'verifying'
+                          NgInstallBar(
+                            key: const ValueKey('ng-local-download-bar'),
+                            label: status.downloadState == 'verifying'
+                                ? ngL.ng_local_verifying_model
+                                : status.isPaused
+                                ? ngL.ng_desktop_local_job_paused
+                                : ngL.ng_local_downloading,
+                            fraction: status.downloadState == 'verifying'
                                 ? null
                                 : status.downloadFraction,
                           ),
@@ -583,9 +591,13 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                           Text(
                             status.downloadState == 'verifying'
                                 ? ngL.ng_local_verifying_model
-                                : '${_formatBytes(status.downloadedBytes)} / ${_formatBytes(status.totalBytes)} (${((status.downloadFraction ?? 0) * 100).toStringAsFixed(0)}%)',
+                                : '${_formatBytes(status.downloadedBytes)} / ${_formatBytes(status.totalBytes)}',
                             style: NgType.caption.copyWith(color: c.text2),
                           ),
+                          if (status.isDownloading) ...[
+                            const SizedBox(height: 10),
+                            const SkateGame(key: ValueKey('ng-local-game')),
+                          ],
                         ],
                         const SizedBox(height: 12),
                         Wrap(
