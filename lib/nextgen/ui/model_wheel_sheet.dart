@@ -16,7 +16,15 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     with SingleTickerProviderStateMixin {
   static const _providerStep = 34 * math.pi / 180;
   static const _modelStep = 46 * math.pi / 180;
-  double get _step => _mode == _WheelMode.models ? _modelStep : _providerStep;
+  // Five model wedges share the fan the three wide ones used to fill.
+  static const _modelStepFive = 36 * math.pi / 180;
+  double get _step => _mode == _WheelMode.models
+      ? (_count >= 5 ? _modelStepFive : _modelStep)
+      : _providerStep;
+
+  /// Wedges visible either side of the focused one before the slot.
+  double get _half => _wheelVisibleHalf(_count);
+  double get _innerRatio => _mode == _WheelMode.models ? 0.58 : 0.62;
   static const _stageHeight = 250.0;
 
   late final Ticker _ticker;
@@ -215,7 +223,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     if (_count == 0 || _stageSize.isEmpty) return;
     final cx = _stageSize.width / 2;
     final outer = math.min(150.0, _stageSize.width * 0.39);
-    final inner = outer * 0.67;
+    final inner = outer * _innerRatio;
     final dx = point.dx - cx;
     final dy = point.dy - 180;
     final radius = math.sqrt(dx * dx + dy * dy);
@@ -226,7 +234,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
       math.cos(angle + math.pi / 2),
     );
     final offset = relative / _step;
-    if (offset.abs() > 2.7) return;
+    if (offset.abs() > _half + 0.05) return;
     final exact = _position + offset;
     if ((exact - exact.round()).abs() > 0.58) return;
     _tapItem(exact.round() % _count);
@@ -375,26 +383,25 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
           _stageSize = Size(constraints.maxWidth, _stageHeight);
           final cx = _stageSize.width / 2;
           final outer = math.min(150.0, _stageSize.width * 0.39);
-          final iconRadius = _mode == _WheelMode.models
-              ? outer * (1 + 0.58) / 2
-              : outer * 0.835;
+          final iconRadius = outer * (1 + _innerRatio) / 2;
+          final bound = _half * _step;
           final children = <Widget>[];
-          for (var i = 0; i < _count; i++) {
-            var relative = i - _position;
-            while (relative > _count / 2) {
-              relative -= _count;
-            }
-            while (relative < -_count / 2) {
-              relative += _count;
-            }
-            if (relative.abs() > (_mode == _WheelMode.models ? 1.35 : 2.65)) {
-              continue;
-            }
+          // Slots tile around the wheel, so a wedge leaving one slot is
+          // already emerging from the other. Only the nearest copy of an
+          // item carries its key, semantics and tap target.
+          final range = _half + 0.45;
+          final lo = (_position - range).ceil();
+          final hi = (_position + range).floor();
+          for (var k = lo; k <= hi; k++) {
+            final i = k % _count;
+            final relative = k - _position;
+            final primary = (relative - _wrappedDelta(i)).abs() < 1e-6;
+            final isProvider = _mode == _WheelMode.providers;
+            if (!primary && !isProvider) continue;
             final angle = -math.pi / 2 + relative * _step;
             final x = cx + math.cos(angle) * iconRadius;
             final y = 180 + math.sin(angle) * iconRadius;
             final active = i == _focus;
-            final isProvider = _mode == _WheelMode.providers;
             final itemProvider = isProvider ? _providers[i] : provider;
             final model = isProvider ? null : provider.models[i];
             final label = isProvider ? itemProvider.name : model!;
@@ -402,40 +409,45 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                 !isProvider &&
                 provider.slug == widget.chat.provider &&
                 model == widget.chat.model;
+            // Logos sink with their wedge: dim towards the slot lip.
+            final sink = ((_half + 0.3 - relative.abs()) / 0.5).clamp(0.0, 1.0);
+            final logo = Opacity(
+              opacity: isProvider
+                  ? math.max(0.45, 1 - relative.abs() * 0.16) * sink
+                  : 1.0,
+              child: isProvider
+                  ? Center(
+                      child: NgProviderLogo(
+                        provider: itemProvider.slug,
+                        size: 29,
+                      ),
+                    )
+                  : const SizedBox.expand(),
+            );
             children.add(
               Positioned(
                 left: x - (isProvider ? 36 : 40),
-                top: y - (isProvider ? 32 : 30),
+                top: y - (isProvider ? 32 : 30) - (active ? 2.5 : 0),
                 width: isProvider ? 72 : 80,
                 height: isProvider ? 64 : 60,
-                child: Semantics(
-                  key: ValueKey(
-                    isProvider
-                        ? 'ng-wheel-provider-${itemProvider.slug}'
-                        : 'ng-wheel-model-${itemProvider.slug}-$model',
-                  ),
-                  button: true,
-                  selected: active || committed,
-                  label: label,
-                  onTap: () => _tapItem(i),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _tapItem(i),
-                    child: Opacity(
-                      opacity: isProvider
-                          ? math.max(0.3, 1 - relative.abs() * 0.22)
-                          : 1.0,
-                      child: isProvider
-                          ? Center(
-                              child: NgProviderLogo(
-                                provider: itemProvider.slug,
-                                size: 29,
-                              ),
-                            )
-                          : const SizedBox.expand(),
-                    ),
-                  ),
-                ),
+                child: !primary
+                    ? IgnorePointer(child: ExcludeSemantics(child: logo))
+                    : Semantics(
+                        key: ValueKey(
+                          isProvider
+                              ? 'ng-wheel-provider-${itemProvider.slug}'
+                              : 'ng-wheel-model-${itemProvider.slug}-$model',
+                        ),
+                        button: true,
+                        selected: active || committed,
+                        label: label,
+                        onTap: () => _tapItem(i),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _tapItem(i),
+                          child: logo,
+                        ),
+                      ),
               ),
             );
           }
@@ -495,33 +507,48 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
               },
               child: Stack(
                 children: [
-                  CustomPaint(
-                    size: Size(constraints.maxWidth, _stageHeight),
-                    painter: _RainbowPainter(
-                      position: _position,
-                      count: _count,
-                      focus: _focus,
-                      center: Offset(cx, 180),
-                      outer: outer,
-                      colors: c,
-                      committed:
-                          _mode == _WheelMode.models &&
-                              provider.slug == widget.chat.provider
-                          ? provider.models.indexOf(widget.chat.model ?? '')
-                          : -1,
-                      visibleRange: _mode == _WheelMode.models ? 1.35 : 2.65,
-                      step: _step,
-                      labels: _mode == _WheelMode.models
-                          ? [
-                              for (final m in provider.models)
-                                _shortModel(m, provider.slug),
-                            ]
-                          : const [],
-                      textColor: c.text,
-                      mutedTextColor: c.text2,
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _RainbowPainter(
+                        position: _position,
+                        count: _count,
+                        center: Offset(cx, 180),
+                        outer: outer,
+                        innerRatio: _innerRatio,
+                        colors: c,
+                        committed:
+                            _mode == _WheelMode.models &&
+                                provider.slug == widget.chat.provider
+                            ? provider.models.indexOf(widget.chat.model ?? '')
+                            : -1,
+                        visibleHalf: _half,
+                        step: _step,
+                        labels: _mode == _WheelMode.models
+                            ? [
+                                for (final m in provider.models)
+                                  _shortModel(m, provider.slug),
+                              ]
+                            : const [],
+                        textColor: c.text,
+                        mutedTextColor: c.text2,
+                      ),
+                      foregroundPainter: _WheelSlotShadePainter(
+                        center: Offset(cx, 180),
+                        outer: outer,
+                        innerRatio: _innerRatio,
+                        bound: bound,
+                        colors: c,
+                      ),
+                      child: ClipPath(
+                        clipper: _WheelClipper(
+                          center: Offset(cx, 180),
+                          outer: outer,
+                          bound: bound,
+                        ),
+                        child: Stack(children: children),
+                      ),
                     ),
                   ),
-                  ...children,
                   Positioned(
                     left: cx - 44,
                     top: 136,
@@ -759,16 +786,154 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
   }
 }
 
+/// Width of the slot the wedges slide into at each end of the fan.
+const _wheelSlotWidth = 16.0;
+
+/// Wedges shown either side of centre: five when there are enough items,
+/// otherwise three, or the lone wedge on its own.
+double _wheelVisibleHalf(int count) => count >= 5
+    ? 2.5
+    : count >= 2
+    ? 1.5
+    : 0.5;
+
+/// How far past the slot lip (radians) a wedge stays visible inside it.
+double _wheelSlotReach(double outer) =>
+    math.asin(_wheelSlotWidth / (outer + 6)) * 0.85;
+
+bool _wheelDark(NgColors c) => c.sheet.computeLuminance() < 0.5;
+
+Color _wheelSlotColor(NgColors c) =>
+    Color.lerp(c.sheet, Colors.black, _wheelDark(c) ? 0.82 : 0.5)!;
+
+/// The fan between the two slots: everything outside is under the screen.
+Path _wheelClipPath(Offset center, double outer, double bound) {
+  final reach = math.min(math.pi - 0.02, bound + _wheelSlotReach(outer));
+  return Path()
+    ..moveTo(center.dx, center.dy)
+    ..arcTo(
+      Rect.fromCircle(center: center, radius: outer + 40),
+      -math.pi / 2 - reach,
+      reach * 2,
+      false,
+    )
+    ..close();
+}
+
+/// Darkness that deepens into each slot. With [approach] the shade starts
+/// before the lip, so a wedge dims as it tips over the edge.
+ui.Gradient _wheelSlotShader(
+  Offset center,
+  double outer,
+  double bound,
+  Color color, {
+  double approach = 0,
+}) {
+  const turn = 2 * math.pi;
+  final reach = _wheelSlotReach(outer);
+  final clear = color.withValues(alpha: 0);
+  final lip = color.withValues(alpha: 0.5);
+  // Rotated a quarter turn so the seam sits at the bottom, clear of the fan.
+  final rotate =
+      Matrix4.translationValues(center.dx, center.dy, 0) *
+              Matrix4.rotationZ(math.pi / 2) *
+              Matrix4.translationValues(-center.dx, -center.dy, 0)
+          as Matrix4;
+  double stop(double angle) => (angle / turn).clamp(0.0, 1.0);
+  return ui.Gradient.sweep(
+    center,
+    [color, color, lip, clear, clear, lip, color, color],
+    [
+      0,
+      stop(math.pi - bound - reach),
+      stop(math.pi - bound),
+      stop(math.pi - bound + approach),
+      stop(math.pi + bound - approach),
+      stop(math.pi + bound),
+      stop(math.pi + bound + reach),
+      1,
+    ],
+    TileMode.clamp,
+    0,
+    turn,
+    rotate.storage,
+  );
+}
+
+class _WheelClipper extends CustomClipper<Path> {
+  const _WheelClipper({
+    required this.center,
+    required this.outer,
+    required this.bound,
+  });
+  final Offset center;
+  final double outer;
+  final double bound;
+
+  @override
+  Path getClip(Size size) => _wheelClipPath(center, outer, bound);
+
+  @override
+  bool shouldReclip(_WheelClipper old) =>
+      old.center != center || old.outer != outer || old.bound != bound;
+}
+
+/// Shades whatever sits inside a slot (logos included) into its darkness.
+class _WheelSlotShadePainter extends CustomPainter {
+  _WheelSlotShadePainter({
+    required this.center,
+    required this.outer,
+    required this.innerRatio,
+    required this.bound,
+    required this.colors,
+  });
+  final Offset center;
+  final double outer;
+  final double innerRatio;
+  final double bound;
+  final NgColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inner = outer * innerRatio;
+    // Only the fan up to the back of each slot: the sweep is solid beyond it.
+    canvas.save();
+    canvas.clipPath(_wheelClipPath(center, outer, bound));
+    canvas.drawCircle(
+      center,
+      (outer + inner) / 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = outer - inner
+        ..shader = _wheelSlotShader(
+          center,
+          outer,
+          bound,
+          _wheelSlotColor(colors),
+        ),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_WheelSlotShadePainter old) =>
+      old.center != center ||
+      old.outer != outer ||
+      old.innerRatio != innerRatio ||
+      old.bound != bound ||
+      old.colors != colors;
+}
+
 class _RainbowPainter extends CustomPainter {
   _RainbowPainter({
     required this.position,
     required this.count,
-    required this.focus,
     required this.center,
     required this.outer,
+    required this.innerRatio,
     required this.colors,
     required this.committed,
-    required this.visibleRange,
+    required this.visibleHalf,
     required this.step,
     required this.labels,
     required this.textColor,
@@ -777,89 +942,285 @@ class _RainbowPainter extends CustomPainter {
 
   final double position;
   final int count;
-  final int focus;
   final Offset center;
   final double outer;
+  final double innerRatio;
   final NgColors colors;
   final int committed;
-  final double visibleRange;
+  final double visibleHalf;
   final double step;
   final List<String> labels;
   final Color textColor;
   final Color mutedTextColor;
-  double get _step => step;
-  bool get _labelled => labels.isNotEmpty;
-  double get innerRatio => _labelled ? 0.58 : 0.67;
+
+  /// Half the gap between neighbouring keys, their corner radius, how far the
+  /// raised rim sits inside the edge, and how tall a key stands.
+  static const _gap = 2.5;
+  static const _round = 4.0;
+  static const _rimInset = 3.0;
+  static const _depth = 5.0;
+  static const _raise = 2.5;
+
+  double get _inner => outer * innerRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < count; i++) {
-      var relative = i - position;
-      while (relative > count / 2) {
-        relative -= count;
-      }
-      while (relative < -count / 2) {
-        relative += count;
-      }
-      if (relative.abs() > visibleRange) continue;
-      final mid = -math.pi / 2 + relative * _step;
-      final start = mid - _step * 0.45;
-      final end = mid + _step * 0.45;
-      final path = Path()
-        ..addArc(
-          Rect.fromCircle(center: center, radius: outer),
-          start,
-          end - start,
-        )
-        ..arcTo(
-          Rect.fromCircle(center: center, radius: outer * innerRatio),
-          end,
-          start - end,
-          false,
-        )
-        ..close();
-      final active = i == focus;
-      final fill = i == committed
-          ? colors.accentSoft
-          : active
-          ? colors.surface3
-          : colors.surface2;
-      final opacity = math.max(0.25, 1 - relative.abs() * 0.25);
-      if (active) {
-        // Theme-colour glow: a soft blurred halo outside the wedge plus an
-        // inner accent wash, instead of a thin outline only.
-        canvas.drawPath(
-          path,
-          Paint()
-            ..color = colors.accentText.withValues(alpha: 0.55 * opacity)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 14),
-        );
-        canvas.drawPath(
-          path,
-          Paint()
-            ..color = colors.accentText.withValues(alpha: 0.30 * opacity)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-        );
-      }
-      canvas.drawPath(path, Paint()..color = fill.withValues(alpha: opacity));
-      if (active) {
-        canvas.drawPath(
-          path,
-          Paint()..color = colors.accentText.withValues(alpha: 0.14 * opacity),
-        );
-      }
+    if (count == 0) return;
+    final bound = visibleHalf * step;
+    final dark = _wheelDark(colors);
+    _paintSlot(canvas, 1, bound, dark);
+    _paintSlot(canvas, -1, bound, dark);
+
+    // Keys live in their own layer so the slot shade only ever darkens keys,
+    // never the sheet showing between them.
+    canvas.save();
+    canvas.clipPath(_wheelClipPath(center, outer, bound));
+    canvas.saveLayer(Offset.zero & size, Paint());
+    final range = visibleHalf + 0.5 + _wheelSlotReach(outer) / step;
+    final focusSlot = position.round();
+    final slots = [
+      for (
+        var k = (position - range).ceil();
+        k <= (position + range).floor();
+        k++
+      )
+        k,
+    ]..sort((a, b) => (b - position).abs().compareTo((a - position).abs()));
+    for (final k in slots) {
+      _paintKey(canvas, k % count, k - position, k == focusSlot, dark);
+    }
+    canvas.drawCircle(
+      center,
+      (outer + _inner) / 2,
+      Paint()
+        ..blendMode = BlendMode.srcATop
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = outer - _inner + 60
+        ..shader = _wheelSlotShader(
+          center,
+          outer,
+          bound,
+          _wheelSlotColor(colors),
+          approach: math.min(9 * math.pi / 180, bound * 0.5),
+        ),
+    );
+    canvas.restore();
+    canvas.restore();
+  }
+
+  /// A key outline whose sides stay parallel to its radial edges, [inset]
+  /// pixels inside the full wedge, so gaps and rims keep an even width.
+  Path _keyPath(double mid, double inset) {
+    final rOut = outer - inset + _gap;
+    final rIn = _inner + inset - _gap;
+    final dOut = math.asin(math.min(1, inset / rOut));
+    final dIn = math.asin(math.min(1, inset / rIn));
+    final half = step / 2;
+    return Path()
+      ..addArc(
+        Rect.fromCircle(center: center, radius: rOut),
+        mid - half + dOut,
+        2 * (half - dOut),
+      )
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: rIn),
+        mid + half - dIn,
+        -2 * (half - dIn),
+        false,
+      )
+      ..close();
+  }
+
+  /// Fill plus a round-joined stroke: the path grown by [round] with soft
+  /// corners.
+  void _solid(Canvas canvas, Path path, Paint paint, [double round = _round]) {
+    canvas.drawPath(path, paint..style = PaintingStyle.fill);
+    canvas.drawPath(
+      path,
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = round * 2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  /// A recessed slot at one end of the fan ([side] is 1 right, -1 left).
+  void _paintSlot(Canvas canvas, int side, double bound, bool dark) {
+    final r0 = _inner - 3;
+    final r1 = outer + 3;
+    double at(double t) => -math.pi / 2 + side * t;
+    Offset point(double r, double t) =>
+        center + Offset(math.cos(at(t)), math.sin(at(t))) * r;
+    final d0 = math.asin(_wheelSlotWidth / r0);
+    final d1 = math.asin(_wheelSlotWidth / r1);
+    final a = point(r0, bound);
+    final b = point(r1, bound);
+    final c = point(r0, bound + d0);
+    final path = Path()
+      ..moveTo(a.dx, a.dy)
+      ..lineTo(b.dx, b.dy)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: r1),
+        at(bound),
+        side * d1,
+        false,
+      )
+      ..lineTo(c.dx, c.dy)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: r0),
+        at(bound + d0),
+        -side * d0,
+        false,
+      )
+      ..close();
+    const round = 3.0;
+    // Light catching the lower lip, then the dark mouth, then the shadow the
+    // upper lip throws down into it.
+    _solid(
+      canvas,
+      path.shift(const Offset(0, 1.3)),
+      Paint()..color = Colors.white.withValues(alpha: dark ? 0.16 : 0.95),
+      round,
+    );
+    _solid(
+      canvas,
+      path.shift(const Offset(0, -0.8)),
+      Paint()..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.28),
+      round,
+    );
+    final slot = _wheelSlotColor(colors);
+    _solid(canvas, path, Paint()..color = slot, round);
+    final box = path.getBounds();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = ui.Gradient.linear(box.topCenter, box.bottomCenter, [
+          Colors.black.withValues(alpha: dark ? 0.75 : 0.4),
+          Colors.black.withValues(alpha: 0),
+        ]),
+    );
+  }
+
+  void _paintKey(
+    Canvas canvas,
+    int index,
+    double relative,
+    bool active,
+    bool dark,
+  ) {
+    final mid = -math.pi / 2 + relative * step;
+    final lift = Offset(0, active ? -_raise : 0);
+    final body = _keyPath(mid, _gap + _round);
+    final face = body.shift(lift);
+    final rim = _keyPath(mid, _gap + _round + _rimInset).shift(lift);
+
+    var base = index == committed
+        ? Color.alphaBlend(colors.accentSoft, colors.surface2)
+        : active
+        ? colors.surface3
+        : colors.surface2;
+    if (active) {
+      base = Color.alphaBlend(colors.accentText.withValues(alpha: 0.14), base);
+    }
+    // Dark surfaces sit within a shade of the sheet: lift the key off it.
+    if (dark) base = Color.lerp(base, Colors.white, 0.06)!;
+    // Keys further round the fan sit a little further from the light.
+    base = Color.lerp(
+      Color.alphaBlend(base, colors.sheet),
+      colors.sheet,
+      math.min(0.3, relative.abs() * 0.09),
+    )!;
+
+    // Cast shadow on the sheet.
+    canvas.drawPath(
+      body.shift(const Offset(0, _depth + 3)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _round * 2
+        ..strokeJoin = StrokeJoin.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawPath(
+      body.shift(const Offset(0, _depth + 3)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.22)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    if (active) {
+      // Theme-colour halo around the raised, focused key.
       canvas.drawPath(
-        path,
+        face,
         Paint()
+          ..color = colors.accentText.withValues(alpha: 0.6)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = active ? 1.4 : 0.7
-          ..color = (active ? colors.accentText : colors.stroke).withValues(
-            alpha: opacity,
-          ),
+          ..strokeWidth = _round * 2
+          ..strokeJoin = StrokeJoin.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
       );
-      if (i < labels.length && labels[i].isNotEmpty) {
-        _paintLabel(canvas, labels[i], mid, active, opacity);
-      }
+    }
+
+    // Side wall: the key's outline stacked from the sheet up to its face.
+    final wall = Color.lerp(base, Colors.black, dark ? 0.5 : 0.3)!;
+    final foot = Color.lerp(base, Colors.black, dark ? 0.72 : 0.45)!;
+    for (var dy = _depth; dy > lift.dy; dy -= 1) {
+      _solid(
+        canvas,
+        body.shift(Offset(0, dy)),
+        Paint()..color = dy == _depth ? foot : wall,
+      );
+    }
+
+    // Top edge catching the light, then the face one pixel lower.
+    _solid(
+      canvas,
+      face.shift(const Offset(0, -1)),
+      Paint()..color = Color.lerp(base, Colors.white, dark ? 0.42 : 0.9)!,
+    );
+    final box = face.getBounds().inflate(_round);
+    _solid(
+      canvas,
+      face,
+      Paint()
+        ..shader = ui.Gradient.linear(box.topCenter, box.bottomCenter, [
+          Color.lerp(base, Colors.white, dark ? 0.17 : 0.4)!,
+          Color.lerp(base, Colors.black, dark ? 0.08 : 0.06)!,
+        ]),
+    );
+
+    // Raised rim: shadow below-right, highlight above-left, then the line.
+    Paint line(Color color, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+    canvas.drawPath(
+      rim.shift(const Offset(0.7, 1.2)),
+      line(Colors.black.withValues(alpha: dark ? 0.6 : 0.2), 1.8),
+    );
+    canvas.drawPath(
+      rim.shift(const Offset(-0.5, -1)),
+      line(Colors.white.withValues(alpha: dark ? 0.26 : 0.95), 1.2),
+    );
+    if (active) {
+      canvas.drawPath(
+        rim,
+        line(colors.accentText.withValues(alpha: 0.7), 3)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+    }
+    canvas.drawPath(
+      rim,
+      line(
+        active
+            ? colors.accentText
+            : Color.lerp(base, dark ? Colors.white : Colors.black, 0.22)!,
+        1.4,
+      ),
+    );
+
+    if (index < labels.length && labels[index].isNotEmpty) {
+      _paintLabel(canvas, labels[index], mid, active, lift.dy);
     }
   }
 
@@ -868,19 +1229,25 @@ class _RainbowPainter extends CustomPainter {
     String label,
     double mid,
     bool active,
-    double opacity,
+    double dy,
   ) {
+    const opacity = 1.0;
     final parts = _splitLabel(label);
     final radius = outer * (1 + innerRatio) / 2;
     final centerPoint = Offset(
       center.dx + math.cos(mid) * radius,
-      center.dy + math.sin(mid) * radius,
+      center.dy + math.sin(mid) * radius + dy,
     );
-    final maxWidth = outer * 0.5;
+    // Stay inside the raised rim, however narrow the key.
+    final maxWidth = math.min(
+      outer * 0.5,
+      radius * step - 2 * (_gap + _round + _rimInset) - 8,
+    );
     final name = TextPainter(
       text: TextSpan(
         text: parts.$1,
         style: TextStyle(
+          fontFamily: NgType.family,
           color: (active ? textColor : mutedTextColor).withValues(
             alpha: opacity,
           ),
@@ -900,6 +1267,7 @@ class _RainbowPainter extends CustomPainter {
             text: TextSpan(
               text: parts.$2,
               style: TextStyle(
+                fontFamily: NgType.family,
                 color: mutedTextColor.withValues(alpha: opacity),
                 fontSize: 9.5,
                 height: 1.1,
@@ -941,9 +1309,12 @@ class _RainbowPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RainbowPainter old) =>
       old.position != position ||
-      old.focus != focus ||
+      old.count != count ||
+      old.center != center ||
+      old.outer != outer ||
+      old.innerRatio != innerRatio ||
       old.committed != committed ||
-      old.visibleRange != visibleRange ||
+      old.visibleHalf != visibleHalf ||
       old.step != step ||
       old.labels != labels ||
       old.textColor != textColor ||

@@ -37,74 +37,90 @@ SavedConnection _connection() => SavedConnection(
 const _longProviderName = 'Claude Subscription DirectSDK (Experimental)';
 const _longModel = 'claude-sonnet-4-5-with-a-very-long-model-name-for-wrapping';
 
-List<Map<String, Object>> _providerRows(int count, {bool longNames = false}) =>
-    [
-      {
-        'slug': 'anthropic',
-        'name': longNames ? _longProviderName : 'Anthropic',
-        'models': [
-          if (longNames) _longModel,
-          'claude-sonnet-4-5',
-          'claude-opus-4-5',
-          'claude-haiku-4-5',
-        ],
-        'is_current': true,
-        'authenticated': true,
-      },
-      {
-        'slug': 'openai',
-        'name': 'OpenAI',
-        'models': ['gpt-5.2', 'gpt-5.2-codex'],
-        'is_current': true,
-        'authenticated': true,
-      },
-      {
-        'slug': 'nous',
-        'name': 'Nous Portal',
-        'models': ['hermes-4-405b'],
-        'is_current': true,
-        'authenticated': true,
-      },
-      for (var i = 3; i < count; i++)
-        {
-          'slug': 'custom-$i',
-          'name': 'Custom $i',
-          'models': ['model-$i'],
-          'is_current': true,
-          'authenticated': true,
-        },
-    ];
+const _extraModels = ['claude-opus-4-1', 'claude-sonnet-4', 'claude-haiku-3-5'];
 
-MockClient _client(int count, {bool longNames = false}) =>
-    MockClient((request) async {
-      if (request.url.path.endsWith('/model/options')) {
-        return http.Response(
-          jsonEncode({'providers': _providerRows(count, longNames: longNames)}),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }
-      if (request.url.path.endsWith('/openapi.json')) {
-        return http.Response(currentDashboardOpenApi, 200);
-      }
-      return http.Response(
-        '{}',
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    });
+List<Map<String, Object>> _providerRows(
+  int count, {
+  bool longNames = false,
+  bool manyModels = false,
+}) => [
+  {
+    'slug': 'anthropic',
+    'name': longNames ? _longProviderName : 'Anthropic',
+    'models': [
+      if (longNames) _longModel,
+      'claude-sonnet-4-5',
+      'claude-opus-4-5',
+      'claude-haiku-4-5',
+      if (manyModels) ..._extraModels,
+    ],
+    'is_current': true,
+    'authenticated': true,
+  },
+  {
+    'slug': 'openai',
+    'name': 'OpenAI',
+    'models': ['gpt-5.2', 'gpt-5.2-codex'],
+    'is_current': true,
+    'authenticated': true,
+  },
+  {
+    'slug': 'nous',
+    'name': 'Nous Portal',
+    'models': ['hermes-4-405b'],
+    'is_current': true,
+    'authenticated': true,
+  },
+  for (var i = 3; i < count; i++)
+    {
+      'slug': 'custom-$i',
+      'name': 'Custom $i',
+      'models': ['model-$i'],
+      'is_current': true,
+      'authenticated': true,
+    },
+];
+
+MockClient _client(
+  int count, {
+  bool longNames = false,
+  bool manyModels = false,
+}) => MockClient((request) async {
+  if (request.url.path.endsWith('/model/options')) {
+    return http.Response(
+      jsonEncode({
+        'providers': _providerRows(
+          count,
+          longNames: longNames,
+          manyModels: manyModels,
+        ),
+      }),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+  }
+  if (request.url.path.endsWith('/openapi.json')) {
+    return http.Response(currentDashboardOpenApi, 200);
+  }
+  return http.Response(
+    '{}',
+    200,
+    headers: {'content-type': 'application/json'},
+  );
+});
 
 Widget _app({
   required NgChatController chat,
   required NextGenGateway gateway,
   required ConnectionManager connections,
   Widget? home,
+  Brightness brightness = Brightness.dark,
 }) => RepaintBoundary(
   key: const ValueKey('wheel-preview-root'),
   child: MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
+    theme: nextGenTheme(brightness, NextGenLook.instance),
     home: NgScope(
       connManager: connections,
       gateway: gateway,
@@ -156,11 +172,17 @@ _openWheel(
   WidgetTester tester, {
   int providers = 3,
   bool longNames = false,
+  bool manyModels = false,
+  Brightness brightness = Brightness.dark,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(780, 1688);
   addTearDown(tester.view.reset);
-  final client = _client(providers, longNames: longNames);
+  final client = _client(
+    providers,
+    longNames: longNames,
+    manyModels: manyModels,
+  );
   final dashboard = DashboardClient(
     host: '10.0.0.5',
     proxied: true,
@@ -170,7 +192,12 @@ _openWheel(
   final prefs = await SharedPreferences.getInstance();
   final chat = NgChatController(gateway);
   await tester.pumpWidget(
-    _app(chat: chat, gateway: gateway, connections: ConnectionManager(prefs)),
+    _app(
+      chat: chat,
+      gateway: gateway,
+      connections: ConnectionManager(prefs),
+      brightness: brightness,
+    ),
   );
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(find.byKey(const ValueKey('ng-model-picker')));
@@ -310,6 +337,107 @@ void main() {
       NextGenPreferences.recentModels(await SharedPreferences.getInstance()),
       contains('openai/gpt-5.2-codex'),
     );
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('a provider with five or more models shows five wedges', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester, manyModels: true);
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-provider-anthropic')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    await _capture(tester, 'models-five');
+    // Six models: the focused one, two either side, and one under the slot.
+    for (final model in [
+      'claude-sonnet-4-5',
+      'claude-opus-4-5',
+      'claude-haiku-4-5',
+      'claude-sonnet-4',
+      'claude-haiku-3-5',
+    ]) {
+      expect(
+        find.byKey(ValueKey('ng-wheel-model-anthropic-$model')),
+        findsOneWidget,
+        reason: model,
+      );
+    }
+    expect(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-claude-opus-4-1')),
+      findsNothing,
+    );
+
+    // The outermost wedge is a real target: tapping it selects that model.
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-claude-haiku-4-5')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    expect(opened.chat.model, 'claude-haiku-4-5');
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('a provider with fewer than five models keeps three wedges', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester, longNames: true);
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-provider-anthropic')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    // Four models: three on show, the fourth waiting in the slot.
+    expect(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-claude-opus-4-5')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-claude-sonnet-4-5')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-claude-haiku-4-5')),
+      findsOneWidget,
+    );
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('wedges slide into the slot instead of vanishing mid-air', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester, providers: 12);
+    final stage = find.byKey(const ValueKey('ng-wheel-stage'));
+    final gesture = await tester.startGesture(tester.getCenter(stage));
+    await gesture.moveBy(const Offset(-30, 0));
+    await gesture.moveBy(const Offset(-25, 0));
+    await tester.pump();
+    await _capture(tester, 'providers-sliding');
+    expect(tester.takeException(), isNull);
+    await gesture.up();
+    await _frames(tester, 30);
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('keys and slots paint cleanly in the light theme', (
+    tester,
+  ) async {
+    NextGenLook.instance.themeMode = ThemeMode.light;
+    final opened = await _openWheel(
+      tester,
+      providers: 12,
+      manyModels: true,
+      brightness: Brightness.light,
+    );
+    await _capture(tester, 'providers-light');
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-provider-anthropic')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    await _capture(tester, 'models-five-light');
+    expect(tester.takeException(), isNull);
     await _dispose(tester, opened);
   });
 
