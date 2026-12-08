@@ -1046,7 +1046,7 @@ void main() {
 
         final installRes = await platform.install();
         expect(installRes.ok, isTrue);
-        await platform.refreshInstall(checkForUpdate: true);
+        await platform.refreshInstall(lookUpLatestHermes: true);
         expect(platform.snapshot.version, '0.19.0');
         expect(platform.snapshot.updateAvailable, isTrue);
 

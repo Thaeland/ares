@@ -135,7 +135,7 @@ abstract interface class DesktopLocalHermesService implements Listenable {
   /// The managed Hermes's local-models API; null unless it is running.
   LocalModelsApi? get localModels;
 
-  Future<void> refreshInstall({bool checkForUpdate = false});
+  Future<void> refreshInstall({bool lookUpLatestHermes = false});
   Future<HermesInstallResult> install();
   Future<void> cancelInstall();
 }
@@ -357,10 +357,10 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
   }
 
   @override
-  Future<void> refreshInstall({bool checkForUpdate = false}) async {
+  Future<void> refreshInstall({bool lookUpLatestHermes = false}) async {
     await _ensureLoaded();
     await _reloadRecord();
-    if (checkForUpdate && _record != null) {
+    if (lookUpLatestHermes && _record != null) {
       final latest = await _latestVersion();
       if (latest != null) {
         _setSnapshot(_snapshot.copyWith(latestVersion: latest));
