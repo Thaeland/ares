@@ -346,7 +346,12 @@ class NgRaisedKey extends StatefulWidget {
     this.depth = 4,
     this.ink = false,
     this.accentRim = false,
+    this.accentGlow = false,
   });
+
+  /// Light the key with a soft halo of the theme accent instead of a hard
+  /// rim line: around its edge and along the embossed rim.
+  final bool accentGlow;
 
   /// Near-black face on dark themes, for keys that sit on a dark surface.
   final bool ink;
@@ -402,6 +407,7 @@ class _NgRaisedKeyState extends State<NgRaisedKey> {
               focused: _focus,
               ink: widget.ink,
               accentRim: widget.accentRim,
+              accentGlow: widget.accentGlow,
             ),
             child: Padding(
               padding: widget.padding.add(
@@ -430,8 +436,10 @@ class _RaisedKeyPainter extends CustomPainter {
     required this.focused,
     required this.ink,
     required this.accentRim,
+    required this.accentGlow,
   });
 
+  final bool accentGlow;
   final bool ink;
   final bool accentRim;
   final NgColors colors;
@@ -463,6 +471,15 @@ class _RaisedKeyPainter extends CustomPainter {
         ..color = look.castShadow
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + 3 * lift),
     );
+    if (accentGlow) {
+      // The halo dims a little as the key sinks.
+      canvas.drawRRect(
+        body.inflate(1),
+        Paint()
+          ..color = colors.accentText.withValues(alpha: 0.5 - 0.15 * press)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 7),
+      );
+    }
     canvas.drawRRect(body, Paint()..color = look.foot);
     canvas.drawRRect(
       RRect.fromLTRBR(0, top, size.width, size.height - 1, r),
@@ -497,6 +514,15 @@ class _RaisedKeyPainter extends CustomPainter {
       rim.shift(const Offset(-0.4, -0.8)),
       line(look.rimLight, 1.1),
     );
+    if (accentGlow && !focused) {
+      // No drawn line: the rim is only its own soft light.
+      canvas.drawRRect(
+        rim,
+        line(colors.accentText.withValues(alpha: 0.55), 2.5)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+      );
+      return;
+    }
     if (focused || accentRim) {
       canvas.drawRRect(
         rim,
@@ -526,7 +552,8 @@ class _RaisedKeyPainter extends CustomPainter {
       old.lit != lit ||
       old.focused != focused ||
       old.ink != ink ||
-      old.accentRim != accentRim;
+      old.accentRim != accentRim ||
+      old.accentGlow != accentGlow;
 }
 
 /// Primary full-width button.

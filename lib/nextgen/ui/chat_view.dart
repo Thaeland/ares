@@ -3953,7 +3953,7 @@ class _NgChatViewState extends State<NgChatView>
                           radius: 10,
                           depth: 3,
                           ink: true,
-                          accentRim: true,
+                          accentGlow: true,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
                             vertical: 6,
