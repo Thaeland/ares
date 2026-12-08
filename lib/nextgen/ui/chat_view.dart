@@ -3948,16 +3948,8 @@ class _NgChatViewState extends State<NgChatView>
                     Expanded(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: NgRaisedKey(
+                        child: NgGlassPill(
                           key: const ValueKey('ng-model-picker'),
-                          radius: 10,
-                          depth: 3,
-                          ink: true,
-                          accentGlow: true,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
                           onTap: () => showNgModelSheet(context, chat),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
