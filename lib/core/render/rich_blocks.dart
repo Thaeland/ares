@@ -373,11 +373,16 @@ class SandboxDocument {
     required this.text,
     required this.controls,
     required this.droppedActiveContent,
+    required this.renderHtml,
   });
 
   final String text;
   final List<SandboxControl> controls;
   final bool droppedActiveContent;
+
+  /// The same document rendered for a sandboxed WebView: inline styles and
+  /// scripts are kept, external frames, addresses and handlers are not.
+  final String renderHtml;
 }
 
 const _droppedTags = {
@@ -445,7 +450,136 @@ SandboxDocument? parseSandboxedHtml(String source) {
     text: text.toString().replaceAll(RegExp(r'\n{3,}'), '\n\n').trim(),
     controls: controls,
     droppedActiveContent: dropped,
+    renderHtml: _buildRenderHtml(document),
   );
+}
+
+const _renderDroppedTags = {
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'link',
+  'base',
+  'portal',
+};
+
+final String _widgetCsp = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "script-src 'unsafe-inline'",
+  'img-src data:',
+  'font-src data:',
+  "connect-src 'none'",
+  'media-src data:',
+  "object-src 'none'",
+  "frame-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "manifest-src 'none'",
+].join('; ');
+
+/// Strips the few CSS constructs that can load another origin or run code.
+String _sanitizeCss(String css) {
+  var out = css;
+  out = out.replaceAll(RegExp(r'@import[^;]*;', caseSensitive: false), '');
+  out = out.replaceAll(
+    RegExp(r'expression\s*\(', caseSensitive: false),
+    'blocked(',
+  );
+  out = out.replaceAll(
+    RegExp(r'-moz-binding\s*:[^;]*;', caseSensitive: false),
+    '',
+  );
+  out = out.replaceAll(
+    RegExp(r'behavior\s*:\s*[^;]*;', caseSensitive: false),
+    '',
+  );
+  out = out.replaceAll(
+    RegExp(r'url\(\s*(?!data:)[^)]*\)', caseSensitive: false),
+    'none',
+  );
+  return out.replaceAll(
+    RegExp(r'javascript:', caseSensitive: false),
+    'blocked:',
+  );
+}
+
+bool _isDataUrl(String value) => value.trim().toLowerCase().startsWith('data:');
+
+String _escapeHtml(String value) => value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+/// Sanitises the document for a real WebView. Unlike [walk], inline scripts
+/// and styles are kept: the mockup's own script populates the preview. The
+/// CSP below still gives it an isolated document with no network or app
+/// access, and every external frame, address, handler and inline event is
+/// removed.
+void _sanitizeRenderElement(dom.Element element) {
+  final name = element.localName?.toLowerCase() ?? '';
+  if (_renderDroppedTags.contains(name)) {
+    element.remove();
+    return;
+  }
+  if (name == 'meta') {
+    final charset = element.attributes['charset'];
+    final viewport = element.attributes['name']?.toLowerCase() == 'viewport';
+    if (charset != 'utf-8' && !viewport) element.remove();
+    return;
+  }
+  if (name == 'script' && element.attributes.containsKey('src')) {
+    element.remove();
+    return;
+  }
+  if (name == 'style') {
+    element.text = _sanitizeCss(element.text);
+  }
+  for (final entry in element.attributes.entries.toList()) {
+    final key = entry.key.toString().toLowerCase();
+    final value = entry.value;
+    if (key == 'style') {
+      element.attributes[entry.key] = _sanitizeCss(value);
+      continue;
+    }
+    final drop =
+        key.startsWith('on') ||
+        key == 'href' ||
+        key == 'formaction' ||
+        key == 'srcdoc' ||
+        key == 'xlink:href' ||
+        key == 'srcset' ||
+        key == 'imagesrcset' ||
+        (key == 'poster' && !_isDataUrl(value)) ||
+        (key == 'src' && !_isDataUrl(value));
+    if (drop) element.attributes.remove(entry.key);
+  }
+  if (element.attributes.containsKey('data-hermes-send')) {
+    element.remove();
+    return;
+  }
+  for (final child in element.nodes.toList()) {
+    if (child is dom.Element) _sanitizeRenderElement(child);
+  }
+}
+
+String _buildRenderHtml(dom.Document document) {
+  final root = document.documentElement;
+  final head = document.head;
+  if (root == null || head == null) {
+    final fallback = document.text ?? '';
+    return '<!doctype html><html><head><meta charset="utf-8">'
+        '<meta http-equiv="Content-Security-Policy" content="$_widgetCsp">'
+        '</head><body><p>${_escapeHtml(fallback)}</p></body></html>';
+  }
+  _sanitizeRenderElement(root);
+  final csp = dom.Element.tag('meta')
+    ..attributes['http-equiv'] = 'Content-Security-Policy'
+    ..attributes['content'] = _widgetCsp;
+  head.nodes.insert(0, csp);
+  return '<!doctype html>${root.outerHtml}';
 }
 
 bool htmlFilePath(String path) {

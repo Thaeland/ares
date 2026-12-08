@@ -81,6 +81,7 @@ dependencies:
   cryptography: ^2.7.0
   xterm: 4.0.0
   dartssh2: 4.1.0
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:

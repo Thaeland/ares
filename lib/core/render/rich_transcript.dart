@@ -11,6 +11,7 @@ import 'plugin_slots.dart';
 import 'render_contract.dart';
 import 'render_scope.dart';
 import 'rich_blocks.dart';
+import 'sandbox_webview.dart';
 
 /// An HTML widget file as the gateway returned it.
 class WidgetHtmlSource {
@@ -840,10 +841,20 @@ class _HtmlBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final preview =
+        SandboxWebView.platformSupported && document.renderHtml.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (document.droppedActiveContent)
+        if (preview) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              height: 360,
+              child: SandboxWebView(html: document.renderHtml, height: 360),
+            ),
+          ),
+        ] else if (document.droppedActiveContent)
           Text(context.sharedL10n.render_active_content_removed),
         Text(document.text),
       ],
@@ -960,6 +971,10 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
   Widget build(BuildContext context) {
     final l = context.sharedL10n;
     final document = _document;
+    final preview =
+        document != null &&
+        SandboxWebView.platformSupported &&
+        document.renderHtml.isNotEmpty;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
@@ -967,8 +982,32 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.render_widget_file(widget.file)),
-            Text(l.render_widget_runs_as_text),
+            Row(
+              children: [
+                Expanded(child: Text(l.render_widget_file(widget.file))),
+                if (preview)
+                  IconButton(
+                    tooltip: l.render_widget_file(widget.file),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    onPressed: () => _openPreview(context, document.renderHtml),
+                  ),
+              ],
+            ),
+            if (!_loaded)
+              Text(l.render_widget_runs_as_text)
+            else if (preview) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  height: 380,
+                  child: SandboxWebView(html: document.renderHtml, height: 380),
+                ),
+              ),
+            ] else if (document != null) ...[
+              Text(l.render_widget_runs_as_text),
+              if (document.droppedActiveContent)
+                Text(l.render_active_content_removed),
+            ],
             if (!_loaded)
               TextButton(onPressed: _load, child: Text(l.render_load_widget))
             else if (_missing)
@@ -979,8 +1018,6 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
                   l.render_widget_file_truncated,
                   key: const Key('widget-file-truncated'),
                 ),
-              if (document.droppedActiveContent)
-                Text(l.render_active_content_removed),
               Text(document.text),
               for (final control in document.controls)
                 TextButton(
@@ -992,6 +1029,23 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
             ],
             if (_status case final status?) Text(_statusText(l, status)),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _openPreview(BuildContext context, String html) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(routeContext).pop(),
+            ),
+            title: Text(widget.file),
+          ),
+          body: SandboxWebView(html: html),
         ),
       ),
     );
