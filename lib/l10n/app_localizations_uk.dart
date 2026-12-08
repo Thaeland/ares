@@ -16034,6 +16034,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Після кожного оновлення Ares тепер показує, що змінилося.';
 
   @override
+  String get whats_new_511_links =>
+      'Посилання на файли у відповідях тепер відкриваються в Ares, а не вимагають іншу програму. Посилання на пошту й телефон теж відкриваються.';
+
+  @override
   String get whats_new_510_nextgen =>
       'Тепер Ares скрізь використовує інтерфейс NextGen. Класичний режим вилучено.';
 

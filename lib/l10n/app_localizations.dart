@@ -25944,6 +25944,12 @@ abstract class AppLocalizations {
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
 
+  /// No description provided for @whats_new_511_links.
+  ///
+  /// In en, this message translates to:
+  /// **'File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.'**
+  String get whats_new_511_links;
+
   /// No description provided for @whats_new_510_nextgen.
   ///
   /// In en, this message translates to:

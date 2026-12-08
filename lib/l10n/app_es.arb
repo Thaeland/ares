@@ -7385,6 +7385,7 @@
   "whats_new_dismiss": "Entendido",
   "whats_new_501_sidebar": "El gesto de volver desde el borde izquierdo ahora abre la barra lateral y la mantiene abierta.",
   "whats_new_501_popup": "Después de cada actualización, Ares te muestra qué ha cambiado.",
+  "whats_new_511_links": "Los enlaces a archivos en las respuestas ahora se abren dentro de Ares en lugar de pedir otra aplicación. Los enlaces de correo y de teléfono también se abren.",
   "whats_new_510_nextgen": "Ares ahora usa la interfaz NextGen en todas partes. Se ha eliminado el modo clásico.",
   "whats_new_510_picker": "Nueva rueda de modelos: gira hasta un proveedor, tócalo y elige un modelo. Atrás vuelve a los proveedores.",
   "whats_new_510_slider": "El control de esfuerzo de razonamiento es más alto y muestra un cielo estrellado animado que se acelera al aumentar el esfuerzo.",

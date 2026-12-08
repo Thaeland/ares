@@ -15112,6 +15112,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
+  String get whats_new_511_links =>
+      '回复中的文件链接现在会在 Ares 内打开，不再要求使用其他应用。电子邮件和电话链接也可以打开。';
+
+  @override
   String get whats_new_510_nextgen => 'Ares 现在在所有平台上使用 NextGen 界面。经典模式已移除。';
 
   @override
@@ -31028,6 +31032,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
+
+  @override
+  String get whats_new_511_links =>
+      '回复中的文件链接现在会在 Ares 内打开，不再要求使用其他应用。电子邮件和电话链接也可以打开。';
 
   @override
   String get whats_new_510_nextgen => 'Ares 现在在所有平台上使用 NextGen 界面。经典模式已移除。';
@@ -46954,6 +46962,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
+
+  @override
+  String get whats_new_511_links =>
+      '回覆中的檔案連結現在會在 Ares 內開啟，不再要求使用其他應用程式。電子郵件和電話連結也可以開啟。';
 
   @override
   String get whats_new_510_nextgen => 'Ares 現在在所有平台上使用 NextGen 介面。經典模式已移除。';

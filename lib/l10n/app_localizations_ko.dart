@@ -15418,6 +15418,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_501_popup => '이제 업데이트할 때마다 변경된 내용을 보여 줍니다.';
 
   @override
+  String get whats_new_511_links =>
+      '답변의 파일 링크가 이제 다른 앱을 요구하지 않고 Ares 안에서 열립니다. 이메일 및 전화 링크도 열립니다.';
+
+  @override
   String get whats_new_510_nextgen =>
       '이제 Ares는 모든 곳에서 NextGen 인터페이스를 사용합니다. 클래식 모드는 제거되었습니다.';
 
