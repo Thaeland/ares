@@ -301,7 +301,7 @@ class _FakeDesktopPlatform extends ChangeNotifier
   );
 
   @override
-  Future<void> refreshInstall({bool checkForUpdate = false}) async {}
+  Future<void> refreshInstall({bool lookUpLatestHermes = false}) async {}
 
   @override
   Future<HermesInstallResult> install() async {

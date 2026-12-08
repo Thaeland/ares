@@ -79,7 +79,7 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
   void initState() {
     super.initState();
     widget.service.addListener(_onServiceChanged);
-    unawaited(widget.service.refreshInstall(checkForUpdate: true));
+    unawaited(widget.service.refreshInstall(lookUpLatestHermes: true));
     _syncApiBinding();
   }
 
