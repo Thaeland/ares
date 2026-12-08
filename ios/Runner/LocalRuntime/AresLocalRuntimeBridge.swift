@@ -340,8 +340,37 @@ final class AresLocalRuntimeBridge {
     if let raw = ProcessInfo.processInfo.environment["ARES_LLAMA_GPU_LAYERS"], let val = Int(raw) {
       return val
     }
-    // Offload all layers to Metal by default (Apple Silicon Simulator and iOS device both support Metal).
+    #if targetEnvironment(simulator)
+    // iOS Simulator's emulated Metal layer exhibits Q8_0 logit degeneration;
+    // default to CPU + Accelerate in Simulator and full Metal offload on device.
+    return 0
+    #else
     return -1
+    #endif
+  }
+
+  func runSelftest() -> [String: Any] {
+    callPythonJSON(
+      module: "ares_local_runtime.ios_entrypoint",
+      function: "selftest_json",
+      payload: ["llama_library_path": llamaLibraryPath()]
+    )
+  }
+
+  func pythonRuntimeStatus() -> [String: Any] {
+    callPythonJSON(
+      module: "ares_local_runtime.ios_entrypoint",
+      function: "get_runtime_status_json",
+      payload: [:]
+    )
+  }
+
+  func llamaModelInfo() -> [String: Any] {
+    callPythonJSON(
+      module: "ares_local_runtime.ios_entrypoint",
+      function: "llama_model_info_json",
+      payload: [:]
+    )
   }
 
   private func callPythonJSON(module: String, function: String, payload: [String: Any]) -> [String: Any] {

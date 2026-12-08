@@ -119,9 +119,9 @@
         "filename": "jiter-0.17.0-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
         "bytes": 271418,
         "sha256": "4e03bcf3b7e27efb4a9af40abde1daae49d94f599608e5aa31738de60e7c0b94",
-        "origin": "built-locally-from-sdist",
-        "source_url": "https://files.pythonhosted.org/packages/9c/1f/8176d92e001f86505424b41664032ae26a882bc9ca41a32c803f373f9195/jiter-0.17.0.tar.gz",
-        "source_sha256": "03e432f226a453851079fb84cd17c6da9991eab723e28d716f14ae3d906e0c12",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/jiter/0.17.0/",
+        "source_sha256": "4e03bcf3b7e27efb4a9af40abde1daae49d94f599608e5aa31738de60e7c0b94",
         "license": "MIT",
         "extensions": [
           "jiter/jiter.cpython-314-iphonesimulator.so"
@@ -160,14 +160,14 @@
         "package": "psutil",
         "version": "8.0.0",
         "filename": "psutil-8.0.0-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
-        "bytes": 105165,
-        "sha256": "5039cbbe34d10f27015c20ccf0c4744918f75a650bbeffb2d69a36ef7fd241bb",
-        "origin": "pypi-pep730",
-        "source_url": "https://pypi.org/project/psutil/8.0.0/",
-        "source_sha256": "5039cbbe34d10f27015c20ccf0c4744918f75a650bbeffb2d69a36ef7fd241bb",
+        "bytes": 105904,
+        "sha256": "e4970fc7118ca22bf54465057ba43e1e70e635fba7d6847767a7076bd717712e",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://codeload.github.com/giampaolo/psutil/tar.gz/380bd2b59c67b0e1b04bbf3a90b11744f4f96644",
+        "source_sha256": "81edb4d4fc8eed2fbaedaf776061104edf9c902722c59628b0149c0712c1ddc8",
         "license": "BSD-3-Clause",
         "extensions": [
-          "psutil/_psutil_ios.cpython-314-iphonesimulator.so"
+          "psutil/_psutil.cpython-314-iphonesimulator.so"
         ]
       },
       {
@@ -176,9 +176,9 @@
         "filename": "pydantic_core-2.50.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
         "bytes": 1961584,
         "sha256": "e8194a3976ffd4c8cfa6fda169326df25a0ebd2c1d11ede2ecda06a29531b070",
-        "origin": "built-locally-from-sdist",
-        "source_url": "https://files.pythonhosted.org/packages/a6/24/af4ec4be49fbc810f35b0bdcacc3d433b56bbfa469fd3bfd4ae116cd9bf1/pydantic_core-2.50.1.tar.gz",
-        "source_sha256": "e50d7b94baac6c7d09927fa5ca5800a0c7ee5015c7fcff65beb3a1931b5a6e09",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/pydantic-core/2.50.1/",
+        "source_sha256": "e8194a3976ffd4c8cfa6fda169326df25a0ebd2c1d11ede2ecda06a29531b070",
         "license": "MIT",
         "extensions": [
           "pydantic_core/_pydantic_core.cpython-314-iphonesimulator.so"
@@ -190,9 +190,9 @@
         "filename": "rpds_py-2026.9.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
         "bytes": 332245,
         "sha256": "64cd5d6a54e01cae8d8ae1f4f7b082b181a2b3574acd32c427e6301c811f3443",
-        "origin": "built-locally-from-sdist",
-        "source_url": "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz",
-        "source_sha256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/rpds-py/2026.9.1/",
+        "source_sha256": "64cd5d6a54e01cae8d8ae1f4f7b082b181a2b3574acd32c427e6301c811f3443",
         "license": "MIT",
         "extensions": [
           "rpds/rpds.cpython-314-iphonesimulator.so"
@@ -266,9 +266,9 @@
         "filename": "jiter-0.17.0-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
         "bytes": 266151,
         "sha256": "e547b4ff64e6f537164c869cb749e10be102f26ee627b72d5545de86fdd6d764",
-        "origin": "built-locally-from-sdist",
-        "source_url": "https://files.pythonhosted.org/packages/9c/1f/8176d92e001f86505424b41664032ae26a882bc9ca41a32c803f373f9195/jiter-0.17.0.tar.gz",
-        "source_sha256": "03e432f226a453851079fb84cd17c6da9991eab723e28d716f14ae3d906e0c12",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/jiter/0.17.0/",
+        "source_sha256": "e547b4ff64e6f537164c869cb749e10be102f26ee627b72d5545de86fdd6d764",
         "license": "MIT",
         "extensions": [
           "jiter/jiter.cpython-314-iphoneos.so"
@@ -307,14 +307,14 @@
         "package": "psutil",
         "version": "8.0.0",
         "filename": "psutil-8.0.0-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
-        "bytes": 104932,
-        "sha256": "5c2aa744b3b092fb757cfb58a044da479359896d09f23f7f862261c7adb1dca4",
-        "origin": "pypi-pep730",
-        "source_url": "https://pypi.org/project/psutil/8.0.0/",
-        "source_sha256": "5c2aa744b3b092fb757cfb58a044da479359896d09f23f7f862261c7adb1dca4",
+        "bytes": 105628,
+        "sha256": "62a1584c49f5fa768dc12db1b4286410e4d1c7f2e6467698873137d5a1ba6ad4",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://codeload.github.com/giampaolo/psutil/tar.gz/380bd2b59c67b0e1b04bbf3a90b11744f4f96644",
+        "source_sha256": "81edb4d4fc8eed2fbaedaf776061104edf9c902722c59628b0149c0712c1ddc8",
         "license": "BSD-3-Clause",
         "extensions": [
-          "psutil/_psutil_ios.cpython-314-iphoneos.so"
+          "psutil/_psutil.cpython-314-iphoneos.so"
         ]
       },
       {
@@ -323,9 +323,9 @@
         "filename": "pydantic_core-2.50.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
         "bytes": 1928225,
         "sha256": "1eda1e4190f46ad0735ea5789219675566f7e03676cbb4ce68017d30912e8ce6",
-        "origin": "built-locally-from-sdist",
-        "source_url": "https://files.pythonhosted.org/packages/a6/24/af4ec4be49fbc810f35b0bdcacc3d433b56bbfa469fd3bfd4ae116cd9bf1/pydantic_core-2.50.1.tar.gz",
-        "source_sha256": "e50d7b94baac6c7d09927fa5ca5800a0c7ee5015c7fcff65beb3a1931b5a6e09",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/pydantic-core/2.50.1/",
+        "source_sha256": "1eda1e4190f46ad0735ea5789219675566f7e03676cbb4ce68017d30912e8ce6",
         "license": "MIT",
         "extensions": [
           "pydantic_core/_pydantic_core.cpython-314-iphoneos.so"
@@ -337,9 +337,9 @@
         "filename": "rpds_py-2026.9.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
         "bytes": 324599,
         "sha256": "9285072d93354328720976e1042596af991c75f9d49f07706842c4b40391985e",
-        "origin": "built-locally-from-sdist",
-        "source_url": "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz",
-        "source_sha256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/rpds-py/2026.9.1/",
+        "source_sha256": "9285072d93354328720976e1042596af991c75f9d49f07706842c4b40391985e",
         "license": "MIT",
         "extensions": [
           "rpds/rpds.cpython-314-iphoneos.so"

@@ -147,7 +147,7 @@ propcache==0.5.4 \
     --hash=sha256:62c60aec739ed00124573cce1178138fd690c7676352d67a37328c1cf51d7468
 # psutil-8.0.0-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl
 psutil==8.0.0 \
-    --hash=sha256:5039cbbe34d10f27015c20ccf0c4744918f75a650bbeffb2d69a36ef7fd241bb
+    --hash=sha256:e4970fc7118ca22bf54465057ba43e1e70e635fba7d6847767a7076bd717712e
 # ptyprocess-0.7.0-py2.py3-none-any.whl
 ptyprocess==0.7.0 \
     --hash=sha256:4b41f3967fce3af57cc7e94b888626c18bf37a083e3651ca8feeb66d492fef35

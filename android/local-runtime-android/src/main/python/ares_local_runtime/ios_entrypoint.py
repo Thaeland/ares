@@ -81,6 +81,19 @@ def get_runtime_status_json(payload_json: str = "{}") -> str:
     return runtime_service.get_runtime_status()
 
 
+def llama_model_info_json(payload_json: str = "{}") -> str:
+    _parse_args(payload_json)
+    with runtime_service._RUNTIME_LOCK:
+        backend = runtime_service._RUNTIME_STATE.get("backend")
+        llama_srv = runtime_service._RUNTIME_STATE.get("llama_srv")
+        if backend is None:
+            return json.dumps({"ok": True, "loaded": False})
+        info = dict(backend.model_info())
+        if llama_srv is not None and getattr(llama_srv, "last_generation_stats", None):
+            info["last_generation_stats"] = dict(llama_srv.last_generation_stats)
+        return json.dumps(info)
+
+
 def selftest_json(payload_json: str = "{}") -> str:
     """In-process capability probe (zero network calls, no secrets)."""
     args = _parse_args(payload_json)
@@ -88,7 +101,8 @@ def selftest_json(payload_json: str = "{}") -> str:
     modules_ok: dict[str, bool] = {}
     module_errors: dict[str, str] = {}
     for mod in ("pydantic_core", "pydantic", "jiter", "openai", "fastapi", "uvicorn", "starlette",
-                "aiohttp", "markupsafe", "charset_normalizer", "psutil", "ruamel.yaml", "certifi"):
+                "aiohttp", "markupsafe", "charset_normalizer", "multidict", "psutil",
+                "cffi", "cryptography", "rpds", "ruamel.yaml", "certifi"):
         try:
             __import__(mod)
             modules_ok[mod] = True

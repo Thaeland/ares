@@ -150,23 +150,72 @@ static PyObject *ios_net_if_addrs(PyObject *self, PyObject *args) {
     return list;
 }
 
+static PyObject *ios_check_pid_range(PyObject *self, PyObject *args) {
+    (void)self;
+    long long pid = 0;
+    if (!PyArg_ParseTuple(args, "L", &pid)) {
+        return NULL;
+    }
+    if (pid < -2147483648LL || pid > 2147483647LL) {
+        PyErr_SetString(PyExc_OverflowError, "PID out of range");
+        return NULL;
+    }
+    Py_RETURN_NONE;
+}
+
+static PyObject *ios_set_debug(PyObject *self, PyObject *args) {
+    (void)self;
+    int val = 0;
+    if (!PyArg_ParseTuple(args, "p", &val)) {
+        return NULL;
+    }
+    Py_RETURN_NONE;
+}
+
+static PyObject *ios_disk_usage_used(PyObject *self, PyObject *args) {
+    (void)self;
+    PyObject *path = NULL;
+    PyObject *used = NULL;
+    if (!PyArg_ParseTuple(args, "OO", &path, &used)) {
+        return NULL;
+    }
+    Py_INCREF(used);
+    return used;
+}
+
+static PyObject *ios_getpagesize(PyObject *self, PyObject *args) {
+    (void)self;
+    (void)args;
+    return PyLong_FromLong(getpagesize());
+}
+
 static PyMethodDef PsutilIosMethods[] = {
     {"virtual_memory", ios_virtual_memory, METH_NOARGS, "System virtual memory stats."},
     {"boot_time", ios_boot_time, METH_NOARGS, "System boot time in epoch seconds."},
     {"self_memory_info", ios_self_memory_info, METH_NOARGS, "Current process (rss, vms)."},
     {"self_cpu_times", ios_self_cpu_times, METH_NOARGS, "Current process CPU times."},
     {"net_if_addrs", ios_net_if_addrs, METH_NOARGS, "Network interface addresses."},
+    {"check_pid_range", ios_check_pid_range, METH_VARARGS, "Validate PID fits in 32-bit signed int."},
+    {"set_debug", ios_set_debug, METH_VARARGS, "No-op debug toggle."},
+    {"disk_usage_used", ios_disk_usage_used, METH_VARARGS, "Return used disk bytes."},
+    {"getpagesize", ios_getpagesize, METH_NOARGS, "Return OS memory page size."},
     {NULL, NULL, 0, NULL},
 };
 
 static struct PyModuleDef psutil_ios_module = {
     PyModuleDef_HEAD_INIT,
-    "_psutil_ios",
+    "_psutil",
     "Minimal public-SDK iOS backend for psutil.",
     -1,
     PsutilIosMethods,
 };
 
-PyMODINIT_FUNC PyInit__psutil_ios(void) {
-    return PyModule_Create(&psutil_ios_module);
+PyMODINIT_FUNC PyInit__psutil(void) {
+    PyObject *mod = PyModule_Create(&psutil_ios_module);
+    if (mod == NULL) return NULL;
+    if (PyModule_AddIntConstant(mod, "version", 800) != 0) {
+        Py_DECREF(mod);
+        return NULL;
+    }
+    return mod;
 }

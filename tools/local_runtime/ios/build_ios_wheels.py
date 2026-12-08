@@ -327,7 +327,7 @@ def build_psutil_ios_wheel(target_name: str, *, cache_dir: Path) -> Path:
     slice_dir = python_xcfw / tgt["xcfw_slice"]
     clang = slice_dir / "bin" / tgt["clang_name"]
 
-    so_name = f"_psutil_ios{tgt['so_suffix']}"
+    so_name = f"_psutil{tgt['so_suffix']}"
     so_out = work_dir / so_name
     env = os.environ.copy()
     env["IPHONEOS_DEPLOYMENT_TARGET"] = DEFAULT_MIN_IOS

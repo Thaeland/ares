@@ -15,20 +15,25 @@ import time
 from collections import namedtuple
 
 from . import _common
+from . import _ntuples as ntp
 from . import _psposix
-from . import _psutil_ios as cext
+from . import _psutil as cext
 from ._common import AccessDenied, NoSuchProcess, ZombieProcess, usage_percent
+from ._enums import ProcessStatus
 
 __extra__all__ = []
+
+AF_LINK = 18
+PAGESIZE = cext.getpagesize()
 
 svmem = namedtuple("svmem", ["total", "available", "percent", "used", "free", "active", "inactive"])
 scputimes = namedtuple("scputimes", ["user", "nice", "system", "idle"])
 pmem = namedtuple("pmem", ["rss", "vms"])
-pcputimes = _common.pcputimes
-snicaddr = _common.snicaddr
-sdiskusage = _common.sdiskusage
-sdiskpart = _common.sdiskpart
-sswap = _common.sswap
+pcputimes = ntp.pcputimes
+snicaddr = ntp.snicaddr
+sdiskusage = ntp.sdiskusage
+sdiskpart = ntp.sdiskpart
+sswap = ntp.sswap
 
 _BOOT_TIME_FALLBACK = time.time()
 
@@ -63,7 +68,7 @@ def cpu_count_cores():
 
 
 def cpu_stats():
-    return _common.scpustats(0, 0, 0, 0)
+    return ntp.scpustats(0, 0, 0, 0)
 
 
 def disk_usage(path):
@@ -181,7 +186,7 @@ class Process:
 
     def status(self):
         self._assert_self()
-        return _common.STATUS_RUNNING
+        return ProcessStatus.STATUS_RUNNING
 
     def ppid(self):
         self._assert_self()
@@ -190,12 +195,12 @@ class Process:
     def uids(self):
         self._assert_self()
         uid = os.getuid()
-        return _common.puids(uid, os.geteuid(), uid)
+        return ntp.puids(uid, os.geteuid(), uid)
 
     def gids(self):
         self._assert_self()
         gid = os.getgid()
-        return _common.pgids(gid, os.getegid(), gid)
+        return ntp.pgids(gid, os.getegid(), gid)
 
     def create_time(self, monotonic=False):
         self._assert_self()

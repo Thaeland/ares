@@ -147,7 +147,7 @@ propcache==0.5.4 \
     --hash=sha256:62c60aec739ed00124573cce1178138fd690c7676352d67a37328c1cf51d7468
 # psutil-8.0.0-cp314-cp314-ios_13_0_arm64_iphoneos.whl
 psutil==8.0.0 \
-    --hash=sha256:5c2aa744b3b092fb757cfb58a044da479359896d09f23f7f862261c7adb1dca4
+    --hash=sha256:62a1584c49f5fa768dc12db1b4286410e4d1c7f2e6467698873137d5a1ba6ad4
 # ptyprocess-0.7.0-py2.py3-none-any.whl
 ptyprocess==0.7.0 \
     --hash=sha256:4b41f3967fce3af57cc7e94b888626c18bf37a083e3651ca8feeb66d492fef35

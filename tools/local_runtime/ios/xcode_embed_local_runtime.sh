@@ -90,7 +90,6 @@ rsync -a --delete \
   --exclude 'python3.14/turtledemo' \
   --exclude 'python3.14/ensurepip' \
   --exclude 'python3.14/pydoc_data' \
-  --exclude 'python3.14/unittest' \
   "${PYTHON_XCFW}/lib/" "${APP_BUNDLE}/python/lib/"
 
 rsync -a --exclude 'libpython*.dylib' \
