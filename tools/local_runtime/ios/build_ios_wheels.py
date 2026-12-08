@@ -429,9 +429,20 @@ def main() -> int:
     parser.add_argument("--packages", nargs="+", choices=list(SOURCES.keys()), default=list(SOURCES.keys()))
     args = parser.parse_args()
 
-    report: dict[str, list[dict[str, Any]]] = {}
+    ev_dir = args.cache_dir / "evidence" / "wheels"
+    ev_dir.mkdir(parents=True, exist_ok=True)
+    out_json = ev_dir / "ios-custom-wheels-report.json"
+
+    existing: dict[str, list[dict[str, Any]]] = {}
+    if out_json.is_file():
+        try:
+            existing = json.loads(out_json.read_text(encoding="utf-8"))
+        except Exception:
+            existing = {}
+
+    report: dict[str, list[dict[str, Any]]] = {k: list(v) for k, v in existing.items()}
     for target in args.targets:
-        report[target] = []
+        by_pkg = {e["package"]: e for e in report.get(target, []) if isinstance(e, dict) and "package" in e}
         for pkg in args.packages:
             if pkg == "psutil":
                 whl = build_psutil_ios_wheel(target, cache_dir=args.cache_dir)
@@ -443,12 +454,10 @@ def main() -> int:
             audit["license"] = SOURCES[pkg]["license"]
             audit["source_url"] = SOURCES[pkg]["url"]
             audit["source_sha256"] = SOURCES[pkg]["sha256"]
-            report[target].append(audit)
+            by_pkg[pkg] = audit
             print(f"    OK {audit['filename']} ({audit['bytes']} B, sha256={audit['sha256'][:12]}...)")
+        report[target] = [by_pkg[p] for p in sorted(by_pkg.keys())]
 
-    ev_dir = args.cache_dir / "evidence" / "wheels"
-    ev_dir.mkdir(parents=True, exist_ok=True)
-    out_json = ev_dir / "ios-custom-wheels-report.json"
     out_json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"==> Wrote {out_json}")
     return 0

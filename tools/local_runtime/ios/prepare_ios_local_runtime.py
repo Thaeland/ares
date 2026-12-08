@@ -178,6 +178,13 @@ def cmd_lock(cache_dir: Path) -> int:
             if not whl.name.endswith("-none-any.whl"):
                 sos = audit_native_wheel(whl, vtool_plat)
                 src = custom_by_file.get(whl.name)
+                if not src:
+                    # Fallback to canonical custom-build sources table in build_ios_wheels.py
+                    # so partial rebuilds never misclassify locally compiled wheels as PyPI.
+                    from build_ios_wheels import SOURCES as CUSTOM_SOURCES
+                    if norm_name in CUSTOM_SOURCES:
+                        c = CUSTOM_SOURCES[norm_name]
+                        src = {"source_url": c["url"], "source_sha256": c["sha256"]}
                 if src:
                     origin = "built-locally-from-sdist"
                     source_url = src["source_url"]
