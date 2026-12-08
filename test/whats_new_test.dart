@@ -148,7 +148,7 @@ void main() {
               ? ['5.1.2', '5.1.1', '5.1.0', '5.0.6']
               : ['5.1.2', '5.1.1', '5.1.0'],
         );
-        final note510 = pending[1];
+        final note510 = pending.singleWhere((n) => n.version == '5.1.0');
         final texts = [for (final item in note510.items) item.text(en)];
         final isAndroid = platform == TargetPlatform.android;
         final isIos = platform == TargetPlatform.iOS;
