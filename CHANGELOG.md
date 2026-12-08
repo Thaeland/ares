@@ -21,6 +21,52 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.1.0] - 2026-12-08
+
+NextGen-only release `5.1.0+6010` for Android, iOS, macOS, Windows and Linux.
+
+### Removed
+- **Classic UI.** The Classic interface, shell, chooser and mode split are
+  removed. Settings migrate to NextGen on first launch.
+
+### Added
+- **Model picker wheel** with provider and model stages, wrapping labels, an
+  accent-glow focused wedge and stepwise back navigation.
+- **Thinking slider** at double height with a seamless parallax starfield.
+- **Hermes Mobile connector push** (Android) through the Ares relay.
+- **On-device Hermes** (separate Android arm64 APK): embedded Hermes runtime,
+  local llama.cpp models including Qwen4 Tarkh with native MTP, MiniCPM5 and
+  Inkling, and embedded Tailscale.
+- **Linux** x86_64 tarball and AppImage on GitHub releases.
+- Composer generation-speed meter with per-session model averages.
+
+### Changed
+- One consolidated, left-aligned Notifications page without Classic duplicates.
+
+### Fixed
+- Device and browser OAuth sign-in completion across restarts and endpoint
+  rotation.
+- Dictation uses the selected voice locale (#423).
+- Android Dart transports trust user-installed CAs (#417).
+- Linux launcher icon and inline video preview gating (#448, #450).
+
+## [5.0.6] - 2026-12-05
+
+Android-only patch `5.0.6+5006` for Play phone packaging compliance. No Apple
+or Windows release is needed: their native packaging and app behaviour are
+unchanged. The separate parked Android Automotive OS packaging is unchanged.
+
+### Fixed
+
+- Remove Android Auto projection metadata and its receiver from the Play phone
+  bundle because Ares is not a permitted Android Auto app category. Keep phone
+  notifications, taps, replies and mark-as-read through a private phone receiver
+  using the same sealed action validation, without car notification extensions.
+  Default/GitHub Android Auto support is unchanged.
+- The mobile Play bundle verifier now refuses Android Auto declarations; the
+  parked Automotive verifier keeps its existing requirements.
+- Add Android-only What's new notes in every app language.
+
 ## [5.0.5] - 2026-12-04
 
 Patch release `5.0.5+5005`, with release APK codes `50051`, `50052` and

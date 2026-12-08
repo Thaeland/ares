@@ -17,7 +17,6 @@ import '../../nextgen/data/nextgen_gateway.dart';
 import '../../nextgen/ui/chat_view.dart';
 import '../../nextgen/ui/nextgen_scope.dart';
 import 'bot_profile_forms.dart';
-import 'chat_screen.dart';
 
 /// Native Bot Mode workspace (`F11`): the bot roster, canonical bot chats,
 /// per-bot routines, multi-bot rooms and the Bot Desktop (status, start/stop,
@@ -3112,31 +3111,6 @@ class _RoutineDialogState extends State<_RoutineDialog> {
 }
 
 /// Pushed page hosting a bot's canonical Bot Chat, on the bot's own profile.
-///
-/// Each layout shows it with its own chat: inside NextGen (an [NgScope] is
-/// above) the NextGen chat view, on a gateway and scope of its own for the
-/// bot's profile; in Classic the Classic chat screen on [chatConnection].
-/// Classic Bot Chat: a chat on the bot's own connection. /resume opens the
-/// pick in place of it, on that same connection, as the session list does.
-Widget _botClassicChat(SavedConnection connection, Session session) => Builder(
-  builder: (context) => ChatScreen(
-    connection: connection,
-    session: session,
-    singleSession: true,
-    onOpenSession: (picked) async {
-      if (!context.mounted) return;
-      unawaited(
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(
-            builder: (_) => _botClassicChat(connection, picked),
-          ),
-        ),
-      );
-    },
-    onClose: () => Navigator.of(context).maybePop(),
-  ),
-);
-
 class BotChatPage extends StatefulWidget {
   const BotChatPage({
     super.key,
@@ -3145,7 +3119,6 @@ class BotChatPage extends StatefulWidget {
     required this.title,
     required this.profile,
     this.gatewayFactory,
-    this.classicChatBuilder,
   });
 
   /// The connection the roster was read on.
@@ -3159,11 +3132,6 @@ class BotChatPage extends StatefulWidget {
   /// Builds the NextGen chat's gateway. Tests record what it is given.
   @visibleForTesting
   final NextGenGateway Function(SavedConnection connection)? gatewayFactory;
-
-  /// Builds the Classic chat. Tests record what it is given.
-  @visibleForTesting
-  final Widget Function(SavedConnection connection, Session session)?
-  classicChatBuilder;
 
   /// The same gateway and account, on the bot's own profile. A bot's chat is
   /// a session in the bot's profile: read, resumed and sent to there, as
@@ -3190,9 +3158,8 @@ class _BotChatPageState extends State<BotChatPage> {
     super.didChangeDependencies();
     if (_resolved) return;
     _resolved = true;
-    // Read once: which layout this page was pushed from does not change.
     _nextGen = context.getInheritedWidgetOfExactType<NgScope>();
-    if (_nextGen != null) unawaited(_start());
+    unawaited(_start());
   }
 
   Future<void> _start() async {
@@ -3229,22 +3196,6 @@ class _BotChatPageState extends State<BotChatPage> {
   @override
   Widget build(BuildContext context) {
     final nextGen = _nextGen;
-    if (nextGen == null) {
-      final session = Session(
-        id: widget.storedId,
-        title: widget.title,
-        model: '',
-        source: 'desktop',
-        messageCount: 0,
-        hasKnownMessageCount: false,
-        isActive: false,
-        preview: '',
-        startedAt: 0,
-      );
-      final build = widget.classicChatBuilder;
-      if (build != null) return build(widget.chatConnection, session);
-      return _botClassicChat(widget.chatConnection, session);
-    }
     final chat = _chat;
     final gateway = _gateway;
     return Scaffold(
@@ -3261,6 +3212,8 @@ class _BotChatPageState extends State<BotChatPage> {
                 ),
               ),
             )
+          : nextGen == null
+          ? NgChatView(key: ObjectKey(chat), chat: chat)
           // The chat view reads its gateway from the scope: give it the
           // bot's, so nothing in it reaches the connection's own profile.
           : NgScope(

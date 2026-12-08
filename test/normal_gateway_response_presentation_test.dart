@@ -1358,6 +1358,113 @@ void main() {
       await _until(() => !chat.snapshot.hasActiveTurn);
       expect(chat.snapshot.phase, NormalGatewayTurnPhase.reconciledUnknown);
     });
+
+    test(
+      'stock-trimmed completion with a full persisted receipt settles once',
+      () async {
+        final f = _Fixture();
+        addTearDown(f.close);
+        final chat = await f.open();
+        final call = await f.begin(chat, 'Current question');
+        f.rows = _committedRows();
+        f.resumeResult = const ResumedGatewaySession(
+          runtimeSessionId: 'runtime',
+          running: false,
+          status: 'idle',
+        );
+        call.emit('message.delta', {'text': '\n\nWire answer'});
+        f.session.receiveEvent(
+          'local',
+          StreamEvent(
+            type: 'message.complete',
+            data: {
+              'text': 'Wire answer',
+              'status': 'complete',
+              'persisted_turn': _receipt(),
+            },
+          ),
+        );
+        call.ack();
+        await _until(() => !chat.snapshot.hasActiveTurn);
+        await pumpEventQueue();
+        expect(chat.phase, NormalGatewayTurnPhase.completed);
+        expect(chat.snapshot.displayRows, isEmpty);
+        expect(
+          _quiet(chat.snapshot).where((s) => s == 'Wire answer'),
+          hasLength(1),
+        );
+      },
+    );
+
+    test(
+      'stock whitespace trimming without a full receipt stays unknown',
+      () async {
+        for (final receipt in <Map<String, dynamic>?>[
+          null,
+          {..._receipt(), 'complete': false},
+        ]) {
+          final f = _Fixture();
+          addTearDown(f.close);
+          final chat = await f.open();
+          final call = await f.begin(chat, 'Current question');
+          f.rows = _committedRows();
+          f.resumeResult = const ResumedGatewaySession(
+            runtimeSessionId: 'runtime',
+            running: false,
+            status: 'idle',
+          );
+          call.emit('message.delta', {'text': '\n\nWire answer'});
+          f.session.receiveEvent(
+            'local',
+            StreamEvent(
+              type: 'message.complete',
+              data: {
+                'text': 'Wire answer',
+                'status': 'complete',
+                'persisted_turn': ?receipt,
+              },
+            ),
+          );
+          call.ack();
+          await _until(() => !chat.snapshot.hasActiveTurn);
+          await pumpEventQueue();
+          expect(
+            chat.phase,
+            NormalGatewayTurnPhase.reconciledUnknown,
+            reason: 'receipt $receipt cannot authorize trim normalization',
+          );
+        }
+      },
+    );
+
+    test('a full receipt cannot authorize unrelated completion text', () async {
+      final f = _Fixture();
+      addTearDown(f.close);
+      final chat = await f.open();
+      final call = await f.begin(chat, 'Current question');
+      f.rows = _committedRows(answer: 'Other answer');
+      f.resumeResult = const ResumedGatewaySession(
+        runtimeSessionId: 'runtime',
+        running: false,
+        status: 'idle',
+      );
+      call.emit('message.delta', {'text': '\n\nWire answer'});
+      f.session.receiveEvent(
+        'local',
+        StreamEvent(
+          type: 'message.complete',
+          data: {
+            'text': 'Other answer',
+            'status': 'complete',
+            'persisted_turn': _receipt(),
+          },
+        ),
+      );
+      call.ack();
+      await _until(() => !chat.snapshot.hasActiveTurn);
+      await pumpEventQueue();
+      expect(chat.phase, NormalGatewayTurnPhase.reconciledUnknown);
+    });
   });
 }
 

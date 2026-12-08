@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/hermes_theme.dart';
 import '../composer/context_status.dart';
+import 'generation_speed.dart';
 
 /// A static context gauge, not a task/loading indicator. No animation timer
 /// runs for unknown usage or after its owner is disposed.
@@ -301,6 +303,7 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.sharedL10n;
+    final speed = GenerationSpeedScope.of(context);
     final reading = resolveContextUsageReading(
       usage: widget.usage,
       breakdown: widget.breakdown,
@@ -353,9 +356,9 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
     final expanded =
         _expanded ??
         (widget.layout.visible('context-usage') && !widget.compact);
-    final bar = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
+    final bar = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MergeSemantics(
           child: Semantics(
@@ -371,61 +374,108 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
                 child: Container(
                   key: const ValueKey('composer-context-meter'),
                   color: Colors.transparent,
-                  constraints: const BoxConstraints(minHeight: 34),
+                  constraints: const BoxConstraints(minHeight: 48),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        flex: 2,
-                        child: Text(
-                          l10n.composer_status_context,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: widget.compact ? 40 : 72,
-                          ),
-                          child: ExcludeSemantics(
-                            child: ContextUsageBar(
-                              value: percent == null ? 0 : percent / 100,
-                              color: meterColor,
-                              backgroundColor:
-                                  colorScheme.surfaceContainerHighest,
+                  // Context label + percentage + bar run from the start inset
+                  // up to the tok/s readout, which is end-aligned beside the
+                  // chevron. The readout always keeps its slot (even for
+                  // '— tok/s') and is capped so the bar keeps a usable width:
+                  // on narrow panes the label truncates first, then tok/s
+                  // ellipsizes.
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 12.0, chevronGap = 4.0, chevron = 16.0;
+                      // Keep a usable bar, and never squeeze the percentage:
+                      // the tok/s readout gives way first.
+                      final percentStyle = DefaultTextStyle.of(
+                        context,
+                      ).style.copyWith(color: percentColor);
+                      final percentPainter = TextPainter(
+                        text: TextSpan(text: percentText, style: percentStyle),
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                        maxLines: 1,
+                      )..layout();
+                      final minContext = math.max(
+                        96.0,
+                        percentPainter.width.ceilToDouble() + 8,
+                      );
+                      percentPainter.dispose();
+                      final speedMax =
+                          (constraints.maxWidth -
+                                  minContext -
+                                  gap -
+                                  chevronGap -
+                                  chevron)
+                              .clamp(0.0, double.infinity);
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        l10n.composer_status_context,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      percentText,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(color: percentColor),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                ExcludeSemantics(
+                                  child: ContextUsageBar(
+                                    value: percent == null ? 0 : percent / 100,
+                                    color: meterColor,
+                                    backgroundColor:
+                                        colorScheme.surfaceContainerHighest,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        percentText,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(color: percentColor),
-                      ),
-                      ExcludeSemantics(
-                        child: Icon(
-                          expanded ? Icons.expand_less : Icons.expand_more,
-                          size: 16,
-                        ),
-                      ),
-                    ],
+                          const SizedBox(width: gap),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: speedMax),
+                            child: GenerationSpeedLabel(speed: speed),
+                          ),
+                          const SizedBox(width: chevronGap),
+                          ExcludeSemantics(
+                            child: Icon(
+                              expanded ? Icons.expand_less : Icons.expand_more,
+                              size: chevron,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
             ),
           ),
         ),
-        ...chips,
-        if (widget.showMenu) _menu(l10n),
+        if (chips.isNotEmpty || widget.showMenu)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [...chips, if (widget.showMenu) _menu(l10n)],
+          ),
       ],
     );
     return ConstrainedBox(
@@ -435,7 +485,21 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [bar, if (showBreakdown && expanded) _breakdown(l10n)],
+          children: [
+            bar,
+            if (showBreakdown && expanded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _breakdown(l10n),
+                    GenerationSpeedBreakdown(speed: speed),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );

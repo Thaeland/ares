@@ -797,28 +797,6 @@ void main() {
             })
             as Widget;
 
-    testWidgets('Classic shows its own chat screen on the scoped connection', (
-      tester,
-    ) async {
-      final seen = <(SavedConnection, Session)>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: page({
-            #classicChatBuilder: (SavedConnection connection, Session session) {
-              seen.add((connection, session));
-              return const Text('classic chat');
-            },
-          }),
-        ),
-      );
-      await tester.pump();
-      expect(find.text('classic chat'), findsOneWidget);
-      expect(seen.last.$1.gatewayProfile, 'researchbot');
-      expect(seen.last.$1.id, botsReviewConnection.id);
-      expect(seen.last.$2.id, 'sess-canonical-researchbot');
-      expect(botsReviewConnection.gatewayProfile, 'work');
-    });
-
     testWidgets('NextGen builds a gateway of its own for the bot’s profile', (
       tester,
     ) async {

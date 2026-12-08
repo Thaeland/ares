@@ -3311,6 +3311,83 @@ class AppLocalizationsAr extends AppLocalizations {
   String get client_certificate_mtls => 'شهادة العميل (mTLS)';
 
   @override
+  String get tailnet_title => 'Tailscale المدمج';
+
+  @override
+  String get tailnet_subtitle =>
+      'توجيه مضيف ومنفذ Hermes المحفوظين هذين فقط عبر عقدة مدمجة داخل العملية. لا يُستخدم أي VPN في Android.';
+
+  @override
+  String get tailnet_enable => 'استخدام Tailscale المدمج لهذا الاتصال';
+
+  @override
+  String get tailnet_unavailable =>
+      'دعم Tailscale الأصلي غير متوفر في هذا الإصدار. يبقى الاتصال دون تغيير.';
+
+  @override
+  String get tailnet_auth_key => 'مفتاح مصادقة Tailscale';
+
+  @override
+  String get tailnet_auth_key_hint => 'مطلوب للتسجيل الأول؛ يُمسح بعد النجاح';
+
+  @override
+  String get tailnet_auth_key_masked => 'مفتاح المصادقة محفوظ بأمان: ';
+
+  @override
+  String get tailnet_control_url => 'رابط التحكم (اختياري، لـ Headscale)';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'اسم مضيف Tailnet';
+
+  @override
+  String get tailnet_ephemeral => 'عقدة مؤقتة';
+
+  @override
+  String get tailnet_ephemeral_hint =>
+      'إزالة هذه العقدة تلقائيًا بعد انقطاع اتصالها.';
+
+  @override
+  String get tailnet_status => 'حالة العقدة';
+
+  @override
+  String get tailnet_retry => 'إعادة محاولة البدء';
+
+  @override
+  String get tailnet_forget => 'نسيان العقدة';
+
+  @override
+  String get tailnet_forget_title => 'هل تريد نسيان عقدة Tailscale هذه؟';
+
+  @override
+  String get tailnet_forget_body =>
+      'سيُسجّل Ares خروج العقدة، ويغلق وكيلها، ويعطّل هذا الخيار للاتصال، ويمحو مفتاح المصادقة المحفوظ. لا يمكن استعادة حالة العقدة القابلة لإعادة الاستخدام بعد تسجيل الخروج بنجاح.';
+
+  @override
+  String get tailnet_forget_confirm => 'نسيان العقدة';
+
+  @override
+  String get tailnet_cancel => 'إلغاء';
+
+  @override
+  String get tailnet_acl_guidance =>
+      'استخدم مفتاح مصادقة موسومًا وقابلًا لإعادة الاستخدام ومقيّدًا بهذا الجهاز. يجب أن تسمح قائمة ACL في tailnet لهذه العقدة بالوصول إلى مضيف ومنفذ Hermes فقط. لا يتم توجيه الروابط الخارجية أو تسجيل الدخول بالمتصفح أو WebRTC أو الراديو.';
+
+  @override
+  String get tailnet_validation =>
+      'تحقّق من اسم المضيف ورابط التحكم ومفتاح المصادقة tskey-. لا يجوز أن يحتوي رابط التحكم على بيانات اعتماد أو استعلام أو جزء مقتطع.';
+
+  @override
+  String get tailnet_save_first =>
+      'احفظ هذا الاتصال قبل إعداد Tailscale المدمج.';
+
+  @override
+  String get tailnet_operation_failed =>
+      'تعذّر تغيير إعدادات Tailscale. لم يتم تفعيل أي رجوع إلى الشبكة المباشرة.';
+
+  @override
   String get client_certificate_mtls_description =>
       'قدّم شهادة عندما يتطلب وكيل HTTPS مصادقة متبادلة باستخدام TLS.';
 
@@ -3710,6 +3787,49 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get provider_oauth_intro =>
       'سجّل الدخول إلى حسابك لدى المزوّد في متصفح خارجي. تُحفظ رموز الوصول على مضيف Hermes فقط، وليس على هذا الجهاز. لا يؤدي تسجيل الدخول إلى اختيار نموذج للمحادثة في هذا التطبيق.';
+
+  @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'صرّح لـ $provider في المتصفح. إذا لم يُعَد فتح Ares تلقائيًا، فانسخ عنوان URL الكامل لإعادة التوجيه أو رمز التخويل والصقه أدناه.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'بعد التخويل، انسخ الرمز الكامل الذي تعرضه Anthropic، بما في ذلك # وكل النص الذي يليه، والصقه أدناه.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'عنوان URL لإعادة التوجيه أو رمز التخويل';
+
+  @override
+  String get provider_oauth_submit_code => 'إكمال تسجيل الدخول';
+
+  @override
+  String get provider_oauth_connected => 'تم الاتصال. تم تحديث قائمة النماذج.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'تم الاتصال، لكن تعذر تحديث قائمة النماذج. أعد المحاولة.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'الصق أولًا عنوان URL لإعادة التوجيه أو رمز التخويل.';
+
+  @override
+  String get provider_oauth_done => 'تم';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'يتطلب هذا المزود واجهة CLI الخاصة به على جهاز كمبيوتر: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'تم إيقاف تسجيل الدخول القديم لـ Qwen عبر CLI OAuth. على هذا الهاتف، أضف مفتاح Qwen API ضمن مزودي الخدمة السحابية → مفاتيح API، ثم اختر نموذج Qwen.';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'تتطلب هذه البطاقة واجهة Claude Code CLI على جهاز كمبيوتر. شغّل claude setup-token هناك لإنشاء بيانات اعتمادها. لتسجيل الدخول عبر متصفح الهاتف، استخدم Anthropic Account بدلًا من ذلك.';
 
   @override
   String get provider_oauth_defaults_notice =>
@@ -5316,6 +5436,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_thinking_2 => 'التفكير';
+
+  @override
+  String get ng_wheel_providers_hint => 'Swipe sideways · Tap a provider';
+
+  @override
+  String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_wheel_model_picker => 'Wheel model picker';
+
+  @override
+  String get ng_wheel_model_picker_summary =>
+      'Spin through connected providers and their models. Turn off for the classic list.';
 
   @override
   String get ng_search_models => 'البحث عن نموذج';
@@ -15704,6 +15837,34 @@ class AppLocalizationsAr extends AppLocalizations {
       'بعد كل تحديث، يعرض Ares الآن ما الذي تغيّر.';
 
   @override
+  String get whats_new_510_nextgen =>
+      'يستخدم Ares الآن واجهة NextGen في كل مكان. تمت إزالة الوضع الكلاسيكي.';
+
+  @override
+  String get whats_new_510_picker =>
+      'عجلة جديدة لاختيار النموذج: أدِرها إلى مزوّد، واضغط عليه، ثم اختر نموذجًا. يعيدك زر الرجوع إلى المزوّدين.';
+
+  @override
+  String get whats_new_510_slider =>
+      'أصبح شريط مستوى التفكير أطول، مع سماء نجوم متحركة تتسارع كلما زاد مستوى التفكير.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'أصبحت إعدادات الإشعارات في صفحة واحدة، ويمكن لنظام Android تلقي إشعارات الخادم عبر موصّل Hermes Mobile.';
+
+  @override
+  String get whats_new_510_phone_use =>
+      'استخدام الهاتف: بإذن منك، يمكن لـ Hermes قراءة الشاشة والنقر والكتابة والتحقق من التقويم وجهات الاتصال وإعداد مسودات الرسائل، مع طلب الموافقة على كل إجراء حساس.';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      'استخدام الهاتف: بإذن منك، يمكن لـ Hermes التحقق من التقويم وجهات الاتصال، واستخدام موقعك، وفتح الروابط والتطبيقات، وإعداد مسودات الرسائل والمكالمات، مع طلب الموافقة على كل إجراء حساس.';
+
+  @override
+  String get whats_new_506_play_packaging =>
+      'لم يعد إصدار الهاتف من Play يتضمن دعم Android Auto.';
+
+  @override
   String get whats_new_505_context_meter =>
       'مقياس مباشر ودائم للسياق قرب مربع الكتابة في Classic وNextGen. يعرض استخدام نافذة السياق المباشر كنسبة مئوية (أخضر أو كهرماني أو أحمر مع امتلاء النافذة، و~ للتقديرات، و— عند عدم التوفر) مع تفصيل للفئات عند النقر.';
 
@@ -15801,4 +15962,754 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => 'الاتصالات المحفوظة';
+
+  @override
+  String get ng_local_title => 'Hermes المحلي';
+
+  @override
+  String get ng_local_run_on_device => 'تشغيل Hermes على هذا الجهاز';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'محادثة أساسية تجريبية دون اتصال بنموذج محلي، بلا رجوع للسحابة.';
+
+  @override
+  String get ng_local_experimental_badge => 'تجريبي · محادثة أساسية';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'محادثة نصية محلية تجريبية بدون أدوات الوكيل أو وضع التفكير. تعمل فقط أثناء وجود Ares في المقدمة ولا تنتقل أبداً إلى السحابة.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'يدعم هذا الإصدار التجريبي نموذجاً مثبتاً واحداً فقط (بلا فهرس أو بحث). لا يلزم تسجيل الدخول إلى Hugging Face.';
+
+  @override
+  String get ng_local_runtime_section => 'بيئة التشغيل والمصدر';
+
+  @override
+  String get ng_local_fork_commit => 'نسخة Hermes';
+
+  @override
+  String get ng_local_upstream_base => 'الأساس الأصلي';
+
+  @override
+  String get ng_local_context_window => 'نافذة السياق';
+
+  @override
+  String get ng_local_model_section => 'النموذج المثبت';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'حجم التنزيل حوالي 639 ميجابايت، لكن التشغيل يتطلب ذاكرة RAM أكبر بكثير (عادة 1.5–1.8 جيجابايت).';
+
+  @override
+  String get ng_local_device_preflight => 'فحص الجهاز';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return '$available متاحة من $total ذاكرة RAM';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '$free مساحة تخزين حرة';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'لا توجد مساحة تخزين كافية لتنزيل النموذج والتحقق منه.';
+
+  @override
+  String get ng_local_memory_low =>
+      'ذاكرة الجهاز منخفضة؛ قد يكون الاستدلال بطيئاً أو يوقفه Android.';
+
+  @override
+  String get ng_local_download_model => 'تنزيل النموذج (~639 ميجابايت)';
+
+  @override
+  String get ng_local_start_without_model => 'Start without a local model';
+
+  @override
+  String get ng_connector_pair => 'Pair this phone';
+
+  @override
+  String get ng_connector_unpair => 'Unpair';
+
+  @override
+  String get ng_connector_pairing => 'Pairing…';
+
+  @override
+  String get ng_connector_relay_missing => 'Relay offline';
+
+  @override
+  String ng_connector_relay_missing_hint(String command) {
+    return 'The Ares push relay is not running on the server. Install it with $command';
+  }
+
+  @override
+  String ng_connector_this_phone(int received, int shown) {
+    return 'This phone receives server push. $received received, $shown shown.';
+  }
+
+  @override
+  String get ng_notify_section_device => 'On this device';
+
+  @override
+  String get ng_notify_section_server => 'Server push';
+
+  @override
+  String get ng_connector_title => 'Hermes Mobile connector';
+
+  @override
+  String get ng_connector_hint =>
+      'Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.';
+
+  @override
+  String get ng_connector_checking => 'Checking';
+
+  @override
+  String get ng_connector_paired => 'Paired';
+
+  @override
+  String get ng_connector_not_paired => 'Not paired';
+
+  @override
+  String get ng_connector_not_paired_hint =>
+      'Pair this phone to get notifications from the server, even when Ares is closed.';
+
+  @override
+  String get ng_connector_missing => 'Not installed';
+
+  @override
+  String get ng_connector_unavailable => 'Unavailable';
+
+  @override
+  String get ng_connector_plugin_page => 'Plugin page';
+
+  @override
+  String get ng_connector_announcement => 'Announcement';
+
+  @override
+  String get ng_connector_refresh => 'Refresh';
+
+  @override
+  String ng_connector_relay(String relay, String source) {
+    return 'Relay $relay ($source)';
+  }
+
+  @override
+  String ng_connector_missing_hint(String command) {
+    return 'Install it on the server: $command';
+  }
+
+  @override
+  String ng_local_download_offline(String size) {
+    return 'Download for offline use ~$size';
+  }
+
+  @override
+  String get ng_local_no_model_installed => 'No on-device model installed';
+
+  @override
+  String get ng_local_import_model => 'Import GGUF';
+
+  @override
+  String get ng_local_load_model => 'Load on-device model';
+
+  @override
+  String get ng_local_resume_download => 'استئناف التنزيل';
+
+  @override
+  String get ng_local_pause_download => 'إيقاف مؤقت';
+
+  @override
+  String get ng_local_cancel_download => 'إلغاء';
+
+  @override
+  String get ng_local_retry_download => 'إعادة المحاولة';
+
+  @override
+  String get ng_local_delete_model => 'إزالة النموذج';
+
+  @override
+  String get ng_local_verifying_model => 'جارٍ التحقق من SHA-256…';
+
+  @override
+  String get ng_local_model_ready => 'تم التحقق من النموذج على الجهاز';
+
+  @override
+  String get ng_local_model_not_downloaded => 'غير منزّل';
+
+  @override
+  String get ng_local_start => 'تشغيل Hermes المحلي';
+
+  @override
+  String get ng_local_stop => 'إيقاف Hermes المحلي';
+
+  @override
+  String get ng_local_use_this_device => 'استخدام هذا الجهاز';
+
+  @override
+  String get ng_local_starting => 'جارٍ تشغيل Hermes المحلي…';
+
+  @override
+  String get ng_local_stopping => 'جارٍ الإيقاف…';
+
+  @override
+  String get ng_local_running_status =>
+      'قيد التشغيل على الجهاز (حلقة محلية خاصة)';
+
+  @override
+  String get ng_local_stopped_status => 'متوقف';
+
+  @override
+  String get ng_local_device_account_label => 'هذا الجهاز (Hermes المحلي)';
+
+  @override
+  String get ng_local_on_device_loopback => 'على الجهاز (حلقة محلية خاصة)';
+
+  @override
+  String get ng_local_resuming_title => 'تشغيل Hermes المحلي على هذا الجهاز';
+
+  @override
+  String get ng_local_resuming_body =>
+      'بانتظار جاهزية بيئة التشغيل الخاصة والنموذج المتحقق منه. لن يتم استخدام أي رجوع سحابي.';
+
+  @override
+  String get ng_local_open_setup => 'فتح إعدادات Hermes المحلي';
+
+  @override
+  String get ng_local_switch_gateway => 'تبديل البوابة';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'Hermes المحلي غير متاح في هذا الإصدار أو على هذا الجهاز.';
+
+  @override
+  String get ng_local_badge_on_device => 'على الجهاز';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'شغّل Hermes على هذا الهاتف. تحدّث دون اتصال مع نموذج الجهاز، أو اربط مزوّدًا سحابيًا لاستخدام الأدوات.';
+
+  @override
+  String get ng_local_full_notice =>
+      'يعمل Hermes على هذا الجهاز مع أدواته. نموذج الجهاز نصي فقط ويعمل فقط أثناء فتح Ares؛ ويمكن للنماذج السحابية استخدام الأدوات ومواصلة العمل في الخلفية.';
+
+  @override
+  String get ng_local_greeting_checking => 'يعمل Hermes على هذا الجهاز.';
+
+  @override
+  String get ng_local_greeting_provider_required =>
+      'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'تستخدم هذه المحادثة نموذج الجهاز: نص فقط، بلا أدوات، ويعمل فقط أثناء فتح Ares. اختر نموذجًا سحابيًا لاستخدام الأدوات.';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return 'يمكن لـ $model استخدام الأدوات هنا: $toolsets.';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return 'لا توجد أدوات مفعّلة لـ $model هنا، لذا يجيب بالنص فقط.';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens رمز';
+  }
+
+  @override
+  String get ng_model_badge_on_device => 'على الجهاز · نص فقط · في المقدمة فقط';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'الأدوات: $toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'بلا أدوات';
+
+  @override
+  String get ng_cloud_providers => 'المزوّدون السحابيون';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'مفاتيح API وتسجيل الدخول لدى المزوّدين لـ Hermes على هذا الجهاز';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'أضف مفتاحًا أو سجّل الدخول ليتمكن Hermes على هذا الجهاز من استخدام النماذج السحابية. ما تكتبه يذهب مباشرة إلى Hermes على هذا الجهاز؛ ولا يحتفظ Ares بأي نسخة.';
+
+  @override
+  String get ng_cloud_api_keys => 'مفاتيح API';
+
+  @override
+  String get ng_cloud_key_saved => 'محفوظ';
+
+  @override
+  String get ng_cloud_key_not_set => 'غير مضبوط';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return 'مفتاح API لـ $provider';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'مفتاح API';
+
+  @override
+  String get ng_cloud_key_save => 'تحقّق واحفظ';
+
+  @override
+  String get ng_cloud_key_remove => 'إزالة المفتاح';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return 'تم حفظ مفتاح $provider';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return 'تمت إزالة مفتاح $provider';
+  }
+
+  @override
+  String get ng_cloud_key_rejected =>
+      'تم رفض هذا المفتاح. تحقّق منه وحاول مجددًا.';
+
+  @override
+  String get ng_cloud_key_save_failed => 'تعذّر حفظ المفتاح. لم يتغير شيء.';
+
+  @override
+  String get ng_cloud_keys_unavailable =>
+      'تعذّر تحميل مفاتيح المزوّدين من Hermes على هذا الجهاز.';
+
+  @override
+  String get ng_cloud_no_keys => 'لا يعرض Hermes هذا أي مفاتيح مزوّدين.';
+
+  @override
+  String get ng_cloud_more => 'المزيد';
+
+  @override
+  String get ng_cloud_default_model => 'النموذج الافتراضي';
+
+  @override
+  String get ng_cloud_default_model_subtitle =>
+      'اختر النموذج للمحادثات الجديدة، محليًا أو سحابيًا';
+
+  @override
+  String get ng_onboarding_cloud_title => 'اربط مزوّدًا سحابيًا (اختياري)';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      'نموذج الجهاز يتحدّث دون اتصال وبالنص فقط. اربط مزوّدًا سحابيًا ليستخدم Hermes الأدوات ويواصل العمل في الخلفية. يمكنك فعل ذلك لاحقًا من الإعدادات ← Hermes المحلي.';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'ربط مزوّد سحابي';
+
+  @override
+  String get ng_onboarding_cloud_skip => 'تخطٍّ الآن';
+
+  @override
+  String get ng_local_background_title =>
+      'مواصلة العمل في الخلفية للنماذج السحابية';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'تستمر محادثات النماذج السحابية مع إشعار بعد مغادرة Ares. أما نموذج الجهاز فيعمل فقط أثناء فتح Ares.';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'اسمح بإشعارات Ares ليواصل العمل في الخلفية.';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'لا يستطيع هذا الإصدار إبقاء Hermes يعمل في الخلفية بعد.';
+
+  @override
+  String get ng_local_background_failed =>
+      'تعذّر تغيير العمل في الخلفية. حاول مجددًا.';
+
+  @override
+  String get ng_phone_use_title => 'استخدام الهاتف';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'السماح لـ Hermes (على هذا الهاتف أو على خادم بعيد) باستخدام هذا الهاتف';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'استخدام الهاتف إمكانية الوصول الشاشة النقر الكتابة التقويم جهات الاتصال خادم بعيد';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'استخدام الهاتف غير متاح على هذا الجهاز أو في هذا الإصدار من Ares.';
+
+  @override
+  String get ng_phone_use_save_failed => 'تعذّر حفظ إعدادات استخدام الهاتف.';
+
+  @override
+  String get ng_phone_use_intro_heading =>
+      'السماح لـ Hermes باستخدام هذا الهاتف';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'يمكن لـ Hermes قراءة الشاشة والنقر والكتابة نيابةً عنك، واستخدام التقويم وجهات الاتصال ومسودات الرسائل والمكالمات والمنبّهات والموقع والإشعارات والحافظة: فقط أثناء تشغيل هذا الخيار، وللفئات التي تسمح بها فقط، مع طلب موافقتك قبل أي تغيير. لا يقرأ ولا يكتب كلمات المرور أبدًا ولا يتصرف داخل Ares.';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'يمكن لـ Hermes التحقق من التقويم وجهات الاتصال، واستخدام موقعك، وفتح الروابط والتطبيقات، وإعداد مسودات الرسائل والمكالمات، واستخدام الحافظة: فقط أثناء تشغيل هذا الخيار، وللفئات التي تسمح بها فقط، مع طلب موافقتك قبل أي تغيير.';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      'Hermes على الجهاز: يعمل مباشرةً دون الحاجة إلى تثبيت أي شيء، إذ يتضمّن بالفعل رقعة client-toolsets وإضافة ares_phone.\nخادم Hermes البعيد: يتطلّب رقعة client-toolsets وإضافة ares_phone على الخادم.';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'خادم Hermes البعيد: يتطلّب رقعة client-toolsets وإضافة ares_phone على الخادم.';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'كيفية إعداد استخدام الهاتف على خادم Hermes بعيد';
+
+  @override
+  String get ng_phone_use_master_on =>
+      'مُشغَّل. يمكن للمحادثات الجديدة استخدام الفئات أدناه.';
+
+  @override
+  String get ng_phone_use_master_off =>
+      'مُوقَف. لا يمكن لـ Hermes استخدام هذا الهاتف.';
+
+  @override
+  String get ng_phone_use_section_android_access => 'صلاحيات Android';
+
+  @override
+  String get ng_phone_use_section_permissions => 'الأذونات';
+
+  @override
+  String get ng_phone_use_reset_disclosures => 'إعادة تعيين الإفصاحات';
+
+  @override
+  String get ng_phone_use_section_categories => 'ما يمكن لـ Hermes استخدامه';
+
+  @override
+  String get ng_phone_use_section_activity => 'النشاط';
+
+  @override
+  String get ng_phone_use_clear_activity => 'مسح';
+
+  @override
+  String get ng_phone_use_no_activity => 'لا توجد إجراءات على الهاتف بعد.';
+
+  @override
+  String get ng_phone_use_allow_without_asking => 'السماح دون سؤال';
+
+  @override
+  String get ng_phone_use_access_open => 'فتح';
+
+  @override
+  String get ng_phone_use_status_on => 'مُشغَّل';
+
+  @override
+  String get ng_phone_use_status_granted => 'ممنوح';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'خدمة إمكانية الوصول';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      'مطلوبة لقراءة الشاشة والتحكم فيها. شغّل \"Ares phone use\".';
+
+  @override
+  String get ng_phone_use_access_notifications_title => 'الوصول إلى الإشعارات';
+
+  @override
+  String get ng_phone_use_access_notifications_fix =>
+      'اختياري: مطلوب فقط لقراءة الإشعارات.';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'إذن التقويم';
+
+  @override
+  String get ng_phone_use_access_calendar_fix =>
+      'اختياري: مطلوب لقراءة المواعيد.';
+
+  @override
+  String get ng_phone_use_access_contacts_title => 'إذن جهات الاتصال';
+
+  @override
+  String get ng_phone_use_access_contacts_fix =>
+      'اختياري: مطلوب للبحث في جهات الاتصال.';
+
+  @override
+  String get ng_phone_use_access_location_title => 'إذن الموقع';
+
+  @override
+  String get ng_phone_use_access_location_fix =>
+      'اختياري: مطلوب لمعرفة الموقع.';
+
+  @override
+  String get ng_phone_use_location_precise => 'دقيق';
+
+  @override
+  String get ng_phone_use_location_approximate => 'تقريبي';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => 'قراءة الشاشة';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      'ما يظهر على الشاشة ولقطات الشاشة (تتطلّب خدمة إمكانية الوصول)';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => 'التحكم في الشاشة';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'النقر والكتابة والسحب والتمرير والرجوع/الشاشة الرئيسية';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'فتح التطبيقات والروابط';
+
+  @override
+  String get ng_phone_use_cat_apps_desc =>
+      'تشغيل التطبيقات بالاسم وفتح روابط الويب';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios =>
+      'فتح التطبيقات عبر مخطط URL وفتح روابط الويب';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'التقويم';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc =>
+      'قراءة المواعيد؛ تُفتح المواعيد الجديدة في التقويم لحفظها';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => 'جهات الاتصال';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc =>
+      'البحث في الأسماء والأرقام وعناوين البريد الإلكتروني';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'مسودات الرسائل والمكالمات';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      'يفتح مسودة أو لوحة الاتصال؛ وأنت تضغط إرسال/اتصال';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'المنبّهات والمؤقّتات';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc =>
+      'يفتح تطبيق الساعة مع المنبّه أو المؤقّت';
+
+  @override
+  String get ng_phone_use_cat_location_title => 'الموقع';
+
+  @override
+  String get ng_phone_use_cat_location_desc => 'آخر موقع معروف (دون تشغيل GPS)';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      'تحديد الموقع لمرة واحدة أثناء الاستخدام (دون تتبع في الخلفية)';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => 'الإشعارات';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc =>
+      'قراءة الإشعارات الحالية (تتطلّب الوصول إلى الإشعارات)';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'الحافظة';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'قراءة النص ونسخه';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title =>
+      'إفصاح الوصول إلى إمكانية الوصول';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'عندما تطلب من Hermes قراءة شاشتك أو التحكم فيها، يستخدم Ares خدمة إمكانية الوصول في Android لقراءة النص الظاهر والعناصر التفاعلية واسم التطبيق النشط ولقطات الشاشة (عند الطلب)، ولتنفيذ النقر والكتابة والسحب والتمرير والتنقل نيابةً عنك. حقول كلمات المرور وشاشات Ares نفسها محجوبة دائمًا.';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title =>
+      'إفصاح الوصول إلى الإشعارات';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'عندما تطلب من Hermes التحقق من إشعاراتك، يقرأ Ares إشعاراتك النشطة حاليًا فقط. لا يتم تخزين الإشعارات أو جمعها في الخلفية أبدًا.';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title =>
+      'إفصاح الوصول إلى التقويم';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'عندما تطلب من Hermes مراجعة جدولك، يقرأ Ares المواعيد من تقويم جهازك (للقراءة فقط؛ وعند إنشاء موعد يُفتح تطبيق التقويم لتقوم بحفظه بنفسك).';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title =>
+      'إفصاح الوصول إلى جهات الاتصال';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'عندما تطلب من Hermes البحث عن جهة اتصال، يبحث Ares في أسماء جهات الاتصال وأرقام الهواتف وعناوين البريد الإلكتروني على جهازك.';
+
+  @override
+  String get ng_phone_use_disclosure_location_title =>
+      'إفصاح الوصول إلى الموقع';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'عندما تطلب من Hermes معرفة موقعك، يقرأ Ares آخر موقع معروف لجهازك (دون تشغيل تتبّع GPS مستمر).';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'عندما تطلب من Hermes معرفة موقعك، يطلب Ares تحديد الموقع لمرة واحدة أثناء استخدام التطبيق (دون تتبّع مستمر أو في الخلفية).';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'كيف تُستخدم هذه البيانات: لا يتم الوصول إليها إلا أثناء تشغيل «استخدام الهاتف» والفئة المعنيّة، وفقط عند الحاجة لتنفيذ طلبك. تُرسل فقط إلى خادم Hermes الذي اتصلت به (أو تُعالَج محليًا على جهازك) ولا يشاركها Ares مع أي طرف ثالث.';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => 'ليس الآن';
+
+  @override
+  String get ng_phone_use_disclosure_agree => 'موافقة ومتابعة';
+
+  @override
+  String get ng_phone_use_remote_guide_title => 'إعداد الخادم البعيد';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'فتح على GitHub';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error => 'تعذّر فتح المتصفح.';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error =>
+      'تعذّر تحميل دليل الإعداد.';
+
+  @override
+  String get ng_phone_use_approval_title => 'هل تسمح بهذا الإجراء على الهاتف؟';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return 'النقر على العنصر $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return 'الضغط المطوّل على العنصر $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return 'النقر عند ($x، $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return 'الضغط المطوّل عند ($x، $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'كتابة $count حرف: «$text»',
+      many: 'كتابة $count حرفًا: «$text»',
+      few: 'كتابة $count أحرف: «$text»',
+      two: 'كتابة $count حرفين: «$text»',
+      one: 'كتابة $count حرف: «$text»',
+      zero: 'كتابة $count حرف: «$text»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return 'السحب من ($x1، $y1) إلى ($x2، $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return 'التمرير $direction';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return 'الضغط على $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'فتح التطبيق «$app»';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return 'فتح $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return 'فتح التقويم بالموعد «$title» (أنت من يضغط حفظ)';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return 'فتح مسودة رسالة نصية إلى $recipient (أنت من يضغط إرسال)';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return 'فتح لوحة الاتصال بالرقم $number (أنت من يضغط اتصال)';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return 'بدء مؤقّت لمدة $seconds ثانية';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'عرض المنبّهات';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return 'ضبط منبّه للساعة $time';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'نسخ $count حرف إلى الحافظة',
+      many: 'نسخ $count حرفًا إلى الحافظة',
+      few: 'نسخ $count أحرف إلى الحافظة',
+      two: 'نسخ $count حرفين إلى الحافظة',
+      one: 'نسخ $count حرف إلى الحافظة',
+      zero: 'نسخ $count حرف إلى الحافظة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return 'تشغيل $tool';
+  }
 }

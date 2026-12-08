@@ -4,6 +4,7 @@
 // running without its final text. Driven through the real NgMainPage
 // lifecycle → NgChatController.resync() path with backend-produced shapes.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,13 @@ Map<String, dynamic> _row(int id, String role, String content) => {
 };
 
 void main() {
+  HttpOverrides? savedHttpOverrides;
+  setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+  });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
+
   final sid = fixtureSessionId;
   final frames = fixtureFrames(['held_terminal', 'frames']);
 

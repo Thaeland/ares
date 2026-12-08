@@ -10,6 +10,8 @@ import '../render/render_scope.dart';
 import '../parked_automotive.dart';
 import '../services/attachment_controller.dart';
 import '../services/attachment_pdf_service.dart';
+import '../services/attachment_video_service.dart'
+    show attachmentVideoPreviewSupported;
 import '../utils/attachment_types.dart';
 import 'attachment_document_preview.dart';
 import 'attachment_video_preview.dart';
@@ -319,7 +321,9 @@ class AttachmentPreviewDialog extends StatelessWidget {
         ),
       );
     }
-    if (!isParkedAutomotive && attachmentIsVideo(extension)) {
+    if (!isParkedAutomotive &&
+        attachmentIsVideo(extension) &&
+        attachmentVideoPreviewSupported()) {
       return AttachmentVideoPreview(
         key: ObjectKey(controller),
         bytes: bytes,

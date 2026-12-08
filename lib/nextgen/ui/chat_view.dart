@@ -6,12 +6,14 @@ import 'dart:io';
 import '../../core/workspace/terminal_chat_link.dart';
 import '../../core/services/hermes_deeplink.dart' show appendComposerPrefill;
 import '../../core/services/connection_manager.dart';
+import '../../core/services/voice_locale.dart';
 import '../../core/services/remote_workspace.dart' show RemoteWorkspaceOwner;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -101,6 +103,8 @@ import '../data/slash_catalog.dart';
 import '../data/slash_exec.dart';
 import '../theme/nextgen_theme.dart';
 import 'model_sheet.dart';
+import 'provider_logos.dart';
+import '../data/model_capabilities.dart';
 import 'nextgen_scope.dart';
 import 'project_greeting.dart';
 import 'session_dock.dart';
@@ -110,6 +114,7 @@ import 'brand.dart';
 import 'slash_suggestions.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
+import 'generation_speed_scope.dart';
 import '../../core/services/android_share_intent_service.dart';
 import '../../core/desktop/screen_capture.dart';
 
@@ -2510,6 +2515,7 @@ class _NgChatViewState extends State<NgChatView>
     _syncWakeVoicePause();
     try {
       await _wake.pauseForVoice();
+      final prefs = await SharedPreferences.getInstance();
       final lifecycle = WidgetsBinding.instance.lifecycleState;
       final backgrounded =
           lifecycle == AppLifecycleState.paused ||
@@ -2522,7 +2528,9 @@ class _NgChatViewState extends State<NgChatView>
           backgrounded) {
         return;
       }
-      final started = await _voiceComposer.start();
+      final started = await _voiceComposer.start(
+        localeId: sttLocaleIdFromPreferences(prefs),
+      );
       if (!started && mounted && intent == _dictationIntent) {
         final status = _voiceComposer.status;
         ngToast(
@@ -2561,26 +2569,29 @@ class _NgChatViewState extends State<NgChatView>
     final gateway = NgScope.of(context).gateway;
     // Render state (embed consent, revisions, video memory) is scoped per
     // connection and chat; presence reports only this chat's own socket.
-    return RenderScope(
-      connection: renderConnectionKey(chat.gateway.connection),
-      chat: chat.storedId ?? 'draft:${identityHashCode(chat)}',
-      child: ChatPresence(
-        target: () {
-          final socket = chat.gateway.socket;
-          final runtime = chat.runtimeId;
-          return socket != null &&
-                  runtime != null &&
-                  chat.gateway.storedIdFor(runtime) == chat.storedId
-              ? (socket, runtime)
-              : null;
-        },
-        // As the controller names it for the completion cue.
-        cueKey: () {
-          final id = chat.storedId ?? chat.runtimeId;
-          return id == null ? null : '${chat.gateway.connection.id}|$id';
-        },
-        // A wide chat opens the Kanban board beside itself (the dock's rows).
-        child: KanbanPaneHost(child: _buildScoped(c, gateway)),
+    return NgGenerationSpeedBoundary(
+      chat: chat,
+      child: RenderScope(
+        connection: renderConnectionKey(chat.gateway.connection),
+        chat: chat.storedId ?? 'draft:${identityHashCode(chat)}',
+        child: ChatPresence(
+          target: () {
+            final socket = chat.gateway.socket;
+            final runtime = chat.runtimeId;
+            return socket != null &&
+                    runtime != null &&
+                    chat.gateway.storedIdFor(runtime) == chat.storedId
+                ? (socket, runtime)
+                : null;
+          },
+          // As the controller names it for the completion cue.
+          cueKey: () {
+            final id = chat.storedId ?? chat.runtimeId;
+            return id == null ? null : '${chat.gateway.connection.id}|$id';
+          },
+          // A wide chat opens the Kanban board beside itself (the dock's rows).
+          child: KanbanPaneHost(child: _buildScoped(c, gateway)),
+        ),
       ),
     );
   }
@@ -3225,7 +3236,10 @@ class _NgChatViewState extends State<NgChatView>
               child: Text(ngL.ng_sign_in_2),
             )
           else
-            TextButton(onPressed: gateway.retry, child: Text(ngL.ng_retry)),
+            TextButton(
+              onPressed: gateway.requestRetry,
+              child: Text(ngL.ng_retry),
+            ),
         ],
       ),
     );
@@ -3429,16 +3443,28 @@ class _NgChatViewState extends State<NgChatView>
                     textScale: MediaQuery.textScalerOf(context).scale(1),
                   )
                 : null;
-            return NgEmpty(
+            NgEmpty empty(String? body) => NgEmpty(
               header: header,
               icon: Icons.auto_awesome,
               title: chat.historyError ?? ngL.ng_what_should_we_work_on,
               titleWidget: chat.canPickProject && chat.historyError == null
                   ? NgProjectGreeting(chat: chat)
                   : null,
-              body: chat.historyError == null
-                  ? ngL.ng_ask_hermes_anything_it_can_run
-                  : null,
+              body: body,
+            );
+            if (chat.historyError != null) return empty(null);
+            final scope = NgScope.of(context);
+            if (!scope.connection.isLocalDevice) {
+              return empty(ngL.ng_ask_hermes_anything_it_can_run);
+            }
+            // The device account says what the current model can really
+            // do, from the server's tool sets and model routes.
+            final caps = NgModelCapabilities.of(scope.gateway.dashboard);
+            unawaited(caps.load());
+            return ListenableBuilder(
+              listenable: caps,
+              builder: (context, _) =>
+                  empty(ngLocalGreeting(caps, chat.provider, chat.model)),
             );
           },
         ),
@@ -3896,9 +3922,9 @@ class _NgChatViewState extends State<NgChatView>
                                 ),
                                 border: InputBorder.none,
                                 contentPadding: const EdgeInsets.fromLTRB(
+                                  16,
                                   12,
-                                  12,
-                                  12,
+                                  16,
                                   6,
                                 ),
                               ),
@@ -3916,23 +3942,24 @@ class _NgChatViewState extends State<NgChatView>
                       icon: Icon(Icons.add_circle_outline, color: c.text2),
                       onPressed: _preparing ? null : _attach,
                     ),
-                    // Expanded + Spacer split the free width evenly, so the
-                    // pill keeps its half-width cap while the row is always
-                    // filled and mic/send end flush right. A loose Flexible
-                    // left its unused share after the send button instead,
-                    // which on wide desktop windows put both buttons mid-row.
+                    // The model pill may grow into the row's available width;
+                    // its text only truncates when that real limit is reached.
+                    // Align keeps shorter names left of the trailing controls.
                     Expanded(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: NgPill(
                           key: const ValueKey('ng-model-picker'),
                           modelLabel,
-                          icon: Icons.auto_awesome,
+                          leading: NgProviderLogo(
+                            provider: chat.provider ?? '',
+                            model: chat.model,
+                            size: 12,
+                          ),
                           onTap: () => showNgModelSheet(context, chat),
                         ),
                       ),
                     ),
-                    const Spacer(),
                     if (_liveEngine case final live? when live.active) ...[
                       VoiceLiveInlineControls(
                         engine: live,

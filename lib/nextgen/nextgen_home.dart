@@ -1,6 +1,7 @@
 // Root of the NextGen interface. Picks the gateway in use (or shows the
 // connect screen when there is none), keeps its live connection running and
 // hosts NextGen's own navigator so every screen sees [NgScope].
+import '../core/services/connector_push.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
@@ -15,20 +16,30 @@ import '../core/services/connection_manager.dart';
 import '../core/services/connection_mutation_barrier.dart';
 import '../core/services/gateway_fleet.dart';
 import '../core/services/hermes_sign_in.dart';
+import '../core/services/local_runtime_platform.dart';
+import '../core/screens/provider_oauth_screen.dart';
 import '../core/services/notification_approval_authority.dart';
 import '../core/services/notification_prefs.dart';
+import '../core/services/provider_oauth_flow_store.dart';
 import '../core/services/server_profile_switcher.dart';
+import '../core/services/tailnet_runtime.dart';
 import '../core/services/turn_notification_service.dart';
 import '../core/utils/platform_capabilities.dart';
 import '../core/widgets/server_profile_sheet.dart';
+import '../core/widgets/tailnet_connection_card.dart';
 import '../core/workspace/profile_presentation_store.dart';
 import 'data/chat_controller.dart';
+import 'data/local_background_controller.dart';
+import 'data/local_background_work.dart';
+import 'data/model_capabilities.dart';
 import 'data/nextgen_gateway.dart';
 import 'nextgen_preferences.dart';
 import 'theme/nextgen_theme.dart';
 import 'ui/connect_screen.dart';
+import 'ui/local_runtime_screen.dart';
 import 'ui/main_page.dart';
 import 'ui/nextgen_scope.dart';
+import 'ui/widgets.dart';
 import 'nextgen_l10n.dart';
 
 class _RetainedNextGenGateway {
@@ -68,10 +79,12 @@ class NextGenHome extends StatefulWidget {
     this.testProfileLoader,
     this.shareIntents,
     this.launchIntents,
+    this.localRuntime,
   });
   final AndroidShareIntentService? shareIntents;
   final AndroidLaunchIntentService? launchIntents;
   final ConnectionManager connManager;
+  final LocalRuntimeController? localRuntime;
   @visibleForTesting
   final NextGenGateway Function(SavedConnection)? testGatewayFactory;
   @visibleForTesting
@@ -91,11 +104,60 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   final LinkedHashMap<String, _RetainedNextGenGateway> _retained =
       LinkedHashMap();
   String? _loadError;
+  SavedConnection? _tailnetRecovery;
+  String? _tailnetRecoveryError;
+  int _reloadGeneration = 0;
   int _profileSwitchGeneration = 0;
+  int _localResumeGeneration = 0;
+  bool _localResuming = false;
+  SavedConnection? _pendingLocalConnection;
+  String? _localResumeError;
   bool _foreground = true;
   int _lifecycleTurn = 0;
+  final LocalBackgroundWorkMonitor _localBackgroundWorkMonitor =
+      LocalBackgroundWorkMonitor(sync: LocalBackgroundWorkSync.instance);
+
+  LocalRuntimeController get _localRuntime =>
+      widget.localRuntime ?? LocalRuntimeController.instance;
 
   bool _coldStart = true;
+  late final ProviderOAuthFlowStore _oauthFlows = ProviderOAuthFlowStore(
+    _manager.prefs,
+  );
+  bool _oauthRestoreQueued = false;
+
+  MaterialPageRoute<void> _providerOAuthRoute(NextGenGateway gateway) {
+    return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'provider-oauth-return-route'),
+      builder: (_) => ProviderOAuthScreen(
+        connection: gateway.connection,
+        dashboardClient: gateway.dashboard,
+        flowStore: _oauthFlows,
+        onProviderChanged: () {
+          unawaited(NgModelCapabilities.of(gateway.dashboard).invalidate());
+        },
+      ),
+    );
+  }
+
+  void _queuePendingProviderRestore() {
+    if (_oauthRestoreQueued) return;
+    _oauthRestoreQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _oauthRestoreQueued = false;
+      if (!mounted || !_foreground) return;
+      final gateway = _gateway;
+      if (gateway == null || gateway.isDisposed) return;
+      final key = _oauthFlows.keyFor(gateway.connection);
+      if (_oauthFlows.read(gateway.connection) == null ||
+          ProviderOAuthScreen.hasMountedFlow(key)) {
+        return;
+      }
+      final navigator = _navigator.currentState;
+      if (navigator == null) return;
+      unawaited(navigator.push(_providerOAuthRoute(gateway)));
+    });
+  }
 
   NgMainPage _mainPage() {
     final cold = _coldStart;
@@ -125,6 +187,15 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     nextGenOpenRequest.addListener(_onOpenRequest);
     nextGenNotificationAnswer.addListener(_onNotificationAnswer);
     nextGenConnectionRequest.addListener(_onConnectionRequest);
+    LocalCloudBackgroundController.instance.addListener(
+      _syncLocalBackgroundWork,
+    );
+    _localRuntime.addListener(_onLocalRuntimeState);
+    // Re-assert the saved "keep working in background" choice to the native
+    // runtime (it may have restarted) so cloud turns can hold its service.
+    if (isLocalRuntimeBuild) {
+      unawaited(LocalCloudBackgroundController.instance.load());
+    }
     unawaited(_reload());
   }
 
@@ -145,7 +216,109 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       for (final entry in _retained.values.toList()) {
         _cancelParkedNotifications(entry.gateway);
       }
+      final gateway = _gateway;
+      if (gateway != null && gateway.connection.isLocalDevice) {
+        unawaited(_recoverLocalRuntime(gateway, explicit: false));
+      }
+      _queuePendingProviderRestore();
     }
+  }
+
+  // Foreground-return / Retry recovery of the on-device runtime. Android may
+  // stop (trim) or freeze `:local_hermes` while Ares is backgrounded; the
+  // chat's socket can then only redial a dead loopback port. Runtime policy
+  // stays foreground-only: nothing here runs while Ares is in the background.
+  int _localRecoveryGeneration = 0;
+  NextGenGateway? _localRecoveryGateway;
+  Future<void>? _localRecoveryFlight;
+
+  Future<void> _recoverLocalRuntime(
+    NextGenGateway gateway, {
+    required bool explicit,
+  }) {
+    final flight = _localRecoveryFlight;
+    if (flight != null && identical(_localRecoveryGateway, gateway)) {
+      return flight;
+    }
+    final generation = ++_localRecoveryGeneration;
+    late final Future<void> next;
+    next = _performLocalRecovery(gateway, generation, explicit: explicit)
+        .whenComplete(() {
+          if (identical(_localRecoveryFlight, next)) {
+            _localRecoveryFlight = null;
+            _localRecoveryGateway = null;
+          }
+        });
+    _localRecoveryGateway = gateway;
+    _localRecoveryFlight = next;
+    return next;
+  }
+
+  Future<void> _performLocalRecovery(
+    NextGenGateway gateway,
+    int generation, {
+    required bool explicit,
+  }) async {
+    bool owns() =>
+        mounted &&
+        generation == _localRecoveryGeneration &&
+        identical(_gateway, gateway) &&
+        !gateway.isDisposed;
+    if (!owns() || !gateway.connection.isLocalDevice) return;
+    // A healthy connected socket is left alone: probing a runtime that is busy
+    // generating is not evidence that it died.
+    if (!explicit &&
+        gateway.state.isConnected &&
+        _localRuntime.matchesLiveEndpoint(gateway.connection)) {
+      return;
+    }
+    final healthy = await _localRuntime.verifyLiveEndpoint(gateway.connection);
+    if (!owns()) return;
+    if (healthy) {
+      // Same verified endpoint and credential: only the transport needs to
+      // reconnect; the open chat, its receipts and WAL stay with this owner.
+      if (!gateway.state.isConnected) gateway.retry();
+      return;
+    }
+    if (!_foreground) return; // Foreground-only runtime: never start hidden.
+    gateway.beginLocalRuntimeRecovery(ngL.ng_local_starting);
+    SavedConnection? updated;
+    Object? failure;
+    try {
+      updated = await _localRuntime.ensureRunningAndBind(
+        _manager,
+        label: gateway.connection.label,
+        isCurrent: owns,
+      );
+    } catch (e) {
+      failure = e;
+    }
+    if (!owns()) return;
+    if (failure != null || updated == null) {
+      gateway.endLocalRuntimeRecovery(
+        failure: failure == null
+            ? ngL.ng_local_stopped_status
+            : _localFailureText(failure),
+      );
+      return;
+    }
+    if (_sameAccess(updated, gateway.connection)) {
+      gateway.endLocalRuntimeRecovery();
+      return;
+    }
+    // The restarted runtime rotated its loopback port/credential: rebind
+    // through the same path as Settings → Use this device. The replacement
+    // reopens the chat from durable history; an interrupted turn stays
+    // uncertain under the existing receipt/WAL policy and is never resent.
+    final list = await _manager.loadConnectionsWithSecrets();
+    if (!owns()) return;
+    setState(() => _connections = list);
+    _use(updated, force: true, revokeSiblings: true);
+  }
+
+  static String _localFailureText(Object error) {
+    final text = error is StateError ? error.message : '$error';
+    return text.length > 160 ? '${text.substring(0, 160)}…' : text;
   }
 
   void _syncNextGenTurnActive() {
@@ -153,6 +326,71 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         (_gateway?.hasRunningChat ?? false) ||
         _retained.values.any((e) => e.gateway.hasRunningChat);
     nextGenTurnActive.value = active;
+    _syncLocalBackgroundWork();
+  }
+
+  void _onLocalRuntimeState() {
+    if (!mounted) return;
+    if (!_localRuntime.status.running) {
+      // Native already drops its IDs on stop. Drop Dart's desired/confirmed
+      // state too, so a stopped incarnation cannot be resurrected by a later
+      // chat callback and a replacement runtime starts from a clean ledger.
+      _localBackgroundWorkMonitor.bind(null);
+      LocalBackgroundWorkSync.instance.clear();
+      return;
+    }
+    _syncLocalBackgroundWork();
+  }
+
+  /// Cloud-model turns and server-reported non-local autonomous jobs on the
+  /// on-device account hold the native background service while allowed.
+  /// On-device-model work never does.
+  void _syncLocalBackgroundWork() {
+    final gateways = <NextGenGateway>[
+      ?_gateway,
+      for (final entry in _retained.values) entry.gateway,
+    ];
+    final localGateways = isLocalRuntimeBuild && _localRuntime.status.running
+        ? gateways
+              .where((gw) => !gw.isDisposed && gw.connection.isLocalDevice)
+              .toList()
+        : const <NextGenGateway>[];
+    // During a same-account profile handoff, keep reading the connected
+    // retained profile until its replacement has a live socket.
+    final localGateway =
+        localGateways
+            .where((gw) => gw.socket?.isConnected == true)
+            .firstOrNull ??
+        localGateways.firstOrNull;
+    _localBackgroundWorkMonitor.bind(
+      localGateway == null
+          ? null
+          : LocalBackgroundWorkBinding(
+              owner: localGateway,
+              scope: connectionProfileScopeKey(
+                localGateway.connection.id,
+                localGateway.profile,
+              ),
+              socket: () => localGateway.socket,
+              isValid: () =>
+                  mounted &&
+                  !localGateway.isDisposed &&
+                  localGateway.socket?.isConnected == true,
+              read: () => readLocalHermesBackgroundWork(localGateway),
+            ),
+    );
+    LocalBackgroundWorkSync.instance.sync(
+      localCloudWorkItems([
+        for (final gw in gateways)
+          if (!gw.isDisposed)
+            LocalWorkAccount(
+              connectionId: gw.connection.id,
+              isLocalDevice:
+                  gw.connection.isLocalDevice && _localRuntime.status.running,
+              chats: gw.trackedChats,
+            ),
+      ], providerOf: (chat) => chat is NgChatController ? chat.provider : null),
+    );
   }
 
   /// Switches to the connection something owned by it is waiting for.
@@ -368,6 +606,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   Future<void> _activateNotificationTarget(SavedConnection target) async {
     final generation = ++_profileSwitchGeneration;
+    final reloadGeneration = ++_reloadGeneration;
     var activeTarget = target;
     final saved = _connections?.where((c) => c.id == target.id).firstOrNull;
     if (saved != null &&
@@ -379,7 +618,11 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         target.gatewayProfile,
         current: saved,
       );
-      if (!mounted || generation != _profileSwitchGeneration) return;
+      if (!mounted ||
+          generation != _profileSwitchGeneration ||
+          reloadGeneration != _reloadGeneration) {
+        return;
+      }
       if (persisted != null) {
         activeTarget = persisted;
         final list = _connections;
@@ -393,7 +636,20 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
         }
       }
     }
-    if (!mounted || generation != _profileSwitchGeneration) return;
+    if (activeTarget.tailnetEnabled) {
+      final started = await _startTailnet(activeTarget, reloadGeneration);
+      if (!started) return;
+    } else if (mounted && reloadGeneration == _reloadGeneration) {
+      setState(() {
+        _tailnetRecovery = null;
+        _tailnetRecoveryError = null;
+      });
+    }
+    if (!mounted ||
+        generation != _profileSwitchGeneration ||
+        reloadGeneration != _reloadGeneration) {
+      return;
+    }
     _navigator.currentState?.popUntil((r) => r.isFirst);
     _use(activeTarget);
   }
@@ -401,10 +657,19 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   @override
   void dispose() {
     _profileSwitchGeneration++;
+    _reloadGeneration++;
+    _localResumeGeneration++;
+    _localRecoveryGeneration++;
     WidgetsBinding.instance.removeObserver(this);
     nextGenOpenRequest.removeListener(_onOpenRequest);
     nextGenNotificationAnswer.removeListener(_onNotificationAnswer);
     nextGenConnectionRequest.removeListener(_onConnectionRequest);
+    LocalCloudBackgroundController.instance.removeListener(
+      _syncLocalBackgroundWork,
+    );
+    _localRuntime.removeListener(_onLocalRuntimeState);
+    _localBackgroundWorkMonitor.dispose();
+    LocalBackgroundWorkSync.instance.clear();
     _gateway?.removeActivityListener(_syncNextGenTurnActive);
     _gateway?.dispose();
     _gateway = null;
@@ -654,6 +919,19 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       );
       return;
     }
+    if (ConnectorPush.instance.state.value.deliversRepliesFor(
+      gw.connection.id,
+    )) {
+      // hermes-mobile-app-connector pushes this reply from the server, even
+      // when this socket is asleep; one notification, not two.
+      TurnNotificationService.recordAttempt(
+        'reply',
+        label,
+        'skipped',
+        detail: 'server push delivers replies',
+      );
+      return;
+    }
     final stored = chat.storedId;
     final reply = chat.items.whereType<NgAssistantItem>().lastOrNull;
     var text = reply?.text.trim() ?? '';
@@ -698,10 +976,75 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     if (stored != null) gw.postedReplySessionIds.add(stored);
   }
 
+  Future<bool> _startTailnet(SavedConnection connection, int generation) async {
+    if (!connection.tailnetEnabled) return true;
+    if (!mounted || generation != _reloadGeneration) return false;
+    final current = _gateway;
+    final revokeCurrent =
+        current != null &&
+        current.connection.id == connection.id &&
+        !current.connection.tailnetEnabled;
+    final revokeRetained = _retained.values.any(
+      (entry) =>
+          entry.gateway.connection.id == connection.id &&
+          !entry.gateway.connection.tailnetEnabled,
+    );
+    if (revokeRetained) _revokeRetainedFor(connection.id);
+    if (revokeCurrent) {
+      current.removeActivityListener(_syncNextGenTurnActive);
+      current.retainedInBackground = false;
+      current.dispose();
+    }
+    if (mounted && generation == _reloadGeneration) {
+      setState(() {
+        if (revokeCurrent) _gateway = null;
+        _tailnetRecovery = connection;
+        _tailnetRecoveryError = null;
+      });
+    }
+    if (revokeCurrent) _syncNextGenTurnActive();
+    try {
+      await TailnetRuntime.instance.ensureStarted(connection);
+    } catch (error) {
+      if (mounted && generation == _reloadGeneration) {
+        setState(() {
+          _tailnetRecovery = connection;
+          _tailnetRecoveryError = '$error';
+        });
+      }
+      return false;
+    }
+    if (!mounted || generation != _reloadGeneration) return false;
+    setState(() {
+      _tailnetRecovery = null;
+      _tailnetRecoveryError = null;
+    });
+    return true;
+  }
+
+  void _tailnetConnectionChanged(SavedConnection updated) {
+    if (!mounted) return;
+    setState(() {
+      _tailnetRecovery = null;
+      _tailnetRecoveryError = null;
+      _loadError = null;
+      _connections = _connections
+          ?.map(
+            (connection) => connection.id == updated.id ? updated : connection,
+          )
+          .toList();
+    });
+    // Reload immediately invalidates any older registration continuation. The
+    // updated opt-in is authoritative; disabling never resurrects a saved
+    // Tailscale-enabled gateway when the old native call completes.
+    unawaited(_reload(select: updated.id, force: true));
+  }
+
   Future<void> _reload({String? select, bool force = false}) async {
+    final generation = ++_reloadGeneration;
     try {
       final list = await _manager.loadConnectionsWithSecrets();
-      if (!mounted) return;
+      if (!mounted || generation != _reloadGeneration) return;
       _pruneInvalidRetained(list);
       // A notification's connection (and immutable origin profile) is an
       // explicit choice. Always evaluate it: _pendingTarget also clears stale
@@ -723,6 +1066,17 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
             list.where((c) => c.singleLogin).firstOrNull ??
             list.firstOrNull;
       }
+      setState(() {
+        _connections = list;
+        _loadError = null;
+        _tailnetRecovery = null;
+        _tailnetRecoveryError = null;
+      });
+      if (pick != null && pick.tailnetEnabled) {
+        final started = await _startTailnet(pick, generation);
+        if (!started) return;
+      }
+      if (!mounted || generation != _reloadGeneration) return;
       // Launching on the primary is routing, not a last-used choice. Keep that
       // true across later reloads of the same automatically chosen gateway.
       final automatic =
@@ -730,15 +1084,13 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
           pick != null &&
           pick.id == primary &&
           (_gateway == null || _startedOnPrimary);
-      setState(() {
-        _connections = list;
-        _loadError = null;
-      });
       _use(pick, force: force, remember: !automatic, revokeSiblings: force);
       // A connection request that arrived before the list loaded.
       if (nextGenConnectionRequest.value != null) _onConnectionRequest();
     } catch (e) {
-      if (mounted) setState(() => _loadError = '$e');
+      if (mounted && generation == _reloadGeneration) {
+        setState(() => _loadError = '$e');
+      }
     }
   }
 
@@ -752,6 +1104,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   }) {
     final current = _gateway;
     if (connection == null) {
+      _localResumeGeneration++;
+      _localResuming = false;
+      _pendingLocalConnection = null;
+      _localResumeError = null;
       current?.removeActivityListener(_syncNextGenTurnActive);
       current?.retainedInBackground = false;
       current?.dispose();
@@ -767,6 +1123,37 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       );
       return;
     }
+    if (connection.isLocalDevice &&
+        !_localRuntime.matchesLiveEndpoint(connection)) {
+      _localResumeGeneration++;
+      final gen = _localResumeGeneration;
+      _revokeRetainedFor(connection.id);
+      current?.removeActivityListener(_syncNextGenTurnActive);
+      current?.retainedInBackground = false;
+      current?.dispose();
+      _startedOnPrimary = !remember;
+      if (remember) {
+        unawaited(
+          NextGenPreferences.setCurrentConnectionId(
+            _manager.prefs,
+            connection.id,
+          ),
+        );
+      }
+      setState(() {
+        _gateway = null;
+        _pendingLocalConnection = connection;
+        _localResuming = true;
+        _localResumeError = null;
+      });
+      _syncNextGenTurnActive();
+      unawaited(_resumeLocalConnection(connection, gen));
+      return;
+    }
+    _localResumeGeneration++;
+    _localResuming = false;
+    _pendingLocalConnection = null;
+    _localResumeError = null;
     if (revokeSiblings) {
       _revokeRetainedFor(connection.id);
     }
@@ -829,6 +1216,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
               NextGenGateway(connection))
           ..start());
     next.addActivityListener(_syncNextGenTurnActive);
+    if (connection.isLocalDevice) {
+      next.onLocalRuntimeRetry = () =>
+          unawaited(_recoverLocalRuntime(next, explicit: true));
+    }
     setState(() {
       _gateway = next;
       // A different gateway starts from a fresh navigator and chat.
@@ -860,7 +1251,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       a.desktopGatewayUrl == b.desktopGatewayUrl &&
       a.dashboardUsername == b.dashboardUsername &&
       a.dashboardPassword == b.dashboardPassword &&
-      a.signInMethod == b.signInMethod;
+      a.signInMethod == b.signInMethod &&
+      a.tailnetEnabled == b.tailnetEnabled;
 
   static bool _sameAccess(SavedConnection a, SavedConnection b) =>
       _sameServerAccessIgnoringProfile(a, b) &&
@@ -871,6 +1263,17 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     _profileSwitchGeneration++;
     final target = _connections?.where((c) => c.id == id).firstOrNull;
     if (target == null) return;
+    final generation = ++_reloadGeneration;
+    if (target.tailnetEnabled) {
+      final started = await _startTailnet(target, generation);
+      if (!started || !mounted || generation != _reloadGeneration) return;
+    } else if (mounted && generation == _reloadGeneration) {
+      setState(() {
+        _tailnetRecovery = null;
+        _tailnetRecoveryError = null;
+      });
+    }
+    if (!mounted || generation != _reloadGeneration) return;
     _navigator.currentState?.popUntil((r) => r.isFirst);
     _use(target);
   }
@@ -917,6 +1320,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
           connManager: _manager,
           existing: existing,
           firstRun: false,
+          localRuntime: _localRuntime,
           onCancel: () => Navigator.of(context).pop(),
           onConnected: (saved) async {
             Navigator.of(context).popUntil((r) => r.isFirst);
@@ -929,25 +1333,74 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _resumeLocalConnection(
+    SavedConnection target,
+    int generation,
+  ) async {
+    try {
+      final updated = await _localRuntime.ensureRunningAndBind(
+        _manager,
+        label: target.label,
+        isCurrent: () => mounted && generation == _localResumeGeneration,
+      );
+      if (!mounted || generation != _localResumeGeneration) return;
+      if (updated == null) {
+        setState(() {
+          _localResuming = false;
+          _localResumeError = ngL.ng_local_stopped_status;
+        });
+        return;
+      }
+      final list = await _manager.loadConnectionsWithSecrets();
+      if (!mounted || generation != _localResumeGeneration) return;
+      setState(() {
+        _connections = list;
+        _localResuming = false;
+        _pendingLocalConnection = null;
+        _localResumeError = null;
+      });
+      _use(updated, force: true, revokeSiblings: true);
+    } catch (e) {
+      if (!mounted || generation != _localResumeGeneration) return;
+      setState(() {
+        _localResuming = false;
+        _localResumeError = '$e';
+      });
+    }
+  }
+
+  Future<void> _useLocalConnection(SavedConnection saved) async {
+    _localResumeGeneration++;
+    _revokeRetainedFor(saved.id);
+    await _reload(select: saved.id, force: true);
+  }
+
   Future<void> _signOut(SavedConnection connection) async {
     _profileSwitchGeneration++;
+    _localResumeGeneration++;
     // Client-direct voice keys held in memory go first: nothing fetched for
     // this account may outlive the sign-out.
     VoiceClientRuntime.closeAll();
     // Revoke every retained sibling-profile gateway immediately.
     _revokeRetainedFor(connection.id);
-    final gateway = _gateway;
-    if (gateway != null && gateway.connection.id == connection.id) {
+    if (connection.isLocalDevice) {
       try {
-        final headers = await gateway.dashboard.authHeaders();
-        await HermesSignIn().signOut(
-          gateway.url,
-          authHeaders: headers,
-          certificate: connection.clientCertificate,
-          customHeaders: connection.customHeaders,
-        );
-      } catch (_) {
-        // Forgetting locally still signs this phone out.
+        await _localRuntime.stopRuntime();
+      } catch (_) {}
+    } else {
+      final gateway = _gateway;
+      if (gateway != null && gateway.connection.id == connection.id) {
+        try {
+          final headers = await gateway.dashboard.authHeaders();
+          await HermesSignIn().signOut(
+            gateway.url,
+            authHeaders: headers,
+            certificate: connection.clientCertificate,
+            customHeaders: connection.customHeaders,
+          );
+        } catch (_) {
+          // Forgetting locally still signs this phone out.
+        }
       }
     }
     await _manager.deleteConnection(connection.id);
@@ -960,6 +1413,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
     final connections = _connections;
+    final tailnetRecovery = _tailnetRecovery;
+    if (tailnetRecovery != null) {
+      return _tailnetRecoveryView(c, tailnetRecovery);
+    }
     if (_loadError != null) {
       return Scaffold(
         backgroundColor: c.background,
@@ -981,13 +1438,15 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       );
     }
     final gateway = _gateway;
+    if (_pendingLocalConnection != null) {
+      return _localResumeView(c, connections);
+    }
     if (gateway == null) {
       return NgConnectScreen(
         connManager: _manager,
         firstRun: true,
-        onConnected: (saved) => _reload(select: saved.id),
-        onUseClassic: () =>
-            NextGenPreferences.setEnabled(_manager.prefs, false),
+        localRuntime: _localRuntime,
+        onConnected: (saved) => _reload(select: saved.id, force: true),
       );
     }
     return NgScope(
@@ -1002,6 +1461,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       signOut: _signOut,
       reload: _reload,
       signInAgain: () => _connectFlow(existing: gateway.connection),
+      localRuntime: _localRuntime,
+      useLocalConnection: _useLocalConnection,
       child: ProfileTheme(
         connection: gateway.connection,
         nextGen: true,
@@ -1011,8 +1472,176 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
             key: _navigator,
             onGenerateInitialRoutes: (_, _) {
               final page = _mainPage();
-              return [MaterialPageRoute<void>(builder: (_) => page)];
+              final routes = <MaterialPageRoute<void>>[
+                MaterialPageRoute<void>(builder: (_) => page),
+              ];
+              if (_oauthFlows.read(gateway.connection) != null) {
+                routes.add(_providerOAuthRoute(gateway));
+              }
+              return routes;
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tailnetRecoveryView(NgColors c, SavedConnection connection) {
+    final error = _tailnetRecoveryError;
+    return Scaffold(
+      backgroundColor: c.background,
+      body: NgGlow(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: NgCard(
+                  key: const ValueKey('ng-tailnet-recovery'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.dns_outlined, color: c.accentText),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              connection.label,
+                              style: NgType.heading.copyWith(color: c.text),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (error == null)
+                        const LinearProgressIndicator()
+                      else
+                        Text(
+                          error,
+                          key: const ValueKey('ng-tailnet-recovery-error'),
+                          style: NgType.bodySmall.copyWith(color: c.danger),
+                        ),
+                      TailnetConnectionCard(
+                        key: ValueKey('ng-tailnet-card-${connection.id}'),
+                        connection: connection,
+                        connectionManager: _manager,
+                        onConnectionChanged: _tailnetConnectionChanged,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _localResumeView(NgColors c, List<SavedConnection> connections) {
+    final target = _pendingLocalConnection!;
+    final remoteOthers = connections.where((x) => !x.isLocalDevice).toList();
+    return Scaffold(
+      backgroundColor: c.background,
+      body: NgGlow(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: NgCard(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.phone_android_rounded,
+                            color: c.accentText,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              ngL.ng_local_resuming_title,
+                              style: NgType.heading.copyWith(color: c.text),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        ngL.ng_local_resuming_body,
+                        style: NgType.bodySmall.copyWith(color: c.text2),
+                      ),
+                      if (_localResuming) ...[
+                        const SizedBox(height: 16),
+                        const LinearProgressIndicator(),
+                      ],
+                      if (_localResumeError != null) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          _localResumeError!,
+                          key: const ValueKey('ng-local-resume-error'),
+                          style: NgType.bodySmall.copyWith(color: c.danger),
+                        ),
+                        const SizedBox(height: 16),
+                        NgPrimaryButton(
+                          key: const ValueKey('ng-local-resume-retry'),
+                          label: ngL.ng_local_start,
+                          onPressed: () {
+                            final gen = ++_localResumeGeneration;
+                            setState(() {
+                              _localResuming = true;
+                              _localResumeError = null;
+                            });
+                            unawaited(_resumeLocalConnection(target, gen));
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            key: const ValueKey('ng-local-resume-setup'),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => NgLocalRuntimeScreen(
+                                    connManager: _manager,
+                                    controller: _localRuntime,
+                                    onConnected: (saved) async {
+                                      Navigator.of(context).pop();
+                                      await _useLocalConnection(saved);
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.tune_rounded, size: 18),
+                            label: Text(ngL.ng_local_open_setup),
+                          ),
+                          for (final other in remoteOthers)
+                            TextButton.icon(
+                              onPressed: () async {
+                                _localResumeGeneration++;
+                                await _reload(select: other.id, force: true);
+                              },
+                              icon: const Icon(Icons.dns_outlined, size: 18),
+                              label: Text(other.label),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
