@@ -21,6 +21,18 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.1.1] - 2026-12-08
+
+Desktop patch `5.1.1+6011` for macOS, Windows and Linux. Android and iOS stay
+on 5.1.0; the fix reaches them with their next release.
+
+### Fixed
+- **File links in replies.** `sandbox:/path` links to a file on the Hermes host
+  open in the in-app file preview. Windows no longer offers to "get an app to
+  open this 'sandbox' link".
+- **Link schemes.** Chat replies open `http`, `https`, `mailto` and `tel` links
+  only. Every other scheme is inert instead of being handed to the system.
+
 ## [5.1.0] - 2026-12-08
 
 NextGen-only release `5.1.0+6010` for Android, iOS, macOS, Windows and Linux.

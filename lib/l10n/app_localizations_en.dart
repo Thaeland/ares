@@ -15852,6 +15852,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'After each update, Ares now shows you what changed.';
 
   @override
+  String get whats_new_511_links =>
+      'File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.';
+
+  @override
   String get whats_new_510_nextgen =>
       'Ares now uses the NextGen interface everywhere. Classic mode has been removed.';
 

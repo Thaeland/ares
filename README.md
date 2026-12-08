@@ -389,6 +389,18 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.1.1
+
+- **Links in replies.** A link to a file Hermes wrote (`sandbox:/path`) now
+  opens inside Ares. Before, Windows asked you to "get an app to open this
+  'sandbox' link" and macOS and Linux did nothing.
+- **Email and phone links** (`mailto:`, `tel:`) open in your mail and phone
+  apps. Links with any other scheme do nothing.
+- This is a desktop release (macOS, Windows, Linux). Android and iOS stay on
+  [5.1.0](https://github.com/rusty4444/ares/releases/tag/v5.1.0).
+
+See [5.1.1 release notes](docs/releases/5.1.1.md).
+
 ## What's new in v5.1.0
 
 - **NextGen everywhere.** Classic mode has been removed; stay on 5.0.6 if you
@@ -412,24 +424,6 @@ See [5.1.0 release notes](docs/releases/5.1.0.md).
 - This is an Android-only packaging update; Apple and Windows remain on 5.0.5.
 
 See [5.0.6 release notes](docs/releases/5.0.6.md).
-
-## What's new in v5.0.5
-
-- **Always-on chat context meter (Classic and NextGen).** A persistent live
-  context meter stays near the composer in both interfaces, showing live
-  context-window usage as a percentage (never cumulative billing tokens) with
-  active theme colour bands (green under 65%, amber from 65%, red from 90%),
-  `~` for estimates and `—` when unavailable. Tap the meter to expand or fold
-  the category breakdown. Polling is bounded, purely observational on existing
-  sessions, and fenced against stale session, profile and socket replies.
-- **Optional mobile-push server companion compatibility.** The optional
-  self-hosted `mobile-push` server companion (installed separately on your
-  Hermes host) now works with older supported FastAPI versions
-  (`fastapi>=0.133.1,<1`), handles SQLite peer-worker lock contention quietly,
-  and survives codeless `OperationalError` exceptions without killing its
-  outbox worker.
-
-See [5.0.5 release notes](docs/releases/5.0.5.md).
 
 ## Features
 

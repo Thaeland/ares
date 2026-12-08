@@ -15411,6 +15411,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_501_popup => 'アップデートのたびに、変更点が表示されるようになりました。';
 
   @override
+  String get whats_new_511_links =>
+      '返信内のファイルリンクは、別のアプリを求めずに Ares 内で開くようになりました。メールと電話のリンクも開けます。';
+
+  @override
   String get whats_new_510_nextgen =>
       'Ares はすべての環境で NextGen インターフェースを使うようになりました。クラシックモードは削除されました。';
 
