@@ -499,6 +499,98 @@ void main() {
     client.close();
   });
 
+  testWidgets('search shows matching models as wedges with provider logos', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester, manyModels: true);
+    await tester.tap(find.byKey(const ValueKey('ng-wheel-search')));
+    await _frames(tester, 5);
+    final field = find.byKey(const ValueKey('ng-wheel-search-field'));
+    expect(field, findsOneWidget);
+
+    // No query yet: every model of every provider is on the wheel.
+    expect(find.text('9 MODELS'), findsOneWidget);
+
+    await tester.enterText(field, 'opus');
+    await _frames(tester, 5);
+    await _capture(tester, 'search');
+    expect(find.text('2 MODELS'), findsOneWidget);
+    final result = find.byKey(
+      const ValueKey('ng-wheel-result-anthropic-claude-opus-4-5'),
+    );
+    expect(result, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('ng-wheel-result-anthropic-claude-opus-4-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('ng-wheel-result-openai-gpt-5.2')),
+      findsNothing,
+    );
+    // Two results sit side by side: neither is repeated round the wheel.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('ng-wheel-stage')),
+        matching: find.byType(NgProviderLogo),
+      ),
+      findsNWidgets(3),
+      reason: 'one logo per result plus the hub',
+    );
+    // The wedge shows the provider's logo; its name is for screen readers.
+    expect(
+      find.descendant(of: result, matching: find.byType(NgProviderLogo)),
+      findsOneWidget,
+    );
+    expect(tester.getSemantics(result).label, 'claude-opus-4-5, Anthropic');
+
+    // Words match across model and provider, in any order.
+    await tester.enterText(field, 'codex openai');
+    await _frames(tester, 5);
+    expect(find.text('1 MODELS'), findsOneWidget);
+    await _capture(tester, 'search-one');
+
+    await tester.enterText(field, 'no-such-model');
+    await _frames(tester, 5);
+    expect(find.byKey(const ValueKey('ng-wheel-no-results')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(field, 'gpt');
+    await _frames(tester, 5);
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-result-openai-gpt-5.2-codex')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    expect(opened.chat.provider, 'openai');
+    expect(opened.chat.model, 'gpt-5.2-codex');
+    expect(find.byKey(const ValueKey('ng-model-wheel')), findsNothing);
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('Back leaves search for providers before closing the picker', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester, providers: 12, manyModels: true);
+    await tester.tap(find.byKey(const ValueKey('ng-wheel-search')));
+    await _frames(tester, 5);
+    await _capture(tester, 'search-all');
+    expect(find.byKey(const ValueKey('ng-wheel-search-field')), findsOneWidget);
+
+    await tester.pageBack();
+    await _frames(tester, 10);
+    expect(find.byKey(const ValueKey('ng-model-wheel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ng-wheel-search-field')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('ng-wheel-provider-openai')),
+      findsOneWidget,
+    );
+
+    await tester.pageBack();
+    await _frames(tester, 10);
+    expect(find.byKey(const ValueKey('ng-model-wheel')), findsNothing);
+    await _dispose(tester, opened);
+  });
+
   testWidgets('rainbow flings through more than seven providers', (
     tester,
   ) async {
