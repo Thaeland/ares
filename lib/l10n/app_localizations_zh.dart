@@ -15505,16 +15505,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_local_downloading => '正在下载';
 
   @override
-  String get ng_skate_start => '轻点开始滑行';
+  String get ng_skate_start => '等待时轻点来滑行';
 
   @override
   String get ng_skate_again => '摔倒了。轻点再来一次';
 
   @override
-  String get ng_skate_start_desktop => '点击或按空格键开始滑行';
+  String get ng_skate_start_desktop => '等待时点击或按空格键来滑行';
 
   @override
   String get ng_skate_again_desktop => '摔倒了。点击或按空格键再来一次';
+
+  @override
+  String get ng_skate_play => '轻点开始游戏';
+
+  @override
+  String get ng_skate_play_desktop => '点击或按空格键开始游戏';
+
+  @override
+  String get ng_skate => '滑板';
+
+  @override
+  String get ng_skate_subtitle => '单键滑板小游戏';
 
   @override
   String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
@@ -31842,16 +31854,28 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_local_downloading => '正在下载';
 
   @override
-  String get ng_skate_start => '轻点开始滑行';
+  String get ng_skate_start => '等待时轻点来滑行';
 
   @override
   String get ng_skate_again => '摔倒了。轻点再来一次';
 
   @override
-  String get ng_skate_start_desktop => '点击或按空格键开始滑行';
+  String get ng_skate_start_desktop => '等待时点击或按空格键来滑行';
 
   @override
   String get ng_skate_again_desktop => '摔倒了。点击或按空格键再来一次';
+
+  @override
+  String get ng_skate_play => '轻点开始游戏';
+
+  @override
+  String get ng_skate_play_desktop => '点击或按空格键开始游戏';
+
+  @override
+  String get ng_skate => '滑板';
+
+  @override
+  String get ng_skate_subtitle => '单键滑板小游戏';
 
   @override
   String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
@@ -48187,16 +48211,28 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_local_downloading => '正在下載';
 
   @override
-  String get ng_skate_start => '輕點開始滑行';
+  String get ng_skate_start => '等待時輕點來滑行';
 
   @override
   String get ng_skate_again => '摔倒了。輕點再來一次';
 
   @override
-  String get ng_skate_start_desktop => '點按滑鼠或按空白鍵開始滑行';
+  String get ng_skate_start_desktop => '等待時點按滑鼠或按空白鍵來滑行';
 
   @override
   String get ng_skate_again_desktop => '摔倒了。點按滑鼠或按空白鍵再來一次';
+
+  @override
+  String get ng_skate_play => '輕點開始遊戲';
+
+  @override
+  String get ng_skate_play_desktop => '點按滑鼠或按空白鍵開始遊戲';
+
+  @override
+  String get ng_skate => '滑板';
+
+  @override
+  String get ng_skate_subtitle => '單鍵滑板小遊戲';
 
   @override
   String get ng_skate_semantics => '滑板小遊戲。輕點以跳過障礙物。';

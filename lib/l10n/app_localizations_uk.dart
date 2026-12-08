@@ -16456,18 +16456,31 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_local_downloading => 'Завантаження';
 
   @override
-  String get ng_skate_start => 'Торкніться, щоб поїхати';
+  String get ng_skate_start => 'Торкніться й катайтеся, поки чекаєте';
 
   @override
   String get ng_skate_again => 'Падіння. Торкніться, щоб почати знову';
 
   @override
   String get ng_skate_start_desktop =>
-      'Клацніть або натисніть пробіл, щоб поїхати';
+      'Клацніть або натисніть пробіл і катайтеся, поки чекаєте';
 
   @override
   String get ng_skate_again_desktop =>
       'Падіння. Клацніть або натисніть пробіл, щоб почати знову';
+
+  @override
+  String get ng_skate_play => 'Торкніться, щоб грати';
+
+  @override
+  String get ng_skate_play_desktop =>
+      'Клацніть або натисніть пробіл, щоб грати';
+
+  @override
+  String get ng_skate => 'Скейт';
+
+  @override
+  String get ng_skate_subtitle => 'Гра зі скейтбордом на одну кнопку';
 
   @override
   String get ng_skate_semantics =>

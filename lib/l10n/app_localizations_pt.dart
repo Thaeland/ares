@@ -16507,18 +16507,30 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_local_downloading => 'A transferir';
 
   @override
-  String get ng_skate_start => 'Toque para andar de skate';
+  String get ng_skate_start => 'Toque para andar de skate enquanto espera';
 
   @override
   String get ng_skate_again => 'Caiu. Toque para tentar de novo';
 
   @override
   String get ng_skate_start_desktop =>
-      'Clique ou prima Espaço para andar de skate';
+      'Clique ou prima Espaço para andar de skate enquanto espera';
 
   @override
   String get ng_skate_again_desktop =>
       'Caiu. Clique ou prima Espaço para tentar de novo';
+
+  @override
+  String get ng_skate_play => 'Toque para jogar';
+
+  @override
+  String get ng_skate_play_desktop => 'Clique ou prima Espaço para jogar';
+
+  @override
+  String get ng_skate => 'Skate';
+
+  @override
+  String get ng_skate_subtitle => 'Um jogo de skate de um só botão';
 
   @override
   String get ng_skate_semantics =>
@@ -33892,18 +33904,30 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get ng_local_downloading => 'Baixando';
 
   @override
-  String get ng_skate_start => 'Toque para andar de skate';
+  String get ng_skate_start => 'Toque para andar de skate enquanto espera';
 
   @override
   String get ng_skate_again => 'Você caiu. Toque para tentar de novo';
 
   @override
   String get ng_skate_start_desktop =>
-      'Clique ou pressione Espaço para andar de skate';
+      'Clique ou pressione Espaço para andar de skate enquanto espera';
 
   @override
   String get ng_skate_again_desktop =>
       'Você caiu. Clique ou pressione Espaço para tentar de novo';
+
+  @override
+  String get ng_skate_play => 'Toque para jogar';
+
+  @override
+  String get ng_skate_play_desktop => 'Clique ou pressione Espaço para jogar';
+
+  @override
+  String get ng_skate => 'Skate';
+
+  @override
+  String get ng_skate_subtitle => 'Um jogo de skate de um botão só';
 
   @override
   String get ng_skate_semantics =>

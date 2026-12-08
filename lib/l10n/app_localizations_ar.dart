@@ -16256,18 +16256,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_local_downloading => 'جارٍ التنزيل';
 
   @override
-  String get ng_skate_start => 'انقر بإصبعك للتزلج';
+  String get ng_skate_start => 'انقر بإصبعك للتزلج أثناء الانتظار';
 
   @override
   String get ng_skate_again => 'سقطت. انقر للمحاولة مجددًا';
 
   @override
   String get ng_skate_start_desktop =>
-      'انقر بالفأرة أو اضغط مفتاح المسافة للتزلج';
+      'انقر بالفأرة أو اضغط مفتاح المسافة للتزلج أثناء الانتظار';
 
   @override
   String get ng_skate_again_desktop =>
       'سقطت. انقر بالفأرة أو اضغط مفتاح المسافة للمحاولة مجددًا';
+
+  @override
+  String get ng_skate_play => 'انقر للعب';
+
+  @override
+  String get ng_skate_play_desktop => 'انقر بالفأرة أو اضغط مفتاح المسافة للعب';
+
+  @override
+  String get ng_skate => 'تزلّج';
+
+  @override
+  String get ng_skate_subtitle => 'لعبة لوح تزلج بزر واحد';
 
   @override
   String get ng_skate_semantics => 'لعبة لوح التزلج. انقر للقفز فوق العوائق.';

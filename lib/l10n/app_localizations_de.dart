@@ -16489,18 +16489,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ng_local_downloading => 'Wird geladen';
 
   @override
-  String get ng_skate_start => 'Tippen zum Skaten';
+  String get ng_skate_start => 'Tippen und skaten, während du wartest';
 
   @override
   String get ng_skate_again => 'Gestürzt. Tippen für einen neuen Versuch';
 
   @override
   String get ng_skate_start_desktop =>
-      'Klicken oder Leertaste drücken zum Skaten';
+      'Klicken oder Leertaste drücken und skaten, während du wartest';
 
   @override
   String get ng_skate_again_desktop =>
       'Gestürzt. Klicken oder Leertaste für einen neuen Versuch';
+
+  @override
+  String get ng_skate_play => 'Zum Spielen tippen';
+
+  @override
+  String get ng_skate_play_desktop =>
+      'Zum Spielen klicken oder Leertaste drücken';
+
+  @override
+  String get ng_skate => 'Skaten';
+
+  @override
+  String get ng_skate_subtitle => 'Ein Skateboard-Spiel mit einer Taste';
 
   @override
   String get ng_skate_semantics =>
