@@ -15112,6 +15112,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
+  String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
+
+  @override
   String get whats_new_511_links =>
       '回复中的文件链接现在会在 Ares 内打开，不再要求使用其他应用。电子邮件和电话链接也可以打开。';
 
@@ -31032,6 +31035,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
+
+  @override
+  String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
   String get whats_new_511_links =>
@@ -46962,6 +46968,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
+
+  @override
+  String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';
 
   @override
   String get whats_new_511_links =>

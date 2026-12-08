@@ -15418,6 +15418,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_501_popup => '이제 업데이트할 때마다 변경된 내용을 보여 줍니다.';
 
   @override
+  String get whats_new_512_slider =>
+      '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
+
+  @override
   String get whats_new_511_links =>
       '답변의 파일 링크가 이제 다른 앱을 요구하지 않고 Ares 안에서 열립니다. 이메일 및 전화 링크도 열립니다.';
 
