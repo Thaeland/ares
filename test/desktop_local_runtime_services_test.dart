@@ -96,6 +96,17 @@ void main() {
     );
   });
 
+  test('a failed install explains the Windows folder-link refusal', () {
+    final message = HermesInstaller.describeInstallFailure(1, [
+      'error: Failed to create Python minor version link directory',
+      '  cause: The path cannot be traversed because it contains an '
+          'untrusted mount point. (os error 448)',
+      '[X] bootstrap Python installation failed',
+    ]);
+    expect(message, contains('exit code 1'));
+    expect(message, contains('open it again from the Start menu'));
+  });
+
   group('desktop_local_runtime_config', () {
     test('defaults: Windows/Linux on, macOS/Android/iOS/Web off', () {
       expect(
