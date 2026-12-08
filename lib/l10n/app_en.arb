@@ -1217,7 +1217,9 @@
   "provider_oauth_browser_instruction": "Authorize {provider} in the browser. If Ares does not reopen automatically, copy the full redirect URL or authorization code and paste it below.",
   "@provider_oauth_browser_instruction": {
     "placeholders": {
-      "provider": {"type": "String"}
+      "provider": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_anthropic_instruction": "After authorizing, copy the complete code shown by Anthropic, including # and all text after it, and paste it below.",
@@ -1230,7 +1232,9 @@
   "provider_oauth_computer_required": "This provider requires its CLI on a computer: {command}",
   "@provider_oauth_computer_required": {
     "placeholders": {
-      "command": {"type": "String"}
+      "command": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_qwen_discontinued": "Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.",
@@ -13103,7 +13107,7 @@
   "ng_local_memory_low": "Device memory is low; inference may be slow or unloaded by Android.",
   "ng_local_download_model": "Download model (~639 MB)",
   "ng_local_start_without_model": "Start without a local model",
-      "ng_connector_pair": "Pair this phone",
+  "ng_connector_pair": "Pair this phone",
   "ng_connector_unpair": "Unpair",
   "ng_connector_pairing": "Pairing…",
   "ng_connector_relay_missing": "Relay offline",
@@ -13128,7 +13132,7 @@
   },
   "ng_notify_section_device": "On this device",
   "ng_notify_section_server": "Server push",
-"ng_connector_title": "Hermes Mobile connector",
+  "ng_connector_title": "Hermes Mobile connector",
   "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
   "ng_connector_checking": "Checking",
   "ng_connector_paired": "Paired",
@@ -13158,7 +13162,7 @@
       }
     }
   },
-"ng_local_download_offline": "Download for offline use ~{size}",
+  "ng_local_download_offline": "Download for offline use ~{size}",
   "@ng_local_download_offline": {
     "placeholders": {
       "size": {
@@ -13198,14 +13202,44 @@
   "ng_local_greeting_provider_required": "No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.",
   "ng_local_greeting_on_device": "This chat uses the on-device model: text only, no tools, and it works only while Ares is open. Pick a cloud model to use tools.",
   "ng_local_greeting_tools": "{model} can use tools here: {toolsets}.",
-  "@ng_local_greeting_tools": {"description": "Empty-chat greeting on the on-device Hermes account. model is a model id; toolsets is a comma-separated list of enabled tool set names from the server.", "placeholders": {"model": {"type": "String"}, "toolsets": {"type": "String"}}},
+  "@ng_local_greeting_tools": {
+    "description": "Empty-chat greeting on the on-device Hermes account. model is a model id; toolsets is a comma-separated list of enabled tool set names from the server.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "toolsets": {
+        "type": "String"
+      }
+    }
+  },
   "ng_local_greeting_no_tools": "{model} has no tools turned on here, so it answers in text only.",
-  "@ng_local_greeting_no_tools": {"description": "Empty-chat greeting when the server reports no enabled tool sets for the current model.", "placeholders": {"model": {"type": "String"}}},
+  "@ng_local_greeting_no_tools": {
+    "description": "Empty-chat greeting when the server reports no enabled tool sets for the current model.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
   "ng_local_context_tokens": "{tokens} tokens",
-  "@ng_local_context_tokens": {"placeholders": {"tokens": {"type": "String"}}},
+  "@ng_local_context_tokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
   "ng_model_badge_on_device": "On device · text only · foreground only",
   "ng_model_badge_tools": "Tools: {toolsets}",
-  "@ng_model_badge_tools": {"description": "Model picker badge listing enabled tool set names for a cloud model.", "placeholders": {"toolsets": {"type": "String"}}},
+  "@ng_model_badge_tools": {
+    "description": "Model picker badge listing enabled tool set names for a cloud model.",
+    "placeholders": {
+      "toolsets": {
+        "type": "String"
+      }
+    }
+  },
   "ng_model_badge_no_tools": "No tools",
   "ng_cloud_providers": "Cloud providers",
   "ng_cloud_providers_subtitle": "API keys and provider sign-in for Hermes on this device",
@@ -13214,14 +13248,32 @@
   "ng_cloud_key_saved": "Saved",
   "ng_cloud_key_not_set": "Not set",
   "ng_cloud_key_title": "{provider} API key",
-  "@ng_cloud_key_title": {"placeholders": {"provider": {"type": "String"}}},
+  "@ng_cloud_key_title": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "ng_cloud_key_field": "API key",
   "ng_cloud_key_save": "Check and save",
   "ng_cloud_key_remove": "Remove key",
   "ng_cloud_key_saved_toast": "{provider} key saved",
-  "@ng_cloud_key_saved_toast": {"placeholders": {"provider": {"type": "String"}}},
+  "@ng_cloud_key_saved_toast": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "ng_cloud_key_removed_toast": "{provider} key removed",
-  "@ng_cloud_key_removed_toast": {"placeholders": {"provider": {"type": "String"}}},
+  "@ng_cloud_key_removed_toast": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "ng_cloud_key_rejected": "That key was rejected. Check it and try again.",
   "ng_cloud_key_save_failed": "Couldn't save the key. Nothing was changed.",
   "ng_cloud_keys_unavailable": "Couldn't load provider keys from Hermes on this device.",
@@ -13316,38 +13368,333 @@
   "ng_phone_use_remote_guide_load_error": "The setup guide could not be loaded.",
   "ng_phone_use_approval_title": "Allow this phone action?",
   "ng_phone_use_desc_tap_element": "Tap element {elementId}",
-  "@ng_phone_use_desc_tap_element": {"placeholders": {"elementId": {"type": "String"}}},
+  "@ng_phone_use_desc_tap_element": {
+    "placeholders": {
+      "elementId": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_long_press_element": "Long-press element {elementId}",
-  "@ng_phone_use_desc_long_press_element": {"placeholders": {"elementId": {"type": "String"}}},
+  "@ng_phone_use_desc_long_press_element": {
+    "placeholders": {
+      "elementId": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_tap_at": "Tap at ({x}, {y})",
-  "@ng_phone_use_desc_tap_at": {"placeholders": {"x": {"type": "String"}, "y": {"type": "String"}}},
+  "@ng_phone_use_desc_tap_at": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_long_press_at": "Long-press at ({x}, {y})",
-  "@ng_phone_use_desc_long_press_at": {"placeholders": {"x": {"type": "String"}, "y": {"type": "String"}}},
+  "@ng_phone_use_desc_long_press_at": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_type": "{count, plural, =1{Type {count} character: “{text}”} other{Type {count} characters: “{text}”}}",
-  "@ng_phone_use_desc_type": {"placeholders": {"count": {"type": "int"}, "text": {"type": "String"}}},
+  "@ng_phone_use_desc_type": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_swipe": "Swipe from ({x1}, {y1}) to ({x2}, {y2})",
-  "@ng_phone_use_desc_swipe": {"placeholders": {"x1": {"type": "String"}, "y1": {"type": "String"}, "x2": {"type": "String"}, "y2": {"type": "String"}}},
+  "@ng_phone_use_desc_swipe": {
+    "placeholders": {
+      "x1": {
+        "type": "String"
+      },
+      "y1": {
+        "type": "String"
+      },
+      "x2": {
+        "type": "String"
+      },
+      "y2": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_scroll": "Scroll {direction}",
-  "@ng_phone_use_desc_scroll": {"placeholders": {"direction": {"type": "String"}}},
+  "@ng_phone_use_desc_scroll": {
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_navigate": "Press {action}",
-  "@ng_phone_use_desc_navigate": {"placeholders": {"action": {"type": "String"}}},
+  "@ng_phone_use_desc_navigate": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_open_app": "Open the app “{app}”",
-  "@ng_phone_use_desc_open_app": {"placeholders": {"app": {"type": "String"}}},
+  "@ng_phone_use_desc_open_app": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_open_url": "Open {url}",
-  "@ng_phone_use_desc_open_url": {"placeholders": {"url": {"type": "String"}}},
+  "@ng_phone_use_desc_open_url": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_calendar_create": "Open Calendar with “{title}” (you still tap Save)",
-  "@ng_phone_use_desc_calendar_create": {"placeholders": {"title": {"type": "String"}}},
+  "@ng_phone_use_desc_calendar_create": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_sms_draft": "Open an SMS draft to {recipient} (you still press Send)",
-  "@ng_phone_use_desc_sms_draft": {"placeholders": {"recipient": {"type": "String"}}},
+  "@ng_phone_use_desc_sms_draft": {
+    "placeholders": {
+      "recipient": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_call_draft": "Open the dialer with {number} (you still press Call)",
-  "@ng_phone_use_desc_call_draft": {"placeholders": {"number": {"type": "String"}}},
+  "@ng_phone_use_desc_call_draft": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_timer": "Start a {seconds} s timer",
-  "@ng_phone_use_desc_timer": {"placeholders": {"seconds": {"type": "String"}}},
+  "@ng_phone_use_desc_timer": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_show_alarms": "Show alarms",
   "ng_phone_use_desc_set_alarm": "Set an alarm for {time}",
-  "@ng_phone_use_desc_set_alarm": {"placeholders": {"time": {"type": "String"}}},
+  "@ng_phone_use_desc_set_alarm": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "ng_phone_use_desc_clipboard_write": "{count, plural, =1{Copy {count} character to the clipboard} other{Copy {count} characters to the clipboard}}",
-  "@ng_phone_use_desc_clipboard_write": {"placeholders": {"count": {"type": "int"}}},
+  "@ng_phone_use_desc_clipboard_write": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ng_phone_use_desc_generic": "Run {tool}",
-  "@ng_phone_use_desc_generic": {"placeholders": {"tool": {"type": "String"}}}
+  "@ng_phone_use_desc_generic": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_error_not_installed": "Hermes is not installed on this computer yet.",
+  "ng_desktop_local_error_exited": "Hermes exited during startup (exit code {code}).",
+  "@ng_desktop_local_error_exited": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_error_crashed": "Hermes stopped unexpectedly (exit code {code}).",
+  "@ng_desktop_local_error_crashed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_error_health_timeout": "Hermes took too long to become ready.",
+  "ng_desktop_local_error_spawn_failed": "Could not start Hermes on this computer.",
+  "ng_desktop_local_account_label": "This computer (Local Hermes)",
+  "ng_desktop_local_run_on_computer": "Run Hermes on this computer",
+  "ng_desktop_local_run_subtitle": "Install and run Hermes locally with local models or cloud providers.",
+  "ng_desktop_local_badge_computer": "This computer",
+  "ng_desktop_local_use_this_computer": "Use this computer",
+  "ng_desktop_local_running_on_port": "Running on this computer (port {port})",
+  "@ng_desktop_local_running_on_port": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_resuming_title": "Starting Local Hermes on this computer",
+  "ng_desktop_local_resuming_body": "Waiting for Local Hermes on this computer to become ready.",
+  "ng_desktop_local_connect_this_mac": "Connect to Hermes on this Mac",
+  "ng_desktop_local_connect_this_mac_subtitle": "Look for a Hermes dashboard already running on this computer (port 9119).",
+  "ng_desktop_local_connect_this_mac_not_found": "No Hermes dashboard was found on localhost port 9119. Start Hermes on this computer first, then try again.",
+  "ng_desktop_local_connect_this_mac_found": "Found Hermes on localhost port 9119.",
+  "ng_desktop_local_hermes_section": "Hermes on this computer",
+  "ng_desktop_local_notice": "Ares manages a private Hermes installation in its own folder, separate from any existing Hermes setup on this computer.",
+  "ng_desktop_local_checking": "Checking local Hermes installation…",
+  "ng_desktop_local_not_installed": "Not installed",
+  "ng_desktop_local_not_installed_body": "Download and install the latest official Hermes release into Ares’s private folder.",
+  "ng_desktop_local_install": "Install Hermes",
+  "ng_desktop_local_installing": "Installing Hermes…",
+  "ng_desktop_local_updating": "Updating Hermes…",
+  "ng_desktop_local_cancel_install": "Cancel",
+  "ng_desktop_local_installed_version": "Installed (v{version})",
+  "@ng_desktop_local_installed_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_installed_unknown": "Installed",
+  "ng_desktop_local_update_available": "Update available (v{version})",
+  "@ng_desktop_local_update_available": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_update": "Update",
+  "ng_desktop_local_install_failed": "Installation failed",
+  "ng_desktop_local_install_failed_code": "Installation failed (exit code {code})",
+  "@ng_desktop_local_install_failed_code": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_retry_install": "Try again",
+  "ng_desktop_local_view_log": "View log",
+  "ng_desktop_local_log_title": "Local Hermes logs",
+  "ng_desktop_local_log_install_tab": "Installer",
+  "ng_desktop_local_log_server_tab": "Server",
+  "ng_desktop_local_log_empty": "No log output yet.",
+  "ng_desktop_local_log_copied": "Log copied",
+  "ng_desktop_local_models_section": "Local models",
+  "ng_desktop_local_models_start_hint": "Start Local Hermes above to check hardware fit, download models, and manage the local model server.",
+  "ng_desktop_local_models_unavailable": "This Hermes version does not expose the local models API. Update Hermes to manage local models here.",
+  "ng_desktop_local_hardware_title": "Hardware & engine",
+  "ng_desktop_local_hardware_unified": "Unified memory: {vram}",
+  "@ng_desktop_local_hardware_unified": {
+    "placeholders": {
+      "vram": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_hardware_vram": "GPU memory: {vram}",
+  "@ng_desktop_local_hardware_vram": {
+    "placeholders": {
+      "vram": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_hardware_ram": "System RAM: {available} free of {total}",
+  "@ng_desktop_local_hardware_ram": {
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_engine_installed": "Local model engine ready ({backend})",
+  "@ng_desktop_local_engine_installed": {
+    "placeholders": {
+      "backend": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_engine_not_installed": "Local model engine not installed yet",
+  "ng_desktop_local_engine_install": "Install engine",
+  "ng_desktop_local_server_running": "Model server running",
+  "ng_desktop_local_server_stopped": "Model server stopped",
+  "ng_desktop_local_server_start": "Start server",
+  "ng_desktop_local_server_stop": "Stop server",
+  "ng_desktop_local_catalog_section": "Model catalog",
+  "ng_desktop_local_catalog_empty": "No catalog models available.",
+  "ng_desktop_local_custom_models_section": "Downloaded & imported models",
+  "ng_desktop_local_pill_recommended": "Recommended",
+  "ng_desktop_local_pill_active": "Active",
+  "ng_desktop_local_pill_loaded": "Loaded",
+  "ng_desktop_local_pill_downloaded": "Downloaded",
+  "ng_desktop_local_pill_too_big": "Too large",
+  "ng_desktop_local_pill_needs_ram": "Uses RAM",
+  "ng_desktop_local_pill_fits_gpu": "Fits GPU",
+  "ng_desktop_local_pill_vision": "Vision",
+  "ng_desktop_local_pill_needs_engine": "Engine update needed",
+  "ng_desktop_local_action_download": "Download",
+  "ng_desktop_local_action_activate": "Activate",
+  "ng_desktop_local_action_eject": "Unload",
+  "ng_desktop_local_action_delete": "Delete",
+  "ng_desktop_local_delete_confirm": "Delete {model} from this computer?",
+  "@ng_desktop_local_delete_confirm": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_job_paused": "Paused",
+  "ng_desktop_local_hf_section": "Search Hugging Face GGUFs",
+  "ng_desktop_local_hf_hint": "Search GGUF models (e.g. Qwen3, Llama, Gemma)…",
+  "ng_desktop_local_hf_search": "Search",
+  "ng_desktop_local_hf_no_results": "No matching GGUF repositories found.",
+  "ng_desktop_local_hf_files_title": "GGUF files in {repo}",
+  "@ng_desktop_local_hf_files_title": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_hf_no_files": "No servable GGUF files found in this repository.",
+  "ng_desktop_local_sideload_title": "Import a local GGUF file",
+  "ng_desktop_local_sideload_subtitle": "Register a .gguf file already on this computer without copying it when possible.",
+  "ng_desktop_local_sideload_button": "Import GGUF",
+  "ng_desktop_local_sideload_success": "Imported {model}",
+  "@ng_desktop_local_sideload_success": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  }
 }

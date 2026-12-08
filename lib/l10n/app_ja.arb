@@ -1080,7 +1080,9 @@
   "provider_oauth_browser_instruction": "ブラウザで {provider} を認証してください。Ares が自動的に開かない場合は、完全なリダイレクト URL または認証コードをコピーして下に貼り付けてください。",
   "@provider_oauth_browser_instruction": {
     "placeholders": {
-      "provider": {"type": "String"}
+      "provider": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_anthropic_instruction": "認証後、Anthropic に表示される完全なコード（# とその後のすべての文字を含む）をコピーして下に貼り付けてください。",
@@ -1093,7 +1095,9 @@
   "provider_oauth_computer_required": "このプロバイダーにはコンピューター上の CLI が必要です: {command}",
   "@provider_oauth_computer_required": {
     "placeholders": {
-      "command": {"type": "String"}
+      "command": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_qwen_discontinued": "Qwen の旧 CLI OAuth ログインは廃止されました。このスマートフォンでは、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。",
@@ -7440,7 +7444,7 @@
   "ng_local_memory_low": "メモリが少ないため、推論が遅くなるか Android によりアンロードされる場合があります。",
   "ng_local_download_model": "モデルをダウンロード (~639 MB)",
   "ng_local_start_without_model": "Start without a local model",
-      "ng_connector_pair": "Pair this phone",
+  "ng_connector_pair": "Pair this phone",
   "ng_connector_unpair": "Unpair",
   "ng_connector_pairing": "Pairing…",
   "ng_connector_relay_missing": "Relay offline",
@@ -7465,7 +7469,7 @@
   },
   "ng_notify_section_device": "On this device",
   "ng_notify_section_server": "Server push",
-"ng_connector_title": "Hermes Mobile connector",
+  "ng_connector_title": "Hermes Mobile connector",
   "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
   "ng_connector_checking": "Checking",
   "ng_connector_paired": "Paired",
@@ -7495,7 +7499,7 @@
       }
     }
   },
-"ng_local_download_offline": "Download for offline use ~{size}",
+  "ng_local_download_offline": "Download for offline use ~{size}",
   "@ng_local_download_offline": {
     "placeholders": {
       "size": {
@@ -7662,5 +7666,86 @@
   "ng_phone_use_desc_show_alarms": "アラームを表示",
   "ng_phone_use_desc_set_alarm": "{time} にアラームを設定",
   "ng_phone_use_desc_clipboard_write": "{count, plural, other{{count}文字をクリップボードにコピー}}",
-  "ng_phone_use_desc_generic": "{tool} を実行"
+  "ng_phone_use_desc_generic": "{tool} を実行",
+  "ng_desktop_local_error_not_installed": "このコンピューターにはまだ Hermes がインストールされていません。",
+  "ng_desktop_local_error_exited": "Hermes が起動中に終了しました（終了コード {code}）。",
+  "ng_desktop_local_error_crashed": "Hermes が予期せず停止しました（終了コード {code}）。",
+  "ng_desktop_local_error_health_timeout": "Hermes の準備に時間がかかりすぎました。",
+  "ng_desktop_local_error_spawn_failed": "このコンピューターで Hermes を起動できませんでした。",
+  "ng_desktop_local_account_label": "このコンピューター (ローカル Hermes)",
+  "ng_desktop_local_run_on_computer": "このコンピューターで Hermes を実行",
+  "ng_desktop_local_run_subtitle": "ローカルモデルまたはクラウドプロバイダーを使って Hermes をローカルでインストール・実行します。",
+  "ng_desktop_local_badge_computer": "このコンピューター",
+  "ng_desktop_local_use_this_computer": "このコンピューターを使う",
+  "ng_desktop_local_running_on_port": "このコンピューターで実行中（ポート {port}）",
+  "ng_desktop_local_resuming_title": "このコンピューターでローカル Hermes を起動しています",
+  "ng_desktop_local_resuming_body": "このコンピューターのローカル Hermes が準備完了になるのを待っています。",
+  "ng_desktop_local_connect_this_mac": "この Mac の Hermes に接続",
+  "ng_desktop_local_connect_this_mac_subtitle": "このコンピューターで既に実行中の Hermes ダッシュボード（ポート 9119）を探します。",
+  "ng_desktop_local_connect_this_mac_not_found": "localhost ポート 9119 で Hermes ダッシュボードが見つかりませんでした。先にこのコンピューターで Hermes を起動してから再試行してください。",
+  "ng_desktop_local_connect_this_mac_found": "localhost ポート 9119 で Hermes が見つかりました。",
+  "ng_desktop_local_hermes_section": "このコンピューターの Hermes",
+  "ng_desktop_local_notice": "Ares は専用のフォルダーでプライベートな Hermes を管理し、このコンピューターの既存の Hermes 環境とは分離します。",
+  "ng_desktop_local_checking": "ローカルの Hermes を確認中…",
+  "ng_desktop_local_not_installed": "未インストール",
+  "ng_desktop_local_not_installed_body": "最新の公式 Hermes リリースを Ares の専用フォルダーにダウンロードしてインストールします。",
+  "ng_desktop_local_install": "Hermes をインストール",
+  "ng_desktop_local_installing": "Hermes をインストール中…",
+  "ng_desktop_local_updating": "Hermes をアップデート中…",
+  "ng_desktop_local_cancel_install": "キャンセル",
+  "ng_desktop_local_installed_version": "インストール済み (v{version})",
+  "ng_desktop_local_installed_unknown": "インストール済み",
+  "ng_desktop_local_update_available": "アップデート利用可能 (v{version})",
+  "ng_desktop_local_update": "アップデート",
+  "ng_desktop_local_install_failed": "インストール失敗",
+  "ng_desktop_local_install_failed_code": "インストール失敗（終了コード {code}）",
+  "ng_desktop_local_retry_install": "再試行",
+  "ng_desktop_local_view_log": "ログを見る",
+  "ng_desktop_local_log_title": "ローカル Hermes ログ",
+  "ng_desktop_local_log_install_tab": "インストーラー",
+  "ng_desktop_local_log_server_tab": "サーバー",
+  "ng_desktop_local_log_empty": "ログ出力はまだありません。",
+  "ng_desktop_local_log_copied": "ログをコピーしました",
+  "ng_desktop_local_models_section": "ローカルモデル",
+  "ng_desktop_local_models_start_hint": "上でローカル Hermes を起動すると、ハードウェア適合性の確認、モデルのダウンロード、ローカルモデルサーバーの管理ができます。",
+  "ng_desktop_local_models_unavailable": "このバージョンの Hermes はローカルモデル API に対応していません。ローカルモデルを管理するには Hermes をアップデートしてください。",
+  "ng_desktop_local_hardware_title": "ハードウェアとエンジン",
+  "ng_desktop_local_hardware_unified": "ユニファイドメモリ: {vram}",
+  "ng_desktop_local_hardware_vram": "GPU メモリ: {vram}",
+  "ng_desktop_local_hardware_ram": "システム RAM: {total} 中 {available} 空き",
+  "ng_desktop_local_engine_installed": "ローカルモデルエンジン準備完了 ({backend})",
+  "ng_desktop_local_engine_not_installed": "ローカルモデルエンジン未インストール",
+  "ng_desktop_local_engine_install": "エンジンをインストール",
+  "ng_desktop_local_server_running": "モデルサーバー実行中",
+  "ng_desktop_local_server_stopped": "モデルサーバー停止中",
+  "ng_desktop_local_server_start": "サーバーを起動",
+  "ng_desktop_local_server_stop": "サーバーを停止",
+  "ng_desktop_local_catalog_section": "モデルカタログ",
+  "ng_desktop_local_catalog_empty": "利用可能なカタログモデルがありません。",
+  "ng_desktop_local_custom_models_section": "ダウンロード・インポート済みモデル",
+  "ng_desktop_local_pill_recommended": "おすすめ",
+  "ng_desktop_local_pill_active": "アクティブ",
+  "ng_desktop_local_pill_loaded": "読み込み済み",
+  "ng_desktop_local_pill_downloaded": "ダウンロード済み",
+  "ng_desktop_local_pill_too_big": "容量超過",
+  "ng_desktop_local_pill_needs_ram": "RAM 使用",
+  "ng_desktop_local_pill_fits_gpu": "GPU に適合",
+  "ng_desktop_local_pill_vision": "ビジョン",
+  "ng_desktop_local_pill_needs_engine": "エンジン更新が必要",
+  "ng_desktop_local_action_download": "ダウンロード",
+  "ng_desktop_local_action_activate": "有効化",
+  "ng_desktop_local_action_eject": "アンロード",
+  "ng_desktop_local_action_delete": "削除",
+  "ng_desktop_local_delete_confirm": "このコンピューターから {model} を削除しますか？",
+  "ng_desktop_local_job_paused": "一時停止中",
+  "ng_desktop_local_hf_section": "Hugging Face GGUF を検索",
+  "ng_desktop_local_hf_hint": "GGUF モデルを検索（例: Qwen3、Llama、Gemma）…",
+  "ng_desktop_local_hf_search": "検索",
+  "ng_desktop_local_hf_no_results": "一致する GGUF リポジトリが見つかりませんでした。",
+  "ng_desktop_local_hf_files_title": "{repo} の GGUF ファイル",
+  "ng_desktop_local_hf_no_files": "このリポジトリに利用可能な GGUF ファイルが見つかりませんでした。",
+  "ng_desktop_local_sideload_title": "ローカル GGUF ファイルをインポート",
+  "ng_desktop_local_sideload_subtitle": "このコンピューターにある .gguf ファイルを、可能な限りコピーせずに登録します。",
+  "ng_desktop_local_sideload_button": "GGUF をインポート",
+  "ng_desktop_local_sideload_success": "{model} をインポートしました"
 }
