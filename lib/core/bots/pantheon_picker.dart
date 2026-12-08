@@ -5,9 +5,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../../nextgen/nextgen_l10n.dart';
 import '../../nextgen/nextgen_preferences.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
+import '../l10n/l10n.dart';
 import 'pantheon.dart';
 
 /// What the picker returns: the look, and whether to also store it as a
@@ -171,7 +171,7 @@ class _PantheonPickerSheetState extends State<PantheonPickerSheet> {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    ngL.ng_bots_avatar_colour,
+                    context.sharedL10n.ng_bots_avatar_colour,
                     style: NgType.label.copyWith(color: c.text2),
                   ),
                   const SizedBox(height: 8),
@@ -192,7 +192,7 @@ class _PantheonPickerSheetState extends State<PantheonPickerSheet> {
                   SwitchListTile(
                     key: const ValueKey('pantheon-publish'),
                     contentPadding: EdgeInsets.zero,
-                    title: Text(ngL.ng_pantheon_publish),
+                    title: Text(context.sharedL10n.ng_pantheon_publish),
                     value: _publish,
                     onChanged: (value) => setState(() => _publish = value),
                   ),
@@ -210,7 +210,7 @@ class _PantheonPickerSheetState extends State<PantheonPickerSheet> {
                   look: PantheonLook(god: _god, tone: _tone),
                   publish: _publish,
                 )),
-                child: Text(ngL.ng_save),
+                child: Text(context.sharedL10n.ng_save),
               ),
             ),
           ),
@@ -276,7 +276,7 @@ class _GodTile extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      ngL.ng_pantheon_suggested,
+                      context.sharedL10n.ng_pantheon_suggested,
                       maxLines: 1,
                       style: NgType.caption.copyWith(
                         color: c.accentText,
@@ -310,8 +310,8 @@ class _ToneChip extends StatelessWidget {
     final c = NgColors.of(context);
     final fill = pantheonColors(context, tone).fill;
     final label = switch (tone) {
-      pantheonToneTheme => ngL.ng_pantheon_tone_theme,
-      pantheonToneMono => ngL.ng_pantheon_tone_mono,
+      pantheonToneTheme => context.sharedL10n.ng_pantheon_tone_theme,
+      pantheonToneMono => context.sharedL10n.ng_pantheon_tone_mono,
       _ => null,
     };
     final dot = Container(
@@ -348,13 +348,112 @@ class _ToneChip extends StatelessWidget {
                 dot,
                 if (label != null) ...[
                   const SizedBox(width: 8),
-                  Text(label, style: NgType.label.copyWith(color: c.text)),
+                  // Shrinks before it overflows at large text sizes.
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: NgType.label.copyWith(color: c.text),
+                    ),
+                  ),
                 ],
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The god grid and the colour choices, for a form that picks an avatar
+/// in place (the New agent form) instead of in the picker sheet.
+class PantheonField extends StatelessWidget {
+  const PantheonField({
+    super.key,
+    required this.look,
+    required this.onChanged,
+    this.title = '',
+  });
+
+  final PantheonLook look;
+  final ValueChanged<PantheonLook> onChanged;
+
+  /// The agent's title so far: the god it suggests is tagged.
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    final god = pantheonGod(look.god) ?? pantheonGods.first;
+    final suggested = suggestPantheonGod(title)?.id;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            PantheonMedallion(
+              key: const ValueKey('pantheon-field-preview'),
+              god: god,
+              tone: look.tone,
+              size: 64,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                god.name,
+                style: NgType.heading.copyWith(color: c.text),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 8.0;
+            final columns = (constraints.maxWidth / 92).floor().clamp(3, 7);
+            final width =
+                (constraints.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final option in pantheonGods)
+                  _GodTile(
+                    god: option,
+                    tone: look.tone,
+                    width: width,
+                    selected: option.id == look.god,
+                    suggested: option.id == suggested,
+                    onTap: () => onChanged(
+                      PantheonLook(god: option.id, tone: look.tone),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        Text(
+          context.sharedL10n.ng_bots_avatar_colour,
+          style: NgType.label.copyWith(color: c.text2),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final tone in pantheonTones)
+              _ToneChip(
+                tone: tone,
+                selected: tone == look.tone,
+                onTap: () => onChanged(PantheonLook(god: look.god, tone: tone)),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

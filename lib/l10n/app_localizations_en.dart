@@ -16272,17 +16272,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_local_downloading => 'Downloading';
 
   @override
-  String get ng_skate_start => 'Tap to skate';
+  String get ng_skate_start => 'Tap to skate while you wait';
 
   @override
   String get ng_skate_again => 'Wiped out. Tap to go again';
 
   @override
-  String get ng_skate_start_desktop => 'Click or press Space to skate';
+  String get ng_skate_start_desktop =>
+      'Click or press Space to skate while you wait';
 
   @override
   String get ng_skate_again_desktop =>
       'Wiped out. Click or press Space to go again';
+
+  @override
+  String get ng_skate_play => 'Tap to play';
+
+  @override
+  String get ng_skate_play_desktop => 'Click or press Space to play';
+
+  @override
+  String get ng_skate => 'Skate';
+
+  @override
+  String get ng_skate_subtitle => 'A one-button skateboard game';
 
   @override
   String get ng_skate_semantics =>

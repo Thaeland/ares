@@ -534,6 +534,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     BotCreateDraft draft,
   ) async {
     final l10n = context.sharedL10n;
+    final brightness = Theme.of(context).brightness;
     if (!_owns(target)) return const BotFormDropped();
     final BotProfileCreated created;
     try {
@@ -563,9 +564,32 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       if (!_owns(target)) return const BotFormDropped();
       lookSaved = saved != BotLookSave.failed;
       final image = draft.image;
+      final pantheon = draft.pantheon;
       if (image != null) {
         await target.botProfileSetAvatar(created.name, image);
         if (!_owns(target)) return const BotFormDropped();
+      }
+      if (pantheon != null) {
+        // The god goes on the profile too. Without a picture of its own the
+        // agent also gets the god as a picture, for apps that only show
+        // pictures; an uploaded picture is left as the one that shows.
+        final meta = <String, dynamic>{...pantheon.toMeta()};
+        if (image == null) {
+          final png = await renderPantheonPng(
+            pantheon,
+            brightness: brightness,
+            accent: NextGenLook.instance.accent,
+          );
+          await target.botProfileSetAvatar(created.name, png.dataUrl);
+          if (!_owns(target)) return const BotFormDropped();
+          meta['asset_sha'] = sha256.convert(png.bytes).toString();
+        }
+        final kept = await target.botSaveAresMeta(created.name, meta);
+        if (!_owns(target)) return const BotFormDropped();
+        if (kept == BotLookSave.failed) lookSaved = false;
+        if (kept == BotLookSave.unsupported) {
+          await _keepLocalPantheon(created.name, pantheon);
+        }
       }
     } on WorkspaceException {
       if (!_owns(target)) return const BotFormDropped();

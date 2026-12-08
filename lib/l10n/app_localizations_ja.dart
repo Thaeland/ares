@@ -15821,16 +15821,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_local_downloading => 'ダウンロード中';
 
   @override
-  String get ng_skate_start => 'タップでスタート';
+  String get ng_skate_start => '待っている間、タップしてスケート';
 
   @override
   String get ng_skate_again => '転倒しました。タップでもう一度';
 
   @override
-  String get ng_skate_start_desktop => 'クリックまたはスペースキーでスタート';
+  String get ng_skate_start_desktop => '待っている間、クリックまたはスペースキーでスケート';
 
   @override
   String get ng_skate_again_desktop => '転倒しました。クリックまたはスペースキーでもう一度';
+
+  @override
+  String get ng_skate_play => 'タップでプレイ';
+
+  @override
+  String get ng_skate_play_desktop => 'クリックまたはスペースキーでプレイ';
+
+  @override
+  String get ng_skate => 'スケート';
+
+  @override
+  String get ng_skate_subtitle => 'ワンボタンのスケートボードゲーム';
 
   @override
   String get ng_skate_semantics => 'スケートボードゲーム。タップして障害物を飛び越えます。';

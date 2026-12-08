@@ -253,7 +253,16 @@ class SkateGameModel {
 
 /// The playable strip. [height] is the whole widget, hint text included.
 class SkateGame extends StatefulWidget {
-  const SkateGame({super.key, this.height = 132, this.random});
+  const SkateGame({
+    super.key,
+    this.height = 132,
+    this.random,
+    this.waiting = true,
+  });
+
+  /// True under an install or download bar ("…while you wait"); false when
+  /// the game was opened for its own sake.
+  final bool waiting;
 
   final double height;
   final math.Random? random;
@@ -329,8 +338,12 @@ class SkateGameState extends State<SkateGame>
     );
     final message = switch (model.phase) {
       // A phone is tapped; a computer is clicked or uses the keyboard.
-      SkatePhase.idle =>
-        isDesktopOs ? l.ng_skate_start_desktop : l.ng_skate_start,
+      SkatePhase.idle => switch ((widget.waiting, isDesktopOs)) {
+        (true, false) => l.ng_skate_start,
+        (true, true) => l.ng_skate_start_desktop,
+        (false, false) => l.ng_skate_play,
+        (false, true) => l.ng_skate_play_desktop,
+      },
       SkatePhase.crashed =>
         isDesktopOs ? l.ng_skate_again_desktop : l.ng_skate_again,
       SkatePhase.running => null,
@@ -502,4 +515,84 @@ class _SkatePainter extends CustomPainter {
       old.lift != lift ||
       old.phase != phase ||
       old.ink != ink;
+}
+
+/// Opens the game in a small floating window over the current screen. It
+/// waits for a tap to start, and closes from its own button.
+Future<void> showSkateWindow(BuildContext context) => showGeneralDialog<void>(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+  // The screen underneath stays visible: the window is set off by its
+  // shadow, not by dimming everything else.
+  barrierColor: Colors.black.withValues(alpha: .18),
+  transitionDuration: const Duration(milliseconds: 160),
+  pageBuilder: (context, _, _) => const _SkateWindow(),
+  transitionBuilder: (context, animation, _, child) => FadeTransition(
+    opacity: animation,
+    child: ScaleTransition(
+      scale: Tween<double>(begin: .96, end: 1).animate(animation),
+      child: child,
+    ),
+  ),
+);
+
+class _SkateWindow extends StatelessWidget {
+  const _SkateWindow();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Material(
+              key: const ValueKey('ng-skate-window'),
+              color: c.sheet,
+              elevation: 24,
+              shadowColor: Colors.black,
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 6, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            ngL.ng_skate,
+                            style: NgType.heading.copyWith(color: c.text),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('ng-skate-close'),
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).closeButtonTooltip,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsetsDirectional.only(end: 10),
+                      child: SkateGame(
+                        key: ValueKey('ng-skate-window-game'),
+                        height: 168,
+                        waiting: false,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

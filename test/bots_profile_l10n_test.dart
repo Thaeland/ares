@@ -83,6 +83,8 @@ void main() {
     await botsStep(tester, 4);
     await tester.enterText(find.byKey(const Key('bots-new-name')), 'workbot');
     await botsStep(tester, 2);
+    await tester.ensureVisible(find.byKey(const Key('bots-avatar-upload')));
+    await botsStep(tester, 2);
     await tester.tap(find.byKey(const Key('bots-avatar-upload')));
     await botsStep(tester, 2);
     await tester.ensureVisible(find.byKey(const Key('bots-new-advanced')));

@@ -188,7 +188,7 @@ void main() {
   group('widget', () {
     testWidgets('waits for a tap, then plays, and Space jumps', (tester) async {
       await tester.pumpWidget(_wrap(SkateGame(random: math.Random(3))));
-      expect(find.text('Tap to skate'), findsOneWidget);
+      expect(find.text('Tap to skate while you wait'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.hasRunningAnimations, isFalse);
 
@@ -221,7 +221,10 @@ void main() {
     testWidgets('a computer is told to click, a phone to tap', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       await tester.pumpWidget(_wrap(const SkateGame()));
-      expect(find.text('Click or press Space to skate'), findsOneWidget);
+      expect(
+        find.text('Click or press Space to skate while you wait'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Tap'), findsNothing);
       await tester.pumpWidget(const SizedBox());
       debugDefaultTargetPlatformOverride = null;
@@ -253,6 +256,44 @@ void main() {
           expect(text, contains('Mac'), reason: '$locale');
         }
       }
+    });
+
+    testWidgets('the floating window waits for a tap and closes from its '
+        'button', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showSkateWindow(context),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('ng-skate-window')), findsOneWidget);
+      expect(find.text('Skate'), findsOneWidget);
+      // Opened for its own sake: no "while you wait", and nothing runs yet.
+      expect(find.text('Tap to play'), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+      // The window stands off the screen behind it with a shadow.
+      expect(
+        tester
+            .widget<Material>(find.byKey(const ValueKey('ng-skate-window')))
+            .elevation,
+        greaterThan(8),
+      );
+      await tester.tap(find.byKey(const ValueKey('ng-skate-window-game')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.tap(find.byKey(const ValueKey('ng-skate-close')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('ng-skate-window')), findsNothing);
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('a game nobody played is disposed cleanly', (tester) async {

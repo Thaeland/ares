@@ -45,6 +45,7 @@ import 'parallel_workspace_page.dart';
 import 'projects_page.dart';
 import 'scheduled_page.dart';
 import 'sessions_sidebar.dart';
+import 'skate_game.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
 
@@ -452,6 +453,18 @@ class NgMorePage extends StatelessWidget {
               onTap: () => unawaited(
                 _openDashboard(context, scope.gateway.dashboard.baseUrl),
               ),
+            ),
+          ),
+          // Last, so nothing above moves: a game for a spare minute.
+          const SizedBox(height: 12),
+          NgCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: NgRow(
+              key: const ValueKey('ng-more-skate'),
+              icon: Icons.skateboarding,
+              title: ngL.ng_skate,
+              subtitle: ngL.ng_skate_subtitle,
+              onTap: () => unawaited(showSkateWindow(context)),
             ),
           ),
         ],

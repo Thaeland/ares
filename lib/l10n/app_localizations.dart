@@ -26629,7 +26629,7 @@ abstract class AppLocalizations {
   /// No description provided for @ng_skate_start.
   ///
   /// In en, this message translates to:
-  /// **'Tap to skate'**
+  /// **'Tap to skate while you wait'**
   String get ng_skate_start;
 
   /// No description provided for @ng_skate_again.
@@ -26641,7 +26641,7 @@ abstract class AppLocalizations {
   /// No description provided for @ng_skate_start_desktop.
   ///
   /// In en, this message translates to:
-  /// **'Click or press Space to skate'**
+  /// **'Click or press Space to skate while you wait'**
   String get ng_skate_start_desktop;
 
   /// No description provided for @ng_skate_again_desktop.
@@ -26649,6 +26649,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wiped out. Click or press Space to go again'**
   String get ng_skate_again_desktop;
+
+  /// No description provided for @ng_skate_play.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to play'**
+  String get ng_skate_play;
+
+  /// No description provided for @ng_skate_play_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Click or press Space to play'**
+  String get ng_skate_play_desktop;
+
+  /// No description provided for @ng_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate'**
+  String get ng_skate;
+
+  /// No description provided for @ng_skate_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-button skateboard game'**
+  String get ng_skate_subtitle;
 
   /// No description provided for @ng_skate_semantics.
   ///
