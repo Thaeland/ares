@@ -31,6 +31,8 @@ Map<String, String> messages(AppLocalizations l10n) => {
     'sentinel-command',
   ),
   'provider_oauth_qwen_discontinued': l10n.provider_oauth_qwen_discontinued,
+  'provider_oauth_qwen_discontinued_desktop': l10n
+      .provider_oauth_qwen_discontinued_desktop('sentinel-device'),
   'provider_oauth_claude_code_required':
       l10n.provider_oauth_claude_code_required,
   'provider_oauth_defaults_notice': l10n.provider_oauth_defaults_notice,
@@ -98,7 +100,8 @@ void main() {
                 .replaceAll('{provider}', 'sentinel-provider')
                 .replaceAll('{command}', 'sentinel-command')
                 .replaceAll('{email}', 'sentinel-email')
-                .replaceAll('{message}', 'sentinel-message'),
+                .replaceAll('{message}', 'sentinel-message')
+                .replaceAll('{device}', 'sentinel-device'),
             reason: entry.key,
           );
           if (locale.languageCode != 'en') {

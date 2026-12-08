@@ -985,6 +985,7 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
                 final other => other,
               },
               fraction: job.fraction,
+              moving: !job.isPaused,
             ),
           ],
           if (metrics.isNotEmpty) ...[
