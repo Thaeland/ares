@@ -464,7 +464,7 @@ class NgMorePage extends StatelessWidget {
               icon: Icons.skateboarding,
               title: ngL.ng_skate,
               subtitle: ngL.ng_skate_subtitle,
-              onTap: () => unawaited(showSkateWindow(context)),
+              onTap: () => unawaited(openSkateFromMenu(context)),
             ),
           ),
         ],

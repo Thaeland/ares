@@ -296,6 +296,56 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('from a menu the menu closes and the window glows in the '
+        'theme colour over the screen behind it', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (menu) => Scaffold(
+                    body: TextButton(
+                      onPressed: () => openSkateFromMenu(menu),
+                      child: const Text('menu item'),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('the chat'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('the chat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('menu item'));
+      await tester.pumpAndSettle();
+      // The menu is gone; the window sits over the chat.
+      expect(find.text('menu item'), findsNothing);
+      expect(find.text('the chat'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ng-skate-window')), findsOneWidget);
+      final glow = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('ng-skate-glow')),
+      );
+      final shadows = (glow.decoration as BoxDecoration).boxShadow!;
+      final accent = NgColors.build(
+        Brightness.dark,
+        NextGenLook.instance.accent,
+        false,
+        true,
+      ).accent;
+      expect(shadows, isNotEmpty);
+      for (final shadow in shadows) {
+        expect(shadow.color.withValues(alpha: 1), accent);
+      }
+      await tester.tap(find.byKey(const ValueKey('ng-skate-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('ng-skate-window')), findsNothing);
+      expect(find.text('the chat'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('a game nobody played is disposed cleanly', (tester) async {
       await tester.pumpWidget(_wrap(const SkateGame()));
       await tester.pumpWidget(const SizedBox());

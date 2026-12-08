@@ -127,7 +127,7 @@ void main() {
   testWidgets('preview capture', (tester) async {
     final out = Platform.environment['ARES_WHEEL_PREVIEW'];
     if (out == null || out.isEmpty) return;
-    tester.view.physicalSize = const Size(760, 420);
+    tester.view.physicalSize = const Size(900, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     for (final brightness in Brightness.values) {
@@ -138,11 +138,13 @@ void main() {
             runSpacing: 14,
             children: [
               for (final god in pantheonGods)
-                PantheonMedallion(god: god, size: 88),
-              PantheonMedallion(god: pantheonGods[6], size: 88, tone: 'mono'),
+                PantheonMedallion(god: god, size: 110),
+              PantheonMedallion(god: pantheonGods[6], size: 110, tone: 'mono'),
+              for (final god in pantheonGods.take(6))
+                PantheonMedallion(god: god, size: 40),
               PantheonMedallion(
                 god: pantheonGods[3],
-                size: 88,
+                size: 110,
                 tone: 'orange',
                 working: true,
               ),
