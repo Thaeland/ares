@@ -1583,6 +1583,14 @@ abstract class AppLocalizations {
   /// **'Chats from this gateway are not grouped yet. Grouping stays on this phone until the gateway can host projects.'**
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays;
 
+  /// No description provided for @chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats from this gateway are not grouped yet. Grouping stays on this {device} until the gateway can host projects.'**
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  );
+
   /// No description provided for @chats_in_this_project_will_show_their_state_and_last.
   ///
   /// In en, this message translates to:
@@ -4581,6 +4589,14 @@ abstract class AppLocalizations {
   /// **'This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from your phone.'**
   String get this_hermes_gateway_does_not_support_opening_a_project_yet;
 
+  /// No description provided for @this_hermes_gateway_does_not_support_opening_a_project_yet_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from this {device}.'**
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  );
+
   /// No description provided for @this_hermes_gateway_is_older_than_server_side_projects_so.
   ///
   /// In en, this message translates to:
@@ -6477,6 +6493,12 @@ abstract class AppLocalizations {
   /// **'Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.'**
   String get provider_oauth_qwen_discontinued;
 
+  /// No description provided for @provider_oauth_qwen_discontinued_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen legacy CLI OAuth login is discontinued. On this {device}, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.'**
+  String provider_oauth_qwen_discontinued_desktop(String device);
+
   /// No description provided for @provider_oauth_claude_code_required.
   ///
   /// In en, this message translates to:
@@ -6788,6 +6810,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Projects you create on this phone get their folder here. Point it at the folder Hermes itself uses so the phone and the server share the same Projects.'**
   String get projects_root_description;
+
+  /// No description provided for @projects_root_description_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects you create on this {device} get their folder here. Point it at the folder Hermes itself uses so this {device} and the server share the same Projects.'**
+  String projects_root_description_desktop(String device);
 
   /// No description provided for @projects_root_label.
   ///
@@ -7586,6 +7614,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check that Tailscale is on, on this phone and on the server.'**
   String get ng_check_that_tailscale_is_on_on;
+
+  /// No description provided for @ng_check_that_tailscale_is_on_on_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that Tailscale is on, on this {device} and on the server.'**
+  String ng_check_that_tailscale_is_on_on_desktop(String device);
 
   /// No description provided for @ng_check_the_address_and_that_the.
   ///
@@ -8733,6 +8767,12 @@ abstract class AppLocalizations {
   /// **'Stored encrypted on this phone, and sent only to this address.'**
   String get ng_stored_encrypted_on_this_phone_and;
 
+  /// No description provided for @ng_stored_encrypted_on_this_phone_and_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted on this {device}, and sent only to this address.'**
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device);
+
   /// No description provided for @ng_hermes_is_reachable.
   ///
   /// In en, this message translates to:
@@ -8972,6 +9012,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on Tailscale on this phone and use the server\'s Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.'**
   String get ng_turn_on_tailscale_on_this_phone;
+
+  /// No description provided for @ng_turn_on_tailscale_on_this_phone_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Tailscale on this {device} and use the server\'s Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.'**
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device);
 
   /// No description provided for @ng_use_your_https_address_when_the.
   ///
@@ -9915,6 +9961,12 @@ abstract class AppLocalizations {
   /// **'This gateway and its saved sign-in are removed from this phone, in both interfaces. Your chats stay on the gateway.'**
   String get ng_this_gateway_and_its_saved_sign;
 
+  /// No description provided for @ng_this_gateway_and_its_saved_sign_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This gateway and its saved sign-in are removed from this {device}, in both interfaces. Your chats stay on the gateway.'**
+  String ng_this_gateway_and_its_saved_sign_desktop(String device);
+
   /// No description provided for @ng_password_or_browser.
   ///
   /// In en, this message translates to:
@@ -9968,6 +10020,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too large to preview here. Save or Share downloads it to your phone (up to 1 GB).'**
   String get attachment_preview_too_large;
+
+  /// No description provided for @attachment_preview_too_large_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large to preview here. Save or Share downloads it to this {device} (up to 1 GB).'**
+  String attachment_preview_too_large_desktop(String device);
 
   /// No description provided for @attachment_over_phone_limit.
   ///
@@ -14480,6 +14538,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Boards, task dependencies, worker assignment and logs'**
   String get ng_more_kanban_subtitle;
+
+  /// No description provided for @ng_agents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents'**
+  String get ng_agents;
+
+  /// No description provided for @ng_agents_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents · {connection}'**
+  String ng_agents_title(String connection);
+
+  /// No description provided for @ng_pantheon_change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change avatar'**
+  String get ng_pantheon_change;
+
+  /// No description provided for @ng_pantheon_tone_theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Your theme'**
+  String get ng_pantheon_tone_theme;
+
+  /// No description provided for @ng_pantheon_tone_mono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get ng_pantheon_tone_mono;
+
+  /// No description provided for @ng_pantheon_suggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get ng_pantheon_suggested;
+
+  /// No description provided for @ng_pantheon_publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Also save as a picture for other apps'**
+  String get ng_pantheon_publish;
+
+  /// No description provided for @ng_pantheon_saved_local.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device only. This gateway cannot store avatars.'**
+  String get ng_pantheon_saved_local;
+
+  /// No description provided for @ng_pantheon_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the avatar.'**
+  String get ng_pantheon_save_failed;
+
+  /// No description provided for @ng_agents_count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 agent} other{{count} agents}}'**
+  String ng_agents_count(int count);
+
+  /// No description provided for @ng_agents_pick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an agent to open its chat.'**
+  String get ng_agents_pick;
+
+  /// No description provided for @ng_agents_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent details'**
+  String get ng_agents_details;
 
   /// No description provided for @ng_more_bots.
   ///
@@ -25956,23 +26086,53 @@ abstract class AppLocalizations {
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
 
-  /// No description provided for @whats_new_513_picker.
+  /// No description provided for @whats_new_520_picker.
   ///
   /// In en, this message translates to:
   /// **'The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.'**
-  String get whats_new_513_picker;
+  String get whats_new_520_picker;
 
-  /// No description provided for @whats_new_513_widgets.
+  /// No description provided for @whats_new_520_widgets.
   ///
   /// In en, this message translates to:
   /// **'Widgets in replies now run live in the chat instead of showing as plain text.'**
-  String get whats_new_513_widgets;
+  String get whats_new_520_widgets;
 
-  /// No description provided for @whats_new_513_widgets_browser.
+  /// No description provided for @whats_new_520_widgets_browser.
   ///
   /// In en, this message translates to:
   /// **'Widgets in replies can now be opened, running, in your browser.'**
-  String get whats_new_513_widgets_browser;
+  String get whats_new_520_widgets_browser;
+
+  /// No description provided for @whats_new_520_context.
+  ///
+  /// In en, this message translates to:
+  /// **'The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.'**
+  String get whats_new_520_context;
+
+  /// No description provided for @whats_new_520_local_hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.'**
+  String get whats_new_520_local_hermes;
+
+  /// No description provided for @whats_new_520_install_game.
+  ///
+  /// In en, this message translates to:
+  /// **'Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.'**
+  String get whats_new_520_install_game;
+
+  /// No description provided for @whats_new_520_agents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, which you pick when you create it or from Change avatar, and a tap opens its chat.'**
+  String get whats_new_520_agents;
+
+  /// No description provided for @whats_new_520_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate, a one-button skateboard game, is under More.'**
+  String get whats_new_520_skate;
 
   /// No description provided for @whats_new_512_slider.
   ///
@@ -26489,6 +26649,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verifying SHA-256 checksum…'**
   String get ng_local_verifying_model;
+
+  /// No description provided for @ng_local_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get ng_local_downloading;
+
+  /// No description provided for @ng_skate_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to skate while you wait'**
+  String get ng_skate_start;
+
+  /// No description provided for @ng_skate_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiped out. Tap to go again'**
+  String get ng_skate_again;
+
+  /// No description provided for @ng_skate_start_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Click or press Space to skate while you wait'**
+  String get ng_skate_start_desktop;
+
+  /// No description provided for @ng_skate_again_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiped out. Click or press Space to go again'**
+  String get ng_skate_again_desktop;
+
+  /// No description provided for @ng_skate_play.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to play'**
+  String get ng_skate_play;
+
+  /// No description provided for @ng_skate_play_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Click or press Space to play'**
+  String get ng_skate_play_desktop;
+
+  /// No description provided for @ng_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate'**
+  String get ng_skate;
+
+  /// No description provided for @ng_skate_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-button skateboard game'**
+  String get ng_skate_subtitle;
+
+  /// No description provided for @ng_skate_semantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Skateboard game. Tap to jump over obstacles.'**
+  String get ng_skate_semantics;
 
   /// No description provided for @ng_local_model_ready.
   ///
@@ -27395,6 +27615,516 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Run {tool}'**
   String ng_phone_use_desc_generic(String tool);
+
+  /// No description provided for @ng_desktop_local_error_not_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes is not installed on this computer yet.'**
+  String get ng_desktop_local_error_not_installed;
+
+  /// No description provided for @ng_desktop_local_error_exited.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes exited during startup (exit code {code}).'**
+  String ng_desktop_local_error_exited(String code);
+
+  /// No description provided for @ng_desktop_local_error_crashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes stopped unexpectedly (exit code {code}).'**
+  String ng_desktop_local_error_crashed(String code);
+
+  /// No description provided for @ng_desktop_local_error_health_timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes took too long to become ready.'**
+  String get ng_desktop_local_error_health_timeout;
+
+  /// No description provided for @ng_desktop_local_error_spawn_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start Hermes on this computer.'**
+  String get ng_desktop_local_error_spawn_failed;
+
+  /// No description provided for @ng_desktop_local_account_label.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer (Local Hermes)'**
+  String get ng_desktop_local_account_label;
+
+  /// No description provided for @ng_desktop_local_run_on_computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Hermes on this computer'**
+  String get ng_desktop_local_run_on_computer;
+
+  /// No description provided for @ng_desktop_local_run_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and run Hermes locally with local models or cloud providers.'**
+  String get ng_desktop_local_run_subtitle;
+
+  /// No description provided for @ng_desktop_local_badge_computer.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get ng_desktop_local_badge_computer;
+
+  /// No description provided for @ng_desktop_local_use_this_computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this computer'**
+  String get ng_desktop_local_use_this_computer;
+
+  /// No description provided for @ng_desktop_local_running_on_port.
+  ///
+  /// In en, this message translates to:
+  /// **'Running on this computer (port {port})'**
+  String ng_desktop_local_running_on_port(String port);
+
+  /// No description provided for @ng_desktop_local_resuming_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Local Hermes on this computer'**
+  String get ng_desktop_local_resuming_title;
+
+  /// No description provided for @ng_desktop_local_resuming_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Local Hermes on this computer to become ready.'**
+  String get ng_desktop_local_resuming_body;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to Hermes on this Mac'**
+  String get ng_desktop_local_connect_this_mac;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for a Hermes dashboard already running on this computer (port 9119).'**
+  String get ng_desktop_local_connect_this_mac_subtitle;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac_not_found.
+  ///
+  /// In en, this message translates to:
+  /// **'No Hermes dashboard was found on localhost port 9119. Start Hermes on this computer first, then try again.'**
+  String get ng_desktop_local_connect_this_mac_not_found;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac_found.
+  ///
+  /// In en, this message translates to:
+  /// **'Found Hermes on localhost port 9119.'**
+  String get ng_desktop_local_connect_this_mac_found;
+
+  /// No description provided for @ng_desktop_local_hermes_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes on this computer'**
+  String get ng_desktop_local_hermes_section;
+
+  /// No description provided for @ng_desktop_local_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares manages a private Hermes installation in its own folder, separate from any existing Hermes setup on this computer.'**
+  String get ng_desktop_local_notice;
+
+  /// No description provided for @ng_desktop_local_checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking local Hermes installation…'**
+  String get ng_desktop_local_checking;
+
+  /// No description provided for @ng_desktop_local_not_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get ng_desktop_local_not_installed;
+
+  /// No description provided for @ng_desktop_local_not_installed_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install the latest official Hermes release into Ares’s private folder.'**
+  String get ng_desktop_local_not_installed_body;
+
+  /// No description provided for @ng_desktop_local_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Hermes'**
+  String get ng_desktop_local_install;
+
+  /// No description provided for @ng_desktop_local_installing.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing Hermes…'**
+  String get ng_desktop_local_installing;
+
+  /// No description provided for @ng_desktop_local_updating.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating Hermes…'**
+  String get ng_desktop_local_updating;
+
+  /// No description provided for @ng_desktop_local_cancel_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ng_desktop_local_cancel_install;
+
+  /// No description provided for @ng_desktop_local_installed_version.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed (v{version})'**
+  String ng_desktop_local_installed_version(String version);
+
+  /// No description provided for @ng_desktop_local_installed_unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get ng_desktop_local_installed_unknown;
+
+  /// No description provided for @ng_desktop_local_update_available.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available (v{version})'**
+  String ng_desktop_local_update_available(String version);
+
+  /// No description provided for @ng_desktop_local_update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get ng_desktop_local_update;
+
+  /// No description provided for @ng_desktop_local_install_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation failed'**
+  String get ng_desktop_local_install_failed;
+
+  /// No description provided for @ng_desktop_local_install_failed_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation failed (exit code {code})'**
+  String ng_desktop_local_install_failed_code(String code);
+
+  /// No description provided for @ng_desktop_local_retry_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get ng_desktop_local_retry_install;
+
+  /// No description provided for @ng_desktop_local_view_log.
+  ///
+  /// In en, this message translates to:
+  /// **'View log'**
+  String get ng_desktop_local_view_log;
+
+  /// No description provided for @ng_desktop_local_log_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Hermes logs'**
+  String get ng_desktop_local_log_title;
+
+  /// No description provided for @ng_desktop_local_log_install_tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Installer'**
+  String get ng_desktop_local_log_install_tab;
+
+  /// No description provided for @ng_desktop_local_log_server_tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get ng_desktop_local_log_server_tab;
+
+  /// No description provided for @ng_desktop_local_log_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No log output yet.'**
+  String get ng_desktop_local_log_empty;
+
+  /// No description provided for @ng_desktop_local_log_copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Log copied'**
+  String get ng_desktop_local_log_copied;
+
+  /// No description provided for @ng_desktop_local_models_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Local models'**
+  String get ng_desktop_local_models_section;
+
+  /// No description provided for @ng_desktop_local_models_start_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Local Hermes above to check hardware fit, download models, and manage the local model server.'**
+  String get ng_desktop_local_models_start_hint;
+
+  /// No description provided for @ng_desktop_local_models_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes version does not expose the local models API. Update Hermes to manage local models here.'**
+  String get ng_desktop_local_models_unavailable;
+
+  /// No description provided for @ng_desktop_local_hardware_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware & engine'**
+  String get ng_desktop_local_hardware_title;
+
+  /// No description provided for @ng_desktop_local_hardware_unified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unified memory: {vram}'**
+  String ng_desktop_local_hardware_unified(String vram);
+
+  /// No description provided for @ng_desktop_local_hardware_vram.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU memory: {vram}'**
+  String ng_desktop_local_hardware_vram(String vram);
+
+  /// No description provided for @ng_desktop_local_hardware_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'System RAM: {available} free of {total}'**
+  String ng_desktop_local_hardware_ram(String available, String total);
+
+  /// No description provided for @ng_desktop_local_engine_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model engine ready ({backend})'**
+  String ng_desktop_local_engine_installed(String backend);
+
+  /// No description provided for @ng_desktop_local_engine_not_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model engine not installed yet'**
+  String get ng_desktop_local_engine_not_installed;
+
+  /// No description provided for @ng_desktop_local_engine_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install engine'**
+  String get ng_desktop_local_engine_install;
+
+  /// No description provided for @ng_desktop_local_server_running.
+  ///
+  /// In en, this message translates to:
+  /// **'Model server running'**
+  String get ng_desktop_local_server_running;
+
+  /// No description provided for @ng_desktop_local_server_stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Model server stopped'**
+  String get ng_desktop_local_server_stopped;
+
+  /// No description provided for @ng_desktop_local_server_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start server'**
+  String get ng_desktop_local_server_start;
+
+  /// No description provided for @ng_desktop_local_server_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop server'**
+  String get ng_desktop_local_server_stop;
+
+  /// No description provided for @ng_desktop_local_catalog_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Model catalog'**
+  String get ng_desktop_local_catalog_section;
+
+  /// No description provided for @ng_desktop_local_catalog_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No catalog models available.'**
+  String get ng_desktop_local_catalog_empty;
+
+  /// No description provided for @ng_desktop_local_custom_models_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded & imported models'**
+  String get ng_desktop_local_custom_models_section;
+
+  /// No description provided for @ng_desktop_local_phone_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Small models'**
+  String get ng_desktop_local_phone_section;
+
+  /// No description provided for @ng_desktop_local_phone_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'{ram} RAM'**
+  String ng_desktop_local_phone_ram(String ram);
+
+  /// No description provided for @ng_desktop_local_phone_tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get ng_desktop_local_phone_tools;
+
+  /// No description provided for @ng_desktop_local_phone_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic chat only'**
+  String get ng_desktop_local_phone_chat;
+
+  /// No description provided for @ng_desktop_local_pill_recommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get ng_desktop_local_pill_recommended;
+
+  /// No description provided for @ng_desktop_local_pill_active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get ng_desktop_local_pill_active;
+
+  /// No description provided for @ng_desktop_local_pill_loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded'**
+  String get ng_desktop_local_pill_loaded;
+
+  /// No description provided for @ng_desktop_local_pill_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get ng_desktop_local_pill_downloaded;
+
+  /// No description provided for @ng_desktop_local_pill_too_big.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large'**
+  String get ng_desktop_local_pill_too_big;
+
+  /// No description provided for @ng_desktop_local_pill_needs_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses RAM'**
+  String get ng_desktop_local_pill_needs_ram;
+
+  /// No description provided for @ng_desktop_local_pill_fits_gpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits GPU'**
+  String get ng_desktop_local_pill_fits_gpu;
+
+  /// No description provided for @ng_desktop_local_pill_vision.
+  ///
+  /// In en, this message translates to:
+  /// **'Vision'**
+  String get ng_desktop_local_pill_vision;
+
+  /// No description provided for @ng_desktop_local_pill_needs_engine.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine update needed'**
+  String get ng_desktop_local_pill_needs_engine;
+
+  /// No description provided for @ng_desktop_local_action_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get ng_desktop_local_action_download;
+
+  /// No description provided for @ng_desktop_local_action_activate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get ng_desktop_local_action_activate;
+
+  /// No description provided for @ng_desktop_local_action_eject.
+  ///
+  /// In en, this message translates to:
+  /// **'Unload'**
+  String get ng_desktop_local_action_eject;
+
+  /// No description provided for @ng_desktop_local_action_delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ng_desktop_local_action_delete;
+
+  /// No description provided for @ng_desktop_local_delete_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {model} from this computer?'**
+  String ng_desktop_local_delete_confirm(String model);
+
+  /// No description provided for @ng_desktop_local_job_paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get ng_desktop_local_job_paused;
+
+  /// No description provided for @ng_desktop_local_hf_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Hugging Face GGUFs'**
+  String get ng_desktop_local_hf_section;
+
+  /// No description provided for @ng_desktop_local_hf_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search GGUF models (e.g. Qwen3, Llama, Gemma)…'**
+  String get ng_desktop_local_hf_hint;
+
+  /// No description provided for @ng_desktop_local_hf_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get ng_desktop_local_hf_search;
+
+  /// No description provided for @ng_desktop_local_hf_no_results.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching GGUF repositories found.'**
+  String get ng_desktop_local_hf_no_results;
+
+  /// No description provided for @ng_desktop_local_hf_files_title.
+  ///
+  /// In en, this message translates to:
+  /// **'GGUF files in {repo}'**
+  String ng_desktop_local_hf_files_title(String repo);
+
+  /// No description provided for @ng_desktop_local_hf_no_files.
+  ///
+  /// In en, this message translates to:
+  /// **'No servable GGUF files found in this repository.'**
+  String get ng_desktop_local_hf_no_files;
+
+  /// No description provided for @ng_desktop_local_sideload_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a local GGUF file'**
+  String get ng_desktop_local_sideload_title;
+
+  /// No description provided for @ng_desktop_local_sideload_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register a .gguf file already on this computer without copying it when possible.'**
+  String get ng_desktop_local_sideload_subtitle;
+
+  /// No description provided for @ng_desktop_local_sideload_button.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GGUF'**
+  String get ng_desktop_local_sideload_button;
+
+  /// No description provided for @ng_desktop_local_sideload_success.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {model}'**
+  String ng_desktop_local_sideload_success(String model);
 }
 
 class _AppLocalizationsDelegate

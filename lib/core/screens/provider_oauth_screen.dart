@@ -1,6 +1,7 @@
 /// Host-managed device authorization; no provider tokens enter device storage.
 library;
 
+import '../desktop/desktop_os.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -328,7 +329,12 @@ class _ProviderOAuthScreenState extends State<ProviderOAuthScreen>
   String? _phoneRequirement(OAuthProvider provider) {
     if (!widget.connection.isLocalDevice || !_disabled(provider)) return null;
     return switch (provider.id) {
-      'qwen-oauth' => context.l10n.provider_oauth_qwen_discontinued,
+      'qwen-oauth' =>
+        (isDesktopOs
+            ? context.l10n.provider_oauth_qwen_discontinued_desktop(
+                desktopDeviceName,
+              )
+            : context.l10n.provider_oauth_qwen_discontinued),
       'claude-code' => context.l10n.provider_oauth_claude_code_required,
       _ => context.l10n.provider_oauth_computer_required(
         provider.cliCommand ?? 'hermes auth add ${provider.id}',

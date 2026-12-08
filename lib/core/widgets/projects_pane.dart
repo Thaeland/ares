@@ -7,6 +7,7 @@
 /// a crash. See `docs/ANDROID_DAILY_DRIVER_ROADMAP.md`.
 library;
 
+import '../desktop/desktop_os.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -526,9 +527,14 @@ class _CompatibilityMode extends StatelessWidget {
             EmptyState(
               icon: Icons.folder_outlined,
               title: context.l10n.no_spaces_on_this_device,
-              message: context
-                  .l10n
-                  .chats_from_this_gateway_are_not_grouped_yet_grouping_stays,
+              message: (isDesktopOs
+                  ? context.l10n
+                        .chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+                          desktopDeviceName,
+                        )
+                  : context
+                        .l10n
+                        .chats_from_this_gateway_are_not_grouped_yet_grouping_stays),
             )
           else ...[
             SectionHeader(

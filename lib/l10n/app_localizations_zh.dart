@@ -817,6 +817,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '此网关中的聊天尚未分组。分组状态将保留在此手机上，直到网关能够托管项目。';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '此网关中的聊天尚未分组。分组状态将保留在这台 $device 上，直到网关能够托管项目。';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       '此项目中的聊天将在此处显示其状态和最后活动。';
 
@@ -2530,6 +2537,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在手机上浏览项目。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在这台 $device 上浏览项目。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '此 Hermes 网关版本旧于服务端项目功能，因此聊天仅在此设备上分组。请更新 Hermes 以在多台设备间共享相同项目。';
 
@@ -3686,6 +3700,11 @@ class AppLocalizationsZh extends AppLocalizations {
       'Qwen 旧版 CLI OAuth 登录已停用。在此手机上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 旧版 CLI OAuth 登录已停用。在这台 $device 上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       '此卡片需要计算机上的 Claude Code CLI。请在该计算机上运行 claude setup-token 来创建其凭据。如需通过手机浏览器登录，请改用 Anthropic Account。';
 
@@ -3858,6 +3877,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get projects_root_description =>
       '在此手机上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，手机和服务器就能共享同一批项目。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '在这台 $device 上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，这台 $device 和服务器就能共享同一批项目。';
+  }
 
   @override
   String get projects_root_label => '项目根路径';
@@ -4317,6 +4341,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_check_that_tailscale_is_on_on => '请确认此手机和服务器上的 Tailscale 均已开启。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '请确认这台 $device 和服务器上的 Tailscale 均已开启。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the => '请检查地址，并确认代理已转发到仪表盘。';
@@ -4966,6 +4995,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_stored_encrypted_on_this_phone_and => '加密存储在此手机上，且只发送到此地址。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '加密存储在这台 $device 上，且只发送到此地址。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => '已连接到 Hermes';
 
   @override
@@ -5109,6 +5143,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       '在这部手机上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '在这台 $device 上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5619,6 +5658,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '此网关及其已保存的登录信息会从这部手机的两个界面中移除。聊天记录仍保留在网关上。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '此网关及其已保存的登录信息会从这台 $device 的两个界面中移除。聊天记录仍保留在网关上。';
+  }
+
+  @override
   String get ng_password_or_browser => '密码或浏览器';
 
   @override
@@ -5646,6 +5690,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       '文件过大，无法在此预览。保存或分享即可将其下载到手机（最高 1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '文件过大，无法在此预览。保存或分享即可将其下载到这台 $device（最高 1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit => '此文件超过 1 GB，超出下载限制。请打开控制面板下载。';
@@ -8287,6 +8336,51 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_more_kanban_subtitle => '看板、任务依赖、工作者分配和日志';
 
   @override
+  String get ng_agents => '智能体';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '智能体 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '更换头像';
+
+  @override
+  String get ng_pantheon_tone_theme => '你的主题';
+
+  @override
+  String get ng_pantheon_tone_mono => '单色';
+
+  @override
+  String get ng_pantheon_suggested => '推荐';
+
+  @override
+  String get ng_pantheon_publish => '同时保存为图片供其他应用使用';
+
+  @override
+  String get ng_pantheon_saved_local => '仅保存在此设备上。此网关无法存储头像。';
+
+  @override
+  String get ng_pantheon_save_failed => '无法保存头像。';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个智能体',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '选择一个智能体以打开其聊天。';
+
+  @override
+  String get ng_agents_details => '智能体详情';
+
+  @override
   String get ng_more_bots => '机器人';
 
   @override
@@ -15118,13 +15212,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
-  String get whats_new_513_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
+  String get whats_new_520_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
 
   @override
-  String get whats_new_513_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
+  String get whats_new_520_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
 
   @override
-  String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
+  String get whats_new_520_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
+
+  @override
+  String get whats_new_520_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
+
+  @override
+  String get whats_new_520_install_game => '安装和模型下载现在会显示进度，等待时还可以玩一个滑板小游戏。';
+
+  @override
+  String get whats_new_520_agents =>
+      '智能体在侧边栏有了新位置。每个智能体都佩戴一枚希腊神祇徽章，可在创建时或通过“更换头像”选择，轻点即可打开其聊天。';
+
+  @override
+  String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -15412,6 +15523,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_local_verifying_model => '正在校验 SHA-256…';
+
+  @override
+  String get ng_local_downloading => '正在下载';
+
+  @override
+  String get ng_skate_start => '等待时轻点来滑行';
+
+  @override
+  String get ng_skate_again => '摔倒了。轻点再来一次';
+
+  @override
+  String get ng_skate_start_desktop => '等待时点击或按空格键来滑行';
+
+  @override
+  String get ng_skate_again_desktop => '摔倒了。点击或按空格键再来一次';
+
+  @override
+  String get ng_skate_play => '轻点开始游戏';
+
+  @override
+  String get ng_skate_play_desktop => '点击或按空格键开始游戏';
+
+  @override
+  String get ng_skate => '滑板';
+
+  @override
+  String get ng_skate_subtitle => '单键滑板小游戏';
+
+  @override
+  String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
 
   @override
   String get ng_local_model_ready => '模型已在设备上校验';
@@ -15941,6 +16082,297 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '运行 $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed => '此电脑尚未安装 Hermes。';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes 在启动期间退出（退出码 $code）。';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes 意外停止（退出码 $code）。';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout => 'Hermes 准备就绪耗时过长。';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed => '无法在此电脑上启动 Hermes。';
+
+  @override
+  String get ng_desktop_local_account_label => '此电脑（本地 Hermes）';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '在此电脑上运行 Hermes';
+
+  @override
+  String get ng_desktop_local_run_subtitle => '在本地安装并运行 Hermes，支持本地模型或云端提供商。';
+
+  @override
+  String get ng_desktop_local_badge_computer => '此电脑';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '使用此电脑';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '正在此电脑上运行（端口 $port）';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '正在此电脑上启动本地 Hermes';
+
+  @override
+  String get ng_desktop_local_resuming_body => '正在等待此电脑上的本地 Hermes 准备就绪。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '连接到此 Mac 上的 Hermes';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '查找此电脑上已在运行的 Hermes 控制台（端口 9119）。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      '在本地端口 9119 未找到 Hermes 控制台。请先在此电脑上启动 Hermes，然后重试。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      '已在本地端口 9119 找到 Hermes。';
+
+  @override
+  String get ng_desktop_local_hermes_section => '此电脑上的 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares 在自己的独立文件夹中管理私有 Hermes 安装，与此电脑上已有的其他 Hermes 环境相互隔离。';
+
+  @override
+  String get ng_desktop_local_checking => '正在检查本地 Hermes 安装…';
+
+  @override
+  String get ng_desktop_local_not_installed => '未安装';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '将最新官方 Hermes 版本下载并安装到 Ares 私有目录中。';
+
+  @override
+  String get ng_desktop_local_install => '安装 Hermes';
+
+  @override
+  String get ng_desktop_local_installing => '正在安装 Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => '正在更新 Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '取消';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '已安装 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '已安装';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '有可用更新 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '更新';
+
+  @override
+  String get ng_desktop_local_install_failed => '安装失败';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '安装失败（退出码 $code）';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '重试';
+
+  @override
+  String get ng_desktop_local_view_log => '查看日志';
+
+  @override
+  String get ng_desktop_local_log_title => '本地 Hermes 日志';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '安装程序';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '服务器';
+
+  @override
+  String get ng_desktop_local_log_empty => '暂无日志输出。';
+
+  @override
+  String get ng_desktop_local_log_copied => '已复制日志';
+
+  @override
+  String get ng_desktop_local_models_section => '本地模型';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '请先在上方启动本地 Hermes，以查看硬件适配情况、下载模型并管理本地模型服务器。';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '此 Hermes 版本未提供本地模型 API。请更新 Hermes 以在此管理本地模型。';
+
+  @override
+  String get ng_desktop_local_hardware_title => '硬件与引擎';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '统一内存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return '显存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '系统内存：可用 $available / 共 $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '本地模型引擎已就绪（$backend）';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '尚未安装本地模型引擎';
+
+  @override
+  String get ng_desktop_local_engine_install => '安装引擎';
+
+  @override
+  String get ng_desktop_local_server_running => '模型服务器运行中';
+
+  @override
+  String get ng_desktop_local_server_stopped => '模型服务器已停止';
+
+  @override
+  String get ng_desktop_local_server_start => '启动服务器';
+
+  @override
+  String get ng_desktop_local_server_stop => '停止服务器';
+
+  @override
+  String get ng_desktop_local_catalog_section => '模型目录';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '暂无可用目录模型。';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
+
+  @override
+  String get ng_desktop_local_phone_section => '小型模型';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram 内存';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '支持工具';
+
+  @override
+  String get ng_desktop_local_phone_chat => '仅基础聊天';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '推荐';
+
+  @override
+  String get ng_desktop_local_pill_active => '当前启用';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '已加载';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '已下载';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '体积过大';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => '使用内存';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => '适配 GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => '视觉';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '需更新引擎';
+
+  @override
+  String get ng_desktop_local_action_download => '下载';
+
+  @override
+  String get ng_desktop_local_action_activate => '启用';
+
+  @override
+  String get ng_desktop_local_action_eject => '卸载内存';
+
+  @override
+  String get ng_desktop_local_action_delete => '删除';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '要从此电脑删除 $model 吗？';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '已暂停';
+
+  @override
+  String get ng_desktop_local_hf_section => '搜索 Hugging Face GGUF';
+
+  @override
+  String get ng_desktop_local_hf_hint => '搜索 GGUF 模型（如 Qwen3、Llama、Gemma）…';
+
+  @override
+  String get ng_desktop_local_hf_search => '搜索';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '未找到匹配的 GGUF 仓库。';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo 中的 GGUF 文件';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files => '此仓库中未找到可用的 GGUF 文件。';
+
+  @override
+  String get ng_desktop_local_sideload_title => '导入本地 GGUF 文件';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '注册此电脑上已有的 .gguf 文件，尽可能不进行复制。';
+
+  @override
+  String get ng_desktop_local_sideload_button => '导入 GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '已导入 $model';
   }
 }
 
@@ -16755,6 +17187,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays =>
       '此网关中的聊天尚未分组。分组状态将保留在此手机上，直到网关能够托管项目。';
+
+  @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '此网关中的聊天尚未分组。分组状态将保留在这台 $device 上，直到网关能够托管项目。';
+  }
 
   @override
   String get chats_in_this_project_will_show_their_state_and_last =>
@@ -18470,6 +18909,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在手机上浏览项目。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在这台 $device 上浏览项目。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '此 Hermes 网关版本旧于服务端项目功能，因此聊天仅在此设备上分组。请更新 Hermes 以在多台设备间共享相同项目。';
 
@@ -19626,6 +20072,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       'Qwen 旧版 CLI OAuth 登录已停用。在此手机上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 旧版 CLI OAuth 登录已停用。在这台 $device 上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       '此卡片需要计算机上的 Claude Code CLI。请在该计算机上运行 claude setup-token 来创建其凭据。如需通过手机浏览器登录，请改用 Anthropic Account。';
 
@@ -19798,6 +20249,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get projects_root_description =>
       '在此手机上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，手机和服务器就能共享同一批项目。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '在这台 $device 上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，这台 $device 和服务器就能共享同一批项目。';
+  }
 
   @override
   String get projects_root_label => '项目根路径';
@@ -20257,6 +20713,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_check_that_tailscale_is_on_on => '请确认此手机和服务器上的 Tailscale 均已开启。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '请确认这台 $device 和服务器上的 Tailscale 均已开启。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the => '请检查地址，并确认代理已转发到仪表盘。';
@@ -20906,6 +21367,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_stored_encrypted_on_this_phone_and => '加密存储在此手机上，且只发送到此地址。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '加密存储在这台 $device 上，且只发送到此地址。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => '已连接到 Hermes';
 
   @override
@@ -21049,6 +21515,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       '在这部手机上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '在这台 $device 上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -21559,6 +22030,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '此网关及其已保存的登录信息会从这部手机的两个界面中移除。聊天记录仍保留在网关上。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '此网关及其已保存的登录信息会从这台 $device 的两个界面中移除。聊天记录仍保留在网关上。';
+  }
+
+  @override
   String get ng_password_or_browser => '密码或浏览器';
 
   @override
@@ -21586,6 +22062,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get attachment_preview_too_large =>
       '文件太大，无法在此预览。保存或分享即可将其下载到手机（最大 1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '文件太大，无法在此预览。保存或分享即可将其下载到这台 $device（最大 1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit => '此文件超过 1 GB，超出下载限制。请打开控制面板下载。';
@@ -24227,6 +24708,51 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_more_kanban_subtitle => '看板、任务依赖、工作者分配和日志';
 
   @override
+  String get ng_agents => '智能体';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '智能体 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '更换头像';
+
+  @override
+  String get ng_pantheon_tone_theme => '你的主题';
+
+  @override
+  String get ng_pantheon_tone_mono => '单色';
+
+  @override
+  String get ng_pantheon_suggested => '推荐';
+
+  @override
+  String get ng_pantheon_publish => '同时保存为图片供其他应用使用';
+
+  @override
+  String get ng_pantheon_saved_local => '仅保存在此设备上。此网关无法存储头像。';
+
+  @override
+  String get ng_pantheon_save_failed => '无法保存头像。';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个智能体',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '选择一个智能体以打开其聊天。';
+
+  @override
+  String get ng_agents_details => '智能体详情';
+
+  @override
   String get ng_more_bots => '机器人';
 
   @override
@@ -31058,13 +31584,30 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get whats_new_501_popup => '每次更新后，Ares 现在会显示更新内容。';
 
   @override
-  String get whats_new_513_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
+  String get whats_new_520_picker => '模型选择轮盘焕然一新：立体按键会滑入屏幕，一次显示五个模型，并可搜索任意模型。';
 
   @override
-  String get whats_new_513_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
+  String get whats_new_520_widgets => '回复中的小组件现在会直接在聊天中运行，而不再显示为文本。';
 
   @override
-  String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
+  String get whats_new_520_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
+
+  @override
+  String get whats_new_520_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
+
+  @override
+  String get whats_new_520_install_game => '安装和模型下载现在会显示进度，等待时还可以玩一个滑板小游戏。';
+
+  @override
+  String get whats_new_520_agents =>
+      '智能体在侧边栏有了新位置。每个智能体都佩戴一枚希腊神祇徽章，可在创建时或通过“更换头像”选择，轻点即可打开其聊天。';
+
+  @override
+  String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -31352,6 +31895,36 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_verifying_model => '正在校验 SHA-256…';
+
+  @override
+  String get ng_local_downloading => '正在下载';
+
+  @override
+  String get ng_skate_start => '等待时轻点来滑行';
+
+  @override
+  String get ng_skate_again => '摔倒了。轻点再来一次';
+
+  @override
+  String get ng_skate_start_desktop => '等待时点击或按空格键来滑行';
+
+  @override
+  String get ng_skate_again_desktop => '摔倒了。点击或按空格键再来一次';
+
+  @override
+  String get ng_skate_play => '轻点开始游戏';
+
+  @override
+  String get ng_skate_play_desktop => '点击或按空格键开始游戏';
+
+  @override
+  String get ng_skate => '滑板';
+
+  @override
+  String get ng_skate_subtitle => '单键滑板小游戏';
+
+  @override
+  String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
 
   @override
   String get ng_local_model_ready => '模型已在设备上校验';
@@ -31881,6 +32454,297 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '运行 $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed => '此电脑尚未安装 Hermes。';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes 在启动期间退出（退出码 $code）。';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes 意外停止（退出码 $code）。';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout => 'Hermes 准备就绪耗时过长。';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed => '无法在此电脑上启动 Hermes。';
+
+  @override
+  String get ng_desktop_local_account_label => '此电脑（本地 Hermes）';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '在此电脑上运行 Hermes';
+
+  @override
+  String get ng_desktop_local_run_subtitle => '在本地安装并运行 Hermes，支持本地模型或云端提供商。';
+
+  @override
+  String get ng_desktop_local_badge_computer => '此电脑';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '使用此电脑';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '正在此电脑上运行（端口 $port）';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '正在此电脑上启动本地 Hermes';
+
+  @override
+  String get ng_desktop_local_resuming_body => '正在等待此电脑上的本地 Hermes 准备就绪。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '连接到此 Mac 上的 Hermes';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '查找此电脑上已在运行的 Hermes 控制台（端口 9119）。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      '在本地端口 9119 未找到 Hermes 控制台。请先在此电脑上启动 Hermes，然后重试。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      '已在本地端口 9119 找到 Hermes。';
+
+  @override
+  String get ng_desktop_local_hermes_section => '此电脑上的 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares 在自己的独立文件夹中管理私有 Hermes 安装，与此电脑上已有的其他 Hermes 环境相互隔离。';
+
+  @override
+  String get ng_desktop_local_checking => '正在检查本地 Hermes 安装…';
+
+  @override
+  String get ng_desktop_local_not_installed => '未安装';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '将最新官方 Hermes 版本下载并安装到 Ares 私有目录中。';
+
+  @override
+  String get ng_desktop_local_install => '安装 Hermes';
+
+  @override
+  String get ng_desktop_local_installing => '正在安装 Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => '正在更新 Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '取消';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '已安装 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '已安装';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '有可用更新 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '更新';
+
+  @override
+  String get ng_desktop_local_install_failed => '安装失败';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '安装失败（退出码 $code）';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '重试';
+
+  @override
+  String get ng_desktop_local_view_log => '查看日志';
+
+  @override
+  String get ng_desktop_local_log_title => '本地 Hermes 日志';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '安装程序';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '服务器';
+
+  @override
+  String get ng_desktop_local_log_empty => '暂无日志输出。';
+
+  @override
+  String get ng_desktop_local_log_copied => '已复制日志';
+
+  @override
+  String get ng_desktop_local_models_section => '本地模型';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '请先在上方启动本地 Hermes，以查看硬件适配情况、下载模型并管理本地模型服务器。';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '此 Hermes 版本未提供本地模型 API。请更新 Hermes 以在此管理本地模型。';
+
+  @override
+  String get ng_desktop_local_hardware_title => '硬件与引擎';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '统一内存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return '显存：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '系统内存：可用 $available / 共 $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '本地模型引擎已就绪（$backend）';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '尚未安装本地模型引擎';
+
+  @override
+  String get ng_desktop_local_engine_install => '安装引擎';
+
+  @override
+  String get ng_desktop_local_server_running => '模型服务器运行中';
+
+  @override
+  String get ng_desktop_local_server_stopped => '模型服务器已停止';
+
+  @override
+  String get ng_desktop_local_server_start => '启动服务器';
+
+  @override
+  String get ng_desktop_local_server_stop => '停止服务器';
+
+  @override
+  String get ng_desktop_local_catalog_section => '模型目录';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '暂无可用目录模型。';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
+
+  @override
+  String get ng_desktop_local_phone_section => '小型模型';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram 内存';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '支持工具';
+
+  @override
+  String get ng_desktop_local_phone_chat => '仅基础聊天';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '推荐';
+
+  @override
+  String get ng_desktop_local_pill_active => '当前启用';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '已加载';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '已下载';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '体积过大';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => '使用内存';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => '适配 GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => '视觉';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '需更新引擎';
+
+  @override
+  String get ng_desktop_local_action_download => '下载';
+
+  @override
+  String get ng_desktop_local_action_activate => '启用';
+
+  @override
+  String get ng_desktop_local_action_eject => '卸载内存';
+
+  @override
+  String get ng_desktop_local_action_delete => '删除';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '要从此电脑删除 $model 吗？';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '已暂停';
+
+  @override
+  String get ng_desktop_local_hf_section => '搜索 Hugging Face GGUF';
+
+  @override
+  String get ng_desktop_local_hf_hint => '搜索 GGUF 模型（如 Qwen3、Llama、Gemma）…';
+
+  @override
+  String get ng_desktop_local_hf_search => '搜索';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '未找到匹配的 GGUF 仓库。';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo 中的 GGUF 文件';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files => '此仓库中未找到可用的 GGUF 文件。';
+
+  @override
+  String get ng_desktop_local_sideload_title => '导入本地 GGUF 文件';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '注册此电脑上已有的 .gguf 文件，尽可能不进行复制。';
+
+  @override
+  String get ng_desktop_local_sideload_button => '导入 GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '已导入 $model';
   }
 }
 
@@ -32695,6 +33559,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays =>
       '此閘道中的聊天尚未分組。分組狀態將保留在此手機上，直到閘道能夠代管專案。';
+
+  @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '此閘道中的聊天尚未分組。分組狀態將保留在這台 $device 上，直到閘道能夠代管專案。';
+  }
 
   @override
   String get chats_in_this_project_will_show_their_state_and_last =>
@@ -34410,6 +35281,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '此 Hermes 閘道尚不支援開啟專案。請更新伺服器上的 Hermes 以在手機上瀏覽專案。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '此 Hermes 閘道尚不支援開啟專案。請更新伺服器上的 Hermes 以在這台 $device 上瀏覽專案。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '此 Hermes 閘道版本舊於伺服器端專案功能，因此聊天僅在此裝置上分組。請更新 Hermes 以在多台裝置間共用相同專案。';
 
@@ -35567,6 +36445,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       'Qwen 舊版 CLI OAuth 登入已停用。在此手機上，請在雲端供應商 → API 金鑰下新增 Qwen API 金鑰，然後選擇 Qwen 模型。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 舊版 CLI OAuth 登入已停用。在這台 $device 上，請在雲端供應商 → API 金鑰下新增 Qwen API 金鑰，然後選擇 Qwen 模型。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       '此卡片需要電腦上的 Claude Code CLI。請在該電腦上執行 claude setup-token 來建立其憑證。如需透過手機瀏覽器登入，請改用 Anthropic Account.';
 
@@ -35739,6 +36622,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get projects_root_description =>
       '從這部手機建立專案時，專案資料夾會放在這裡。選擇 Hermes 使用的同一個資料夾，手機和伺服器就能共用同一批專案。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '從這台 $device 建立專案時，專案資料夾會放在這裡。選擇 Hermes 使用的同一個資料夾，這台 $device 和伺服器就能共用同一批專案。';
+  }
 
   @override
   String get projects_root_label => '專案根路徑';
@@ -36198,6 +37086,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_check_that_tailscale_is_on_on => '請確認此手機和伺服器上的 Tailscale 均已開啟。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '請確認這台 $device 和伺服器上的 Tailscale 均已開啟。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the => '請檢查位址，並確認代理伺服器已轉發到儀表板。';
@@ -36847,6 +37740,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_stored_encrypted_on_this_phone_and => '加密儲存在此手機上，且只傳送到此位址。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '加密儲存在這台 $device 上，且只傳送到此位址。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => '已連線至 Hermes';
 
   @override
@@ -36989,6 +37887,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       '在這部手機上啟用 Tailscale，然後使用伺服器的 Tailscale 位址，例如 100.64.0.1:9119 或其 .ts.net 網域名稱。離開家也能使用。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '在這台 $device 上啟用 Tailscale，然後使用伺服器的 Tailscale 位址，例如 100.64.0.1:9119 或其 .ts.net 網域名稱。離開家也能使用。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -37499,6 +38402,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '此閘道及其已儲存的登入資訊會從這部手機的兩個介面中移除。聊天記錄仍保留在閘道上。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '此閘道及其已儲存的登入資訊會從這台 $device 的兩個介面中移除。聊天記錄仍保留在閘道上。';
+  }
+
+  @override
   String get ng_password_or_browser => '密碼或瀏覽器';
 
   @override
@@ -37526,6 +38434,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get attachment_preview_too_large =>
       '檔案太大，無法在此預覽。儲存或分享即可將其下載到手機（最大 1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '檔案太大，無法在此預覽。儲存或分享即可將其下載到這台 $device（最大 1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit => '此檔案超過 1 GB，超出下載限制。請開啟儀表板下載。';
@@ -40170,6 +41083,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_more_kanban_subtitle => '看板、任務相依性、工作者指派和記錄';
+
+  @override
+  String get ng_agents => '智慧代理';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '智慧代理 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '更換頭像';
+
+  @override
+  String get ng_pantheon_tone_theme => '你的主題';
+
+  @override
+  String get ng_pantheon_tone_mono => '單色';
+
+  @override
+  String get ng_pantheon_suggested => '推薦';
+
+  @override
+  String get ng_pantheon_publish => '同時儲存為圖片供其他 App 使用';
+
+  @override
+  String get ng_pantheon_saved_local => '僅儲存在此裝置上。此閘道無法儲存頭像。';
+
+  @override
+  String get ng_pantheon_save_failed => '無法儲存頭像。';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個智慧代理',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '選擇一個智慧代理以開啟其聊天。';
+
+  @override
+  String get ng_agents_details => '智慧代理詳細資料';
 
   @override
   String get ng_more_bots => '機器人';
@@ -47006,13 +47964,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get whats_new_501_popup => '每次更新後，Ares 現在會顯示更新內容。';
 
   @override
-  String get whats_new_513_picker => '模型選擇轉盤全新改版：立體按鍵會滑入螢幕，一次顯示五個模型，並可搜尋任何模型。';
+  String get whats_new_520_picker => '模型選擇轉盤全新改版：立體按鍵會滑入螢幕，一次顯示五個模型，並可搜尋任何模型。';
 
   @override
-  String get whats_new_513_widgets => '回覆中的小工具現在會直接在聊天中執行，不再顯示為文字。';
+  String get whats_new_520_widgets => '回覆中的小工具現在會直接在聊天中執行，不再顯示為文字。';
 
   @override
-  String get whats_new_513_widgets_browser => '回覆中的小工具現在可以在瀏覽器中開啟並執行。';
+  String get whats_new_520_widgets_browser => '回覆中的小工具現在可以在瀏覽器中開啟並執行。';
+
+  @override
+  String get whats_new_520_context => '上下文指示條現在更粗，並帶有流動的星空效果，「上下文」字樣和百分比顯示在條內。';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      'Ares 現在可以在這台電腦上安裝並執行 Hermes，並支援本機模型。新增連線時選擇「在此電腦上執行 Hermes」，或在設定中找到它。';
+
+  @override
+  String get whats_new_520_install_game => '安裝和模型下載現在會顯示進度，等待時還可以玩一個滑板小遊戲。';
+
+  @override
+  String get whats_new_520_agents =>
+      '智慧代理在側邊欄有了新位置。每個智慧代理都佩戴一枚希臘神祇徽章，可在建立時或透過「更換頭像」選擇，輕點即可開啟其聊天。';
+
+  @override
+  String get whats_new_520_skate => '單鍵滑板小遊戲「滑板」現在位於「更多」中。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';
@@ -47300,6 +48275,36 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_verifying_model => '正在驗證 SHA-256…';
+
+  @override
+  String get ng_local_downloading => '正在下載';
+
+  @override
+  String get ng_skate_start => '等待時輕點來滑行';
+
+  @override
+  String get ng_skate_again => '摔倒了。輕點再來一次';
+
+  @override
+  String get ng_skate_start_desktop => '等待時點按滑鼠或按空白鍵來滑行';
+
+  @override
+  String get ng_skate_again_desktop => '摔倒了。點按滑鼠或按空白鍵再來一次';
+
+  @override
+  String get ng_skate_play => '輕點開始遊戲';
+
+  @override
+  String get ng_skate_play_desktop => '點按滑鼠或按空白鍵開始遊戲';
+
+  @override
+  String get ng_skate => '滑板';
+
+  @override
+  String get ng_skate_subtitle => '單鍵滑板小遊戲';
+
+  @override
+  String get ng_skate_semantics => '滑板小遊戲。輕點以跳過障礙物。';
 
   @override
   String get ng_local_model_ready => '模型已於裝置上驗證';
@@ -47829,5 +48834,296 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '執行 $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed => '此電腦尚未安裝 Hermes。';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes 在啟動期間結束（結束碼 $code）。';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes 意外停止（結束碼 $code）。';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout => 'Hermes 準備就緒耗時過長。';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed => '無法在此電腦上啟動 Hermes。';
+
+  @override
+  String get ng_desktop_local_account_label => '此電腦（本機 Hermes）';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '在此電腦上執行 Hermes';
+
+  @override
+  String get ng_desktop_local_run_subtitle => '在本機安裝並執行 Hermes，支援本機模型或雲端供應商。';
+
+  @override
+  String get ng_desktop_local_badge_computer => '此電腦';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '使用此電腦';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '正在此電腦上執行（連接埠 $port）';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '正在此電腦上啟動本機 Hermes';
+
+  @override
+  String get ng_desktop_local_resuming_body => '正在等待此電腦上的本機 Hermes 準備就緒。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '連線至此 Mac 上的 Hermes';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '尋找此電腦上已在執行的 Hermes 儀表板（連接埠 9119）。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      '在本機連接埠 9119 找不到 Hermes 儀表板。請先在此電腦上啟動 Hermes，然後再試一次。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      '已在本機連接埠 9119 找到 Hermes。';
+
+  @override
+  String get ng_desktop_local_hermes_section => '此電腦上的 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares 在自己的獨立資料夾中管理私有 Hermes 安裝，與此電腦上現有的其他 Hermes 環境相互隔離。';
+
+  @override
+  String get ng_desktop_local_checking => '正在檢查本機 Hermes 安裝…';
+
+  @override
+  String get ng_desktop_local_not_installed => '未安裝';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '下載並安裝最新官方 Hermes 版本至 Ares 私有資料夾。';
+
+  @override
+  String get ng_desktop_local_install => '安裝 Hermes';
+
+  @override
+  String get ng_desktop_local_installing => '正在安裝 Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => '正在更新 Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '取消';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '已安裝 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '已安裝';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '有可用更新 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '更新';
+
+  @override
+  String get ng_desktop_local_install_failed => '安裝失敗';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '安裝失敗（結束碼 $code）';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '重試';
+
+  @override
+  String get ng_desktop_local_view_log => '檢視記錄';
+
+  @override
+  String get ng_desktop_local_log_title => '本機 Hermes 記錄';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '安裝程式';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '伺服器';
+
+  @override
+  String get ng_desktop_local_log_empty => '尚無記錄輸出。';
+
+  @override
+  String get ng_desktop_local_log_copied => '已複製記錄';
+
+  @override
+  String get ng_desktop_local_models_section => '本機模型';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '請先在上方啟動本機 Hermes，以查看硬體相容性、下載模型並管理本機模型伺服器。';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '此 Hermes 版本未提供本機模型 API。請更新 Hermes 以在此管理本機模型。';
+
+  @override
+  String get ng_desktop_local_hardware_title => '硬體與引擎';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '統一記憶體：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return '顯示記憶體：$vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '系統記憶體：可用 $available / 共 $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '本機模型引擎已就緒（$backend）';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '尚未安裝本機模型引擎';
+
+  @override
+  String get ng_desktop_local_engine_install => '安裝引擎';
+
+  @override
+  String get ng_desktop_local_server_running => '模型伺服器執行中';
+
+  @override
+  String get ng_desktop_local_server_stopped => '模型伺服器已停止';
+
+  @override
+  String get ng_desktop_local_server_start => '啟動伺服器';
+
+  @override
+  String get ng_desktop_local_server_stop => '停止伺服器';
+
+  @override
+  String get ng_desktop_local_catalog_section => '模型目錄';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '尚無可用的目錄模型。';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '已下載與匯入的模型';
+
+  @override
+  String get ng_desktop_local_phone_section => '小型模型';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram 記憶體';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '支援工具';
+
+  @override
+  String get ng_desktop_local_phone_chat => '僅基本聊天';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '推薦';
+
+  @override
+  String get ng_desktop_local_pill_active => '目前啟用';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '已載入';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '已下載';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '體積過大';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => '使用記憶體';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => '符合 GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => '視覺';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '需更新引擎';
+
+  @override
+  String get ng_desktop_local_action_download => '下載';
+
+  @override
+  String get ng_desktop_local_action_activate => '啟用';
+
+  @override
+  String get ng_desktop_local_action_eject => '卸載';
+
+  @override
+  String get ng_desktop_local_action_delete => '刪除';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '要從此電腦刪除 $model 嗎？';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '已暫停';
+
+  @override
+  String get ng_desktop_local_hf_section => '搜尋 Hugging Face GGUF';
+
+  @override
+  String get ng_desktop_local_hf_hint => '搜尋 GGUF 模型（如 Qwen3、Llama、Gemma）…';
+
+  @override
+  String get ng_desktop_local_hf_search => '搜尋';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '找不到符合的 GGUF 儲存庫。';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo 中的 GGUF 檔案';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files => '此儲存庫中找不到可用的 GGUF 檔案。';
+
+  @override
+  String get ng_desktop_local_sideload_title => '匯入本機 GGUF 檔案';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '註冊此電腦上既有的 .gguf 檔案，盡可能不進行複製。';
+
+  @override
+  String get ng_desktop_local_sideload_button => '匯入 GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '已匯入 $model';
   }
 }

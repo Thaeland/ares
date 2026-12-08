@@ -863,6 +863,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Чати цього шлюзу ще не згруповані. Групування залишатиметься на телефоні, доки шлюз не підтримуватиме проєкти.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'Чати цього шлюзу ще не згруповані. Групування залишатиметься на цьому $device, доки шлюз не підтримуватиме проєкти.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'Тут відображатимуться стан і остання активність чатів цього проєкту.';
 
@@ -2638,6 +2645,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Цей шлюз Hermes ще не підтримує відкриття проєктів. Оновіть Hermes на сервері для перегляду проєктів із телефона.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'Цей шлюз Hermes ще не підтримує відкриття проєктів. Оновіть Hermes на сервері для перегляду проєктів із цього $device.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'Цей шлюз Hermes не підтримує серверні проєкти, тому групування чатів зберігається лише на цьому пристрої. Оновіть Hermes для спільних проєктів на всіх пристроях.';
 
@@ -3852,6 +3866,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Старий вхід Qwen через CLI OAuth припинено. На цьому телефоні додайте ключ API Qwen у розділі Хмарні постачальники → Ключі API, потім виберіть модель Qwen.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Старий вхід Qwen через CLI OAuth припинено. На цьому $device додайте ключ API Qwen у розділі Хмарні постачальники → Ключі API, потім виберіть модель Qwen.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'Для цієї картки потрібен CLI Claude Code на комп’ютері. Запустіть там claude setup-token, щоб створити її облікові дані. Для входу через браузер телефона натомість використайте Anthropic Account.';
 
@@ -4041,6 +4060,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get projects_root_description =>
       'Проєкти, створені на цьому телефоні, отримують папку тут. Укажіть папку, яку використовує сам Hermes, щоб телефон і сервер бачили ті самі проєкти.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'Проєкти, створені на цьому $device, отримують папку тут. Укажіть папку, яку використовує сам Hermes, щоб цей $device і сервер бачили ті самі проєкти.';
+  }
 
   @override
   String get projects_root_label => 'Кореневий шлях проєктів';
@@ -4532,6 +4556,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'Переконайтеся, що Tailscale увімкнено і на цьому телефоні, і на сервері.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'Переконайтеся, що Tailscale увімкнено і на цьому $device, і на сервері.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5216,6 +5245,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Зберігається в зашифрованому вигляді на цьому телефоні й надсилається лише на цю адресу.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'Зберігається в зашифрованому вигляді на цьому $device й надсилається лише на цю адресу.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermes доступний';
 
   @override
@@ -5365,6 +5399,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'Увімкніть Tailscale на цьому телефоні й використовуйте адресу Tailscale сервера, наприклад 100.64.0.1:9119 або його ім’я .ts.net. Працює і поза домом.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'Увімкніть Tailscale на цьому $device й використовуйте адресу Tailscale сервера, наприклад 100.64.0.1:9119 або його ім’я .ts.net. Працює і поза домом.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5897,6 +5936,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Цей шлюз і збережені дані для входу буде видалено з цього телефона в обох інтерфейсах. Ваші чати залишаться на шлюзі.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'Цей шлюз і збережені дані для входу буде видалено з цього $device в обох інтерфейсах. Ваші чати залишаться на шлюзі.';
+  }
+
+  @override
   String get ng_password_or_browser => 'Пароль або браузер';
 
   @override
@@ -5924,6 +5968,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'Завеликий для попереднього перегляду. Збережіть файл або поділіться ним, щоб завантажити на телефон (до 1 ГБ).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'Завеликий для попереднього перегляду. Збережіть файл або поділіться ним, щоб завантажити на цей $device (до 1 ГБ).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -8726,6 +8775,56 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_more_kanban_subtitle =>
       'Дошки, залежності завдань, призначення виконавців і журнали';
+
+  @override
+  String get ng_agents => 'Агенти';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Агенти · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Змінити аватар';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Ваша тема';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Моно';
+
+  @override
+  String get ng_pantheon_suggested => 'Радимо';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Також зберегти як зображення для інших застосунків';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Збережено лише на цьому пристрої. Цей шлюз не вміє зберігати аватари.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Не вдалося зберегти аватар.';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count агента',
+      many: '$count агентів',
+      few: '$count агенти',
+      one: '$count агент',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'Виберіть агента, щоб відкрити його чат.';
+
+  @override
+  String get ng_agents_details => 'Відомості про агента';
 
   @override
   String get ng_more_bots => 'Боти';
@@ -16040,16 +16139,36 @@ class AppLocalizationsUk extends AppLocalizations {
       'Після кожного оновлення Ares тепер показує, що змінилося.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'Колесо вибору моделі має новий вигляд: об’ємні клавіші, що заходять в екран, п’ять моделей одночасно та пошук серед усіх моделей.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'Віджети у відповідях тепер працюють просто в чаті, а не показуються текстом.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'Віджети у відповідях тепер можна відкрити в робочому вигляді у браузері.';
+
+  @override
+  String get whats_new_520_context =>
+      'Індикатор контексту став товщою смугою з рухомим зоряним полем; слово «Контекст» і відсоток показано всередині неї.';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      'Ares тепер може встановити й запустити Hermes на цьому комп’ютері, зокрема з локальними моделями. Шукайте пункт «Запустити Hermes на цьому комп’ютері» під час додавання підключення або в налаштуваннях.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'Встановлення та завантаження моделей показують поступ, а поки ви чекаєте, можна зіграти в невелику гру зі скейтбордом.';
+
+  @override
+  String get whats_new_520_agents =>
+      'Агенти переїхали на бічну панель. Кожен агент має медальйон грецького бога: його можна вибрати під час створення або через «Змінити аватар», а дотик відкриває чат.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Скейт, гра зі скейтбордом на одну кнопку, є в розділі «Ще».';
 
   @override
   String get whats_new_512_slider =>
@@ -16359,6 +16478,40 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_local_verifying_model => 'Перевірка SHA-256…';
+
+  @override
+  String get ng_local_downloading => 'Завантаження';
+
+  @override
+  String get ng_skate_start => 'Торкніться й катайтеся, поки чекаєте';
+
+  @override
+  String get ng_skate_again => 'Падіння. Торкніться, щоб почати знову';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'Клацніть або натисніть пробіл і катайтеся, поки чекаєте';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'Падіння. Клацніть або натисніть пробіл, щоб почати знову';
+
+  @override
+  String get ng_skate_play => 'Торкніться, щоб грати';
+
+  @override
+  String get ng_skate_play_desktop =>
+      'Клацніть або натисніть пробіл, щоб грати';
+
+  @override
+  String get ng_skate => 'Скейт';
+
+  @override
+  String get ng_skate_subtitle => 'Гра зі скейтбордом на одну кнопку';
+
+  @override
+  String get ng_skate_semantics =>
+      'Гра зі скейтбордом. Торкайтеся, щоб перестрибувати перешкоди.';
 
   @override
   String get ng_local_model_ready => 'Модель перевірено на пристрої';
@@ -16941,5 +17094,314 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return 'Виконати $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      'Hermes ще не встановлено на цьому комп’ютері.';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes завершився під час запуску (код виходу $code).';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes несподівано зупинився (код виходу $code).';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout =>
+      'Hermes надто довго переходив у стан готовності.';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      'Не вдалося запустити Hermes на цьому комп’ютері.';
+
+  @override
+  String get ng_desktop_local_account_label =>
+      'Цей комп’ютер (локальний Hermes)';
+
+  @override
+  String get ng_desktop_local_run_on_computer =>
+      'Запустити Hermes на цьому комп’ютері';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      'Встановіть і запустіть Hermes локально з локальними моделями або хмарними провайдерами.';
+
+  @override
+  String get ng_desktop_local_badge_computer => 'Цей комп’ютер';
+
+  @override
+  String get ng_desktop_local_use_this_computer =>
+      'Використовувати цей комп’ютер';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return 'Працює на цьому комп’ютері (порт $port)';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title =>
+      'Запуск локального Hermes на цьому комп’ютері';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      'Очікування готовності локального Hermes на цьому комп’ютері.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac =>
+      'Підключитися до Hermes на цьому Mac';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      'Знайти панель керування Hermes, яка вже працює на цьому комп’ютері (порт 9119).';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'Панель керування Hermes на localhost порт 9119 не знайдено. Спочатку запустіть Hermes на цьому комп’ютері, а потім спробуйте знову.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'Знайдено Hermes на localhost порт 9119.';
+
+  @override
+  String get ng_desktop_local_hermes_section => 'Hermes на цьому комп’ютері';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares керує приватною інсталяцією Hermes у власній теці, окремо від будь-якої наявної інсталяції Hermes на цьому комп’ютері.';
+
+  @override
+  String get ng_desktop_local_checking =>
+      'Перевірка локальної інсталяції Hermes…';
+
+  @override
+  String get ng_desktop_local_not_installed => 'Не встановлено';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      'Завантажити та встановити останній офіційний випуск Hermes у приватну теку Ares.';
+
+  @override
+  String get ng_desktop_local_install => 'Встановити Hermes';
+
+  @override
+  String get ng_desktop_local_installing => 'Встановлення Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => 'Оновлення Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => 'Скасувати';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return 'Встановлено (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => 'Встановлено';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return 'Доступне оновлення (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => 'Оновити';
+
+  @override
+  String get ng_desktop_local_install_failed => 'Помилка встановлення';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return 'Помилка встановлення (код виходу $code)';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => 'Спробувати знову';
+
+  @override
+  String get ng_desktop_local_view_log => 'Переглянути журнал';
+
+  @override
+  String get ng_desktop_local_log_title => 'Журнали локального Hermes';
+
+  @override
+  String get ng_desktop_local_log_install_tab => 'Інсталятор';
+
+  @override
+  String get ng_desktop_local_log_server_tab => 'Сервер';
+
+  @override
+  String get ng_desktop_local_log_empty => 'Виводу журналу ще немає.';
+
+  @override
+  String get ng_desktop_local_log_copied => 'Журнал скопійовано';
+
+  @override
+  String get ng_desktop_local_models_section => 'Локальні моделі';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      'Запустіть локальний Hermes вище, щоб перевірити сумісність обладнання, завантажити моделі та керувати локальним сервером моделей.';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      'Ця версія Hermes не підтримує API локальних моделей. Оновіть Hermes, щоб керувати ними тут.';
+
+  @override
+  String get ng_desktop_local_hardware_title => 'Обладнання та рушій';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return 'Об’єднана пам’ять: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'Пам’ять GPU: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return 'Системна ОЗП: $available вільно з $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return 'Рушій локальних моделей готовий ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed =>
+      'Рушій локальних моделей ще не встановлено';
+
+  @override
+  String get ng_desktop_local_engine_install => 'Встановити рушій';
+
+  @override
+  String get ng_desktop_local_server_running => 'Сервер моделей працює';
+
+  @override
+  String get ng_desktop_local_server_stopped => 'Сервер моделей зупинено';
+
+  @override
+  String get ng_desktop_local_server_start => 'Запустити сервер';
+
+  @override
+  String get ng_desktop_local_server_stop => 'Зупинити сервер';
+
+  @override
+  String get ng_desktop_local_catalog_section => 'Каталог моделей';
+
+  @override
+  String get ng_desktop_local_catalog_empty =>
+      'Немає доступних моделей у каталозі.';
+
+  @override
+  String get ng_desktop_local_custom_models_section =>
+      'Завантажені та імпортовані моделі';
+
+  @override
+  String get ng_desktop_local_phone_section => 'Невеликі моделі';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ОЗП $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Інструменти';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Лише простий чат';
+
+  @override
+  String get ng_desktop_local_pill_recommended => 'Рекомендовано';
+
+  @override
+  String get ng_desktop_local_pill_active => 'Активна';
+
+  @override
+  String get ng_desktop_local_pill_loaded => 'Завантажена в пам’ять';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => 'Завантажена';
+
+  @override
+  String get ng_desktop_local_pill_too_big => 'Надто велика';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'Використовує ОЗП';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'Вміщається в GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => 'Зір';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => 'Потрібне оновлення рушія';
+
+  @override
+  String get ng_desktop_local_action_download => 'Завантажити';
+
+  @override
+  String get ng_desktop_local_action_activate => 'Активувати';
+
+  @override
+  String get ng_desktop_local_action_eject => 'Вивантажити';
+
+  @override
+  String get ng_desktop_local_action_delete => 'Видалити';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return 'Видалити $model із цього комп’ютера?';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => 'Призупинено';
+
+  @override
+  String get ng_desktop_local_hf_section => 'Пошук GGUF на Hugging Face';
+
+  @override
+  String get ng_desktop_local_hf_hint =>
+      'Пошук моделей GGUF (наприклад, Qwen3, Llama, Gemma)…';
+
+  @override
+  String get ng_desktop_local_hf_search => 'Шукати';
+
+  @override
+  String get ng_desktop_local_hf_no_results =>
+      'Відповідних репозиторіїв GGUF не знайдено.';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return 'Файли GGUF у $repo';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      'У цьому репозиторії не знайдено придатних файлів GGUF.';
+
+  @override
+  String get ng_desktop_local_sideload_title =>
+      'Імпортувати локальний файл GGUF';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      'Зареєструвати наявний на цьому комп’ютері файл .gguf за можливості без копіювання.';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'Імпортувати GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return 'Імпортовано: $model';
   }
 }

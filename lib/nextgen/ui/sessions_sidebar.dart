@@ -40,6 +40,7 @@ enum NgDestination {
   insights,
   capabilities,
   archived,
+  agents,
   more,
   settings,
 }
@@ -1118,11 +1119,8 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         ),
         Row(
           children: [
-            tile(
-              Icons.archive_outlined,
-              ngL.ng_archived,
-              NgDestination.archived,
-            ),
+            // Archived chats live under More; this slot opens the agents.
+            tile(Icons.smart_toy_outlined, ngL.ng_agents, NgDestination.agents),
             tile(Icons.apps, ngL.ng_more, NgDestination.more),
             tile(
               Icons.settings_outlined,

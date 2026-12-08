@@ -91,7 +91,10 @@ void main() {
             expect(track.right, lessThanOrEqualTo(speed.left - 8));
           }
           expect(track.width, greaterThanOrEqualTo(96));
-          expect(track.top, greaterThanOrEqualTo(heading.bottom));
+          // The heading is inside the track, which grows with large text
+          // rather than clipping it.
+          expect(heading.top, greaterThanOrEqualTo(track.top));
+          expect(heading.bottom, lessThanOrEqualTo(track.bottom));
           expect(tester.takeException(), isNull);
         },
       );

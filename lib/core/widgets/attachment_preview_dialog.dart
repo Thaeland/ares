@@ -1,3 +1,4 @@
+import '../desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -88,7 +89,9 @@ String? attachmentFeedbackText(
   AttachmentFeedback? feedback,
 ) => switch (feedback) {
   AttachmentFeedback.downloadedTooLarge =>
-    context.l10n.attachment_preview_too_large,
+    (isDesktopOs
+        ? context.l10n.attachment_preview_too_large_desktop(desktopDeviceName)
+        : context.l10n.attachment_preview_too_large),
   AttachmentFeedback.overPhoneLimit => context.l10n.attachment_over_phone_limit,
   AttachmentFeedback.downloadFailed => context.l10n.attachment_download_failed,
   AttachmentFeedback.saved => context.l10n.attachment_saved,

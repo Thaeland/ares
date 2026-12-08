@@ -863,6 +863,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم تُجمع دردشات هذه البوابة في مشاريع بعد. يبقى تنظيمها محليًا على هذا الهاتف إلى أن تدعم البوابة استضافة المشاريع.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'لم تُجمع دردشات هذه البوابة في مشاريع بعد. يبقى تنظيمها محليًا على جهاز $device هذا إلى أن تدعم البوابة استضافة المشاريع.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'تظهر هنا حالة كل دردشة في هذا المشروع وآخر نشاط فيها.';
 
@@ -2634,6 +2641,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا تدعم بوابة Hermes هذه فتح المشاريع بعد. حدّث Hermes على الخادم لتتمكن من تصفّح مشروع من هاتفك.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'لا تدعم بوابة Hermes هذه فتح المشاريع بعد. حدّث Hermes على الخادم لتتمكن من تصفّح مشروع من جهاز $device هذا.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'إصدار بوابة Hermes هذه أقدم من ميزة المشاريع على الخادم، لذا يقتصر تجميع المحادثات على هذا الجهاز. حدّث Hermes لاستخدام المشاريع نفسها على جميع أجهزتك.';
 
@@ -3828,6 +3842,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم إيقاف تسجيل الدخول القديم لـ Qwen عبر CLI OAuth. على هذا الهاتف، أضف مفتاح Qwen API ضمن مزودي الخدمة السحابية → مفاتيح API، ثم اختر نموذج Qwen.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'تم إيقاف تسجيل الدخول القديم لـ Qwen عبر CLI OAuth. على جهاز $device هذا، أضف مفتاح Qwen API ضمن مزودي الخدمة السحابية → مفاتيح API، ثم اختر نموذج Qwen.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'تتطلب هذه البطاقة واجهة Claude Code CLI على جهاز كمبيوتر. شغّل claude setup-token هناك لإنشاء بيانات اعتمادها. لتسجيل الدخول عبر متصفح الهاتف، استخدم Anthropic Account بدلًا من ذلك.';
 
@@ -4016,6 +4035,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get projects_root_description =>
       'يُنشأ هنا مجلد لكل مشروع تنشئه على هذا الهاتف. حدّد المجلد الذي يستخدمه Hermes نفسه لتتمكن من الوصول إلى المشاريع نفسها من الهاتف والخادم.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'يُنشأ هنا مجلد لكل مشروع تنشئه على جهاز $device هذا. حدّد المجلد الذي يستخدمه Hermes نفسه لتتمكن من الوصول إلى المشاريع نفسها من جهاز $device والخادم.';
+  }
 
   @override
   String get projects_root_label => 'مسار المجلد الجذر للمشاريع';
@@ -4502,6 +4526,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'تأكّد من تشغيل Tailscale على هذا الهاتف وعلى الخادم.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'تأكّد من تشغيل Tailscale على جهاز $device هذا وعلى الخادم.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5185,6 +5214,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'تُحفظ هذه البيانات مشفّرة على هذا الهاتف ولا تُرسَل إلا إلى هذا العنوان.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'تُحفظ هذه البيانات مشفّرة على جهاز $device هذا ولا تُرسَل إلا إلى هذا العنوان.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'يمكن الوصول إلى Hermes';
 
   @override
@@ -5331,6 +5365,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'شغّل Tailscale على هذا الهاتف واستخدم عنوان الخادم على Tailscale، مثل 100.64.0.1:9119، أو اسمه المنتهي بـ .ts.net. يعمل هذا الاتصال خارج المنزل أيضًا.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'شغّل Tailscale على جهاز $device هذا واستخدم عنوان الخادم على Tailscale، مثل 100.64.0.1:9119، أو اسمه المنتهي بـ .ts.net. يعمل هذا الاتصال خارج المنزل أيضًا.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5860,6 +5899,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'ستُزال هذه البوابة وبيانات الدخول المحفوظة لها من هذا الهاتف في كلتا الواجهتين. ستبقى محادثاتك على البوابة.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'ستُزال هذه البوابة وبيانات الدخول المحفوظة لها من جهاز $device هذا في كلتا الواجهتين. ستبقى محادثاتك على البوابة.';
+  }
+
+  @override
   String get ng_password_or_browser => 'كلمة المرور أو المتصفّح';
 
   @override
@@ -5889,6 +5933,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'الملف أكبر من أن يُعايَن هنا. اختر «حفظ» أو «مشاركة» لتنزيله على هاتفك (حتى 1 GB).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'الملف أكبر من أن يُعايَن هنا. اختر «حفظ» أو «مشاركة» لتنزيله على جهاز $device هذا (حتى 1 GB).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -8642,6 +8691,53 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_more_kanban_subtitle =>
       'اللوحات وتبعيات المهام وتعيين العمّال والسجلات';
+
+  @override
+  String get ng_agents => 'الوكلاء';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'الوكلاء · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'تغيير الصورة الرمزية';
+
+  @override
+  String get ng_pantheon_tone_theme => 'سمتك';
+
+  @override
+  String get ng_pantheon_tone_mono => 'أحادي اللون';
+
+  @override
+  String get ng_pantheon_suggested => 'مقترح';
+
+  @override
+  String get ng_pantheon_publish => 'الحفظ أيضًا كصورة للتطبيقات الأخرى';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'حُفظت على هذا الجهاز فقط. لا تستطيع هذه البوابة تخزين الصور الرمزية.';
+
+  @override
+  String get ng_pantheon_save_failed => 'تعذّر حفظ الصورة الرمزية.';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'عدد الوكلاء: $count',
+      one: 'وكيل واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'اختر وكيلًا لفتح محادثته.';
+
+  @override
+  String get ng_agents_details => 'تفاصيل الوكيل';
 
   @override
   String get ng_more_bots => 'البوتات';
@@ -15843,16 +15939,36 @@ class AppLocalizationsAr extends AppLocalizations {
       'بعد كل تحديث، يعرض Ares الآن ما الذي تغيّر.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'عجلة اختيار النموذج بمظهر جديد: مفاتيح بارزة تنزلق داخل الشاشة، وخمسة نماذج في وقت واحد، وبحث عن أي نموذج.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'الأدوات في الردود تعمل الآن مباشرة داخل الدردشة بدلًا من عرضها كنص.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'يمكن الآن فتح الأدوات الواردة في الردود وهي تعمل في متصفحك.';
+
+  @override
+  String get whats_new_520_context =>
+      'أصبح مؤشر السياق شريطًا أكثر سماكة مع حقل نجوم متحرك، وتظهر كلمة «السياق» والنسبة المئوية داخله.';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      'يستطيع Ares الآن تثبيت Hermes وتشغيله على هذا الكمبيوتر مع نماذج محلية. تجده ضمن «تشغيل Hermes على هذا الكمبيوتر» عند إضافة اتصال، أو في الإعدادات.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'تعرض عمليات التثبيت وتنزيل النماذج مقدار التقدم، وهناك لعبة لوح تزلج صغيرة للتسلية أثناء الانتظار.';
+
+  @override
+  String get whats_new_520_agents =>
+      'أصبح للوكلاء مكان جديد في الشريط الجانبي. يحمل كل وكيل ميدالية إله إغريقي تختارها عند إنشائه أو من «تغيير الصورة الرمزية»، ونقرة واحدة تفتح محادثته.';
+
+  @override
+  String get whats_new_520_skate =>
+      'تزلّج، لعبة لوح تزلج بزر واحد، موجودة في «المزيد».';
 
   @override
   String get whats_new_512_slider =>
@@ -16160,6 +16276,38 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_local_verifying_model => 'جارٍ التحقق من SHA-256…';
+
+  @override
+  String get ng_local_downloading => 'جارٍ التنزيل';
+
+  @override
+  String get ng_skate_start => 'انقر بإصبعك للتزلج أثناء الانتظار';
+
+  @override
+  String get ng_skate_again => 'سقطت. انقر للمحاولة مجددًا';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'انقر بالفأرة أو اضغط مفتاح المسافة للتزلج أثناء الانتظار';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'سقطت. انقر بالفأرة أو اضغط مفتاح المسافة للمحاولة مجددًا';
+
+  @override
+  String get ng_skate_play => 'انقر للعب';
+
+  @override
+  String get ng_skate_play_desktop => 'انقر بالفأرة أو اضغط مفتاح المسافة للعب';
+
+  @override
+  String get ng_skate => 'تزلّج';
+
+  @override
+  String get ng_skate_subtitle => 'لعبة لوح تزلج بزر واحد';
+
+  @override
+  String get ng_skate_semantics => 'لعبة لوح التزلج. انقر للقفز فوق العوائق.';
 
   @override
   String get ng_local_model_ready => 'تم التحقق من النموذج على الجهاز';
@@ -16737,5 +16885,310 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return 'تشغيل $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      'لم يتم تثبيت Hermes على هذا الكمبيوتر بعد.';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'توقف Hermes أثناء بدء التشغيل (رمز الخروج $code).';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'توقف Hermes بشكل غير متوقع (رمز الخروج $code).';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout =>
+      'استغرق Hermes وقتاً طويلاً ليصبح جاهزاً.';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      'تعذّر بدء تشغيل Hermes على هذا الكمبيوتر.';
+
+  @override
+  String get ng_desktop_local_account_label => 'هذا الكمبيوتر (Hermes المحلي)';
+
+  @override
+  String get ng_desktop_local_run_on_computer =>
+      'تشغيل Hermes على هذا الكمبيوتر';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      'تثبيت Hermes وتشغيله محلياً مع نماذج محلية أو مزوّدي السحابة.';
+
+  @override
+  String get ng_desktop_local_badge_computer => 'هذا الكمبيوتر';
+
+  @override
+  String get ng_desktop_local_use_this_computer => 'استخدام هذا الكمبيوتر';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return 'يعمل على هذا الكمبيوتر (المنفذ $port)';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title =>
+      'جارٍ تشغيل Hermes المحلي على هذا الكمبيوتر';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      'بانتظار جاهزية Hermes المحلي على هذا الكمبيوتر.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac =>
+      'الاتصال بـ Hermes على جهاز Mac هذا';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      'البحث عن لوحة تحكم Hermes قيد التشغيل بالفعل على هذا الكمبيوتر (المنفذ 9119).';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'لم يتم العثور على لوحة تحكم Hermes على المنفذ المحلي 9119. شغّل Hermes على هذا الكمبيوتر أولاً ثم أعد المحاولة.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'تم العثور على Hermes على المنفذ المحلي 9119.';
+
+  @override
+  String get ng_desktop_local_hermes_section => 'Hermes على هذا الكمبيوتر';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'يدير Ares تثبيتاً خاصاً لـ Hermes في مجلده الخاص، منفصلاً عن أي تثبيت حالي لـ Hermes على هذا الكمبيوتر.';
+
+  @override
+  String get ng_desktop_local_checking => 'جارٍ فحص تثبيت Hermes المحلي…';
+
+  @override
+  String get ng_desktop_local_not_installed => 'غير مثبّت';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      'تنزيل أحدث إصدار رسمي من Hermes وتثبيته في مجلد Ares الخاص.';
+
+  @override
+  String get ng_desktop_local_install => 'تثبيت Hermes';
+
+  @override
+  String get ng_desktop_local_installing => 'جارٍ تثبيت Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => 'جارٍ تحديث Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => 'إلغاء';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return 'مثبّت (الإصدار $version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => 'مثبّت';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return 'يتوفر تحديث (الإصدار $version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => 'تحديث';
+
+  @override
+  String get ng_desktop_local_install_failed => 'فشل التثبيت';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return 'فشل التثبيت (رمز الخروج $code)';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => 'إعادة المحاولة';
+
+  @override
+  String get ng_desktop_local_view_log => 'عرض السجل';
+
+  @override
+  String get ng_desktop_local_log_title => 'سجلات Hermes المحلي';
+
+  @override
+  String get ng_desktop_local_log_install_tab => 'المثبّت';
+
+  @override
+  String get ng_desktop_local_log_server_tab => 'الخادم';
+
+  @override
+  String get ng_desktop_local_log_empty => 'لا توجد مخرجات سجل بعد.';
+
+  @override
+  String get ng_desktop_local_log_copied => 'تم نسخ السجل';
+
+  @override
+  String get ng_desktop_local_models_section => 'النماذج المحلية';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      'شغّل Hermes المحلي أعلاه لعرض توافق العتاد وتنزيل النماذج وإدارة خادم النماذج المحلي.';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      'لا يدعم هذا الإصدار من Hermes واجهة النماذج المحلية. حدّث Hermes لإدارة النماذج المحلية هنا.';
+
+  @override
+  String get ng_desktop_local_hardware_title => 'العتاد والمحرّك';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return 'الذاكرة الموحّدة: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'ذاكرة الرسوميات: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return 'ذاكرة النظام: $available متاحة من $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return 'محرّك النماذج المحلي جاهز ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed =>
+      'محرّك النماذج المحلي غير مثبّت بعد';
+
+  @override
+  String get ng_desktop_local_engine_install => 'تثبيت المحرّك';
+
+  @override
+  String get ng_desktop_local_server_running => 'خادم النماذج يعمل';
+
+  @override
+  String get ng_desktop_local_server_stopped => 'خادم النماذج متوقف';
+
+  @override
+  String get ng_desktop_local_server_start => 'تشغيل الخادم';
+
+  @override
+  String get ng_desktop_local_server_stop => 'إيقاف الخادم';
+
+  @override
+  String get ng_desktop_local_catalog_section => 'دليل النماذج';
+
+  @override
+  String get ng_desktop_local_catalog_empty => 'لا تتوفر نماذج في الدليل.';
+
+  @override
+  String get ng_desktop_local_custom_models_section =>
+      'النماذج المنزّلة والمستوردة';
+
+  @override
+  String get ng_desktop_local_phone_section => 'نماذج صغيرة';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ذاكرة $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'أدوات';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'محادثة أساسية فقط';
+
+  @override
+  String get ng_desktop_local_pill_recommended => 'موصى به';
+
+  @override
+  String get ng_desktop_local_pill_active => 'نشط';
+
+  @override
+  String get ng_desktop_local_pill_loaded => 'محمّل';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => 'منزّل';
+
+  @override
+  String get ng_desktop_local_pill_too_big => 'كبير جداً';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'يستخدم RAM';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'يناسب GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => 'رؤية';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => 'يلزم تحديث المحرّك';
+
+  @override
+  String get ng_desktop_local_action_download => 'تنزيل';
+
+  @override
+  String get ng_desktop_local_action_activate => 'تفعيل';
+
+  @override
+  String get ng_desktop_local_action_eject => 'إلغاء التحميل';
+
+  @override
+  String get ng_desktop_local_action_delete => 'حذف';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return 'هل تريد حذف $model من هذا الكمبيوتر؟';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => 'متوقف مؤقتاً';
+
+  @override
+  String get ng_desktop_local_hf_section =>
+      'البحث عن ملفات GGUF على Hugging Face';
+
+  @override
+  String get ng_desktop_local_hf_hint =>
+      'ابحث عن نماذج GGUF (مثل Qwen3 أو Llama أو Gemma)…';
+
+  @override
+  String get ng_desktop_local_hf_search => 'بحث';
+
+  @override
+  String get ng_desktop_local_hf_no_results =>
+      'لم يتم العثور على مستودعات GGUF مطابقة.';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return 'ملفات GGUF في $repo';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      'لم يتم العثور على ملفات GGUF صالحة للتشغيل في هذا المستودع.';
+
+  @override
+  String get ng_desktop_local_sideload_title => 'استيراد ملف GGUF محلي';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      'تسجيل ملف .gguf موجود بالفعل على هذا الكمبيوتر دون نسخه إن أمكن.';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'استيراد GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return 'تم استيراد $model';
   }
 }

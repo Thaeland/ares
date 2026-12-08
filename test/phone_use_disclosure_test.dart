@@ -283,114 +283,114 @@ void main() {
     },
   );
 
-  test('platform capability seam reports Android (all) and iOS (6-category subset), desktop/web/parked unsupported', () {
-    expect(
-      PhoneUsePlatform.supportedCategoriesFor(
-        platform: TargetPlatform.android,
-        isWeb: false,
-        parkedAutomotive: false,
-      ),
-      equals(PhoneCategories.allSet),
-    );
-    expect(
-      PhoneUsePlatform.supportedCategoriesFor(
-        platform: TargetPlatform.iOS,
-        isWeb: false,
-        parkedAutomotive: false,
-      ),
-      equals(const {
-        PhoneCategories.apps,
-        PhoneCategories.calendar,
-        PhoneCategories.contacts,
-        PhoneCategories.messaging,
-        PhoneCategories.location,
-        PhoneCategories.clipboard,
-      }),
-    );
-    expect(
-      PhoneUsePlatform.supportedCategoriesFor(
-        platform: TargetPlatform.android,
-        isWeb: false,
-        parkedAutomotive: true,
-      ),
-      isEmpty,
-    );
-    expect(
-      PhoneUsePlatform.supportedCategoriesFor(
-        platform: TargetPlatform.iOS,
-        isWeb: false,
-        parkedAutomotive: true,
-      ),
-      isEmpty,
-    );
-    for (final p in [
-      TargetPlatform.macOS,
-      TargetPlatform.windows,
-      TargetPlatform.linux,
-      TargetPlatform.fuchsia,
-    ]) {
+  test(
+    'platform capability seam reports Android (all) and iOS (6-category subset), desktop/web/parked unsupported',
+    () {
       expect(
         PhoneUsePlatform.supportedCategoriesFor(
-          platform: p,
+          platform: TargetPlatform.android,
           isWeb: false,
           parkedAutomotive: false,
         ),
-        isEmpty,
-        reason: '$p must report unsupported',
+        equals(PhoneCategories.allSet),
       );
-    }
-    expect(
-      PhoneUsePlatform.supportedCategoriesFor(
-        platform: TargetPlatform.android,
-        isWeb: true,
-        parkedAutomotive: false,
-      ),
-      isEmpty,
-    );
-    expect(
-      PhoneUsePlatform.supportedCategoriesFor(
-        platform: TargetPlatform.iOS,
-        isWeb: true,
-        parkedAutomotive: false,
-      ),
-      isEmpty,
-    );
-  });
+      expect(
+        PhoneUsePlatform.supportedCategoriesFor(
+          platform: TargetPlatform.iOS,
+          isWeb: false,
+          parkedAutomotive: false,
+        ),
+        equals(const {
+          PhoneCategories.apps,
+          PhoneCategories.calendar,
+          PhoneCategories.contacts,
+          PhoneCategories.messaging,
+          PhoneCategories.location,
+          PhoneCategories.clipboard,
+        }),
+      );
+      expect(
+        PhoneUsePlatform.supportedCategoriesFor(
+          platform: TargetPlatform.android,
+          isWeb: false,
+          parkedAutomotive: true,
+        ),
+        isEmpty,
+      );
+      expect(
+        PhoneUsePlatform.supportedCategoriesFor(
+          platform: TargetPlatform.iOS,
+          isWeb: false,
+          parkedAutomotive: true,
+        ),
+        isEmpty,
+      );
+      for (final p in [
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+        TargetPlatform.fuchsia,
+      ]) {
+        expect(
+          PhoneUsePlatform.supportedCategoriesFor(
+            platform: p,
+            isWeb: false,
+            parkedAutomotive: false,
+          ),
+          isEmpty,
+          reason: '$p must report unsupported',
+        );
+      }
+      expect(
+        PhoneUsePlatform.supportedCategoriesFor(
+          platform: TargetPlatform.android,
+          isWeb: true,
+          parkedAutomotive: false,
+        ),
+        isEmpty,
+      );
+      expect(
+        PhoneUsePlatform.supportedCategoriesFor(
+          platform: TargetPlatform.iOS,
+          isWeb: true,
+          parkedAutomotive: false,
+        ),
+        isEmpty,
+      );
+    },
+  );
 
-  test('PhoneUseStatus.fromMap reads snake_case supported_categories and falls back to platform defaults', () {
-    final fromNative = PhoneUseStatus.fromMap(
-      const {
+  test(
+    'PhoneUseStatus.fromMap reads snake_case supported_categories and falls back to platform defaults',
+    () {
+      final fromNative = PhoneUseStatus.fromMap(const {
         'supported': true,
         'supported_categories': ['apps', 'calendar', 'unknown_cat'],
         'settings': {'master_enabled': true},
-      },
-      fallbackCategories: PhoneCategories.allSet,
-    );
-    expect(fromNative.supported, isTrue);
-    expect(fromNative.supportedCategories, const {
-      PhoneCategories.apps,
-      PhoneCategories.calendar,
-    });
+      }, fallbackCategories: PhoneCategories.allSet);
+      expect(fromNative.supported, isTrue);
+      expect(fromNative.supportedCategories, const {
+        PhoneCategories.apps,
+        PhoneCategories.calendar,
+      });
 
-    final fallback = PhoneUseStatus.fromMap(
-      const {
+      final fallback = PhoneUseStatus.fromMap(const {
         'supported': true,
         'settings': {'master_enabled': true},
-      },
-      fallbackCategories: PhoneCategories.iosSupportedSet,
-    );
-    expect(fallback.supported, isTrue);
-    expect(fallback.supportedCategories, equals(PhoneCategories.iosSupportedSet));
+      }, fallbackCategories: PhoneCategories.iosSupportedSet);
+      expect(fallback.supported, isTrue);
+      expect(
+        fallback.supportedCategories,
+        equals(PhoneCategories.iosSupportedSet),
+      );
 
-    final emptyList = PhoneUseStatus.fromMap(
-      const {
+      final emptyList = PhoneUseStatus.fromMap(const {
         'supported': true,
         'supported_categories': <String>[],
-      },
-      fallbackCategories: PhoneCategories.iosSupportedSet,
-    );
-    expect(emptyList.supported, isFalse);
-  });
+      }, fallbackCategories: PhoneCategories.iosSupportedSet);
+      expect(emptyList.supported, isFalse);
+    },
+  );
 
   testWidgets(
     'on iOS PhoneUsePlatform reads supported_categories and shouldDeclare reflects master switch',

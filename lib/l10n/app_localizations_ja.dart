@@ -842,6 +842,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'このゲートウェイのチャットはまだグループ化されていません。ゲートウェイがプロジェクトをホストできるようになるまで、グループ化はこの端末内のみです。';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'このゲートウェイのチャットはまだグループ化されていません。ゲートウェイがプロジェクトをホストできるようになるまで、グループ化はこの $device 内のみです。';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'このプロジェクトで開始したチャットは、ここに状態と最近のアクティビティを表示します。';
 
@@ -2573,6 +2580,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'このHermesゲートウェイはまだプロジェクトを開く機能に対応していません。サーバー上のHermesを更新すると、スマホからプロジェクトを閲覧できます。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'このHermesゲートウェイはまだプロジェクトを開く機能に対応していません。サーバー上のHermesを更新すると、この $device からプロジェクトを閲覧できます。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'このHermesゲートウェイはサーバーサイドプロジェクトより古いため、チャットのグループ化はこの端末内のみになります。端末間で同じプロジェクトを共有するにはHermesを更新してください。';
 
@@ -3749,6 +3763,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'Qwen の旧 CLI OAuth ログインは廃止されました。このスマートフォンでは、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen の旧 CLI OAuth ログインは廃止されました。この $device では、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'このカードにはコンピューター上の Claude Code CLI が必要です。そのコンピューターで claude setup-token を実行して認証情報を作成してください。スマートフォンのブラウザでサインインするには、代わりに Anthropic Account を使用してください。';
 
@@ -3927,6 +3946,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get projects_root_description =>
       'この端末で作成したプロジェクトのフォルダーはここに作られます。Hermes 自身が使うフォルダーを指定すると、端末とサーバーが同じプロジェクトを共有します。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'この $device で作成したプロジェクトのフォルダーはここに作られます。Hermes 自身が使うフォルダーを指定すると、この $device とサーバーが同じプロジェクトを共有します。';
+  }
 
   @override
   String get projects_root_label => 'プロジェクトのルートパス';
@@ -4400,6 +4424,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'このスマートフォンとサーバーの両方で Tailscale がオンになっているか確認してください。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'この $device とサーバーの両方で Tailscale がオンになっているか確認してください。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5060,6 +5089,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'このスマートフォンに暗号化して保存され、このアドレスにのみ送信されます。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'この $device に暗号化して保存され、このアドレスにのみ送信されます。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermesに接続できます';
 
   @override
@@ -5203,6 +5237,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'このスマートフォンでTailscaleを有効にし、サーバーのTailscaleアドレス（例: 100.64.0.1:9119または.ts.net名）を使ってください。外出先からも接続できます。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'この $device でTailscaleを有効にし、サーバーのTailscaleアドレス（例: 100.64.0.1:9119または.ts.net名）を使ってください。外出先からも接続できます。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5719,6 +5758,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'このゲートウェイと保存済みのサインイン情報は、両方のインターフェースでこのスマートフォンから削除されます。チャットはゲートウェイに残ります。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'このゲートウェイと保存済みのサインイン情報は、両方のインターフェースでこの $device から削除されます。チャットはゲートウェイに残ります。';
+  }
+
+  @override
   String get ng_password_or_browser => 'パスワードまたはブラウザー';
 
   @override
@@ -5746,6 +5790,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'ここではプレビューできるサイズを超えています。保存または共有すると、スマートフォンにダウンロードされます（最大1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'ここではプレビューできるサイズを超えています。保存または共有すると、この $device にダウンロードされます（最大1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -8442,6 +8491,51 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_more_kanban_subtitle => 'ボード、タスクの依存関係、ワーカーの割り当て、ログ';
+
+  @override
+  String get ng_agents => 'エージェント';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'エージェント · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'アバターを変更';
+
+  @override
+  String get ng_pantheon_tone_theme => 'あなたのテーマ';
+
+  @override
+  String get ng_pantheon_tone_mono => 'モノクロ';
+
+  @override
+  String get ng_pantheon_suggested => 'おすすめ';
+
+  @override
+  String get ng_pantheon_publish => '他のアプリ用に画像としても保存';
+
+  @override
+  String get ng_pantheon_saved_local => 'この端末にのみ保存しました。このゲートウェイはアバターを保存できません。';
+
+  @override
+  String get ng_pantheon_save_failed => 'アバターを保存できませんでした。';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'エージェント $count 件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'エージェントを選ぶとチャットが開きます。';
+
+  @override
+  String get ng_agents_details => 'エージェントの詳細';
 
   @override
   String get ng_more_bots => 'ボット';
@@ -15417,16 +15511,35 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_501_popup => 'アップデートのたびに、変更点が表示されるようになりました。';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'モデル選択ホイールの見た目が新しくなりました。画面の中へ滑り込む立体的なキー、一度に5つのモデル表示、そしてモデル検索に対応しています。';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       '返信内のウィジェットが、テキスト表示ではなくチャット内でそのまま動作するようになりました。';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       '返信内のウィジェットを、動作する状態でブラウザで開けるようになりました。';
+
+  @override
+  String get whats_new_520_context =>
+      'コンテキストメーターが太いバーになり、動く星空が表示されます。「コンテキスト」の文字とパーセントはバーの中に表示されます。';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      'Ares がこのコンピューターに Hermes をインストールして実行できるようになり、ローカルモデルも使えます。接続の追加時の「このコンピューターで Hermes を実行」または設定から利用できます。';
+
+  @override
+  String get whats_new_520_install_game =>
+      'インストールとモデルのダウンロードに進み具合が表示され、待ち時間に遊べる小さなスケートボードゲームが付きました。';
+
+  @override
+  String get whats_new_520_agents =>
+      'エージェントがサイドバーに移りました。各エージェントにはギリシャ神のメダルが付き、作成時や「アバターを変更」から選べます。タップするとチャットが開きます。';
+
+  @override
+  String get whats_new_520_skate => 'ワンボタンのスケートボードゲーム「スケート」が「その他」に加わりました。';
 
   @override
   String get whats_new_512_slider =>
@@ -15726,6 +15839,36 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_local_verifying_model => 'SHA-256 チェックサムを検証中…';
+
+  @override
+  String get ng_local_downloading => 'ダウンロード中';
+
+  @override
+  String get ng_skate_start => '待っている間、タップしてスケート';
+
+  @override
+  String get ng_skate_again => '転倒しました。タップでもう一度';
+
+  @override
+  String get ng_skate_start_desktop => '待っている間、クリックまたはスペースキーでスケート';
+
+  @override
+  String get ng_skate_again_desktop => '転倒しました。クリックまたはスペースキーでもう一度';
+
+  @override
+  String get ng_skate_play => 'タップでプレイ';
+
+  @override
+  String get ng_skate_play_desktop => 'クリックまたはスペースキーでプレイ';
+
+  @override
+  String get ng_skate => 'スケート';
+
+  @override
+  String get ng_skate_subtitle => 'ワンボタンのスケートボードゲーム';
+
+  @override
+  String get ng_skate_semantics => 'スケートボードゲーム。タップして障害物を飛び越えます。';
 
   @override
   String get ng_local_model_ready => '端末上でモデル検証済み';
@@ -16268,5 +16411,302 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return '$tool を実行';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      'このコンピューターにはまだ Hermes がインストールされていません。';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes が起動中に終了しました（終了コード $code）。';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes が予期せず停止しました（終了コード $code）。';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout => 'Hermes の準備に時間がかかりすぎました。';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      'このコンピューターで Hermes を起動できませんでした。';
+
+  @override
+  String get ng_desktop_local_account_label => 'このコンピューター (ローカル Hermes)';
+
+  @override
+  String get ng_desktop_local_run_on_computer => 'このコンピューターで Hermes を実行';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      'ローカルモデルまたはクラウドプロバイダーを使って Hermes をローカルでインストール・実行します。';
+
+  @override
+  String get ng_desktop_local_badge_computer => 'このコンピューター';
+
+  @override
+  String get ng_desktop_local_use_this_computer => 'このコンピューターを使う';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return 'このコンピューターで実行中（ポート $port）';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title =>
+      'このコンピューターでローカル Hermes を起動しています';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      'このコンピューターのローカル Hermes が準備完了になるのを待っています。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => 'この Mac の Hermes に接続';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      'このコンピューターで既に実行中の Hermes ダッシュボード（ポート 9119）を探します。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'localhost ポート 9119 で Hermes ダッシュボードが見つかりませんでした。先にこのコンピューターで Hermes を起動してから再試行してください。';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'localhost ポート 9119 で Hermes が見つかりました。';
+
+  @override
+  String get ng_desktop_local_hermes_section => 'このコンピューターの Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares は専用のフォルダーでプライベートな Hermes を管理し、このコンピューターの既存の Hermes 環境とは分離します。';
+
+  @override
+  String get ng_desktop_local_checking => 'ローカルの Hermes を確認中…';
+
+  @override
+  String get ng_desktop_local_not_installed => '未インストール';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '最新の公式 Hermes リリースを Ares の専用フォルダーにダウンロードしてインストールします。';
+
+  @override
+  String get ng_desktop_local_install => 'Hermes をインストール';
+
+  @override
+  String get ng_desktop_local_installing => 'Hermes をインストール中…';
+
+  @override
+  String get ng_desktop_local_updating => 'Hermes をアップデート中…';
+
+  @override
+  String get ng_desktop_local_cancel_install => 'キャンセル';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return 'インストール済み (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => 'インストール済み';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return 'アップデート利用可能 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => 'アップデート';
+
+  @override
+  String get ng_desktop_local_install_failed => 'インストール失敗';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return 'インストール失敗（終了コード $code）';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '再試行';
+
+  @override
+  String get ng_desktop_local_view_log => 'ログを見る';
+
+  @override
+  String get ng_desktop_local_log_title => 'ローカル Hermes ログ';
+
+  @override
+  String get ng_desktop_local_log_install_tab => 'インストーラー';
+
+  @override
+  String get ng_desktop_local_log_server_tab => 'サーバー';
+
+  @override
+  String get ng_desktop_local_log_empty => 'ログ出力はまだありません。';
+
+  @override
+  String get ng_desktop_local_log_copied => 'ログをコピーしました';
+
+  @override
+  String get ng_desktop_local_models_section => 'ローカルモデル';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '上でローカル Hermes を起動すると、ハードウェア適合性の確認、モデルのダウンロード、ローカルモデルサーバーの管理ができます。';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      'このバージョンの Hermes はローカルモデル API に対応していません。ローカルモデルを管理するには Hermes をアップデートしてください。';
+
+  @override
+  String get ng_desktop_local_hardware_title => 'ハードウェアとエンジン';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return 'ユニファイドメモリ: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'GPU メモリ: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return 'システム RAM: $total 中 $available 空き';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return 'ローカルモデルエンジン準備完了 ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => 'ローカルモデルエンジン未インストール';
+
+  @override
+  String get ng_desktop_local_engine_install => 'エンジンをインストール';
+
+  @override
+  String get ng_desktop_local_server_running => 'モデルサーバー実行中';
+
+  @override
+  String get ng_desktop_local_server_stopped => 'モデルサーバー停止中';
+
+  @override
+  String get ng_desktop_local_server_start => 'サーバーを起動';
+
+  @override
+  String get ng_desktop_local_server_stop => 'サーバーを停止';
+
+  @override
+  String get ng_desktop_local_catalog_section => 'モデルカタログ';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '利用可能なカタログモデルがありません。';
+
+  @override
+  String get ng_desktop_local_custom_models_section => 'ダウンロード・インポート済みモデル';
+
+  @override
+  String get ng_desktop_local_phone_section => '小型モデル';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'RAM $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'ツール対応';
+
+  @override
+  String get ng_desktop_local_phone_chat => '基本チャットのみ';
+
+  @override
+  String get ng_desktop_local_pill_recommended => 'おすすめ';
+
+  @override
+  String get ng_desktop_local_pill_active => 'アクティブ';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '読み込み済み';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => 'ダウンロード済み';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '容量超過';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'RAM 使用';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'GPU に適合';
+
+  @override
+  String get ng_desktop_local_pill_vision => 'ビジョン';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => 'エンジン更新が必要';
+
+  @override
+  String get ng_desktop_local_action_download => 'ダウンロード';
+
+  @override
+  String get ng_desktop_local_action_activate => '有効化';
+
+  @override
+  String get ng_desktop_local_action_eject => 'アンロード';
+
+  @override
+  String get ng_desktop_local_action_delete => '削除';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return 'このコンピューターから $model を削除しますか？';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '一時停止中';
+
+  @override
+  String get ng_desktop_local_hf_section => 'Hugging Face GGUF を検索';
+
+  @override
+  String get ng_desktop_local_hf_hint => 'GGUF モデルを検索（例: Qwen3、Llama、Gemma）…';
+
+  @override
+  String get ng_desktop_local_hf_search => '検索';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '一致する GGUF リポジトリが見つかりませんでした。';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo の GGUF ファイル';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      'このリポジトリに利用可能な GGUF ファイルが見つかりませんでした。';
+
+  @override
+  String get ng_desktop_local_sideload_title => 'ローカル GGUF ファイルをインポート';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      'このコンピューターにある .gguf ファイルを、可能な限りコピーせずに登録します。';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'GGUF をインポート';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '$model をインポートしました';
   }
 }

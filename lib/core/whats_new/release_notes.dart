@@ -23,10 +23,15 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
-String _picker513(AppLocalizations l) => l.whats_new_513_picker;
-String _widgets513(AppLocalizations l) => l.whats_new_513_widgets;
-String _widgetsBrowser513(AppLocalizations l) =>
-    l.whats_new_513_widgets_browser;
+String _picker520(AppLocalizations l) => l.whats_new_520_picker;
+String _widgets520(AppLocalizations l) => l.whats_new_520_widgets;
+String _widgetsBrowser520(AppLocalizations l) =>
+    l.whats_new_520_widgets_browser;
+String _context520(AppLocalizations l) => l.whats_new_520_context;
+String _localHermes520(AppLocalizations l) => l.whats_new_520_local_hermes;
+String _installGame520(AppLocalizations l) => l.whats_new_520_install_game;
+String _agents520(AppLocalizations l) => l.whats_new_520_agents;
+String _skate520(AppLocalizations l) => l.whats_new_520_skate;
 String _slider512(AppLocalizations l) => l.whats_new_512_slider;
 String _links511(AppLocalizations l) => l.whats_new_511_links;
 String _nextgen510(AppLocalizations l) => l.whats_new_510_nextgen;
@@ -52,10 +57,11 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
-  ReleaseNote('5.1.3', [
-    ReleaseNoteItem(_picker513),
+  ReleaseNote('5.2.0', [
+    ReleaseNoteItem(_agents520),
+    ReleaseNoteItem(_picker520),
     ReleaseNoteItem(
-      _widgets513,
+      _widgets520,
       platforms: {
         TargetPlatform.android,
         TargetPlatform.iOS,
@@ -63,7 +69,17 @@ const List<ReleaseNote> releaseNotes = [
         TargetPlatform.windows,
       },
     ),
-    ReleaseNoteItem(_widgetsBrowser513, platforms: {TargetPlatform.linux}),
+    ReleaseNoteItem(_widgetsBrowser520, platforms: {TargetPlatform.linux}),
+    ReleaseNoteItem(_context520),
+    ReleaseNoteItem(
+      _localHermes520,
+      platforms: {TargetPlatform.windows, TargetPlatform.linux},
+    ),
+    ReleaseNoteItem(
+      _installGame520,
+      platforms: {TargetPlatform.windows, TargetPlatform.linux},
+    ),
+    ReleaseNoteItem(_skate520),
   ]),
   ReleaseNote('5.1.2', [ReleaseNoteItem(_slider512)]),
   ReleaseNote('5.1.1', [ReleaseNoteItem(_links511)]),

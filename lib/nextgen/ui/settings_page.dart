@@ -1,5 +1,6 @@
 // NextGen settings: the gateway you're signed in to (with Kyllene's staged
 // connection check), saved gateways, appearance, and the NextGen switch.
+import '../../core/desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -74,13 +75,15 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     _checking = false;
     final localCtrl =
         NgScope.of(context).localRuntime ?? LocalRuntimeController.instance;
-    if ((isLocalRuntimeBuild || NgScope.of(context).localRuntime != null) &&
+    if ((isAnyLocalRuntimeEnabled ||
+            NgScope.of(context).localRuntime != null) &&
         !localCtrl.initialized) {
       unawaited(localCtrl.refresh());
     }
     final background =
         widget.localBackground ?? LocalCloudBackgroundController.instance;
-    if ((isLocalRuntimeBuild || NgScope.of(context).localRuntime != null) &&
+    if (localCtrl.desktopService == null &&
+        (isLocalRuntimeBuild || NgScope.of(context).localRuntime != null) &&
         !background.loaded &&
         !background.busy) {
       unawaited(background.load());
@@ -659,7 +662,9 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     final ok = await ngConfirm(
       context,
       title: ngL.ng_sign_out_of(conn.label),
-      body: ngL.ng_this_gateway_and_its_saved_sign,
+      body: (isDesktopOs
+          ? ngL.ng_this_gateway_and_its_saved_sign_desktop(desktopDeviceName)
+          : ngL.ng_this_gateway_and_its_saved_sign),
       confirm: ngL.ng_sign_out,
     );
     if (!ok || !mounted || generation != _generation) return;
@@ -693,8 +698,20 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
       listenable: Listenable.merge([localCtrl, background]),
       builder: (context, _) {
         if (!localCtrl.isSupported) return const SizedBox.shrink();
+        final isDesktop = localCtrl.capabilities.desktopHost;
         final textOnly = localCtrl.capabilities.basicChatTextOnly;
-        final statusText = localCtrl.isRunning
+        final desktopVersion = localCtrl.desktopService?.snapshot.version;
+        final statusText = isDesktop
+            ? (localCtrl.isRunning
+                  ? ngL.ng_desktop_local_running_on_port(
+                      '${localCtrl.livePort}',
+                    )
+                  : localCtrl.isModelInstalled
+                  ? (desktopVersion != null
+                        ? ngL.ng_desktop_local_installed_version(desktopVersion)
+                        : ngL.ng_desktop_local_installed_unknown)
+                  : ngL.ng_desktop_local_run_subtitle)
+            : localCtrl.isRunning
             ? ngL.ng_local_running_status
             : localCtrl.isModelInstalled
             ? ngL.ng_local_model_ready
@@ -723,17 +740,23 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 children: [
                   NgRow(
                     key: const ValueKey('ng-settings-local-hermes'),
-                    icon: Icons.phone_android_rounded,
+                    icon: isDesktop
+                        ? Icons.computer_rounded
+                        : Icons.phone_android_rounded,
                     title: ngL.ng_local_title,
                     subtitle: statusText,
                     trailing: NgPill(
                       localCtrl.isRunning
                           ? ngL.ng_running
+                          : isDesktop
+                          ? ngL.ng_desktop_local_badge_computer
                           : textOnly
                           ? ngL.ng_local_experimental_badge
                           : ngL.ng_local_badge_on_device,
                       tone: localCtrl.isRunning
                           ? NgTone.success
+                          : isDesktop
+                          ? NgTone.neutral
                           : textOnly
                           ? NgTone.warning
                           : NgTone.neutral,
@@ -770,62 +793,65 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                         ),
                       ),
                     ),
-                  Padding(
-                    key: const ValueKey('ng-settings-local-background'),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2, right: 12),
-                          child: Icon(
-                            Icons.notifications_active_outlined,
-                            size: 20,
-                            color: c.text2,
+                  if (!isDesktop)
+                    Padding(
+                      key: const ValueKey('ng-settings-local-background'),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2, right: 12),
+                            child: Icon(
+                              Icons.notifications_active_outlined,
+                              size: 20,
+                              color: c.text2,
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                ngL.ng_local_background_title,
-                                style: NgType.label.copyWith(color: c.text),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                ngL.ng_local_background_subtitle,
-                                style: NgType.caption.copyWith(color: c.text3),
-                              ),
-                              if (issue != null) ...[
-                                const SizedBox(height: 6),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  issue,
-                                  key: const ValueKey(
-                                    'ng-settings-local-background-issue',
-                                  ),
+                                  ngL.ng_local_background_title,
+                                  style: NgType.label.copyWith(color: c.text),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  ngL.ng_local_background_subtitle,
                                   style: NgType.caption.copyWith(
-                                    color: c.warning,
+                                    color: c.text3,
                                   ),
                                 ),
+                                if (issue != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    issue,
+                                    key: const ValueKey(
+                                      'ng-settings-local-background-issue',
+                                    ),
+                                    style: NgType.caption.copyWith(
+                                      color: c.warning,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Switch(
-                          key: const ValueKey(
-                            'ng-settings-local-background-switch',
+                          const SizedBox(width: 8),
+                          Switch(
+                            key: const ValueKey(
+                              'ng-settings-local-background-switch',
+                            ),
+                            value: background.enabled,
+                            onChanged: background.busy
+                                ? null
+                                : (value) =>
+                                      unawaited(background.setEnabled(value)),
                           ),
-                          value: background.enabled,
-                          onChanged: background.busy
-                              ? null
-                              : (value) =>
-                                    unawaited(background.setEnabled(value)),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
