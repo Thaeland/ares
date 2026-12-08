@@ -2,11 +2,15 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/desktop/desktop_os.dart';
 import 'package:hermes_android/core/l10n/l10n.dart';
+import 'package:hermes_android/l10n/app_localizations.dart'
+    show lookupAppLocalizations;
 import 'package:hermes_android/core/services/desktop_local_runtime/hermes_install_progress.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
@@ -184,7 +188,7 @@ void main() {
   group('widget', () {
     testWidgets('waits for a tap, then plays, and Space jumps', (tester) async {
       await tester.pumpWidget(_wrap(SkateGame(random: math.Random(3))));
-      expect(find.text('Tap or press Space to skate'), findsOneWidget);
+      expect(find.text('Tap to skate'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.hasRunningAnimations, isFalse);
 
@@ -212,6 +216,43 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.hasRunningAnimations, isFalse);
       await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a computer is told to click, a phone to tap', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      await tester.pumpWidget(_wrap(const SkateGame()));
+      expect(find.text('Click or press Space to skate'), findsOneWidget);
+      expect(find.textContaining('Tap'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    test('text names the machine: a Mac is a Mac, the rest are a PC', () {
+      final en = lookupAppLocalizations(const Locale('en'));
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      expect(desktopDeviceName, 'Mac');
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      expect(desktopDeviceName, 'PC');
+      debugDefaultTargetPlatformOverride = null;
+      expect(
+        en.ng_this_gateway_and_its_saved_sign_desktop('PC'),
+        'This gateway and its saved sign-in are removed from this PC, in '
+        'both interfaces. Your chats stay on the gateway.',
+      );
+      // Every language has the desktop wording, with the name in it and no
+      // word for a phone left behind.
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l = lookupAppLocalizations(locale);
+        for (final text in [
+          l.ng_stored_encrypted_on_this_phone_and_desktop('Mac'),
+          l.ng_turn_on_tailscale_on_this_phone_desktop('Mac'),
+          l.ng_check_that_tailscale_is_on_on_desktop('Mac'),
+          l.projects_root_description_desktop('Mac'),
+          l.attachment_preview_too_large_desktop('Mac'),
+        ]) {
+          expect(text, contains('Mac'), reason: '$locale');
+        }
+      }
     });
 
     testWidgets('a game nobody played is disposed cleanly', (tester) async {

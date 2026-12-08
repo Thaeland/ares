@@ -817,6 +817,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '此网关中的聊天尚未分组。分组状态将保留在此手机上，直到网关能够托管项目。';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '此网关中的聊天尚未分组。分组状态将保留在这台 $device 上，直到网关能够托管项目。';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       '此项目中的聊天将在此处显示其状态和最后活动。';
 
@@ -2530,6 +2537,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在手机上浏览项目。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在这台 $device 上浏览项目。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '此 Hermes 网关版本旧于服务端项目功能，因此聊天仅在此设备上分组。请更新 Hermes 以在多台设备间共享相同项目。';
 
@@ -3686,6 +3700,11 @@ class AppLocalizationsZh extends AppLocalizations {
       'Qwen 旧版 CLI OAuth 登录已停用。在此手机上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 旧版 CLI OAuth 登录已停用。在这台 $device 上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       '此卡片需要计算机上的 Claude Code CLI。请在该计算机上运行 claude setup-token 来创建其凭据。如需通过手机浏览器登录，请改用 Anthropic Account。';
 
@@ -3858,6 +3877,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get projects_root_description =>
       '在此手机上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，手机和服务器就能共享同一批项目。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '在这台 $device 上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，这台 $device 和服务器就能共享同一批项目。';
+  }
 
   @override
   String get projects_root_label => '项目根路径';
@@ -4317,6 +4341,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_check_that_tailscale_is_on_on => '请确认此手机和服务器上的 Tailscale 均已开启。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '请确认这台 $device 和服务器上的 Tailscale 均已开启。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the => '请检查地址，并确认代理已转发到仪表盘。';
@@ -4966,6 +4995,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_stored_encrypted_on_this_phone_and => '加密存储在此手机上，且只发送到此地址。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '加密存储在这台 $device 上，且只发送到此地址。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => '已连接到 Hermes';
 
   @override
@@ -5109,6 +5143,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       '在这部手机上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '在这台 $device 上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5619,6 +5658,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '此网关及其已保存的登录信息会从这部手机的两个界面中移除。聊天记录仍保留在网关上。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '此网关及其已保存的登录信息会从这台 $device 的两个界面中移除。聊天记录仍保留在网关上。';
+  }
+
+  @override
   String get ng_password_or_browser => '密码或浏览器';
 
   @override
@@ -5646,6 +5690,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       '文件过大，无法在此预览。保存或分享即可将其下载到手机（最高 1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '文件过大，无法在此预览。保存或分享即可将其下载到这台 $device（最高 1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit => '此文件超过 1 GB，超出下载限制。请打开控制面板下载。';
@@ -15424,10 +15473,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_local_downloading => '正在下载';
 
   @override
-  String get ng_skate_start => '轻点或按空格键开始滑行';
+  String get ng_skate_start => '轻点开始滑行';
 
   @override
   String get ng_skate_again => '摔倒了。轻点再来一次';
+
+  @override
+  String get ng_skate_start_desktop => '点击或按空格键开始滑行';
+
+  @override
+  String get ng_skate_again_desktop => '摔倒了。点击或按空格键再来一次';
 
   @override
   String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
@@ -16158,7 +16213,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
 
   @override
-  String get ng_desktop_local_phone_section => '手机模型';
+  String get ng_desktop_local_phone_section => '小型模型';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {
@@ -17065,6 +17120,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays =>
       '此网关中的聊天尚未分组。分组状态将保留在此手机上，直到网关能够托管项目。';
+
+  @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '此网关中的聊天尚未分组。分组状态将保留在这台 $device 上，直到网关能够托管项目。';
+  }
 
   @override
   String get chats_in_this_project_will_show_their_state_and_last =>
@@ -18780,6 +18842,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在手机上浏览项目。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '此 Hermes 网关尚不支持打开项目。请更新服务器上的 Hermes 以在这台 $device 上浏览项目。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '此 Hermes 网关版本旧于服务端项目功能，因此聊天仅在此设备上分组。请更新 Hermes 以在多台设备间共享相同项目。';
 
@@ -19936,6 +20005,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       'Qwen 旧版 CLI OAuth 登录已停用。在此手机上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 旧版 CLI OAuth 登录已停用。在这台 $device 上，请在云服务提供方 → API 密钥下添加 Qwen API 密钥，然后选择 Qwen 模型。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       '此卡片需要计算机上的 Claude Code CLI。请在该计算机上运行 claude setup-token 来创建其凭据。如需通过手机浏览器登录，请改用 Anthropic Account。';
 
@@ -20108,6 +20182,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get projects_root_description =>
       '在此手机上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，手机和服务器就能共享同一批项目。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '在这台 $device 上创建的项目会在这里获得文件夹。将其指向 Hermes 自身使用的文件夹，这台 $device 和服务器就能共享同一批项目。';
+  }
 
   @override
   String get projects_root_label => '项目根路径';
@@ -20567,6 +20646,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_check_that_tailscale_is_on_on => '请确认此手机和服务器上的 Tailscale 均已开启。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '请确认这台 $device 和服务器上的 Tailscale 均已开启。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the => '请检查地址，并确认代理已转发到仪表盘。';
@@ -21216,6 +21300,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_stored_encrypted_on_this_phone_and => '加密存储在此手机上，且只发送到此地址。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '加密存储在这台 $device 上，且只发送到此地址。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => '已连接到 Hermes';
 
   @override
@@ -21359,6 +21448,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       '在这部手机上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '在这台 $device 上启用 Tailscale，然后使用服务器的 Tailscale 地址，例如 100.64.0.1:9119 或其 .ts.net 域名。离开家也能使用。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -21869,6 +21963,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '此网关及其已保存的登录信息会从这部手机的两个界面中移除。聊天记录仍保留在网关上。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '此网关及其已保存的登录信息会从这台 $device 的两个界面中移除。聊天记录仍保留在网关上。';
+  }
+
+  @override
   String get ng_password_or_browser => '密码或浏览器';
 
   @override
@@ -21896,6 +21995,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get attachment_preview_too_large =>
       '文件太大，无法在此预览。保存或分享即可将其下载到手机（最大 1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '文件太大，无法在此预览。保存或分享即可将其下载到这台 $device（最大 1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit => '此文件超过 1 GB，超出下载限制。请打开控制面板下载。';
@@ -31674,10 +31778,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_local_downloading => '正在下载';
 
   @override
-  String get ng_skate_start => '轻点或按空格键开始滑行';
+  String get ng_skate_start => '轻点开始滑行';
 
   @override
   String get ng_skate_again => '摔倒了。轻点再来一次';
+
+  @override
+  String get ng_skate_start_desktop => '点击或按空格键开始滑行';
+
+  @override
+  String get ng_skate_again_desktop => '摔倒了。点击或按空格键再来一次';
 
   @override
   String get ng_skate_semantics => '滑板小游戏。轻点以跳过障碍物。';
@@ -32408,7 +32518,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_desktop_local_custom_models_section => '已下载与导入的模型';
 
   @override
-  String get ng_desktop_local_phone_section => '手机模型';
+  String get ng_desktop_local_phone_section => '小型模型';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {
@@ -33315,6 +33425,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays =>
       '此閘道中的聊天尚未分組。分組狀態將保留在此手機上，直到閘道能夠代管專案。';
+
+  @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '此閘道中的聊天尚未分組。分組狀態將保留在這台 $device 上，直到閘道能夠代管專案。';
+  }
 
   @override
   String get chats_in_this_project_will_show_their_state_and_last =>
@@ -35030,6 +35147,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '此 Hermes 閘道尚不支援開啟專案。請更新伺服器上的 Hermes 以在手機上瀏覽專案。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '此 Hermes 閘道尚不支援開啟專案。請更新伺服器上的 Hermes 以在這台 $device 上瀏覽專案。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '此 Hermes 閘道版本舊於伺服器端專案功能，因此聊天僅在此裝置上分組。請更新 Hermes 以在多台裝置間共用相同專案。';
 
@@ -36187,6 +36311,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       'Qwen 舊版 CLI OAuth 登入已停用。在此手機上，請在雲端供應商 → API 金鑰下新增 Qwen API 金鑰，然後選擇 Qwen 模型。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 舊版 CLI OAuth 登入已停用。在這台 $device 上，請在雲端供應商 → API 金鑰下新增 Qwen API 金鑰，然後選擇 Qwen 模型。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       '此卡片需要電腦上的 Claude Code CLI。請在該電腦上執行 claude setup-token 來建立其憑證。如需透過手機瀏覽器登入，請改用 Anthropic Account.';
 
@@ -36359,6 +36488,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get projects_root_description =>
       '從這部手機建立專案時，專案資料夾會放在這裡。選擇 Hermes 使用的同一個資料夾，手機和伺服器就能共用同一批專案。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '從這台 $device 建立專案時，專案資料夾會放在這裡。選擇 Hermes 使用的同一個資料夾，這台 $device 和伺服器就能共用同一批專案。';
+  }
 
   @override
   String get projects_root_label => '專案根路徑';
@@ -36818,6 +36952,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_check_that_tailscale_is_on_on => '請確認此手機和伺服器上的 Tailscale 均已開啟。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '請確認這台 $device 和伺服器上的 Tailscale 均已開啟。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the => '請檢查位址，並確認代理伺服器已轉發到儀表板。';
@@ -37467,6 +37606,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_stored_encrypted_on_this_phone_and => '加密儲存在此手機上，且只傳送到此位址。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '加密儲存在這台 $device 上，且只傳送到此位址。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => '已連線至 Hermes';
 
   @override
@@ -37609,6 +37753,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       '在這部手機上啟用 Tailscale，然後使用伺服器的 Tailscale 位址，例如 100.64.0.1:9119 或其 .ts.net 網域名稱。離開家也能使用。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '在這台 $device 上啟用 Tailscale，然後使用伺服器的 Tailscale 位址，例如 100.64.0.1:9119 或其 .ts.net 網域名稱。離開家也能使用。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -38119,6 +38268,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '此閘道及其已儲存的登入資訊會從這部手機的兩個介面中移除。聊天記錄仍保留在閘道上。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '此閘道及其已儲存的登入資訊會從這台 $device 的兩個介面中移除。聊天記錄仍保留在閘道上。';
+  }
+
+  @override
   String get ng_password_or_browser => '密碼或瀏覽器';
 
   @override
@@ -38146,6 +38300,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get attachment_preview_too_large =>
       '檔案太大，無法在此預覽。儲存或分享即可將其下載到手機（最大 1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '檔案太大，無法在此預覽。儲存或分享即可將其下載到這台 $device（最大 1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit => '此檔案超過 1 GB，超出下載限制。請開啟儀表板下載。';
@@ -47932,10 +48091,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_local_downloading => '正在下載';
 
   @override
-  String get ng_skate_start => '輕點或按空白鍵開始滑行';
+  String get ng_skate_start => '輕點開始滑行';
 
   @override
   String get ng_skate_again => '摔倒了。輕點再來一次';
+
+  @override
+  String get ng_skate_start_desktop => '點按滑鼠或按空白鍵開始滑行';
+
+  @override
+  String get ng_skate_again_desktop => '摔倒了。點按滑鼠或按空白鍵再來一次';
 
   @override
   String get ng_skate_semantics => '滑板小遊戲。輕點以跳過障礙物。';
@@ -48666,7 +48831,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_desktop_local_custom_models_section => '已下載與匯入的模型';
 
   @override
-  String get ng_desktop_local_phone_section => '手機模型';
+  String get ng_desktop_local_phone_section => '小型模型';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {

@@ -4,6 +4,7 @@
 // it can find dashboards on the local network and store a Cloudflare Access
 // service token. Step 2 signs in with a username/password or in the browser,
 // picks a profile when the dashboard hosts several, and saves the connection.
+import '../../core/desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -965,7 +966,11 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            ngL.ng_stored_encrypted_on_this_phone_and,
+            (isDesktopOs
+                ? ngL.ng_stored_encrypted_on_this_phone_and_desktop(
+                    desktopDeviceName,
+                  )
+                : ngL.ng_stored_encrypted_on_this_phone_and),
             style: NgType.caption.copyWith(color: c.text3),
           ),
         ],
@@ -1393,7 +1398,11 @@ class _AddressGuide extends StatelessWidget {
             item(
               Icons.hub_outlined,
               ngL.ng_tailscale,
-              ngL.ng_turn_on_tailscale_on_this_phone,
+              (isDesktopOs
+                  ? ngL.ng_turn_on_tailscale_on_this_phone_desktop(
+                      desktopDeviceName,
+                    )
+                  : ngL.ng_turn_on_tailscale_on_this_phone),
             ),
             item(
               Icons.lock_outline,

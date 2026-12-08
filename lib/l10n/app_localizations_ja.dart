@@ -842,6 +842,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'このゲートウェイのチャットはまだグループ化されていません。ゲートウェイがプロジェクトをホストできるようになるまで、グループ化はこの端末内のみです。';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'このゲートウェイのチャットはまだグループ化されていません。ゲートウェイがプロジェクトをホストできるようになるまで、グループ化はこの $device 内のみです。';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'このプロジェクトで開始したチャットは、ここに状態と最近のアクティビティを表示します。';
 
@@ -2573,6 +2580,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'このHermesゲートウェイはまだプロジェクトを開く機能に対応していません。サーバー上のHermesを更新すると、スマホからプロジェクトを閲覧できます。';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'このHermesゲートウェイはまだプロジェクトを開く機能に対応していません。サーバー上のHermesを更新すると、この $device からプロジェクトを閲覧できます。';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'このHermesゲートウェイはサーバーサイドプロジェクトより古いため、チャットのグループ化はこの端末内のみになります。端末間で同じプロジェクトを共有するにはHermesを更新してください。';
 
@@ -3749,6 +3763,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'Qwen の旧 CLI OAuth ログインは廃止されました。このスマートフォンでは、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen の旧 CLI OAuth ログインは廃止されました。この $device では、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'このカードにはコンピューター上の Claude Code CLI が必要です。そのコンピューターで claude setup-token を実行して認証情報を作成してください。スマートフォンのブラウザでサインインするには、代わりに Anthropic Account を使用してください。';
 
@@ -3927,6 +3946,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get projects_root_description =>
       'この端末で作成したプロジェクトのフォルダーはここに作られます。Hermes 自身が使うフォルダーを指定すると、端末とサーバーが同じプロジェクトを共有します。';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'この $device で作成したプロジェクトのフォルダーはここに作られます。Hermes 自身が使うフォルダーを指定すると、この $device とサーバーが同じプロジェクトを共有します。';
+  }
 
   @override
   String get projects_root_label => 'プロジェクトのルートパス';
@@ -4400,6 +4424,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'このスマートフォンとサーバーの両方で Tailscale がオンになっているか確認してください。';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'この $device とサーバーの両方で Tailscale がオンになっているか確認してください。';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5060,6 +5089,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'このスマートフォンに暗号化して保存され、このアドレスにのみ送信されます。';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'この $device に暗号化して保存され、このアドレスにのみ送信されます。';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermesに接続できます';
 
   @override
@@ -5203,6 +5237,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'このスマートフォンでTailscaleを有効にし、サーバーのTailscaleアドレス（例: 100.64.0.1:9119または.ts.net名）を使ってください。外出先からも接続できます。';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'この $device でTailscaleを有効にし、サーバーのTailscaleアドレス（例: 100.64.0.1:9119または.ts.net名）を使ってください。外出先からも接続できます。';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5719,6 +5758,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'このゲートウェイと保存済みのサインイン情報は、両方のインターフェースでこのスマートフォンから削除されます。チャットはゲートウェイに残ります。';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'このゲートウェイと保存済みのサインイン情報は、両方のインターフェースでこの $device から削除されます。チャットはゲートウェイに残ります。';
+  }
+
+  @override
   String get ng_password_or_browser => 'パスワードまたはブラウザー';
 
   @override
@@ -5746,6 +5790,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'ここではプレビューできるサイズを超えています。保存または共有すると、スマートフォンにダウンロードされます（最大1 GB）。';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'ここではプレビューできるサイズを超えています。保存または共有すると、この $device にダウンロードされます（最大1 GB）。';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -15739,10 +15788,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_local_downloading => 'ダウンロード中';
 
   @override
-  String get ng_skate_start => 'タップまたはスペースキーでスタート';
+  String get ng_skate_start => 'タップでスタート';
 
   @override
   String get ng_skate_again => '転倒しました。タップでもう一度';
+
+  @override
+  String get ng_skate_start_desktop => 'クリックまたはスペースキーでスタート';
+
+  @override
+  String get ng_skate_again_desktop => '転倒しました。クリックまたはスペースキーでもう一度';
 
   @override
   String get ng_skate_semantics => 'スケートボードゲーム。タップして障害物を飛び越えます。';
@@ -16491,7 +16546,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_desktop_local_custom_models_section => 'ダウンロード・インポート済みモデル';
 
   @override
-  String get ng_desktop_local_phone_section => 'スマートフォン向けモデル';
+  String get ng_desktop_local_phone_section => '小型モデル';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {

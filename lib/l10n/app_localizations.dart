@@ -1583,6 +1583,14 @@ abstract class AppLocalizations {
   /// **'Chats from this gateway are not grouped yet. Grouping stays on this phone until the gateway can host projects.'**
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays;
 
+  /// No description provided for @chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats from this gateway are not grouped yet. Grouping stays on this {device} until the gateway can host projects.'**
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  );
+
   /// No description provided for @chats_in_this_project_will_show_their_state_and_last.
   ///
   /// In en, this message translates to:
@@ -4581,6 +4589,14 @@ abstract class AppLocalizations {
   /// **'This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from your phone.'**
   String get this_hermes_gateway_does_not_support_opening_a_project_yet;
 
+  /// No description provided for @this_hermes_gateway_does_not_support_opening_a_project_yet_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from this {device}.'**
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  );
+
   /// No description provided for @this_hermes_gateway_is_older_than_server_side_projects_so.
   ///
   /// In en, this message translates to:
@@ -6477,6 +6493,12 @@ abstract class AppLocalizations {
   /// **'Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.'**
   String get provider_oauth_qwen_discontinued;
 
+  /// No description provided for @provider_oauth_qwen_discontinued_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen legacy CLI OAuth login is discontinued. On this {device}, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.'**
+  String provider_oauth_qwen_discontinued_desktop(String device);
+
   /// No description provided for @provider_oauth_claude_code_required.
   ///
   /// In en, this message translates to:
@@ -6788,6 +6810,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Projects you create on this phone get their folder here. Point it at the folder Hermes itself uses so the phone and the server share the same Projects.'**
   String get projects_root_description;
+
+  /// No description provided for @projects_root_description_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects you create on this {device} get their folder here. Point it at the folder Hermes itself uses so this {device} and the server share the same Projects.'**
+  String projects_root_description_desktop(String device);
 
   /// No description provided for @projects_root_label.
   ///
@@ -7586,6 +7614,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check that Tailscale is on, on this phone and on the server.'**
   String get ng_check_that_tailscale_is_on_on;
+
+  /// No description provided for @ng_check_that_tailscale_is_on_on_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that Tailscale is on, on this {device} and on the server.'**
+  String ng_check_that_tailscale_is_on_on_desktop(String device);
 
   /// No description provided for @ng_check_the_address_and_that_the.
   ///
@@ -8733,6 +8767,12 @@ abstract class AppLocalizations {
   /// **'Stored encrypted on this phone, and sent only to this address.'**
   String get ng_stored_encrypted_on_this_phone_and;
 
+  /// No description provided for @ng_stored_encrypted_on_this_phone_and_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted on this {device}, and sent only to this address.'**
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device);
+
   /// No description provided for @ng_hermes_is_reachable.
   ///
   /// In en, this message translates to:
@@ -8972,6 +9012,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on Tailscale on this phone and use the server\'s Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.'**
   String get ng_turn_on_tailscale_on_this_phone;
+
+  /// No description provided for @ng_turn_on_tailscale_on_this_phone_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Tailscale on this {device} and use the server\'s Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.'**
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device);
 
   /// No description provided for @ng_use_your_https_address_when_the.
   ///
@@ -9915,6 +9961,12 @@ abstract class AppLocalizations {
   /// **'This gateway and its saved sign-in are removed from this phone, in both interfaces. Your chats stay on the gateway.'**
   String get ng_this_gateway_and_its_saved_sign;
 
+  /// No description provided for @ng_this_gateway_and_its_saved_sign_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This gateway and its saved sign-in are removed from this {device}, in both interfaces. Your chats stay on the gateway.'**
+  String ng_this_gateway_and_its_saved_sign_desktop(String device);
+
   /// No description provided for @ng_password_or_browser.
   ///
   /// In en, this message translates to:
@@ -9968,6 +10020,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too large to preview here. Save or Share downloads it to your phone (up to 1 GB).'**
   String get attachment_preview_too_large;
+
+  /// No description provided for @attachment_preview_too_large_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large to preview here. Save or Share downloads it to this {device} (up to 1 GB).'**
+  String attachment_preview_too_large_desktop(String device);
 
   /// No description provided for @attachment_over_phone_limit.
   ///
@@ -26511,7 +26569,7 @@ abstract class AppLocalizations {
   /// No description provided for @ng_skate_start.
   ///
   /// In en, this message translates to:
-  /// **'Tap or press Space to skate'**
+  /// **'Tap to skate'**
   String get ng_skate_start;
 
   /// No description provided for @ng_skate_again.
@@ -26519,6 +26577,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wiped out. Tap to go again'**
   String get ng_skate_again;
+
+  /// No description provided for @ng_skate_start_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Click or press Space to skate'**
+  String get ng_skate_start_desktop;
+
+  /// No description provided for @ng_skate_again_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiped out. Click or press Space to go again'**
+  String get ng_skate_again_desktop;
 
   /// No description provided for @ng_skate_semantics.
   ///
@@ -27771,7 +27841,7 @@ abstract class AppLocalizations {
   /// No description provided for @ng_desktop_local_phone_section.
   ///
   /// In en, this message translates to:
-  /// **'Phone models'**
+  /// **'Small models'**
   String get ng_desktop_local_phone_section;
 
   /// No description provided for @ng_desktop_local_phone_ram.

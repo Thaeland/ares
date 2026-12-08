@@ -866,6 +866,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Чаты этого шлюза пока не группируются. Группировка остаётся на этом телефоне, пока шлюз не сможет размещать проекты.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'Чаты этого шлюза пока не группируются. Группировка остаётся на этом $device, пока шлюз не сможет размещать проекты.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'Чаты этого проекта будут показывать здесь своё состояние и последнюю активность.';
 
@@ -2645,6 +2652,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Этот шлюз Hermes пока не поддерживает открытие проектов. Обновите Hermes на сервере, чтобы просматривать проект с телефона.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'Этот шлюз Hermes пока не поддерживает открытие проектов. Обновите Hermes на сервере, чтобы просматривать проект с этого $device.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'Этот шлюз Hermes старее серверных проектов, поэтому чаты группируются только на этом устройстве. Обновите Hermes, чтобы одни и те же проекты были на всех устройствах.';
 
@@ -3858,6 +3872,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Старый вход Qwen через CLI OAuth прекращён. На этом телефоне добавьте ключ API Qwen в разделе Облачные провайдеры → Ключи API, затем выберите модель Qwen.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Старый вход Qwen через CLI OAuth прекращён. На этом $device добавьте ключ API Qwen в разделе Облачные провайдеры → Ключи API, затем выберите модель Qwen.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'Для этой карточки нужна CLI Claude Code на компьютере. Запустите там claude setup-token, чтобы создать её учётные данные. Для входа через браузер телефона используйте Anthropic Account.';
 
@@ -4047,6 +4066,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get projects_root_description =>
       'Проекты, созданные на этом телефоне, получают папку здесь. Укажите папку, которую использует сам Hermes, чтобы телефон и сервер видели одни и те же проекты.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'Проекты, созданные на этом $device, получают папку здесь. Укажите папку, которую использует сам Hermes, чтобы этот $device и сервер видели одни и те же проекты.';
+  }
 
   @override
   String get projects_root_label => 'Корневой путь проектов';
@@ -4539,6 +4563,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'Убедитесь, что Tailscale включён и на этом телефоне, и на сервере.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'Убедитесь, что Tailscale включён и на этом $device, и на сервере.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5221,6 +5250,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Хранится в зашифрованном виде на этом телефоне и отправляется только на этот адрес.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'Хранится в зашифрованном виде на этом $device и отправляется только на этот адрес.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermes доступен';
 
   @override
@@ -5369,6 +5403,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'Включите Tailscale на этом телефоне и укажите адрес сервера в Tailscale, например 100.64.0.1:9119 или его имя .ts.net. Работает и вне дома.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'Включите Tailscale на этом $device и укажите адрес сервера в Tailscale, например 100.64.0.1:9119 или его имя .ts.net. Работает и вне дома.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5901,6 +5940,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Этот шлюз и сохранённые данные для входа будут удалены с телефона в обоих интерфейсах. Чаты останутся на шлюзе.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'Этот шлюз и сохранённые данные для входа будут удалены с этого $device в обоих интерфейсах. Чаты останутся на шлюзе.';
+  }
+
+  @override
   String get ng_password_or_browser => 'Пароль или браузер';
 
   @override
@@ -5928,6 +5972,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'Файл слишком большой для предварительного просмотра. Нажмите «Сохранить» или «Поделиться», чтобы скачать его на телефон (до 1 ГБ).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'Файл слишком большой для предварительного просмотра. Нажмите «Сохранить» или «Поделиться», чтобы скачать его на этот $device (до 1 ГБ).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -16380,10 +16429,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_local_downloading => 'Загрузка';
 
   @override
-  String get ng_skate_start => 'Коснитесь или нажмите пробел, чтобы поехать';
+  String get ng_skate_start => 'Коснитесь, чтобы поехать';
 
   @override
   String get ng_skate_again => 'Падение. Коснитесь, чтобы начать заново';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'Щёлкните или нажмите пробел, чтобы поехать';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'Падение. Щёлкните или нажмите пробел, чтобы начать заново';
 
   @override
   String get ng_skate_semantics =>
@@ -17186,7 +17243,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Скачанные и импортированные модели';
 
   @override
-  String get ng_desktop_local_phone_section => 'Модели для телефона';
+  String get ng_desktop_local_phone_section => 'Небольшие модели';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {

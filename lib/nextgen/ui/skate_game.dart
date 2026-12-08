@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/desktop/desktop_os.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 
@@ -327,8 +328,11 @@ class SkateGameState extends State<SkateGame>
       fontFamily: 'GeistMono',
     );
     final message = switch (model.phase) {
-      SkatePhase.idle => l.ng_skate_start,
-      SkatePhase.crashed => l.ng_skate_again,
+      // A phone is tapped; a computer is clicked or uses the keyboard.
+      SkatePhase.idle =>
+        isDesktopOs ? l.ng_skate_start_desktop : l.ng_skate_start,
+      SkatePhase.crashed =>
+        isDesktopOs ? l.ng_skate_again_desktop : l.ng_skate_again,
       SkatePhase.running => null,
     };
     return Semantics(
