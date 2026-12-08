@@ -525,7 +525,7 @@ Future<void> showSkateWindow(BuildContext context) => showGeneralDialog<void>(
   barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
   // The screen underneath stays visible: the window is set off by its
   // shadow, not by dimming everything else.
-  barrierColor: Colors.black.withValues(alpha: .18),
+  barrierColor: NgDepth.shade.withValues(alpha: .18),
   transitionDuration: const Duration(milliseconds: 160),
   pageBuilder: (context, _, _) => const _SkateWindow(),
   transitionBuilder: (context, animation, _, child) => FadeTransition(
@@ -537,57 +537,96 @@ Future<void> showSkateWindow(BuildContext context) => showGeneralDialog<void>(
   ),
 );
 
+/// From a menu: closes the menu first, so the game hovers over the screen
+/// the menu was opened from (the chat), not over the menu.
+Future<void> openSkateFromMenu(BuildContext context) {
+  final navigator = Navigator.of(context);
+  if (navigator.canPop()) navigator.pop();
+  return showSkateWindow(navigator.context);
+}
+
 class _SkateWindow extends StatelessWidget {
   const _SkateWindow();
 
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
+    final radius = BorderRadius.circular(18);
+    final window = Material(
+      key: const ValueKey('ng-skate-window'),
+      color: c.sheet,
+      elevation: 24,
+      shadowColor: NgDepth.shade,
+      borderRadius: radius,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 6, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ngL.ng_skate,
+                    style: NgType.heading.copyWith(color: c.text),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('ng-skate-close'),
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 10),
+              child: SkateGame(
+                key: ValueKey('ng-skate-window-game'),
+                height: 168,
+                waiting: false,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return SafeArea(
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: Material(
-              key: const ValueKey('ng-skate-window'),
-              color: c.sheet,
-              elevation: 24,
-              shadowColor: Colors.black,
-              borderRadius: BorderRadius.circular(18),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 6, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            ngL.ng_skate,
-                            style: NgType.heading.copyWith(color: c.text),
-                          ),
-                        ),
-                        IconButton(
-                          key: const ValueKey('ng-skate-close'),
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).closeButtonTooltip,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
+            // A halo in the theme colour around the window. With the app's
+            // glow setting off it is an outline in that colour instead.
+            child: DecoratedBox(
+              key: const ValueKey('ng-skate-glow'),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: [
+                  if (c.glow) ...[
+                    BoxShadow(
+                      color: c.accent.withValues(alpha: .6),
+                      blurRadius: 22,
+                      spreadRadius: 1,
                     ),
-                    const Padding(
-                      padding: EdgeInsetsDirectional.only(end: 10),
-                      child: SkateGame(
-                        key: ValueKey('ng-skate-window-game'),
-                        height: 168,
-                        waiting: false,
-                      ),
+                    BoxShadow(
+                      color: c.accent.withValues(alpha: .3),
+                      blurRadius: 60,
+                      spreadRadius: 6,
                     ),
                   ],
+                ],
+              ),
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: c.accent.withValues(alpha: c.glow ? .6 : .95),
+                  ),
                 ),
+                child: window,
               ),
             ),
           ),

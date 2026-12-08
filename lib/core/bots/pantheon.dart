@@ -74,9 +74,38 @@ class PantheonMark {
 
 enum PantheonMarkKind { path, ellipse, rect }
 
+/// The pattern embossed around a god's medallion, taken from what the god
+/// is known for: lightning for Zeus, waves for Poseidon, grain for Demeter.
+enum PantheonRim {
+  lightning,
+  jewels,
+  waves,
+  olive,
+  rays,
+  crescents,
+  spears,
+  pearls,
+  wings,
+  rivets,
+  grain,
+  grapes,
+  keys,
+  flames,
+}
+
 @immutable
 class PantheonGod {
-  const PantheonGod(this.id, this.name, this.domain, this.keywords, this.marks);
+  const PantheonGod(
+    this.id,
+    this.name,
+    this.domain,
+    this.keywords,
+    this.marks, {
+    required this.rim,
+  });
+
+  /// The motif on the medallion's raised border.
+  final PantheonRim rim;
 
   final String id;
   final String name;
@@ -108,6 +137,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
     'Sky & command',
     ['orchestr', 'lead', 'manager', 'default'],
     [PantheonMark.path('M36 13 23 34h8l-4 17 14-22h-8l5-16z', fill: true)],
+    rim: PantheonRim.lightning,
   ),
   const PantheonGod(
     'hera',
@@ -121,6 +151,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.circle(43, 20, 2.2, fill: true),
       PantheonMark.path('M18 47h28'),
     ],
+    rim: PantheonRim.jewels,
   ),
   const PantheonGod(
     'poseidon',
@@ -133,6 +164,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
         'M21 18l2-4 2 4M39 18l2-4 2 4M30 15l2-4 2 4',
       ),
     ],
+    rim: PantheonRim.waves,
   ),
   const PantheonGod(
     'athena',
@@ -148,13 +180,16 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.path('M30 37h4l-2 4z', fill: true),
       PantheonMark.path('M22 22l-2-5M42 22l2-5'),
     ],
+    rim: PantheonRim.olive,
   ),
-  PantheonGod('apollo', 'Apollo', 'Light & verse', const [
-    'writ',
-    'content',
-    'music',
-    'blog',
-  ], _apollo()),
+  PantheonGod(
+    'apollo',
+    'Apollo',
+    'Light & verse',
+    const ['writ', 'content', 'music', 'blog'],
+    _apollo(),
+    rim: PantheonRim.rays,
+  ),
   const PantheonGod(
     'artemis',
     'Artemis',
@@ -165,6 +200,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.path('M25 14v36', width: 1.6),
       PantheonMark.path('M17 32h28M41 28l4 4-4 4M17 32l-1-3M17 32l-1 3'),
     ],
+    rim: PantheonRim.crescents,
   ),
   const PantheonGod(
     'ares',
@@ -180,6 +216,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       ),
       PantheonMark.path('M20 21q12-16 24 0', width: 4.5),
     ],
+    rim: PantheonRim.spears,
   ),
   const PantheonGod(
     'aphrodite',
@@ -190,6 +227,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.circle(32, 25, 9.5, width: 3),
       PantheonMark.path('M32 35v15M25 43h14', width: 3),
     ],
+    rim: PantheonRim.pearls,
   ),
   const PantheonGod(
     'hermes',
@@ -206,6 +244,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.circle(32, 15, 2.4, fill: true),
       PantheonMark.path('M27 27q10 3 0 7t0 8M37 27q-10 3 0 7t0 8'),
     ],
+    rim: PantheonRim.wings,
   ),
   const PantheonGod(
     'hephaestus',
@@ -216,6 +255,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.rect(21, 17, 20, 9, 1.5),
       PantheonMark.path('M31 26v22M43 33l4-3M45 38h5M42 41l4 3'),
     ],
+    rim: PantheonRim.rivets,
   ),
   const PantheonGod(
     'demeter',
@@ -229,6 +269,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.ellipse(28, 34, 3.3, 5.5, rotate: -35),
       PantheonMark.ellipse(36, 41, 3.3, 5.5, rotate: 35),
     ],
+    rim: PantheonRim.grain,
   ),
   const PantheonGod(
     'dionysus',
@@ -245,6 +286,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.path('M32 24v-7'),
       PantheonMark.path('M32 19q7-7 13-1-6 5-13 1z', fill: true),
     ],
+    rim: PantheonRim.grapes,
   ),
   const PantheonGod(
     'hades',
@@ -255,6 +297,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
       PantheonMark.circle(32, 20, 6.5, width: 3),
       PantheonMark.path('M32 27v23M32 41h7M32 47h5', width: 3),
     ],
+    rim: PantheonRim.keys,
   ),
   const PantheonGod(
     'hestia',
@@ -268,6 +311,7 @@ final List<PantheonGod> pantheonGods = List.unmodifiable([
         fill: true,
       ),
     ],
+    rim: PantheonRim.flames,
   ),
 ]);
 
@@ -470,28 +514,242 @@ class PantheonPainter extends CustomPainter {
   final double turn;
 
   static final Map<String, Path> _paths = {};
+  static final Map<PantheonRim, ({Path stroke, Path fill})> _rims = {};
+
+  // The border band, in the 64-unit box.
+  static const double _rimOuter = 31;
+  static const double _rimInner = 24.6;
+  static const double _rimMid = (_rimOuter + _rimInner) / 2;
+
+  /// The motif for [rim], drawn around the origin: what is stroked and what
+  /// is filled.
+  static ({Path stroke, Path fill}) _rimPath(PantheonRim rim) {
+    final stroke = Path();
+    final fill = Path();
+    const r = _rimMid;
+    // Adds [shape], drawn around (0, 0) with "up" pointing away from the
+    // centre, at [count] evenly spaced places on the band.
+    void around(int count, Path shape, Path into, {double phase = 0}) {
+      for (var i = 0; i < count; i++) {
+        final angle = (i + phase) * 2 * math.pi / count;
+        final matrix = Matrix4.identity()
+          ..rotateZ(angle)
+          ..translateByDouble(0, -r, 0, 1);
+        into.addPath(shape, Offset.zero, matrix4: matrix.storage);
+      }
+    }
+
+    Path dot(double radius, [Offset at = Offset.zero]) =>
+        Path()..addOval(Rect.fromCircle(center: at, radius: radius));
+    Path leaf(double degrees, [Offset at = Offset.zero]) {
+      final matrix = Matrix4.identity()
+        ..translateByDouble(at.dx, at.dy, 0, 1)
+        ..rotateZ(degrees * math.pi / 180);
+      return Path()..addPath(
+        Path()..addOval(
+          Rect.fromCenter(center: Offset.zero, width: 1.7, height: 4),
+        ),
+        Offset.zero,
+        matrix4: matrix.storage,
+      );
+    }
+
+    switch (rim) {
+      case PantheonRim.lightning:
+        // One unbroken zigzag.
+        const points = 44;
+        for (var i = 0; i <= points; i++) {
+          final angle = i * 2 * math.pi / points;
+          final radius = r + (i.isEven ? 1.7 : -1.7);
+          final x = math.sin(angle) * radius, y = -math.cos(angle) * radius;
+          i == 0 ? stroke.moveTo(x, y) : stroke.lineTo(x, y);
+        }
+      case PantheonRim.waves:
+        // Scallops rolling round the band.
+        const crests = 14;
+        for (var i = 0; i < crests; i++) {
+          final a0 = i * 2 * math.pi / crests;
+          final a1 = (i + 1) * 2 * math.pi / crests;
+          final mid = (a0 + a1) / 2;
+          Offset at(double angle, double radius) =>
+              Offset(math.sin(angle) * radius, -math.cos(angle) * radius);
+          final from = at(a0, r - 1.3), to = at(a1, r - 1.3);
+          final crest = at(mid, r + 3.4);
+          if (i == 0) stroke.moveTo(from.dx, from.dy);
+          stroke.quadraticBezierTo(crest.dx, crest.dy, to.dx, to.dy);
+        }
+      case PantheonRim.rays:
+        around(
+          28,
+          Path()
+            ..moveTo(0, -1.9)
+            ..lineTo(0, 1.9),
+          stroke,
+        );
+      case PantheonRim.pearls:
+        around(22, dot(1.35), fill);
+      case PantheonRim.jewels:
+        around(
+          10,
+          Path()
+            ..moveTo(0, -2.3)
+            ..lineTo(1.7, 0)
+            ..lineTo(0, 2.3)
+            ..lineTo(-1.7, 0)
+            ..close(),
+          fill,
+        );
+        around(10, dot(.85), fill, phase: .5);
+      case PantheonRim.olive:
+        around(18, leaf(38), fill);
+      case PantheonRim.crescents:
+        around(
+          14,
+          Path()..addArc(
+            Rect.fromCircle(center: const Offset(1.2, 0), radius: 2.2),
+            math.pi * .62,
+            math.pi * .76,
+          ),
+          stroke,
+        );
+      case PantheonRim.spears:
+        around(
+          18,
+          Path()
+            ..moveTo(0, -2.4)
+            ..lineTo(1.5, 1.9)
+            ..lineTo(-1.5, 1.9)
+            ..close(),
+          fill,
+        );
+      case PantheonRim.wings:
+        around(
+          18,
+          Path()
+            ..moveTo(-1.9, 1.3)
+            ..lineTo(0, -1.5)
+            ..lineTo(1.9, 1.3),
+          stroke,
+        );
+      case PantheonRim.rivets:
+        around(
+          16,
+          Path()..addRect(
+            Rect.fromCenter(center: Offset.zero, width: 2.5, height: 2.5),
+          ),
+          fill,
+        );
+      case PantheonRim.grain:
+        around(
+          14,
+          Path()
+            ..addPath(leaf(32, const Offset(-1, 0)), Offset.zero)
+            ..addPath(leaf(-32, const Offset(1, 0)), Offset.zero),
+          fill,
+        );
+      case PantheonRim.grapes:
+        around(
+          12,
+          Path()
+            ..addPath(dot(1.05, const Offset(-1.2, -.8)), Offset.zero)
+            ..addPath(dot(1.05, const Offset(1.2, -.8)), Offset.zero)
+            ..addPath(dot(1.05, const Offset(0, 1.1)), Offset.zero),
+          fill,
+        );
+      case PantheonRim.keys:
+        around(
+          16,
+          Path()
+            ..moveTo(0, -2)
+            ..lineTo(0, 2)
+            ..moveTo(0, 2)
+            ..lineTo(1.7, 2)
+            ..moveTo(0, .4)
+            ..lineTo(1.2, .4),
+          stroke,
+        );
+      case PantheonRim.flames:
+        around(
+          14,
+          Path()
+            ..moveTo(0, -2.6)
+            ..quadraticBezierTo(2.2, .2, 0, 2.2)
+            ..quadraticBezierTo(-2.2, .2, 0, -2.6)
+            ..close(),
+          fill,
+        );
+    }
+    return (stroke: stroke, fill: fill);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas
       ..save()
       ..scale(size.width / 64, size.height / 64);
-    canvas.drawCircle(const Offset(32, 32), 31, Paint()..color = fill);
+    const centre = Offset(32, 32);
+    canvas.drawCircle(centre, 31, Paint()..color = fill);
 
-    // The dashed ring: faint at rest, stronger and turning while working.
-    final ring = Paint()
-      ..color = ink.withValues(alpha: working ? .7 : .22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
-    const dash = 2.0, gap = 2.6, radius = 28.0;
-    final step = (dash + gap) / radius;
-    final sweep = dash / radius;
-    final rect = Rect.fromCircle(center: const Offset(32, 32), radius: radius);
-    final count = (2 * math.pi / step).floor();
-    final start = turn * 2 * math.pi;
-    for (var i = 0; i < count; i++) {
-      canvas.drawArc(rect, start + i * 2 * math.pi / count, sweep, false, ring);
+    // The raised border. Light falls from the top left: the band's outer
+    // edge is lit there and shaded opposite, and its inner edge the other
+    // way round, which is what makes it read as standing proud of the face.
+    final lit = Color.lerp(fill, NgDepth.light, .5)!;
+    final shade = Color.lerp(fill, NgDepth.shade, .42)!;
+    canvas.drawCircle(
+      centre,
+      _rimMid,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _rimOuter - _rimInner
+        ..color = Color.lerp(fill, ink, .07)!,
+    );
+    void bevel(double radius, double width, Color topLeft, Color bottomRight) {
+      final rect = Rect.fromCircle(center: centre, radius: radius);
+      final edge = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..shader = SweepGradient(
+          transform: const GradientRotation(math.pi * .25),
+          colors: [bottomRight, bottomRight, topLeft, topLeft, bottomRight],
+          stops: const [0, .2, .5, .7, 1],
+        ).createShader(rect);
+      canvas.drawCircle(centre, radius, edge);
     }
+
+    bevel(_rimOuter - .7, 1.4, lit, shade);
+    bevel(_rimInner + .5, 1.0, shade, lit);
+
+    // The god's own motif, pressed into the band: a shadow and a highlight
+    // a fraction of a pixel apart, then the motif itself. While the agent
+    // works the motif brightens and turns.
+    final motif = _rims[god.rim] ??= _rimPath(god.rim);
+    void stamp(Offset offset, Color color) {
+      canvas
+        ..save()
+        ..translate(32 + offset.dx, 32 + offset.dy)
+        ..rotate(turn * 2 * math.pi);
+      canvas.drawPath(
+        motif.stroke,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.25
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      canvas.drawPath(motif.fill, Paint()..color = color);
+      canvas.restore();
+    }
+
+    stamp(const Offset(.45, .45), shade.withValues(alpha: .55));
+    stamp(const Offset(-.4, -.4), lit.withValues(alpha: .5));
+    stamp(Offset.zero, ink.withValues(alpha: working ? .95 : .6));
+
+    // The glyph sits a little smaller, clear of the border.
+    canvas
+      ..translate(32, 32)
+      ..scale(.92)
+      ..translate(-32, -32);
 
     for (final mark in god.marks) {
       final paint = Paint()
