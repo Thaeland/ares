@@ -391,6 +391,10 @@ See [4.0.0 release notes](docs/releases/4.0.0.md).
 
 ## What's new in v5.2.0
 
+- **Agents.** A new Agents entry in the sidebar lists rooms and agents; a tap
+  opens an agent's chat. Each agent wears the medallion of a Greek god, picked
+  when you create it or from Change avatar. Archived chats moved to More.
+- **Skate.** A one-button skateboard game under More.
 - **Model picker wheel.** Raised keys that slide into a slot at each end of
   the fan, five models at a time, and a search across every provider's models.
 - **Live widgets.** Widgets in replies run inside the chat on Android, iOS,
