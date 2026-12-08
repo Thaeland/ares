@@ -3952,6 +3952,8 @@ class _NgChatViewState extends State<NgChatView>
                           key: const ValueKey('ng-model-picker'),
                           radius: 10,
                           depth: 3,
+                          ink: true,
+                          accentRim: true,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
                             vertical: 6,

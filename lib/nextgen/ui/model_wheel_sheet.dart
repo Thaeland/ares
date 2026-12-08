@@ -344,6 +344,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 
   String _shortModel(String model, String provider) {
     final key = providerLogoKey(provider, model);
+    // Catalogue paths ("models/gemini-…", "anthropic/claude-…") name the
+    // vendor the logo already shows: label the model by its last segment.
+    model = model.substring(model.lastIndexOf('/') + 1);
     var value = switch (key) {
       'anthropic' => model.replaceFirst(RegExp(r'^claude[- ]'), ''),
       'google' => model.replaceFirst(RegExp(r'^gemini[- ]'), ''),
@@ -752,39 +755,34 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                       ),
                     ),
                   ),
+                  // The hub is a round key in the wedges' style, rimmed in the
+                  // accent like the focused wedge it describes.
                   Positioned(
                     left: cx - 44,
                     top: 136,
                     width: 88,
-                    height: 88,
                     child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: c.well,
-                          border: Border.all(color: c.strokeStrong),
-                          boxShadow: [
-                            BoxShadow(
-                              color: c.text.withValues(alpha: 0.16),
-                              blurRadius: 18,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            NgProviderLogo(
-                              provider: hubSlug,
-                              model: focused?.model,
-                              size: 22,
-                            ),
-                            const SizedBox(height: 4),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
+                      child: NgRaisedKey(
+                        key: const ValueKey('ng-wheel-hub'),
+                        radius: 44,
+                        accentRim: true,
+                        padding: EdgeInsets.zero,
+                        child: SizedBox(
+                          height: 88,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              NgProviderLogo(
+                                provider: hubSlug,
+                                model: focused?.model,
+                                size: 20,
                               ),
-                              child: SizedBox(
-                                height: 36,
+                              const SizedBox(height: 3),
+                              // Sized to the chord of the circle at the
+                              // text's lowest line, so no name reaches the rim.
+                              SizedBox(
+                                width: 56,
+                                height: 28,
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text(
@@ -799,8 +797,8 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1445,24 +1443,31 @@ class _RainbowPainter extends CustomPainter {
       outer * 0.5,
       radius * step - 2 * (_gap + _round + _rimInset) - 8,
     );
-    final name = TextPainter(
-      text: TextSpan(
-        text: parts.$1,
-        style: TextStyle(
-          fontFamily: NgType.family,
-          color: (active ? textColor : mutedTextColor).withValues(
-            alpha: opacity,
+    // A logo leaves room for two lines in all, a bare label for three. Step
+    // the type down before letting a name end in an ellipsis.
+    final nameLines = withLogos && parts.$2.isNotEmpty ? 1 : 2;
+    late TextPainter name;
+    for (final size in const [11.0, 10.0, 9.0, 8.0]) {
+      name = TextPainter(
+        text: TextSpan(
+          text: parts.$1,
+          style: TextStyle(
+            fontFamily: NgType.family,
+            color: (active ? textColor : mutedTextColor).withValues(
+              alpha: opacity,
+            ),
+            fontSize: size,
+            height: 1.1,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
           ),
-          fontSize: 11,
-          height: 1.1,
-          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
         ),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-      maxLines: withLogos ? 1 : 2,
-      ellipsis: '…',
-    )..layout(maxWidth: maxWidth);
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+        maxLines: nameLines,
+        ellipsis: '…',
+      )..layout(maxWidth: maxWidth);
+      if (!name.didExceedMaxLines) break;
+    }
     final version = parts.$2.isEmpty
         ? null
         : (TextPainter(

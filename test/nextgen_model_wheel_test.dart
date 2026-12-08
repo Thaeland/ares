@@ -43,7 +43,22 @@ List<Map<String, Object>> _providerRows(
   int count, {
   bool longNames = false,
   bool manyModels = false,
+  bool pathModels = false,
 }) => [
+  if (pathModels)
+    {
+      'slug': 'google',
+      'name': 'Google',
+      'models': [
+        'models/gemini-omni-flash-preview',
+        'models/gemini-3.5-flash',
+        'models/gemini-3.5-flash-lite-preview',
+        'models/gemini-1.2-flash',
+        'models/gemini-1.1-flash',
+      ],
+      'is_current': true,
+      'authenticated': true,
+    },
   {
     'slug': 'anthropic',
     'name': longNames ? _longProviderName : 'Anthropic',
@@ -85,6 +100,7 @@ MockClient _client(
   int count, {
   bool longNames = false,
   bool manyModels = false,
+  bool pathModels = false,
 }) => MockClient((request) async {
   if (request.url.path.endsWith('/model/options')) {
     return http.Response(
@@ -93,6 +109,7 @@ MockClient _client(
           count,
           longNames: longNames,
           manyModels: manyModels,
+          pathModels: pathModels,
         ),
       }),
       200,
@@ -173,6 +190,7 @@ _openWheel(
   int providers = 3,
   bool longNames = false,
   bool manyModels = false,
+  bool pathModels = false,
   Brightness brightness = Brightness.dark,
 }) async {
   tester.view.devicePixelRatio = 2;
@@ -182,6 +200,7 @@ _openWheel(
     providers,
     longNames: longNames,
     manyModels: manyModels,
+    pathModels: pathModels,
   );
   final dashboard = DashboardClient(
     host: '10.0.0.5',
@@ -588,6 +607,40 @@ void main() {
     await tester.pageBack();
     await _frames(tester, 10);
     expect(find.byKey(const ValueKey('ng-model-wheel')), findsNothing);
+    await _dispose(tester, opened);
+  });
+
+  testWidgets('catalogue-path model IDs are labelled by their last segment', (
+    tester,
+  ) async {
+    final opened = await _openWheel(tester, pathModels: true);
+    await tester.tap(find.byKey(const ValueKey('ng-wheel-search')));
+    await _frames(tester, 5);
+    await tester.enterText(
+      find.byKey(const ValueKey('ng-wheel-search-field')),
+      'gemini',
+    );
+    await _frames(tester, 5);
+    await _capture(tester, 'search-paths');
+    // The hub names the focused model without its "models/" path, and the
+    // full ID stays on the wedge for screen readers and selection.
+    final hub = find.byKey(const ValueKey('ng-wheel-hub'));
+    expect(
+      find.descendant(of: hub, matching: find.textContaining('models/')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: hub, matching: find.textContaining('omni Flash')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(
+        const ValueKey('ng-wheel-result-google-models/gemini-3.5-flash'),
+      ),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    expect(opened.chat.model, 'models/gemini-3.5-flash');
     await _dispose(tester, opened);
   });
 

@@ -274,8 +274,20 @@ enum NgTone { neutral, accent, success, warning, danger }
 /// The material of a raised key, shared by the model wheel's wedges and
 /// [NgRaisedKey] so every key catches the light the same way.
 class NgKeyLook {
-  NgKeyLook(NgColors c, {Color? face, double recede = 0, bool lit = false})
-    : dark = c.sheet.computeLuminance() < 0.5 {
+  NgKeyLook(
+    NgColors c, {
+    Color? face,
+    double recede = 0,
+    bool lit = false,
+    bool ink = false,
+  }) : dark = c.sheet.computeLuminance() < 0.5 {
+    // An ink key is near-black, for dark surfaces where the usual grey key
+    // would glare; light themes keep the usual face.
+    this.ink = ink && dark;
+    if (this.ink) {
+      base = Color.lerp(c.background, Colors.black, lit ? 0.45 : 0.7)!;
+      return;
+    }
     var tone = face ?? c.surface2;
     // Dark surfaces sit within a shade of the sheet: lift the key off it.
     if (dark) tone = Color.lerp(tone, Colors.white, lit ? 0.1 : 0.06)!;
@@ -285,16 +297,39 @@ class NgKeyLook {
   }
 
   final bool dark;
+  late final bool ink;
   late final Color base;
 
   Color get wall => Color.lerp(base, Colors.black, dark ? 0.5 : 0.3)!;
   Color get foot => Color.lerp(base, Colors.black, dark ? 0.72 : 0.45)!;
-  Color get edge => Color.lerp(base, Colors.white, dark ? 0.42 : 0.9)!;
-  Color get faceTop => Color.lerp(base, Colors.white, dark ? 0.17 : 0.4)!;
+  Color get edge => Color.lerp(
+    base,
+    Colors.white,
+    ink
+        ? 0.16
+        : dark
+        ? 0.42
+        : 0.9,
+  )!;
+  Color get faceTop => Color.lerp(
+    base,
+    Colors.white,
+    ink
+        ? 0.07
+        : dark
+        ? 0.17
+        : 0.4,
+  )!;
   Color get faceBottom => Color.lerp(base, Colors.black, dark ? 0.08 : 0.06)!;
   Color get castShadow => Colors.black.withValues(alpha: dark ? 0.55 : 0.22);
   Color get rimShadow => Colors.black.withValues(alpha: dark ? 0.6 : 0.2);
-  Color get rimLight => Colors.white.withValues(alpha: dark ? 0.26 : 0.95);
+  Color get rimLight => Colors.white.withValues(
+    alpha: ink
+        ? 0.1
+        : dark
+        ? 0.26
+        : 0.95,
+  );
   Color get rimLine =>
       Color.lerp(base, dark ? Colors.white : Colors.black, 0.22)!;
 }
@@ -309,7 +344,15 @@ class NgRaisedKey extends StatefulWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
     this.radius = 12,
     this.depth = 4,
+    this.ink = false,
+    this.accentRim = false,
   });
+
+  /// Near-black face on dark themes, for keys that sit on a dark surface.
+  final bool ink;
+
+  /// Draw the embossed rim in the theme accent, softly lit.
+  final bool accentRim;
 
   final Widget child;
   final VoidCallback? onTap;
@@ -357,6 +400,8 @@ class _NgRaisedKeyState extends State<NgRaisedKey> {
               press: press,
               lit: _hover && widget.onTap != null,
               focused: _focus,
+              ink: widget.ink,
+              accentRim: widget.accentRim,
             ),
             child: Padding(
               padding: widget.padding.add(
@@ -383,8 +428,12 @@ class _RaisedKeyPainter extends CustomPainter {
     required this.press,
     required this.lit,
     required this.focused,
+    required this.ink,
+    required this.accentRim,
   });
 
+  final bool ink;
+  final bool accentRim;
   final NgColors colors;
   final double radius;
   final double depth;
@@ -394,7 +443,7 @@ class _RaisedKeyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final look = NgKeyLook(colors, lit: lit);
+    final look = NgKeyLook(colors, lit: lit, ink: ink);
     final top = press * (depth - 1);
     final r = Radius.circular(radius);
     final face = RRect.fromLTRBR(
@@ -448,16 +497,23 @@ class _RaisedKeyPainter extends CustomPainter {
       rim.shift(const Offset(-0.4, -0.8)),
       line(look.rimLight, 1.1),
     );
-    if (focused) {
+    if (focused || accentRim) {
       canvas.drawRRect(
         rim,
-        line(colors.accentText.withValues(alpha: 0.7), 3)
+        line(colors.accentText.withValues(alpha: focused ? 0.7 : 0.4), 3)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
       );
     }
     canvas.drawRRect(
       rim,
-      line(focused ? colors.accentText : look.rimLine, 1.3),
+      line(
+        focused
+            ? colors.accentText
+            : accentRim
+            ? colors.accentText.withValues(alpha: 0.85)
+            : look.rimLine,
+        1.3,
+      ),
     );
   }
 
@@ -468,7 +524,9 @@ class _RaisedKeyPainter extends CustomPainter {
       old.depth != depth ||
       old.press != press ||
       old.lit != lit ||
-      old.focused != focused;
+      old.focused != focused ||
+      old.ink != ink ||
+      old.accentRim != accentRim;
 }
 
 /// Primary full-width button.
