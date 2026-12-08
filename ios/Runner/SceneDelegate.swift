@@ -5,6 +5,9 @@ class SceneDelegate: FlutterSceneDelegate {
   private var aresChannels: AresAppleChannels?
   private var keepAwake: AresKeepAwakeChannel?
   private var phoneUse: PhoneUsePlugin?
+  #if ARES_LOCAL_RUNTIME
+  private var localRuntime: AresLocalRuntimeHost?
+  #endif
   private let deepLinks = AresDeepLinkInbox()
 
   override func scene(
@@ -41,6 +44,9 @@ class SceneDelegate: FlutterSceneDelegate {
     aresChannels = AresAppleChannels(messenger: controller.binaryMessenger)
     keepAwake = AresKeepAwakeChannel(messenger: controller.binaryMessenger)
     phoneUse = PhoneUsePlugin(messenger: controller.binaryMessenger)
+    #if ARES_LOCAL_RUNTIME
+    localRuntime = AresLocalRuntimeHost(messenger: controller.binaryMessenger)
+    #endif
     deepLinks.attach(messenger: controller.binaryMessenger)
   }
 }
