@@ -16170,6 +16170,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_local_verifying_model => 'جارٍ التحقق من SHA-256…';
 
   @override
+  String get ng_local_downloading => 'جارٍ التنزيل';
+
+  @override
+  String get ng_skate_start => 'انقر أو اضغط مفتاح المسافة للتزلج';
+
+  @override
+  String get ng_skate_again => 'سقطت. انقر للمحاولة مجددًا';
+
+  @override
+  String get ng_skate_semantics => 'لعبة لوح التزلج. انقر للقفز فوق العوائق.';
+
+  @override
   String get ng_local_model_ready => 'تم التحقق من النموذج على الجهاز';
 
   @override
@@ -16951,6 +16963,20 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_desktop_local_custom_models_section =>
       'النماذج المنزّلة والمستوردة';
+
+  @override
+  String get ng_desktop_local_phone_section => 'نماذج الهاتف';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ذاكرة $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'أدوات';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'محادثة أساسية فقط';
 
   @override
   String get ng_desktop_local_pill_recommended => 'موصى به';

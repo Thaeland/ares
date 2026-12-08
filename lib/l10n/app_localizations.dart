@@ -26502,6 +26502,30 @@ abstract class AppLocalizations {
   /// **'Verifying SHA-256 checksum…'**
   String get ng_local_verifying_model;
 
+  /// No description provided for @ng_local_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get ng_local_downloading;
+
+  /// No description provided for @ng_skate_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or press Space to skate'**
+  String get ng_skate_start;
+
+  /// No description provided for @ng_skate_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiped out. Tap to go again'**
+  String get ng_skate_again;
+
+  /// No description provided for @ng_skate_semantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Skateboard game. Tap to jump over obstacles.'**
+  String get ng_skate_semantics;
+
   /// No description provided for @ng_local_model_ready.
   ///
   /// In en, this message translates to:
@@ -27743,6 +27767,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloaded & imported models'**
   String get ng_desktop_local_custom_models_section;
+
+  /// No description provided for @ng_desktop_local_phone_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone models'**
+  String get ng_desktop_local_phone_section;
+
+  /// No description provided for @ng_desktop_local_phone_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'{ram} RAM'**
+  String ng_desktop_local_phone_ram(String ram);
+
+  /// No description provided for @ng_desktop_local_phone_tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get ng_desktop_local_phone_tools;
+
+  /// No description provided for @ng_desktop_local_phone_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic chat only'**
+  String get ng_desktop_local_phone_chat;
 
   /// No description provided for @ng_desktop_local_pill_recommended.
   ///

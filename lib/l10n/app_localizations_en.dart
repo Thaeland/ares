@@ -16186,6 +16186,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_local_verifying_model => 'Verifying SHA-256 checksum…';
 
   @override
+  String get ng_local_downloading => 'Downloading';
+
+  @override
+  String get ng_skate_start => 'Tap or press Space to skate';
+
+  @override
+  String get ng_skate_again => 'Wiped out. Tap to go again';
+
+  @override
+  String get ng_skate_semantics =>
+      'Skateboard game. Tap to jump over obstacles.';
+
+  @override
   String get ng_local_model_ready => 'Model verified on device';
 
   @override
@@ -16959,6 +16972,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ng_desktop_local_custom_models_section =>
       'Downloaded & imported models';
+
+  @override
+  String get ng_desktop_local_phone_section => 'Phone models';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return '$ram RAM';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Tools';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Basic chat only';
 
   @override
   String get ng_desktop_local_pill_recommended => 'Recommended';

@@ -16369,6 +16369,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_local_verifying_model => 'Перевірка SHA-256…';
 
   @override
+  String get ng_local_downloading => 'Завантаження';
+
+  @override
+  String get ng_skate_start => 'Торкніться або натисніть пробіл, щоб поїхати';
+
+  @override
+  String get ng_skate_again => 'Падіння. Торкніться, щоб почати знову';
+
+  @override
+  String get ng_skate_semantics =>
+      'Гра зі скейтбордом. Торкайтеся, щоб перестрибувати перешкоди.';
+
+  @override
   String get ng_local_model_ready => 'Модель перевірено на пристрої';
 
   @override
@@ -17159,6 +17172,20 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_desktop_local_custom_models_section =>
       'Завантажені та імпортовані моделі';
+
+  @override
+  String get ng_desktop_local_phone_section => 'Моделі для телефона';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ОЗП $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Інструменти';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Лише простий чат';
 
   @override
   String get ng_desktop_local_pill_recommended => 'Рекомендовано';

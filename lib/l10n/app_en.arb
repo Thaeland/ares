@@ -13186,6 +13186,10 @@
   "ng_local_retry_download": "Retry download",
   "ng_local_delete_model": "Remove model",
   "ng_local_verifying_model": "Verifying SHA-256 checksum…",
+  "ng_local_downloading": "Downloading",
+  "ng_skate_start": "Tap or press Space to skate",
+  "ng_skate_again": "Wiped out. Tap to go again",
+  "ng_skate_semantics": "Skateboard game. Tap to jump over obstacles.",
   "ng_local_model_ready": "Model verified on device",
   "ng_local_model_not_downloaded": "Not downloaded",
   "ng_local_start": "Start Local Hermes",
@@ -13658,6 +13662,17 @@
   "ng_desktop_local_catalog_section": "Model catalog",
   "ng_desktop_local_catalog_empty": "No catalog models available.",
   "ng_desktop_local_custom_models_section": "Downloaded & imported models",
+  "ng_desktop_local_phone_section": "Phone models",
+  "ng_desktop_local_phone_ram": "{ram} RAM",
+  "@ng_desktop_local_phone_ram": {
+    "placeholders": {
+      "ram": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_phone_tools": "Tools",
+  "ng_desktop_local_phone_chat": "Basic chat only",
   "ng_desktop_local_pill_recommended": "Recommended",
   "ng_desktop_local_pill_active": "Active",
   "ng_desktop_local_pill_loaded": "Loaded",
