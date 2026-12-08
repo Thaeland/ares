@@ -216,6 +216,15 @@ _withKeyboard(
       await tester.pump(const Duration(milliseconds: 300));
       expect(_row('t_1'), findsOneWidget);
     }
+    // The tap above leaves the field's OWN selection handle in the overlay,
+    // and where it lands depends on layout. Hide it so this measures whether
+    // anything else (the dock, Kanban rows) covers the field.
+    tester
+        .state<EditableTextState>(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        )
+        .hideToolbar();
+    await tester.pump();
     final reachable = field.hitTestable().evaluate().isNotEmpty;
     var typed = false;
     if (reachable) {
@@ -682,37 +691,41 @@ void main() {
   // where the composer ends up, and wherever the composer fits without them
   // it fits with them.
   for (final keyboard in [260.0, 340.0]) {
-    testWidgets('320x640 at 2.0x text with a ${keyboard.round()} px '
-        'keyboard: Kanban rows never push the composer further down', (
-      tester,
-    ) async {
-      final without = await _withKeyboard(
-        tester,
-        kanban: false,
-        scale: 2,
-        keyboard: keyboard,
-      );
-      final withRows = await _withKeyboard(
-        tester,
-        kanban: true,
-        scale: 2,
-        keyboard: keyboard,
-      );
-      final keyboardTop = 640 - keyboard;
-      expect(withRows.dock.height, lessThanOrEqualTo(keyboardTop * 0.25 + 1));
-      expect(withRows.dock.height, lessThanOrEqualTo(without.dock.height + 1));
-      expect(
-        withRows.field.bottom,
-        lessThanOrEqualTo(without.field.bottom + 0.5),
-        reason: 'the Kanban rows pushed the composer down',
-      );
-      expect(withRows.overflow, lessThanOrEqualTo(without.overflow + 0.5));
-      if (without.overflow == 0 && without.field.bottom <= keyboardTop) {
-        expect(withRows.overflow, 0);
-        expect(withRows.field.bottom, lessThanOrEqualTo(keyboardTop));
-        expect(withRows.reachable, isTrue);
-      }
-    });
+    testWidgets(
+      '320x640 at 2.0x text with a ${keyboard.round()} px '
+      'keyboard: Kanban rows never push the composer further down',
+      (tester) async {
+        final without = await _withKeyboard(
+          tester,
+          kanban: false,
+          scale: 2,
+          keyboard: keyboard,
+        );
+        final withRows = await _withKeyboard(
+          tester,
+          kanban: true,
+          scale: 2,
+          keyboard: keyboard,
+        );
+        final keyboardTop = 640 - keyboard;
+        expect(withRows.dock.height, lessThanOrEqualTo(keyboardTop * 0.25 + 1));
+        expect(
+          withRows.dock.height,
+          lessThanOrEqualTo(without.dock.height + 1),
+        );
+        expect(
+          withRows.field.bottom,
+          lessThanOrEqualTo(without.field.bottom + 0.5),
+          reason: 'the Kanban rows pushed the composer down',
+        );
+        expect(withRows.overflow, lessThanOrEqualTo(without.overflow + 0.5));
+        if (without.overflow == 0 && without.field.bottom <= keyboardTop) {
+          expect(withRows.overflow, 0);
+          expect(withRows.field.bottom, lessThanOrEqualTo(keyboardTop));
+          expect(withRows.reachable, isTrue);
+        }
+      },
+    );
   }
 
   testWidgets('a narrow chat (320 px) opens the card as the board\'s pushed '

@@ -10,13 +10,17 @@ on:
         description: 'Build the signed Automotive AAB only (no store or GitHub release)'
         type: boolean
         default: false
+      linux_only:
+        description: 'Build the Linux tarball and AppImage only (no APKs, no GitHub release)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   build:
-    if: github.event_name != 'workflow_dispatch' || !inputs.automotive_only
+    if: github.event_name != 'workflow_dispatch' || (!inputs.automotive_only && !inputs.linux_only)
     name: Build and verify APK
     runs-on: ubuntu-latest
     env:
@@ -41,7 +45,7 @@ jobs:
 
       - name: Verify release scripts and README release window
         run: |
-          python3 -m unittest scripts.test_check_readme_release_window scripts.test_publish_github_release scripts.test_native_ci_config scripts.test_verify_release_apks scripts.test_licence_evidence scripts.test_release_candidate_materials scripts.test_apk_update_guardrails scripts.test_verify_play_bundle
+          python3 -m unittest scripts.test_check_readme_release_window scripts.test_publish_github_release scripts.test_native_ci_config scripts.test_verify_release_apks scripts.test_licence_evidence scripts.test_release_candidate_materials scripts.test_apk_update_guardrails scripts.test_notification_icons scripts.test_verify_play_bundle
           python3 -m unittest discover -s tools -p test_embedded_push_materials.py
           python3 scripts/check_readme_release_window.py
 
@@ -85,7 +89,7 @@ jobs:
       - name: Verify release identity and upgrade versionCode
         env:
           MINIMUM_INSTALLED_VERSION_CODE: '2127'
-          REQUIRED_BASE_VERSION_CODE: '5006'
+          REQUIRED_BASE_VERSION_CODE: '6010'
         run: |
           python3 - <<'PY'
           import os
@@ -322,6 +326,97 @@ jobs:
             --tag "$GITHUB_REF_NAME" \
             --target "$GITHUB_SHA" \
             --assets-dir build/app/outputs/flutter-apk
+
+  linux:
+    name: Build Linux x86_64 tarball and AppImage
+    needs: build
+    # Tags: only after the APK job (tests included) succeeds. linux_only
+    # dispatches skip the APK job and never publish (no tag).
+    if: >-
+      always() &&
+      (github.event_name != 'workflow_dispatch' || !inputs.automotive_only) &&
+      (needs.build.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && inputs.linux_only))
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      # Pinned AppImage tooling (appimagetool 1.9.1, type2-runtime 20251108).
+      APPIMAGETOOL_SHA256: 'ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0'
+      APPIMAGE_RUNTIME_SHA256: '2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          # The runner image preinstalls libunwind-14-dev, which conflicts with
+          # the libunwind-dev that libgstreamer1.0-dev depends on.
+          sudo apt-get remove -y libunwind-14-dev || true
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build \
+            pkg-config libunwind-dev libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev libx11-dev desktop-file-utils file
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+
+      - name: Build the release bundle
+        run: |
+          flutter config --enable-linux-desktop
+          flutter pub get --enforce-lockfile
+          flutter build linux --release --no-pub
+
+      - name: Package tarball and AppImage
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+)\+.*/\1/p' pubspec.yaml)
+          bundle=build/linux/x64/release/bundle
+          test -x "$bundle/ares"
+          ldd "$bundle/ares" | { ! grep 'not found'; }
+          mkdir -p dist
+          tar -C "$bundle" -czf "dist/ares-$version-linux-x86_64.tar.gz" .
+
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/runtime-x86_64" \
+            https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          printf '%s  %s\n' "$APPIMAGETOOL_SHA256" "$RUNNER_TEMP/appimagetool" \
+            "$APPIMAGE_RUNTIME_SHA256" "$RUNNER_TEMP/runtime-x86_64" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/appimagetool"
+
+          appdir="$RUNNER_TEMP/Ares.AppDir"
+          mkdir -p "$appdir/usr/lib/ares"
+          cp -a "$bundle/." "$appdir/usr/lib/ares/"
+          cp linux/packaging/com.hermesagent.ares.desktop "$appdir/"
+          cp assets/icon/icon.png "$appdir/com.hermesagent.ares.png"
+          ln -s com.hermesagent.ares.png "$appdir/.DirIcon"
+          printf '%s\n' '#!/bin/sh' 'HERE="$(dirname "$(readlink -f "$0")")"' \
+            'exec "$HERE/usr/lib/ares/ares" "$@"' > "$appdir/AppRun"
+          chmod +x "$appdir/AppRun"
+          desktop-file-validate "$appdir/com.hermesagent.ares.desktop"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/appimagetool" \
+            --no-appstream --runtime-file "$RUNNER_TEMP/runtime-x86_64" \
+            "$appdir" "dist/Ares-$version-x86_64.AppImage"
+
+          file "dist/Ares-$version-x86_64.AppImage" | grep -q 'ELF 64-bit'
+          (cd dist && sha256sum ./* > "SHA256SUMS-linux")
+          cat dist/SHA256SUMS-linux
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ares-linux-x86_64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach Linux builds to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY"
 
   automotive:
     name: Build and verify Automotive AAB (no publishing)

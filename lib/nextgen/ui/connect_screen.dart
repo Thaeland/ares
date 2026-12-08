@@ -11,15 +11,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/gateway_headers.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/lan_discovery_service.dart';
-import '../../core/widgets/setup_interface_choice.dart';
+import '../../core/services/local_runtime_platform.dart';
+import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'brand.dart' show NgSetupBrandHeader;
 import 'certificate_picker.dart';
+import 'cloud_providers_page.dart';
+import 'local_runtime_screen.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
 
@@ -34,11 +38,12 @@ class NgConnectScreen extends StatefulWidget {
     this.fleetEnrollment = false,
     this.firstRun = true,
     this.onCancel,
-    this.onUseClassic,
+    this.localRuntime,
   });
 
   final ConnectionManager connManager;
   final ValueChanged<SavedConnection> onConnected;
+  final LocalRuntimeController? localRuntime;
 
   /// A saved connection to sign in to again (address pre-filled).
   final SavedConnection? existing;
@@ -49,9 +54,6 @@ class NgConnectScreen extends StatefulWidget {
   final bool fleetEnrollment;
   final bool firstRun;
   final VoidCallback? onCancel;
-
-  /// Leaves NextGen for the classic interface (first run only).
-  final VoidCallback? onUseClassic;
 
   @override
   State<NgConnectScreen> createState() => _NgConnectScreenState();
@@ -92,6 +94,10 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
   void initState() {
     super.initState();
     _certificate.addListener(_onCertificate);
+    final localCtrl = widget.localRuntime ?? LocalRuntimeController.instance;
+    if (isLocalRuntimeBuild || widget.localRuntime != null) {
+      unawaited(localCtrl.refresh());
+    }
     final existing = widget.existing;
     if (widget.initialAddress != null) {
       _address.text = widget.initialAddress.toString();
@@ -460,6 +466,107 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
     }
   }
 
+  void _showAppearance() {
+    final prefs = widget.connManager.prefs;
+    showNgSheet<void>(
+      context,
+      builder: (sheetContext) => ListenableBuilder(
+        listenable: NextGenLook.instance,
+        builder: (sheetContext, _) {
+          final c = NgColors.of(sheetContext);
+          final look = NextGenLook.instance;
+          final brightness = Theme.of(sheetContext).brightness;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ngL.ng_appearance,
+                    style: NgType.title.copyWith(color: c.text),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    ngL.ng_theme,
+                    style: NgType.label.copyWith(color: c.text2),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<ThemeMode>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        label: Text(ngL.ng_system),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        label: Text(ngL.ng_light),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        label: Text(ngL.ng_dark),
+                      ),
+                    ],
+                    selected: {look.themeMode},
+                    onSelectionChanged: (m) =>
+                        NextGenPreferences.setThemeMode(prefs, m.single),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    ngL.ng_accent,
+                    style: NgType.label.copyWith(color: c.text2),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final a in NgAccent.values)
+                        Semantics(
+                          selected: a == look.accent,
+                          child: IconButton(
+                            tooltip: a.name,
+                            onPressed: () =>
+                                NextGenPreferences.setAccent(prefs, a),
+                            icon: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: ngAccentSwatch(a, brightness),
+                              child: a == look.accent
+                                  ? Icon(
+                                      Icons.check,
+                                      size: 18,
+                                      color: c.onAccent,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(ngL.ng_pure_black),
+                    value: look.pureBlack,
+                    onChanged: (v) => NextGenPreferences.setPureBlack(prefs, v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(ngL.ng_glow),
+                    value: look.glow,
+                    onChanged: (v) => NextGenPreferences.setGlow(prefs, v),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
@@ -492,6 +599,15 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
                   icon: const Icon(Icons.close),
                   onPressed: widget.onCancel,
                 ),
+          actions: [
+            if (widget.firstRun && !_signInStep)
+              IconButton(
+                key: const Key('connect-appearance-button'),
+                tooltip: context.l10n.appearance,
+                icon: const Icon(Icons.palette_outlined),
+                onPressed: _showAppearance,
+              ),
+          ],
         ),
         body: NgGlow(
           child: SafeArea(
@@ -534,17 +650,7 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
           textAlign: widget.firstRun ? TextAlign.center : null,
           style: NgType.body.copyWith(color: c.text2),
         ),
-        if (widget.onUseClassic != null) ...[
-          const SizedBox(height: 20),
-          SetupInterfaceChoice(
-            nextGen: true,
-            onSelected: (nextGen) {
-              if (!nextGen) widget.onUseClassic!();
-            },
-          ),
-          const SizedBox(height: 24),
-        ] else
-          const SizedBox(height: 28),
+        const SizedBox(height: 28),
         NgField(
           controller: _address,
           label: ngL.ng_dashboard_address,
@@ -655,7 +761,63 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
                   _signInError = null;
                 }),
         ),
+        if (widget.existing == null) _localDeviceOption(c),
       ],
+    );
+  }
+
+  Widget _localDeviceOption(NgColors c) {
+    final localCtrl = widget.localRuntime ?? LocalRuntimeController.instance;
+    return ListenableBuilder(
+      listenable: localCtrl,
+      builder: (context, _) {
+        if (!localCtrl.isSupported) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: NgCard(
+            child: NgRow(
+              key: const ValueKey('ng-connect-run-local'),
+              icon: Icons.phone_android_rounded,
+              title: ngL.ng_local_run_on_device,
+              subtitle: localCtrl.capabilities.basicChatTextOnly
+                  ? ngL.ng_local_run_on_device_subtitle
+                  : ngL.ng_local_full_subtitle,
+              trailing: localCtrl.capabilities.basicChatTextOnly
+                  ? NgPill(
+                      ngL.ng_local_experimental_badge,
+                      tone: NgTone.warning,
+                    )
+                  : NgPill(ngL.ng_local_badge_on_device, tone: NgTone.accent),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => NgLocalRuntimeScreen(
+                      connManager: widget.connManager,
+                      controller: localCtrl,
+                      // The account is saved; offer the optional cloud
+                      // provider step before entering the app.
+                      onConnected: (saved) {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (stepContext) =>
+                                NgCloudProviderOnboardingStep(
+                                  connection: saved,
+                                  onDone: () {
+                                    Navigator.of(stepContext).pop();
+                                    widget.onConnected(saved);
+                                  },
+                                ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 

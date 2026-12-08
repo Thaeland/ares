@@ -22,7 +22,7 @@ import 'workspace_discovery_view.dart';
 import '../theme/hermes_theme.dart';
 import 'adopt_project_folder_sheet.dart';
 import 'hermes_components.dart';
-import 'hermes_shell.dart';
+import 'pane_visibility.dart';
 import 'space_migration_preview.dart';
 
 import 'package:hermes_android/core/l10n/l10n.dart';

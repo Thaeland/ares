@@ -3242,6 +3242,81 @@ class AppLocalizationsJa extends AppLocalizations {
   String get client_certificate_mtls => 'クライアント証明書（mTLS）';
 
   @override
+  String get tailnet_title => '組み込み Tailscale';
+
+  @override
+  String get tailnet_subtitle =>
+      '保存済みのこの Hermes ホストとポートのみをアプリ内ノード経由でルーティングします。Android VPN は使用しません。';
+
+  @override
+  String get tailnet_enable => 'この接続に組み込み Tailscale を使用する';
+
+  @override
+  String get tailnet_unavailable =>
+      'このビルドにはネイティブ Tailscale サポートが含まれていません。接続設定は変更されません。';
+
+  @override
+  String get tailnet_auth_key => 'Tailscale 認証キー';
+
+  @override
+  String get tailnet_auth_key_hint => '初回登録時に必要（成功後に消去されます）';
+
+  @override
+  String get tailnet_auth_key_masked => '安全に保存された認証キー: ';
+
+  @override
+  String get tailnet_control_url => 'コントロール URL（任意、Headscale 用）';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'Tailnet ホスト名';
+
+  @override
+  String get tailnet_ephemeral => 'エフェメラルノード';
+
+  @override
+  String get tailnet_ephemeral_hint => 'オフラインになったらこのノードを自動的に削除します。';
+
+  @override
+  String get tailnet_status => 'ノード状態';
+
+  @override
+  String get tailnet_retry => '起動を再試行';
+
+  @override
+  String get tailnet_forget => 'ノードを削除';
+
+  @override
+  String get tailnet_forget_title => 'この Tailscale ノードを削除しますか？';
+
+  @override
+  String get tailnet_forget_body =>
+      'Ares はノードからログアウトしてプロキシを閉じ、この接続での利用を無効化し、保存済みの認証キーを消去します。ログアウト完了後は再利用可能なノード状態を復元できません。';
+
+  @override
+  String get tailnet_forget_confirm => 'ノードを削除';
+
+  @override
+  String get tailnet_cancel => 'キャンセル';
+
+  @override
+  String get tailnet_acl_guidance =>
+      'この端末に限定したタグ付きの再利用可能な認証キーを使用してください。tailnet ACL では、このノードが Hermes のホストとポートのみに到達できるよう許可してください。外部 URL、ブラウザーサインイン、WebRTC、ラジオはルーティングされません。';
+
+  @override
+  String get tailnet_validation =>
+      'ホスト名、コントロール URL、tskey- 認証キーを確認してください。コントロール URL に資格情報・クエリ・フラグメントを含めることはできません。';
+
+  @override
+  String get tailnet_save_first => '組み込み Tailscale を設定する前にこの接続を保存してください。';
+
+  @override
+  String get tailnet_operation_failed =>
+      'Tailscale 設定を変更できませんでした。直接ネットワークへのフォールバックは有効化されていません。';
+
+  @override
   String get client_certificate_mtls_description =>
       'HTTPSプロキシが相互TLSを要求する場合に証明書を提示します。';
 
@@ -3634,6 +3709,48 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get provider_oauth_intro =>
       '外部ブラウザーでプロバイダーにログインします。トークンはHermesホストにのみ保存され、この端末には保存されません。ログインしても、このアプリのチャットモデルは選択されません。';
+
+  @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'ブラウザで $provider を認証してください。Ares が自動的に開かない場合は、完全なリダイレクト URL または認証コードをコピーして下に貼り付けてください。';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      '認証後、Anthropic に表示される完全なコード（# とその後のすべての文字を含む）をコピーして下に貼り付けてください。';
+
+  @override
+  String get provider_oauth_paste_label => 'リダイレクト URL または認証コード';
+
+  @override
+  String get provider_oauth_submit_code => 'サインインを完了';
+
+  @override
+  String get provider_oauth_connected => '接続しました。モデル一覧を更新しました。';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      '接続しましたが、モデル一覧を更新できませんでした。再試行してください。';
+
+  @override
+  String get provider_oauth_code_required =>
+      '最初にリダイレクト URL または認証コードを貼り付けてください。';
+
+  @override
+  String get provider_oauth_done => '完了';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'このプロバイダーにはコンピューター上の CLI が必要です: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen の旧 CLI OAuth ログインは廃止されました。このスマートフォンでは、クラウドプロバイダー → API キーで Qwen API キーを追加してから Qwen モデルを選択してください。';
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'このカードにはコンピューター上の Claude Code CLI が必要です。そのコンピューターで claude setup-token を実行して認証情報を作成してください。スマートフォンのブラウザでサインインするには、代わりに Anthropic Account を使用してください。';
 
   @override
   String get provider_oauth_defaults_notice =>
@@ -5190,6 +5307,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_thinking_2 => '思考';
+
+  @override
+  String get ng_wheel_providers_hint => 'Swipe sideways · Tap a provider';
+
+  @override
+  String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_wheel_model_picker => 'Wheel model picker';
+
+  @override
+  String get ng_wheel_model_picker_summary =>
+      'Spin through connected providers and their models. Turn off for the classic list.';
 
   @override
   String get ng_search_models => 'モデルを検索';
@@ -15281,6 +15411,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_501_popup => 'アップデートのたびに、変更点が表示されるようになりました。';
 
   @override
+  String get whats_new_510_nextgen =>
+      'Ares はすべての環境で NextGen インターフェースを使うようになりました。クラシックモードは削除されました。';
+
+  @override
+  String get whats_new_510_picker =>
+      '新しいモデル選択ホイール：プロバイダーまで回してタップし、モデルを選びます。戻るとプロバイダー一覧に戻ります。';
+
+  @override
+  String get whats_new_510_slider =>
+      '思考レベルのスライダーが高くなり、レベルが上がるほど速く流れるアニメーションの星空が加わりました。';
+
+  @override
+  String get whats_new_510_notifications =>
+      '通知設定を 1 ページにまとめました。Android では Hermes Mobile コネクタ経由でサーバーからのプッシュ通知を受け取れます。';
+
+  @override
+  String get whats_new_510_phone_use =>
+      'スマートフォン操作：許可すると、Hermes が画面の読み取り、タップや文字入力、カレンダーや連絡先の確認、メッセージの下書き作成を行えます。重要な操作には毎回承認を求めます。';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      'スマートフォン操作：許可すると、Hermes がカレンダーや連絡先の確認、位置情報の利用、リンクやアプリの起動、メッセージや通話の下書き作成を行えます。重要な操作には毎回承認を求めます。';
+
+  @override
   String get whats_new_506_play_packaging =>
       'Play のスマートフォン版では Android Auto のサポートを削除しました。';
 
@@ -15375,4 +15529,718 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get server_profile_saved_connections => '保存済みの接続';
+
+  @override
+  String get ng_local_title => 'ローカル Hermes';
+
+  @override
+  String get ng_local_run_on_device => 'この端末で Hermes を実行';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      '端末内モデルによる実験的なオフライン基本チャット。クラウドへのフォールバックなし。';
+
+  @override
+  String get ng_local_experimental_badge => '実験的 · 基本チャット';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'ツールや思考モードなしの実験的なローカルテキストチャットです。フォアグラウンド実行のみで、クラウドやリモートモデルにはフォールバックしません。';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'この実験ビルドは固定された単一モデルのみ対応します（カタログ・検索なし）。Hugging Face へのサインインは不要です。';
+
+  @override
+  String get ng_local_runtime_section => 'ランタイムと来歴';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes フォーク';
+
+  @override
+  String get ng_local_upstream_base => '上流ベース';
+
+  @override
+  String get ng_local_context_window => 'コンテキスト長';
+
+  @override
+  String get ng_local_model_section => '固定モデル';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'ダウンロードは約639 MBですが、推論にはより多くの RAM（通常約1.5〜1.8 GiB）が必要です。';
+
+  @override
+  String get ng_local_device_preflight => '端末チェック';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return 'RAM 空き $available / 合計 $total';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '空き容量 $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient => 'モデルのダウンロードと検証に十分な空き容量がありません。';
+
+  @override
+  String get ng_local_memory_low =>
+      'メモリが少ないため、推論が遅くなるか Android によりアンロードされる場合があります。';
+
+  @override
+  String get ng_local_download_model => 'モデルをダウンロード (~639 MB)';
+
+  @override
+  String get ng_local_start_without_model => 'Start without a local model';
+
+  @override
+  String get ng_connector_pair => 'Pair this phone';
+
+  @override
+  String get ng_connector_unpair => 'Unpair';
+
+  @override
+  String get ng_connector_pairing => 'Pairing…';
+
+  @override
+  String get ng_connector_relay_missing => 'Relay offline';
+
+  @override
+  String ng_connector_relay_missing_hint(String command) {
+    return 'The Ares push relay is not running on the server. Install it with $command';
+  }
+
+  @override
+  String ng_connector_this_phone(int received, int shown) {
+    return 'This phone receives server push. $received received, $shown shown.';
+  }
+
+  @override
+  String get ng_notify_section_device => 'On this device';
+
+  @override
+  String get ng_notify_section_server => 'Server push';
+
+  @override
+  String get ng_connector_title => 'Hermes Mobile connector';
+
+  @override
+  String get ng_connector_hint =>
+      'Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.';
+
+  @override
+  String get ng_connector_checking => 'Checking';
+
+  @override
+  String get ng_connector_paired => 'Paired';
+
+  @override
+  String get ng_connector_not_paired => 'Not paired';
+
+  @override
+  String get ng_connector_not_paired_hint =>
+      'Pair this phone to get notifications from the server, even when Ares is closed.';
+
+  @override
+  String get ng_connector_missing => 'Not installed';
+
+  @override
+  String get ng_connector_unavailable => 'Unavailable';
+
+  @override
+  String get ng_connector_plugin_page => 'Plugin page';
+
+  @override
+  String get ng_connector_announcement => 'Announcement';
+
+  @override
+  String get ng_connector_refresh => 'Refresh';
+
+  @override
+  String ng_connector_relay(String relay, String source) {
+    return 'Relay $relay ($source)';
+  }
+
+  @override
+  String ng_connector_missing_hint(String command) {
+    return 'Install it on the server: $command';
+  }
+
+  @override
+  String ng_local_download_offline(String size) {
+    return 'Download for offline use ~$size';
+  }
+
+  @override
+  String get ng_local_no_model_installed => 'No on-device model installed';
+
+  @override
+  String get ng_local_import_model => 'Import GGUF';
+
+  @override
+  String get ng_local_load_model => 'Load on-device model';
+
+  @override
+  String get ng_local_resume_download => 'ダウンロードを再開';
+
+  @override
+  String get ng_local_pause_download => '一時停止';
+
+  @override
+  String get ng_local_cancel_download => 'キャンセル';
+
+  @override
+  String get ng_local_retry_download => '再試行';
+
+  @override
+  String get ng_local_delete_model => 'モデルを削除';
+
+  @override
+  String get ng_local_verifying_model => 'SHA-256 チェックサムを検証中…';
+
+  @override
+  String get ng_local_model_ready => '端末上でモデル検証済み';
+
+  @override
+  String get ng_local_model_not_downloaded => '未ダウンロード';
+
+  @override
+  String get ng_local_start => 'ローカル Hermes を起動';
+
+  @override
+  String get ng_local_stop => 'ローカル Hermes を停止';
+
+  @override
+  String get ng_local_use_this_device => 'この端末を使用';
+
+  @override
+  String get ng_local_starting => 'ローカル Hermes を起動中…';
+
+  @override
+  String get ng_local_stopping => '停止中…';
+
+  @override
+  String get ng_local_running_status => '端末内で実行中（プライベート・ループバック）';
+
+  @override
+  String get ng_local_stopped_status => '停止中';
+
+  @override
+  String get ng_local_device_account_label => 'この端末 (ローカル Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback => '端末内（プライベート・ループバック）';
+
+  @override
+  String get ng_local_resuming_title => 'ローカル Hermes を起動中';
+
+  @override
+  String get ng_local_resuming_body =>
+      '端末内ランタイムと検証済みモデルの準備を待っています。クラウドへのフォールバックは行いません。';
+
+  @override
+  String get ng_local_open_setup => 'ローカル Hermes 設定を開く';
+
+  @override
+  String get ng_local_switch_gateway => 'ゲートウェイを切り替え';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'このビルドまたは端末ではローカル Hermes を利用できません。';
+
+  @override
+  String get ng_local_badge_on_device => '端末上';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'このスマホで Hermes を実行します。端末上のモデルでオフラインでチャットするか、ツールを使うためにクラウドプロバイダーを接続します。';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes はツール付きでこの端末上で動作します。端末上のモデルはテキストのみで、Ares を開いている間だけ動作します。クラウドモデルはツールを使え、バックグラウンドでも作業を続けられます。';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes はこの端末で動作しています。';
+
+  @override
+  String get ng_local_greeting_provider_required =>
+      'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'このチャットは端末上のモデルを使用します：テキストのみ、ツールなし、Ares を開いている間だけ動作します。ツールを使うにはクラウドモデルを選んでください。';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model はここでツールを使えます：$toolsets。';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model はここで有効なツールがないため、テキストのみで回答します。';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens トークン';
+  }
+
+  @override
+  String get ng_model_badge_on_device => '端末上 · テキストのみ · フォアグラウンドのみ';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'ツール：$toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'ツールなし';
+
+  @override
+  String get ng_cloud_providers => 'クラウドプロバイダー';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'この端末の Hermes 用の API キーとプロバイダーのサインイン';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'キーを追加するかサインインすると、この端末の Hermes がクラウドモデルを使えるようになります。入力内容はこの端末の Hermes に直接送られ、Ares はコピーを保持しません。';
+
+  @override
+  String get ng_cloud_api_keys => 'API キー';
+
+  @override
+  String get ng_cloud_key_saved => '保存済み';
+
+  @override
+  String get ng_cloud_key_not_set => '未設定';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return '$provider の API キー';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API キー';
+
+  @override
+  String get ng_cloud_key_save => '確認して保存';
+
+  @override
+  String get ng_cloud_key_remove => 'キーを削除';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return '$provider のキーを保存しました';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return '$provider のキーを削除しました';
+  }
+
+  @override
+  String get ng_cloud_key_rejected => 'そのキーは拒否されました。確認してもう一度お試しください。';
+
+  @override
+  String get ng_cloud_key_save_failed => 'キーを保存できませんでした。何も変更されていません。';
+
+  @override
+  String get ng_cloud_keys_unavailable => 'この端末の Hermes からプロバイダーキーを読み込めませんでした。';
+
+  @override
+  String get ng_cloud_no_keys => 'この Hermes にはプロバイダーキーがありません。';
+
+  @override
+  String get ng_cloud_more => 'その他';
+
+  @override
+  String get ng_cloud_default_model => 'デフォルトモデル';
+
+  @override
+  String get ng_cloud_default_model_subtitle => '新しいチャットで使うモデルを選択（ローカルまたはクラウド）';
+
+  @override
+  String get ng_onboarding_cloud_title => 'クラウドプロバイダーを接続（任意）';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      '端末上のモデルはオフラインでテキストのみのチャットです。クラウドプロバイダーを接続すると、Hermes がツールを使い、バックグラウンドで作業を続けられます。後で 設定 → ローカル Hermes からも設定できます。';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'クラウドプロバイダーを接続';
+
+  @override
+  String get ng_onboarding_cloud_skip => '今はスキップ';
+
+  @override
+  String get ng_local_background_title => 'クラウドモデルでバックグラウンド作業を続ける';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'Ares を離れた後も、クラウドモデルのチャットは通知付きで動作し続けます。端末上のモデルは Ares を開いている間だけ動作します。';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'バックグラウンドで作業を続けるには Ares の通知を許可してください。';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'このビルドはまだ Hermes をバックグラウンドで動かせません。';
+
+  @override
+  String get ng_local_background_failed => 'バックグラウンド動作を変更できませんでした。もう一度お試しください。';
+
+  @override
+  String get ng_phone_use_title => 'スマートフォン操作';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Hermes（端末内またはリモートサーバー）がこの端末を操作できるようにします';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'スマートフォン操作 ユーザー補助 画面 タップ 入力 カレンダー 連絡先 リモートサーバー';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'スマートフォン操作はこの端末またはこの Ares ビルドでは利用できません。';
+
+  @override
+  String get ng_phone_use_save_failed => 'スマートフォン操作の設定を保存できませんでした。';
+
+  @override
+  String get ng_phone_use_intro_heading => 'Hermes にこの端末の操作を許可する';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes は画面の読み取り、タップや文字入力のほか、カレンダー、連絡先、SMS・通話の下書き、アラーム、位置情報、通知、クリップボードを利用できます。この設定がオンの間、許可したカテゴリに限って動作し、状態を変更する前には必ず確認します。パスワードの読み取り・入力や Ares 自身の操作は行いません。';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes はカレンダーや連絡先の確認、位置情報の取得、リンクやアプリの起動、メッセージ・通話の下書き作成、クリップボードの利用を行えます。この設定がオンの間、許可したカテゴリに限って動作し、状態を変更する前には必ず確認します。';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      '端末内の Hermes：そのまま動作し、追加のインストールは不要です。client-toolsets パッチと ares_phone プラグインが含まれています。\nリモート Hermes サーバー：サーバー側に client-toolsets パッチと ares_phone プラグインが必要です。';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'リモート Hermes サーバー：サーバー側に client-toolsets パッチと ares_phone プラグインが必要です。';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'リモート Hermes サーバーでスマートフォン操作を設定する方法';
+
+  @override
+  String get ng_phone_use_master_on => 'オン。新しいチャットで以下のカテゴリを使用できます。';
+
+  @override
+  String get ng_phone_use_master_off => 'オフ。Hermes はこの端末を操作できません。';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Android アクセス';
+
+  @override
+  String get ng_phone_use_section_permissions => '権限';
+
+  @override
+  String get ng_phone_use_reset_disclosures => '同意をリセット';
+
+  @override
+  String get ng_phone_use_section_categories => 'Hermes に許可する操作';
+
+  @override
+  String get ng_phone_use_section_activity => 'アクティビティ';
+
+  @override
+  String get ng_phone_use_clear_activity => 'クリア';
+
+  @override
+  String get ng_phone_use_no_activity => '操作履歴はまだありません。';
+
+  @override
+  String get ng_phone_use_allow_without_asking => '確認なしで許可';
+
+  @override
+  String get ng_phone_use_access_open => '開く';
+
+  @override
+  String get ng_phone_use_status_on => 'オン';
+
+  @override
+  String get ng_phone_use_status_granted => '許可済み';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'ユーザー補助サービス';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      '画面の読み取りと操作に必要です。「Ares phone use」をオンにしてください。';
+
+  @override
+  String get ng_phone_use_access_notifications_title => '通知へのアクセス';
+
+  @override
+  String get ng_phone_use_access_notifications_fix => '任意：通知の読み取りにのみ必要です。';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'カレンダーの権限';
+
+  @override
+  String get ng_phone_use_access_calendar_fix => '任意：予定の読み取りに必要です。';
+
+  @override
+  String get ng_phone_use_access_contacts_title => '連絡先の権限';
+
+  @override
+  String get ng_phone_use_access_contacts_fix => '任意：連絡先の検索に必要です。';
+
+  @override
+  String get ng_phone_use_access_location_title => '位置情報の権限';
+
+  @override
+  String get ng_phone_use_access_location_fix => '任意：位置情報の取得に必要です。';
+
+  @override
+  String get ng_phone_use_location_precise => '正確';
+
+  @override
+  String get ng_phone_use_location_approximate => 'おおよそ';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => '画面の読み取り';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      '画面内容とスクリーンショット（ユーザー補助サービスが必要）';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => '画面の操作';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'タップ、文字入力、スワイプ、スクロール、戻る／ホーム';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'アプリとリンクを開く';
+
+  @override
+  String get ng_phone_use_cat_apps_desc => 'アプリ名での起動、Web リンクを開く';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios => 'URL スキームでのアプリ起動、Web リンクを開く';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'カレンダー';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc => '予定の読み取り（新規作成はカレンダー画面を開いて保存）';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => '連絡先';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc => '名前・電話番号・メールアドレスの検索';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'SMS と通話の下書き';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      '下書きやダイヤル画面を開きます（送信・発信はご自身で行います）';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'アラームとタイマー';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc => 'アラームまたはタイマーを設定して時計アプリを開きます';
+
+  @override
+  String get ng_phone_use_cat_location_title => '位置情報';
+
+  @override
+  String get ng_phone_use_cat_location_desc => '最後に確認された位置情報（GPS はオンにしません）';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      '使用中の1回限りの位置取得（バックグラウンド追跡なし）';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => '通知';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc => '現在の通知を読み取る（通知アクセスが必要）';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'クリップボード';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'テキストの読み取りとコピー';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title => 'ユーザー補助アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'Hermes に画面の読み取りや操作を依頼すると、Ares は Android のユーザー補助機能を使用して、画面上のテキスト、操作可能な要素、表示中のアプリ名、および（要求時に）スクリーンショットを読み取り、タップ・入力・スワイプ・スクロール・ナビゲーションを代行します。パスワード欄と Ares 自身の画面は常にブロックされます。';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title => '通知アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'Hermes に通知の確認を依頼すると、Ares は現在表示されている通知を読み取ります。通知がバックグラウンドで蓄積・収集されることはありません。';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title => 'カレンダーアクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'Hermes に予定の確認を依頼すると、Ares は端末のカレンダーから予定を読み取ります（読み取り専用。予定の作成はカレンダーアプリを開いてご自身で保存します）。';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title => '連絡先アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'Hermes に連絡先の検索を依頼すると、Ares は端末内の連絡先の名前・電話番号・メールアドレスを検索します。';
+
+  @override
+  String get ng_phone_use_disclosure_location_title => '位置情報アクセスに関する開示';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'Hermes に現在地を尋ねると、Ares は端末の最後に確認された位置情報を読み取ります（継続的な GPS 追跡はオンにしません）。';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'Hermes に現在地を尋ねると、Ares はアプリの使用中に1回限りの位置情報取得を行います（継続的またはバックグラウンドでの追跡は行いません）。';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'データの利用方法：スマートフォン操作と該当カテゴリがオンのときに、依頼を実行するために必要な場合のみアクセスされます。データは接続先の Hermes サーバーのみに送信され（または端末内のローカル Hermes で処理され）、Ares が第三者へ共有することはありません。';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => '今はしない';
+
+  @override
+  String get ng_phone_use_disclosure_agree => '同意して続行';
+
+  @override
+  String get ng_phone_use_remote_guide_title => 'リモートサーバーの設定';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'GitHub で開く';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error => 'ブラウザーを開けませんでした。';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error => '設定ガイドを読み込めませんでした。';
+
+  @override
+  String get ng_phone_use_approval_title => 'この端末操作を許可しますか？';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return '要素 $elementId をタップ';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return '要素 $elementId を長押し';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return '($x, $y) をタップ';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return '($x, $y) を長押し';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count文字を入力：「$text」',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return '($x1, $y1) から ($x2, $y2) へスワイプ';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return '$direction へスクロール';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return '$action を押す';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'アプリ「$app」を開く';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return '$url を開く';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return '「$title」でカレンダーを開く（保存はご自身で行います）';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return '$recipient 宛ての SMS 下書きを開く（送信はご自身で行います）';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return '$number でダイヤル画面を開く（発信はご自身で行います）';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return '$seconds秒のタイマーを開始';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'アラームを表示';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return '$time にアラームを設定';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count文字をクリップボードにコピー',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return '$tool を実行';
+  }
 }

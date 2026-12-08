@@ -18,6 +18,8 @@ import 'projects_gateway_client.dart';
 import 'remote_workspace.dart';
 import 'server_profile_switcher.dart';
 import 'voice_live_mode.dart';
+import 'tailnet_runtime.dart';
+import 'tls_client_factory.dart';
 import 'ws_client.dart';
 import 'system_sleep_gate.dart';
 
@@ -80,6 +82,7 @@ class DesktopGatewayClient implements SlashCommandGateway, ComposerSessionRpc {
   final String? _gatewayProfile;
   final ClientCertificateConfig? _clientCertificate;
   final Map<String, String> _customHeaders;
+  final TlsClientFactory _tlsClientFactory;
   WsClient? _ws;
   bool get sessionAuthority => _ws?.sessionAuthority == true;
   bool get isSocketConnected => !_closed && _ws?.isConnected == true;
@@ -175,6 +178,7 @@ class DesktopGatewayClient implements SlashCommandGateway, ComposerSessionRpc {
     this._gatewayProfile,
     this._clientCertificate,
     this._customHeaders = const <String, String>{},
+    this._tlsClientFactory = const TlsClientFactory(),
   }) {
     workspace = RemoteWorkspaceOwner(
       connectionId: _connectionId,
@@ -338,6 +342,7 @@ class DesktopGatewayClient implements SlashCommandGateway, ComposerSessionRpc {
     final baseUrl = normalizedGatewayBaseUrl(connection);
     final baseUri = Uri.parse(baseUrl);
     final pathPrefix = baseUri.path == '/' ? '' : baseUri.path;
+    final tlsClientFactory = TailnetRuntime.factoryForConnection(connection);
     return DesktopGatewayClient._(
       connectionId: connection.id,
       baseUrl: baseUrl,
@@ -355,10 +360,12 @@ class DesktopGatewayClient implements SlashCommandGateway, ComposerSessionRpc {
         clientCertificate: connection.clientCertificate,
         deploymentToken: connection.deploymentToken,
         customHeaders: connection.customHeaders,
+        tlsClientFactory: tlsClientFactory,
       ),
       gatewayProfile: connection.gatewayProfile,
       clientCertificate: connection.clientCertificate,
       customHeaders: connection.customHeaders,
+      tlsClientFactory: tlsClientFactory,
     );
   }
 
@@ -1034,6 +1041,7 @@ class DesktopGatewayClient implements SlashCommandGateway, ComposerSessionRpc {
           profile: _gatewayProfile,
           clientCertificate: _clientCertificate,
           customHeaders: _customHeaders,
+          tlsClientFactory: _tlsClientFactory,
         )
       : WsClient(
           _baseUrl,
@@ -1042,6 +1050,7 @@ class DesktopGatewayClient implements SlashCommandGateway, ComposerSessionRpc {
           profile: _gatewayProfile,
           clientCertificate: _clientCertificate,
           customHeaders: _customHeaders,
+          tlsClientFactory: _tlsClientFactory,
         );
 
   /// Creates the source-only recovery-v2 registry without changing any legacy

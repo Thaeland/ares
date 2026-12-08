@@ -32,8 +32,9 @@ bool isValidServerProfileName(String name) {
 /// chat, and management calls through profile-scoped Dashboard/WS contracts.
 /// Legacy API-server connections (port 8642) do not support `?profile=` on
 /// `/api/sessions` or `/api/profiles` discovery and must stay unscoped.
+/// The experimental local runtime likewise has one fixed, zero-tool profile.
 bool supportsServerProfileSwitching(SavedConnection connection) =>
-    connection.singleLogin;
+    connection.singleLogin && !connection.isLocalDevice;
 
 /// Storage namespace scoped to a saved connection AND its selected server
 /// profile.

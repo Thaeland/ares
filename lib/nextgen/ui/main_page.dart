@@ -1,4 +1,5 @@
 // The NextGen main screen: the sidebar drawer beside one open chat.
+import '../../core/services/connector_push.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
@@ -805,6 +806,19 @@ class _NgMainPageState extends State<_NgMainContent>
         label,
         'skipped',
         detail: 'the turn was stopped',
+      );
+      return;
+    }
+    if (ConnectorPush.instance.state.value.deliversRepliesFor(
+      chat.gateway.connection.id,
+    )) {
+      // hermes-mobile-app-connector pushes this reply from the server, even
+      // when this socket is asleep; one notification, not two.
+      TurnNotificationService.recordAttempt(
+        'reply',
+        label,
+        'skipped',
+        detail: 'server push delivers replies',
       );
       return;
     }

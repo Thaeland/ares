@@ -483,6 +483,9 @@ ThemeData nextGenTheme(
     splashFactory: InkSparkle.splashFactory,
     appBarTheme: AppBarTheme(
       backgroundColor: c.background,
+      // Without this, an AppBar with a transparent background (ConnectScreen)
+      // is estimated as dark and forces white status-bar icons in light mode.
+      systemOverlayStyle: material.appBarTheme.systemOverlayStyle,
       surfaceTintColor: Colors.transparent,
       foregroundColor: c.text,
       elevation: 0,

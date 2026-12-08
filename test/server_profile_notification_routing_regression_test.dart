@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/notification_approval_authority.dart';
@@ -117,7 +116,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     notificationPrefs.value = NotificationPrefs.defaults;
-    nextGenEnabled.value = false;
     nextGenOpenRequest.value = null;
     nextGenNotificationAnswer.value = null;
     pendingWindowsToastTarget = null;
@@ -125,7 +123,6 @@ void main() {
   });
 
   tearDown(() {
-    nextGenEnabled.value = false;
     nextGenOpenRequest.value = null;
     nextGenNotificationAnswer.value = null;
     pendingWindowsToastTarget = null;
@@ -187,82 +184,8 @@ void main() {
   );
 
   testWidgets(
-    'Classic root routes tapped work notification back to work after switching saved connection to home',
-    (tester) async {
-      final prefs = await SharedPreferences.getInstance();
-      final manager = ConnectionManager(
-        prefs,
-        credentialStore: _MemCredStore(),
-        nativePushSupported: false,
-      );
-      final saved = await manager.saveSingleLoginConnection(
-        url: GatewayUrl.parse('https://hermes.test/dash'),
-        signInMethod: 'token',
-        label: 'Server',
-        deploymentToken: 'tok-1',
-      );
-      final work = (await manager.setGatewayProfile(saved.id, 'work'))!;
-
-      final sink = _CapturingSink();
-      final service = TurnNotificationService(sink: sink);
-      await service.ensureInitialized(refreshPermission: false);
-      await service.showTurnCompleted(
-        origin: work,
-        title: 'Work done',
-        turnSummary: 'Work summary',
-        turnId: 't-work',
-        sessionId: 'shared-session',
-        connectionId: work.id,
-      );
-      final workPayload = sink.shown.single.payload;
-
-      // Switch saved connection to 'home' BEFORE the user taps the notification.
-      await manager.setGatewayProfile(saved.id, 'home', current: work);
-
-      final lookups = <(String, String?, String)>[];
-      await tester.pumpWidget(
-        HermesApp(
-          connManager: manager,
-          notifications: service,
-          testNotificationSessionLookup: (c, id) async {
-            lookups.add((c.id, c.gatewayProfile, id));
-            return Session.fromJson({
-              'id': id,
-              'title': 'Work Session',
-              'source': 'web',
-            });
-          },
-        ),
-      );
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-
-      notificationResponseHandler!(
-        NotificationResponse(
-          notificationResponseType:
-              NotificationResponseType.selectedNotification,
-          payload: workPayload,
-        ),
-      );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-
-      expect(lookups, [(saved.id, 'work', 'shared-session')]);
-      final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
-      expect(chat.connection.gatewayProfile, 'work');
-      expect(chat.session.id, 'shared-session');
-
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 45));
-    },
-  );
-
-  testWidgets(
     'NextGen root rejects untrusted approval without proof and never answers wrong profile socket on identical requestId',
     (tester) async {
-      nextGenEnabled.value = true;
       final prefs = await SharedPreferences.getInstance();
       final manager = ConnectionManager(
         prefs,
@@ -438,18 +361,14 @@ void main() {
       final sink = _CapturingSink();
       final service = TurnNotificationService(sink: sink);
       await service.ensureInitialized(refreshPermission: false);
-      final lookups = <(String, String?, String)>[];
+      final openedProfiles = <String?>[];
       await tester.pumpWidget(
         HermesApp(
           connManager: manager,
           notifications: service,
-          testNotificationSessionLookup: (c, id) async {
-            lookups.add((c.id, c.gatewayProfile, id));
-            return Session.fromJson({
-              'id': id,
-              'title': 'Work',
-              'source': 'web',
-            });
+          testNextGenGatewayFactory: (c) {
+            openedProfiles.add(c.gatewayProfile);
+            return _ScriptedGateway(c);
           },
         ),
       );
@@ -470,8 +389,13 @@ void main() {
       }
       expect(pendingNotificationApprovals.value, isEmpty);
       expect(
-        lookups,
-        isEmpty,
+        nextGenNotificationAnswer.value,
+        isNull,
+        reason: 'Credential mutation must reject stale origin notification',
+      );
+      expect(
+        nextGenOpenRequest.value,
+        isNull,
         reason: 'Credential mutation must reject stale origin notification',
       );
 
@@ -520,35 +444,38 @@ void main() {
           payload: relaunchPayload,
         );
       final service = TurnNotificationService(sink: sink);
-      final lookups = <(String, String?, String)>[];
+      final openedProfiles = <String?>[];
 
       await tester.pumpWidget(
         HermesApp(
           connManager: manager,
           notifications: service,
-          testNotificationSessionLookup: (c, id) async {
-            lookups.add((c.id, c.gatewayProfile, id));
-            return Session.fromJson({
-              'id': id,
-              'title': 'Work Relaunch',
-              'source': 'web',
-            });
+          testNextGenGatewayFactory: (c) {
+            openedProfiles.add(c.gatewayProfile);
+            return _ScriptedGateway(c);
           },
         ),
       );
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
-      expect(lookups, [
-        (saved.id, 'work', 'shared-session'),
-      ], reason: 'Relaunch must route to immutable work origin, not home');
+      expect(
+        openedProfiles,
+        contains('work'),
+        reason: 'Relaunch must route to immutable work origin, not home',
+      );
+      expect(
+        NextGenPreferences.lastSession(prefs, saved.id, profile: 'work'),
+        'shared-session',
+      );
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 45));
 
-      // Now mutate credentials and simulate another relaunch with the same
-      // prior-process payload -> MUST be rejected.
+      // Now switch back to home, mutate credentials, and simulate another
+      // relaunch with the same prior-process payload -> MUST be rejected.
+      await manager.setGatewayProfile(saved.id, 'home');
       await manager.updateApiKey(saved.id, 'new-secret-after-relaunch');
       final sink2 = _CapturingSink()
         ..initialLaunch = NotificationResponse(
@@ -557,18 +484,14 @@ void main() {
           payload: relaunchPayload,
         );
       final service2 = TurnNotificationService(sink: sink2);
-      final lookups2 = <(String, String?, String)>[];
+      final openedProfiles2 = <String?>[];
       await tester.pumpWidget(
         HermesApp(
           connManager: manager,
           notifications: service2,
-          testNotificationSessionLookup: (c, id) async {
-            lookups2.add((c.id, c.gatewayProfile, id));
-            return Session.fromJson({
-              'id': id,
-              'title': 'Should Not Open',
-              'source': 'web',
-            });
+          testNextGenGatewayFactory: (c) {
+            openedProfiles2.add(c.gatewayProfile);
+            return _ScriptedGateway(c);
           },
         ),
       );
@@ -576,8 +499,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(
-        lookups2,
-        isEmpty,
+        openedProfiles2,
+        isNot(contains('work')),
         reason: 'Credential change must reject prior-process notification',
       );
 
@@ -589,7 +512,6 @@ void main() {
   testWidgets(
     'Windows toast posted in work safely routes to work in NextGen after switching to home and rejects after credential mutation',
     (tester) async {
-      nextGenEnabled.value = true;
       final prefs = await SharedPreferences.getInstance();
       final manager = ConnectionManager(
         prefs,
@@ -657,85 +579,6 @@ void main() {
         NextGenPreferences.lastSession(prefs, saved.id, profile: 'work'),
         'shared-session',
       );
-
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 45));
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.windows),
-  );
-
-  testWidgets(
-    'Windows toast posted in work safely routes to work after switching saved connection to home',
-    (tester) async {
-      final prefs = await SharedPreferences.getInstance();
-      final manager = ConnectionManager(
-        prefs,
-        credentialStore: _MemCredStore(),
-        nativePushSupported: false,
-      );
-      final saved = await manager.saveSingleLoginConnection(
-        url: GatewayUrl.parse('https://hermes.test/dash'),
-        signInMethod: 'token',
-        label: 'Server',
-        deploymentToken: 'tok-1',
-      );
-      final work = (await manager.setGatewayProfile(saved.id, 'work'))!;
-
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      String? ticket;
-      messenger.setMockMethodCallHandler(WindowsToastSink.channel, (m) async {
-        if (m.method == 'show') ticket = m.arguments['ticket'] as String?;
-        if (m.method == 'listen') return ticket;
-        if (m.method == 'permission') return true;
-        return null;
-      });
-      addTearDown(() {
-        messenger.setMockMethodCallHandler(WindowsToastSink.channel, null);
-        WindowsToastSink.channel.setMethodCallHandler(null);
-      });
-
-      final service = TurnNotificationService(sink: WindowsToastSink());
-      await service.showTurnCompleted(
-        origin: work,
-        title: 'Work reply',
-        turnSummary: 'Done',
-        turnId: 'win-turn-1',
-        sessionId: 'shared-session',
-        connectionId: work.id,
-      );
-      expect(ticket, isNotNull);
-
-      // Switch saved connection to 'home' BEFORE activating the Windows toast.
-      await manager.setGatewayProfile(saved.id, 'home', current: work);
-
-      final lookups = <(String, String?, String)>[];
-      await tester.pumpWidget(
-        HermesApp(
-          connManager: manager,
-          notifications: service,
-          testNotificationSessionLookup: (c, id) async {
-            lookups.add((c.id, c.gatewayProfile, id));
-            return Session.fromJson({
-              'id': id,
-              'title': 'Work Windows Chat',
-              'source': 'web',
-            });
-          },
-        ),
-      );
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-
-      expect(
-        lookups,
-        [(saved.id, 'work', 'shared-session')],
-        reason:
-            'Windows toast from work must safely route to work after switching to home',
-      );
-      final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
-      expect(chat.connection.gatewayProfile, 'work');
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 45));
