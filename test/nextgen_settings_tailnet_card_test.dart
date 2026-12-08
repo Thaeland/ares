@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/tailnet_native.dart';
 import 'package:hermes_android/core/services/tailnet_runtime.dart';
 import 'package:hermes_android/core/services/tls_client_factory.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
@@ -73,72 +74,83 @@ void main() {
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
   });
 
-  testWidgets('NextGen Settings → Connection shows the Tailscale node card', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(420, 1200));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final gateway = _Gateway(_remoteConnection());
-    addTearDown(gateway.dispose);
-    final prefs = await SharedPreferences.getInstance();
+  testWidgets(
+    'Settings → Connection shows the Tailscale card only in Tailscale builds',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final gateway = _Gateway(_remoteConnection());
+      addTearDown(gateway.dispose);
+      final prefs = await SharedPreferences.getInstance();
 
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
-        home: NgScope(
-          connManager: ConnectionManager(prefs),
-          gateway: gateway,
-          connections: [gateway.connection],
-          switchTo: (_) async {},
-          addGateway: () async {},
-          signOut: (_) async {},
-          reload: () async {},
-          signInAgain: () async {},
-          child: const NgSettingsPage(),
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+          home: NgScope(
+            connManager: ConnectionManager(prefs),
+            gateway: gateway,
+            connections: [gateway.connection],
+            switchTo: (_) async {},
+            addGateway: () async {},
+            signOut: (_) async {},
+            reload: () async {},
+            signInAgain: () async {},
+            child: const NgSettingsPage(),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-    // Bounded pumps: the connection page keeps a live status indicator
-    // animating, so pumpAndSettle never returns.
-    final row = find.byKey(const ValueKey('settings-category-connections'));
-    await tester.ensureVisible(row);
-    await _frames(tester, 10);
-    await tester.tap(row);
-    await _frames(tester, 20);
+      // Bounded pumps: the connection page keeps a live status indicator
+      // animating, so pumpAndSettle never returns.
+      final row = find.byKey(const ValueKey('settings-category-connections'));
+      await tester.ensureVisible(row);
+      await _frames(tester, 10);
+      await tester.tap(row);
+      await _frames(tester, 20);
 
-    final card = find.byKey(const ValueKey('ng-settings-tailnet-card'));
-    await tester.ensureVisible(card);
-    await _frames(tester, 10);
-    expect(card, findsOneWidget);
-    expect(
-      find.descendant(of: card, matching: find.byType(TailnetConnectionCard)),
-      findsOneWidget,
-    );
-    // The card is live: it is either still probing the native node or has
-    // resolved to its real toggle. Either way it is no longer unreachable.
-    await _frames(tester, 20);
-    final toggle = find.descendant(
-      of: card,
-      matching: find.byKey(const Key('connection_tailnet_toggle')),
-    );
-    final probing = find.descendant(
-      of: card,
-      matching: find.byType(LinearProgressIndicator),
-    );
-    expect(
-      toggle.evaluate().isNotEmpty || probing.evaluate().isNotEmpty,
-      isTrue,
-      reason: 'Tailnet card mounted but rendered neither toggle nor probe',
-    );
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      final card = find.byKey(const ValueKey('ng-settings-tailnet-card'));
+      if (!tailnetNativeBuildEnabled &&
+          !TailnetRuntime.instance.nativeSupportPresent) {
+        // Play, standard and desktop builds have no embedded Tailscale: a card
+        // there could only report missing native support.
+        expect(card, findsNothing);
+        expect(find.byType(TailnetConnectionCard), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        return;
+      }
+      await tester.ensureVisible(card);
+      await _frames(tester, 10);
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.byType(TailnetConnectionCard)),
+        findsOneWidget,
+      );
+      // The card is live: it is either still probing the native node or has
+      // resolved to its real toggle. Either way it is no longer unreachable.
+      await _frames(tester, 20);
+      final toggle = find.descendant(
+        of: card,
+        matching: find.byKey(const Key('connection_tailnet_toggle')),
+      );
+      final probing = find.descendant(
+        of: card,
+        matching: find.byType(LinearProgressIndicator),
+      );
+      expect(
+        toggle.evaluate().isNotEmpty || probing.evaluate().isNotEmpty,
+        isTrue,
+        reason: 'Tailnet card mounted but rendered neither toggle nor probe',
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('Tailscale opt-in changes reload the root transport owner', (
     tester,
