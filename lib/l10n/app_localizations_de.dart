@@ -16193,6 +16193,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Installationen und Modell-Downloads zeigen jetzt ihren Fortschritt, und beim Warten kannst du ein kleines Skateboard-Spiel spielen.';
 
   @override
+  String get whats_new_520_agents =>
+      'Agenten haben einen neuen Platz in der Seitenleiste. Jeder Agent trägt das Medaillon eines griechischen Gottes, das du beim Erstellen oder über „Avatar ändern“ auswählst, und ein Tippen öffnet seinen Chat.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Skaten, ein Skateboard-Spiel mit einer Taste, findest du unter Mehr.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 

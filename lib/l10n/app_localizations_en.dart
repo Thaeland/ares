@@ -15978,6 +15978,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.';
 
   @override
+  String get whats_new_520_agents =>
+      'Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, which you pick when you create it or from Change avatar, and a tap opens its chat.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Skate, a one-button skateboard game, is under More.';
+
+  @override
   String get whats_new_512_slider =>
       'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
 

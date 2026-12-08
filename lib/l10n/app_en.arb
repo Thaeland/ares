@@ -13131,6 +13131,8 @@
   "whats_new_520_context": "The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.",
   "whats_new_520_local_hermes": "Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.",
   "whats_new_520_install_game": "Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.",
+  "whats_new_520_agents": "Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, which you pick when you create it or from Change avatar, and a tap opens its chat.",
+  "whats_new_520_skate": "Skate, a one-button skateboard game, is under More.",
   "whats_new_512_slider": "Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.",
   "whats_new_511_links": "File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.",
   "whats_new_510_nextgen": "Ares now uses the NextGen interface everywhere. Classic mode has been removed.",

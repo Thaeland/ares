@@ -16257,6 +16257,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les installations et les téléchargements de modèles affichent leur progression, et un petit jeu de skateboard vous fait patienter.';
 
   @override
+  String get whats_new_520_agents =>
+      'Les agents ont une nouvelle place dans la barre latérale. Chaque agent porte le médaillon d’un dieu grec, que vous choisissez à sa création ou via Changer d’avatar, et un appui ouvre sa discussion.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Skate, un jeu de skateboard à un seul bouton, se trouve dans Plus.';
+
+  @override
   String get whats_new_512_slider =>
       'Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.';
 

@@ -26122,6 +26122,18 @@ abstract class AppLocalizations {
   /// **'Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.'**
   String get whats_new_520_install_game;
 
+  /// No description provided for @whats_new_520_agents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, which you pick when you create it or from Change avatar, and a tap opens its chat.'**
+  String get whats_new_520_agents;
+
+  /// No description provided for @whats_new_520_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate, a one-button skateboard game, is under More.'**
+  String get whats_new_520_skate;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:
