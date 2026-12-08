@@ -344,6 +344,14 @@
   "chat_actions": "Chat actions",
   "chats": "Chats",
   "chats_from_this_gateway_are_not_grouped_yet_grouping_stays": "Chats from this gateway are not grouped yet. Grouping stays on this phone until the gateway can host projects.",
+  "chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop": "Chats from this gateway are not grouped yet. Grouping stays on this {device} until the gateway can host projects.",
+  "@chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "chats_in_this_project_will_show_their_state_and_last": "Chats in this project will show their state and last activity here.",
   "chats_that_are_not_assigned_to_a_project": "Chats that are not assigned to a Project",
   "chats_you_start_in_this_project_will_appear_here_on": "Chats you start in this project will appear here, on every device signed in to this Hermes.",
@@ -841,6 +849,14 @@
   "there_are_no_visible_files_in_this_server_folder": "There are no visible files in this server folder.",
   "thinking_effort": "Thinking effort",
   "this_hermes_gateway_does_not_support_opening_a_project_yet": "This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from your phone.",
+  "this_hermes_gateway_does_not_support_opening_a_project_yet_desktop": "This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from this {device}.",
+  "@this_hermes_gateway_does_not_support_opening_a_project_yet_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "this_hermes_gateway_is_older_than_server_side_projects_so": "This Hermes gateway is older than server-side projects, so chats stay grouped on this device only. Update Hermes to share the same projects across your devices.",
   "this_project_has_no_folder_to_open_the_chat_in": "This Project needs a folder before you can start a chat in it. Add a folder and try again.",
   "this_chat_has_no_messages_available_in_the_desktop_session": "This chat has no messages available in the Desktop session yet.",
@@ -1238,6 +1254,14 @@
     }
   },
   "provider_oauth_qwen_discontinued": "Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.",
+  "provider_oauth_qwen_discontinued_desktop": "Qwen legacy CLI OAuth login is discontinued. On this {device}, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.",
+  "@provider_oauth_qwen_discontinued_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "provider_oauth_claude_code_required": "This card requires the Claude Code CLI on a computer. Run claude setup-token there to create its credentials. For phone browser sign-in, use Anthropic Account instead.",
   "provider_oauth_defaults_notice": "Some host flows, including Nous free-tier account replacement, may update host defaults. Review your host settings after signing in.",
   "provider_oauth_transport_init_failed": "The selected secure dashboard transport could not be initialized. Check its TLS identity and connection settings.",
@@ -1325,6 +1349,14 @@
   "projects_root_title": "Projects folder on the server",
   "projects_root_more_subtitle": "Where new server-side Project folders are created",
   "projects_root_description": "Projects you create on this phone get their folder here. Point it at the folder Hermes itself uses so the phone and the server share the same Projects.",
+  "projects_root_description_desktop": "Projects you create on this {device} get their folder here. Point it at the folder Hermes itself uses so this {device} and the server share the same Projects.",
+  "@projects_root_description_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "projects_root_label": "Projects root path",
   "projects_root_default_hint": "Server default: {path}",
   "@projects_root_default_hint": {
@@ -1651,6 +1683,14 @@
   "ng_sign_in": "Sign-in",
   "ng_live_connection": "Live connection",
   "ng_check_that_tailscale_is_on_on": "Check that Tailscale is on, on this phone and on the server.",
+  "ng_check_that_tailscale_is_on_on_desktop": "Check that Tailscale is on, on this {device} and on the server.",
+  "@ng_check_that_tailscale_is_on_on_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_check_the_address_and_that_the": "Check the address and that the proxy forwards to the dashboard.",
   "ng_use_the_same_network_as_the": "Use the same network as the server, and start the dashboard with --host 0.0.0.0 so other devices can reach it.",
   "ng_check_the_address_vpn_or_tailscale": "Check the address, VPN or Tailscale connection.",
@@ -2026,6 +2066,14 @@
   "ng_client_id": "Client ID",
   "ng_client_secret": "Client Secret",
   "ng_stored_encrypted_on_this_phone_and": "Stored encrypted on this phone, and sent only to this address.",
+  "ng_stored_encrypted_on_this_phone_and_desktop": "Stored encrypted on this {device}, and sent only to this address.",
+  "@ng_stored_encrypted_on_this_phone_and_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_hermes_is_reachable": "Hermes is reachable",
   "ng_hermes_is_reachable_2": "Hermes {version} is reachable",
   "@ng_hermes_is_reachable_2": {
@@ -2122,6 +2170,14 @@
   "ng_use_the_server_s_local_address": "Use the server's local address and port, like 192.168.1.20:9119. Start the dashboard with --host 0.0.0.0 so other devices can reach it.",
   "ng_tailscale": "Tailscale",
   "ng_turn_on_tailscale_on_this_phone": "Turn on Tailscale on this phone and use the server's Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.",
+  "ng_turn_on_tailscale_on_this_phone_desktop": "Turn on Tailscale on this {device} and use the server's Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.",
+  "@ng_turn_on_tailscale_on_this_phone_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_use_your_https_address_when_the": "Use your https:// address when the dashboard sits behind a proxy with a certificate. The proxy must also pass WebSocket upgrades on /api/ws.",
   "ng_start_the_dashboard_on_the_server": "Start the dashboard on the server:",
   "ng_enter_a_port_from_1_to": "Enter a port from 1 to 65535.",
@@ -2387,6 +2443,14 @@
     }
   },
   "ng_this_gateway_and_its_saved_sign": "This gateway and its saved sign-in are removed from this phone, in both interfaces. Your chats stay on the gateway.",
+  "ng_this_gateway_and_its_saved_sign_desktop": "This gateway and its saved sign-in are removed from this {device}, in both interfaces. Your chats stay on the gateway.",
+  "@ng_this_gateway_and_its_saved_sign_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_password_or_browser": "Password or browser",
   "ng_unsupported": "Unsupported",
   "ng_background_task_finished": "Background task finished",
@@ -2396,6 +2460,14 @@
   "classic_interface_only": "Classic interface only",
   "classic_only_settings_hint": "Sections marked Classic interface only change the classic look and chat, not NextGen. NextGen has its own appearance options in its Settings.",
   "attachment_preview_too_large": "Too large to preview here. Save or Share downloads it to your phone (up to 1 GB).",
+  "attachment_preview_too_large_desktop": "Too large to preview here. Save or Share downloads it to this {device} (up to 1 GB).",
+  "@attachment_preview_too_large_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "attachment_over_phone_limit": "This file is over 1 GB and exceeds the download limit. Open the dashboard to download it.",
   "attachment_downloading_percent": "Downloading… {percent}%",
   "@attachment_downloading_percent": {
@@ -13027,11 +13099,12 @@
   "whats_new_dismiss": "Got it",
   "whats_new_501_sidebar": "Swiping back from the left edge now opens the sidebar and keeps it open.",
   "whats_new_501_popup": "After each update, Ares now shows you what changed.",
-  "whats_new_513_picker": "The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.",
-  "whats_new_513_widgets": "Widgets in replies now run live in the chat instead of showing as plain text.",
-  "whats_new_513_widgets_browser": "Widgets in replies can now be opened, running, in your browser.",
-  "whats_new_513_context": "The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.",
-  "whats_new_513_local_hermes": "Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.",
+  "whats_new_520_picker": "The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.",
+  "whats_new_520_widgets": "Widgets in replies now run live in the chat instead of showing as plain text.",
+  "whats_new_520_widgets_browser": "Widgets in replies can now be opened, running, in your browser.",
+  "whats_new_520_context": "The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.",
+  "whats_new_520_local_hermes": "Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.",
+  "whats_new_520_install_game": "Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.",
   "whats_new_512_slider": "Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.",
   "whats_new_511_links": "File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.",
   "whats_new_510_nextgen": "Ares now uses the NextGen interface everywhere. Classic mode has been removed.",
@@ -13187,8 +13260,10 @@
   "ng_local_delete_model": "Remove model",
   "ng_local_verifying_model": "Verifying SHA-256 checksum…",
   "ng_local_downloading": "Downloading",
-  "ng_skate_start": "Tap or press Space to skate",
+  "ng_skate_start": "Tap to skate",
   "ng_skate_again": "Wiped out. Tap to go again",
+  "ng_skate_start_desktop": "Click or press Space to skate",
+  "ng_skate_again_desktop": "Wiped out. Click or press Space to go again",
   "ng_skate_semantics": "Skateboard game. Tap to jump over obstacles.",
   "ng_local_model_ready": "Model verified on device",
   "ng_local_model_not_downloaded": "Not downloaded",
@@ -13662,7 +13737,7 @@
   "ng_desktop_local_catalog_section": "Model catalog",
   "ng_desktop_local_catalog_empty": "No catalog models available.",
   "ng_desktop_local_custom_models_section": "Downloaded & imported models",
-  "ng_desktop_local_phone_section": "Phone models",
+  "ng_desktop_local_phone_section": "Small models",
   "ng_desktop_local_phone_ram": "{ram} RAM",
   "@ng_desktop_local_phone_ram": {
     "placeholders": {

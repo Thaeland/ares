@@ -869,6 +869,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os chats deste Gateway ainda não são agrupados. O agrupamento fica neste celular até que o Gateway possa hospedar projetos.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'Os chats deste Gateway ainda não são agrupados. O agrupamento fica neste $device até que o Gateway possa hospedar projetos.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'Os chats deste projeto mostrarão aqui seu estado e última atividade.';
 
@@ -2651,6 +2658,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Este Gateway do Hermes ainda não oferece suporte a abrir um projeto. Atualize o Hermes no servidor para navegar por um projeto pelo celular.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'Este Gateway do Hermes ainda não oferece suporte a abrir um projeto. Atualize o Hermes no servidor para navegar por um projeto a partir deste $device.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'Este Gateway do Hermes é mais antigo que os projetos do servidor, então os chats ficam agrupados apenas neste dispositivo. Atualize o Hermes para compartilhar os mesmos projetos entre seus dispositivos.';
 
@@ -3858,6 +3872,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'O início de sessão OAuth da CLI antiga do Qwen foi descontinuado. Neste telefone, adicione uma chave API Qwen em Fornecedores na cloud → Chaves API e depois escolha um modelo Qwen.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'O início de sessão OAuth da CLI antiga do Qwen foi descontinuado. Neste $device, adicione uma chave API Qwen em Fornecedores na cloud → Chaves API e depois escolha um modelo Qwen.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'Este cartão requer a CLI Claude Code num computador. Execute claude setup-token no computador para criar as respetivas credenciais. Para iniciar sessão no navegador do telefone, use Anthropic Account.';
 
@@ -4049,6 +4068,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get projects_root_description =>
       'Os Projetos criados neste telefone recebem a pasta aqui. Aponte para a pasta que o próprio Hermes usa, para que telefone e servidor compartilhem os mesmos Projetos.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'Os Projetos criados neste $device recebem a pasta aqui. Aponte para a pasta que o próprio Hermes usa, para que este $device e o servidor compartilhem os mesmos Projetos.';
+  }
 
   @override
   String get projects_root_label => 'Caminho raiz dos Projetos';
@@ -4544,6 +4568,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'Confirme que o Tailscale está ativo neste telemóvel e no servidor.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'Confirme que o Tailscale está ativo neste $device e no servidor.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5232,6 +5261,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Guardado de forma encriptada neste telemóvel e enviado apenas para este endereço.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'Guardado de forma encriptada neste $device e enviado apenas para este endereço.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'O Hermes está acessível';
 
   @override
@@ -5380,6 +5414,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'Ative o Tailscale neste telemóvel e use o endereço Tailscale do servidor, por exemplo, 100.64.0.1:9119 ou o respetivo nome .ts.net. Também funciona fora de casa.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'Ative o Tailscale neste $device e use o endereço Tailscale do servidor, por exemplo, 100.64.0.1:9119 ou o respetivo nome .ts.net. Também funciona fora de casa.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5914,6 +5953,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Este gateway e os dados de início de sessão guardados serão removidos deste telemóvel, em ambas as interfaces. As suas conversas permanecem no gateway.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'Este gateway e os dados de início de sessão guardados serão removidos deste $device, em ambas as interfaces. As suas conversas permanecem no gateway.';
+  }
+
+  @override
   String get ng_password_or_browser => 'Palavra-passe ou navegador';
 
   @override
@@ -5942,6 +5986,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'Demasiado grande para pré-visualizar aqui. Guardar ou Partilhar transfere-o para o telemóvel (até 1 GB).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'Demasiado grande para pré-visualizar aqui. Guardar ou Partilhar transfere-o para este $device (até 1 GB).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -16091,24 +16140,28 @@ class AppLocalizationsPt extends AppLocalizations {
       'Após cada atualização, o Ares mostra-lhe agora o que mudou.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'A roda de modelos tem um novo aspeto: teclas em relevo que deslizam para dentro do ecrã, cinco modelos de cada vez e uma pesquisa de modelos.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'Os widgets nas respostas passam a funcionar em direto na conversa, em vez de aparecerem como texto.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'Os widgets nas respostas já podem ser abertos, a funcionar, no seu navegador.';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       'O medidor de contexto é agora uma barra mais grossa com um campo de estrelas em movimento, com a palavra Contexto e a percentagem no interior.';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'O Ares já pode instalar e executar o Hermes neste computador, com modelos locais. Encontra-o em «Executar o Hermes neste computador» ao adicionar uma ligação, ou nas Definições.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'As instalações e as transferências de modelos mostram o progresso, e há um pequeno jogo de skate para a espera.';
 
   @override
   String get whats_new_512_slider =>
@@ -16423,10 +16476,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_local_downloading => 'A transferir';
 
   @override
-  String get ng_skate_start => 'Toque ou prima Espaço para andar de skate';
+  String get ng_skate_start => 'Toque para andar de skate';
 
   @override
   String get ng_skate_again => 'Caiu. Toque para tentar de novo';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'Clique ou prima Espaço para andar de skate';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'Caiu. Clique ou prima Espaço para tentar de novo';
 
   @override
   String get ng_skate_semantics =>
@@ -17222,7 +17283,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Modelos transferidos e importados';
 
   @override
-  String get ng_desktop_local_phone_section => 'Modelos de telemóvel';
+  String get ng_desktop_local_phone_section => 'Modelos pequenos';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {
@@ -18184,6 +18245,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays =>
       'Os chats deste Gateway ainda não são agrupados. O agrupamento fica neste celular até que o Gateway possa hospedar projetos.';
+
+  @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'Os chats deste Gateway ainda não são agrupados. O agrupamento fica neste $device até que o Gateway possa hospedar projetos.';
+  }
 
   @override
   String get chats_in_this_project_will_show_their_state_and_last =>
@@ -19969,6 +20037,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Este Gateway do Hermes ainda não oferece suporte a abrir um projeto. Atualize o Hermes no servidor para navegar por um projeto pelo celular.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'Este Gateway do Hermes ainda não oferece suporte a abrir um projeto. Atualize o Hermes no servidor para navegar por um projeto a partir deste $device.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'Este Gateway do Hermes é mais antigo que os projetos do servidor, então os chats ficam agrupados apenas neste dispositivo. Atualize o Hermes para compartilhar os mesmos projetos entre seus dispositivos.';
 
@@ -21177,6 +21252,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'O login OAuth da CLI antiga do Qwen foi descontinuado. Neste telefone, adicione uma chave de API do Qwen em Provedores de nuvem → Chaves de API e depois escolha um modelo Qwen.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'O login OAuth da CLI antiga do Qwen foi descontinuado. Neste $device, adicione uma chave de API do Qwen em Provedores de nuvem → Chaves de API e depois escolha um modelo Qwen.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'Este cartão exige a CLI do Claude Code em um computador. Execute claude setup-token nele para criar suas credenciais. Para login pelo navegador no telefone, use Anthropic Account.';
 
@@ -21367,6 +21447,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get projects_root_description =>
       'Os Projetos criados neste telefone recebem a pasta aqui. Aponte para a pasta que o próprio Hermes usa, para que telefone e servidor compartilhem os mesmos Projetos.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'Os Projetos criados neste $device recebem a pasta aqui. Aponte para a pasta que o próprio Hermes usa, para que este $device e o servidor compartilhem os mesmos Projetos.';
+  }
 
   @override
   String get projects_root_label => 'Caminho raiz dos Projetos';
@@ -21862,6 +21947,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'Verifique se o Tailscale está ativado neste celular e no servidor.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'Verifique se o Tailscale está ativado neste $device e no servidor.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -22548,6 +22638,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Armazenado com criptografia neste celular e enviado somente para este endereço.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'Armazenado com criptografia neste $device e enviado somente para este endereço.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermes está acessível';
 
   @override
@@ -22695,6 +22790,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'Ative o Tailscale neste celular e use o endereço Tailscale do servidor, como 100.64.0.1:9119 ou o nome .ts.net. Funciona também fora de casa.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'Ative o Tailscale neste $device e use o endereço Tailscale do servidor, como 100.64.0.1:9119 ou o nome .ts.net. Funciona também fora de casa.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -23227,6 +23327,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Este gateway e o login salvo serão removidos deste celular, nas duas interfaces. Suas conversas continuam no gateway.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'Este gateway e o login salvo serão removidos deste $device, nas duas interfaces. Suas conversas continuam no gateway.';
+  }
+
+  @override
   String get ng_password_or_browser => 'Senha ou navegador';
 
   @override
@@ -23255,6 +23360,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get attachment_preview_too_large =>
       'Grande demais para visualizar aqui. Salvar ou Compartilhar faz o download para o seu celular (até 1 GB).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'Grande demais para visualizar aqui. Salvar ou Compartilhar faz o download para este $device (até 1 GB).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -33384,24 +33494,28 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Após cada atualização, o Ares agora mostra o que mudou.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'A roda de modelos está de cara nova: teclas em relevo que deslizam para dentro da tela, cinco modelos por vez e uma busca de modelos.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'Os widgets nas respostas agora funcionam ao vivo no chat, em vez de aparecerem como texto.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'Os widgets nas respostas agora podem ser abertos, funcionando, no seu navegador.';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       'O medidor de contexto agora é uma barra mais grossa com um campo de estrelas em movimento, com a palavra Contexto e a porcentagem dentro dela.';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'O Ares agora pode instalar e executar o Hermes neste computador, com modelos locais. Você encontra isso em “Executar o Hermes neste computador” ao adicionar uma conexão, ou nas Configurações.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'As instalações e os downloads de modelos mostram o progresso, e há um joguinho de skate para a espera.';
 
   @override
   String get whats_new_512_slider =>
@@ -33716,10 +33830,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get ng_local_downloading => 'Baixando';
 
   @override
-  String get ng_skate_start => 'Toque ou pressione Espaço para andar de skate';
+  String get ng_skate_start => 'Toque para andar de skate';
 
   @override
   String get ng_skate_again => 'Você caiu. Toque para tentar de novo';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'Clique ou pressione Espaço para andar de skate';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'Você caiu. Clique ou pressione Espaço para tentar de novo';
 
   @override
   String get ng_skate_semantics =>
@@ -34514,7 +34636,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Modelos baixados e importados';
 
   @override
-  String get ng_desktop_local_phone_section => 'Modelos de celular';
+  String get ng_desktop_local_phone_section => 'Modelos pequenos';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {

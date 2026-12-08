@@ -863,6 +863,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم تُجمع دردشات هذه البوابة في مشاريع بعد. يبقى تنظيمها محليًا على هذا الهاتف إلى أن تدعم البوابة استضافة المشاريع.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'لم تُجمع دردشات هذه البوابة في مشاريع بعد. يبقى تنظيمها محليًا على جهاز $device هذا إلى أن تدعم البوابة استضافة المشاريع.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'تظهر هنا حالة كل دردشة في هذا المشروع وآخر نشاط فيها.';
 
@@ -2634,6 +2641,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا تدعم بوابة Hermes هذه فتح المشاريع بعد. حدّث Hermes على الخادم لتتمكن من تصفّح مشروع من هاتفك.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'لا تدعم بوابة Hermes هذه فتح المشاريع بعد. حدّث Hermes على الخادم لتتمكن من تصفّح مشروع من جهاز $device هذا.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'إصدار بوابة Hermes هذه أقدم من ميزة المشاريع على الخادم، لذا يقتصر تجميع المحادثات على هذا الجهاز. حدّث Hermes لاستخدام المشاريع نفسها على جميع أجهزتك.';
 
@@ -3828,6 +3842,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم إيقاف تسجيل الدخول القديم لـ Qwen عبر CLI OAuth. على هذا الهاتف، أضف مفتاح Qwen API ضمن مزودي الخدمة السحابية → مفاتيح API، ثم اختر نموذج Qwen.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'تم إيقاف تسجيل الدخول القديم لـ Qwen عبر CLI OAuth. على جهاز $device هذا، أضف مفتاح Qwen API ضمن مزودي الخدمة السحابية → مفاتيح API، ثم اختر نموذج Qwen.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'تتطلب هذه البطاقة واجهة Claude Code CLI على جهاز كمبيوتر. شغّل claude setup-token هناك لإنشاء بيانات اعتمادها. لتسجيل الدخول عبر متصفح الهاتف، استخدم Anthropic Account بدلًا من ذلك.';
 
@@ -4016,6 +4035,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get projects_root_description =>
       'يُنشأ هنا مجلد لكل مشروع تنشئه على هذا الهاتف. حدّد المجلد الذي يستخدمه Hermes نفسه لتتمكن من الوصول إلى المشاريع نفسها من الهاتف والخادم.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'يُنشأ هنا مجلد لكل مشروع تنشئه على جهاز $device هذا. حدّد المجلد الذي يستخدمه Hermes نفسه لتتمكن من الوصول إلى المشاريع نفسها من جهاز $device والخادم.';
+  }
 
   @override
   String get projects_root_label => 'مسار المجلد الجذر للمشاريع';
@@ -4502,6 +4526,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'تأكّد من تشغيل Tailscale على هذا الهاتف وعلى الخادم.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'تأكّد من تشغيل Tailscale على جهاز $device هذا وعلى الخادم.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5185,6 +5214,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'تُحفظ هذه البيانات مشفّرة على هذا الهاتف ولا تُرسَل إلا إلى هذا العنوان.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'تُحفظ هذه البيانات مشفّرة على جهاز $device هذا ولا تُرسَل إلا إلى هذا العنوان.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'يمكن الوصول إلى Hermes';
 
   @override
@@ -5331,6 +5365,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'شغّل Tailscale على هذا الهاتف واستخدم عنوان الخادم على Tailscale، مثل 100.64.0.1:9119، أو اسمه المنتهي بـ .ts.net. يعمل هذا الاتصال خارج المنزل أيضًا.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'شغّل Tailscale على جهاز $device هذا واستخدم عنوان الخادم على Tailscale، مثل 100.64.0.1:9119، أو اسمه المنتهي بـ .ts.net. يعمل هذا الاتصال خارج المنزل أيضًا.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5860,6 +5899,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'ستُزال هذه البوابة وبيانات الدخول المحفوظة لها من هذا الهاتف في كلتا الواجهتين. ستبقى محادثاتك على البوابة.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'ستُزال هذه البوابة وبيانات الدخول المحفوظة لها من جهاز $device هذا في كلتا الواجهتين. ستبقى محادثاتك على البوابة.';
+  }
+
+  @override
   String get ng_password_or_browser => 'كلمة المرور أو المتصفّح';
 
   @override
@@ -5889,6 +5933,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'الملف أكبر من أن يُعايَن هنا. اختر «حفظ» أو «مشاركة» لتنزيله على هاتفك (حتى 1 GB).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'الملف أكبر من أن يُعايَن هنا. اختر «حفظ» أو «مشاركة» لتنزيله على جهاز $device هذا (حتى 1 GB).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -15843,24 +15892,28 @@ class AppLocalizationsAr extends AppLocalizations {
       'بعد كل تحديث، يعرض Ares الآن ما الذي تغيّر.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'عجلة اختيار النموذج بمظهر جديد: مفاتيح بارزة تنزلق داخل الشاشة، وخمسة نماذج في وقت واحد، وبحث عن أي نموذج.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'الأدوات في الردود تعمل الآن مباشرة داخل الدردشة بدلًا من عرضها كنص.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'يمكن الآن فتح الأدوات الواردة في الردود وهي تعمل في متصفحك.';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       'أصبح مؤشر السياق شريطًا أكثر سماكة مع حقل نجوم متحرك، وتظهر كلمة «السياق» والنسبة المئوية داخله.';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'يستطيع Ares الآن تثبيت Hermes وتشغيله على هذا الكمبيوتر مع نماذج محلية. تجده ضمن «تشغيل Hermes على هذا الكمبيوتر» عند إضافة اتصال، أو في الإعدادات.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'تعرض عمليات التثبيت وتنزيل النماذج مقدار التقدم، وهناك لعبة لوح تزلج صغيرة للتسلية أثناء الانتظار.';
 
   @override
   String get whats_new_512_slider =>
@@ -16173,10 +16226,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_local_downloading => 'جارٍ التنزيل';
 
   @override
-  String get ng_skate_start => 'انقر أو اضغط مفتاح المسافة للتزلج';
+  String get ng_skate_start => 'انقر بإصبعك للتزلج';
 
   @override
   String get ng_skate_again => 'سقطت. انقر للمحاولة مجددًا';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'انقر بالفأرة أو اضغط مفتاح المسافة للتزلج';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'سقطت. انقر بالفأرة أو اضغط مفتاح المسافة للمحاولة مجددًا';
 
   @override
   String get ng_skate_semantics => 'لعبة لوح التزلج. انقر للقفز فوق العوائق.';
@@ -16965,7 +17026,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'النماذج المنزّلة والمستوردة';
 
   @override
-  String get ng_desktop_local_phone_section => 'نماذج الهاتف';
+  String get ng_desktop_local_phone_section => 'نماذج صغيرة';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {

@@ -868,6 +868,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Chats von diesem Gateway werden noch nicht gruppiert. Die Gruppierung bleibt auf diesem Telefon, bis das Gateway Projekte hosten kann.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'Chats von diesem Gateway werden noch nicht gruppiert. Die Gruppierung bleibt auf diesem $device, bis das Gateway Projekte hosten kann.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'Chats in diesem Projekt zeigen hier ihren Status und ihre letzte Aktivität.';
 
@@ -2656,6 +2663,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieses Hermes-Gateway unterstützt das Öffnen eines Projekts noch nicht. Aktualisiere Hermes auf dem Server, um ein Projekt vom Telefon aus zu durchsuchen.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'Dieses Hermes-Gateway unterstützt das Öffnen eines Projekts noch nicht. Aktualisiere Hermes auf dem Server, um ein Projekt von diesem $device aus zu durchsuchen.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'Dieses Hermes-Gateway ist älter als serverseitige Projekte, daher bleiben Chats nur auf diesem Gerät gruppiert. Aktualisiere Hermes, um dieselben Projekte geräteübergreifend zu teilen.';
 
@@ -3861,6 +3875,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die alte Qwen-CLI-OAuth-Anmeldung wurde eingestellt. Füge auf diesem Telefon unter Cloud-Anbieter → API-Schlüssel einen Qwen-API-Schlüssel hinzu und wähle dann ein Qwen-Modell.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Die alte Qwen-CLI-OAuth-Anmeldung wurde eingestellt. Füge auf diesem $device unter Cloud-Anbieter → API-Schlüssel einen Qwen-API-Schlüssel hinzu und wähle dann ein Qwen-Modell.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       'Diese Karte benötigt die Claude-Code-CLI auf einem Computer. Führe dort claude setup-token aus, um ihre Anmeldedaten zu erstellen. Verwende für die Browser-Anmeldung auf dem Telefon stattdessen Anthropic Account.';
 
@@ -4053,6 +4072,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get projects_root_description =>
       'Projekte, die du auf diesem Telefon erstellst, erhalten hier ihren Ordner. Zeige auf den Ordner, den Hermes selbst nutzt, damit Telefon und Server dieselben Projekte sehen.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'Projekte, die du auf diesem $device erstellst, erhalten hier ihren Ordner. Zeige auf den Ordner, den Hermes selbst nutzt, damit dieser $device und der Server dieselben Projekte sehen.';
+  }
 
   @override
   String get projects_root_label => 'Pfad des Projektverzeichnisses';
@@ -4548,6 +4572,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'Prüfe, ob Tailscale auf diesem Smartphone und auf dem Server aktiviert ist.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'Prüfe, ob Tailscale auf diesem $device und auf dem Server aktiviert ist.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5234,6 +5263,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wird verschlüsselt auf diesem Smartphone gespeichert und nur an diese Adresse gesendet.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'Wird verschlüsselt auf diesem $device gespeichert und nur an diese Adresse gesendet.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermes ist erreichbar';
 
   @override
@@ -5382,6 +5416,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       'Aktiviere Tailscale auf diesem Smartphone und verwende die Tailscale-Adresse des Servers, zum Beispiel 100.64.0.1:9119 oder seinen .ts.net-Namen. Funktioniert auch unterwegs.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'Aktiviere Tailscale auf diesem $device und verwende die Tailscale-Adresse des Servers, zum Beispiel 100.64.0.1:9119 oder seinen .ts.net-Namen. Funktioniert auch unterwegs.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5914,6 +5953,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieses Gateway und die gespeicherte Anmeldung werden in beiden Oberflächen von diesem Telefon entfernt. Deine Chats bleiben auf dem Gateway.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'Dieses Gateway und die gespeicherte Anmeldung werden in beiden Oberflächen von diesem $device entfernt. Deine Chats bleiben auf dem Gateway.';
+  }
+
+  @override
   String get ng_password_or_browser => 'Passwort oder Browser';
 
   @override
@@ -5942,6 +5986,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'Für die Vorschau zu groß. Über „Speichern“ oder „Teilen“ wird die Datei auf dein Smartphone heruntergeladen (bis zu 1 GB).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'Für die Vorschau zu groß. Über „Speichern“ oder „Teilen“ wird die Datei auf diesen $device heruntergeladen (bis zu 1 GB).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -16072,24 +16121,28 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nach jedem Update zeigt Ares jetzt, was sich geändert hat.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       'Das Modellrad hat ein neues Aussehen: erhabene Tasten, die in den Bildschirm gleiten, fünf Modelle auf einmal und eine Suche nach jedem Modell.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       'Widgets in Antworten laufen jetzt live im Chat, statt nur als Text angezeigt zu werden.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       'Widgets in Antworten lassen sich jetzt lauffähig im Browser öffnen.';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       'Die Kontextanzeige ist jetzt ein dickerer Balken mit bewegtem Sternenfeld; das Wort „Kontext“ und der Prozentwert stehen darin.';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       'Ares kann Hermes jetzt auf diesem Computer installieren und ausführen, auch mit lokalen Modellen. Du findest es beim Hinzufügen einer Verbindung unter „Hermes auf diesem Computer ausführen“ oder in den Einstellungen.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'Installationen und Modell-Downloads zeigen jetzt ihren Fortschritt, und beim Warten kannst du ein kleines Skateboard-Spiel spielen.';
 
   @override
   String get whats_new_512_slider =>
@@ -16405,10 +16458,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ng_local_downloading => 'Wird geladen';
 
   @override
-  String get ng_skate_start => 'Tippen oder Leertaste drücken zum Skaten';
+  String get ng_skate_start => 'Tippen zum Skaten';
 
   @override
   String get ng_skate_again => 'Gestürzt. Tippen für einen neuen Versuch';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'Klicken oder Leertaste drücken zum Skaten';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'Gestürzt. Klicken oder Leertaste für einen neuen Versuch';
 
   @override
   String get ng_skate_semantics =>
@@ -17200,7 +17261,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Heruntergeladene & importierte Modelle';
 
   @override
-  String get ng_desktop_local_phone_section => 'Smartphone-Modelle';
+  String get ng_desktop_local_phone_section => 'Kleine Modelle';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {

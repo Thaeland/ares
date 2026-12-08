@@ -839,6 +839,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 게이트웨이의 채팅은 아직 그룹화되지 않았습니다. 그룹화는 게이트웨이가 프로젝트를 호스팅할 수 있을 때까지 이 휴대전화에 유지됩니다.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '이 게이트웨이의 채팅은 아직 그룹화되지 않았습니다. 그룹화는 게이트웨이가 프로젝트를 호스팅할 수 있을 때까지 이 $device에 유지됩니다.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       '이 프로젝트의 채팅은 여기에 상태와 마지막 활동을 표시합니다.';
 
@@ -2574,6 +2581,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 Hermes 게이트웨이는 아직 프로젝트 열기를 지원하지 않습니다. 휴대폰에서 프로젝트를 탐색하려면 서버의 Hermes를 업데이트하세요.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '이 Hermes 게이트웨이는 아직 프로젝트 열기를 지원하지 않습니다. 이 $device에서 프로젝트를 탐색하려면 서버의 Hermes를 업데이트하세요.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '이 Hermes 게이트웨이는 서버 측 프로젝트보다 구버전이므로 채팅이 이 기기에만 그룹화됩니다. 기기 간에 동일한 프로젝트를 공유하려면 Hermes를 업데이트하세요.';
 
@@ -3749,6 +3763,11 @@ class AppLocalizationsKo extends AppLocalizations {
       'Qwen 레거시 CLI OAuth 로그인은 중단되었습니다. 이 휴대폰에서 클라우드 공급자 → API 키에 Qwen API 키를 추가한 다음 Qwen 모델을 선택하세요.';
 
   @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 레거시 CLI OAuth 로그인은 중단되었습니다. 이 $device에서 클라우드 공급자 → API 키에 Qwen API 키를 추가한 다음 Qwen 모델을 선택하세요.';
+  }
+
+  @override
   String get provider_oauth_claude_code_required =>
       '이 카드는 컴퓨터의 Claude Code CLI가 필요합니다. 해당 컴퓨터에서 claude setup-token을 실행해 자격 증명을 만드세요. 휴대폰 브라우저로 로그인하려면 대신 Anthropic Account를 사용하세요.';
 
@@ -3928,6 +3947,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get projects_root_description =>
       '이 휴대폰에서 만든 프로젝트의 폴더가 여기에 생성됩니다. Hermes가 직접 사용하는 폴더로 지정하면 휴대폰과 서버가 같은 프로젝트를 공유합니다.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '이 $device에서 만든 프로젝트의 폴더가 여기에 생성됩니다. Hermes가 직접 사용하는 폴더로 지정하면 이 $device 및 서버가 같은 프로젝트를 공유합니다.';
+  }
 
   @override
   String get projects_root_label => '프로젝트 루트 경로';
@@ -4403,6 +4427,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       '이 휴대폰과 서버에서 Tailscale이 켜져 있는지 확인하세요.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '이 $device 및 서버에서 Tailscale이 켜져 있는지 확인하세요.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5063,6 +5092,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 휴대폰에 암호화되어 저장되며, 이 주소로만 전송돼요.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '이 $device에 암호화되어 저장되며, 이 주소로만 전송돼요.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermes에 연결할 수 있어요';
 
   @override
@@ -5206,6 +5240,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ng_turn_on_tailscale_on_this_phone =>
       '이 휴대폰에서 Tailscale을 켜고 서버의 Tailscale 주소를 사용하세요. 예: 100.64.0.1:9119 또는 .ts.net 이름. 집 밖에서도 사용할 수 있습니다.';
+
+  @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '이 $device에서 Tailscale을 켜고 서버의 Tailscale 주소를 사용하세요. 예: 100.64.0.1:9119 또는 .ts.net 이름. 집 밖에서도 사용할 수 있습니다.';
+  }
 
   @override
   String get ng_use_your_https_address_when_the =>
@@ -5722,6 +5761,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 게이트웨이와 저장된 로그인 정보가 두 인터페이스 모두에서 이 휴대폰에서 삭제됩니다. 채팅은 게이트웨이에 남아 있습니다.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '이 게이트웨이와 저장된 로그인 정보가 두 인터페이스 모두에서 이 $device에서 삭제됩니다. 채팅은 게이트웨이에 남아 있습니다.';
+  }
+
+  @override
   String get ng_password_or_browser => '비밀번호 또는 브라우저';
 
   @override
@@ -5749,6 +5793,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       '여기에서 미리보기에는 파일이 너무 큽니다. 저장 또는 공유를 누르면 휴대폰에 다운로드됩니다(최대 1GB).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '여기에서 미리보기에는 파일이 너무 큽니다. 저장 또는 공유를 누르면 이 $device에 다운로드됩니다(최대 1GB).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -15424,24 +15473,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_501_popup => '이제 업데이트할 때마다 변경된 내용을 보여 줍니다.';
 
   @override
-  String get whats_new_513_picker =>
+  String get whats_new_520_picker =>
       '모델 선택 휠이 새로워졌습니다. 화면 안으로 미끄러져 들어가는 입체 키, 한 번에 다섯 개의 모델, 그리고 모델 검색을 지원합니다.';
 
   @override
-  String get whats_new_513_widgets =>
+  String get whats_new_520_widgets =>
       '답변 속 위젯이 이제 텍스트로 표시되지 않고 채팅 안에서 바로 실행됩니다.';
 
   @override
-  String get whats_new_513_widgets_browser =>
+  String get whats_new_520_widgets_browser =>
       '답변 속 위젯을 이제 브라우저에서 실행되는 상태로 열 수 있습니다.';
 
   @override
-  String get whats_new_513_context =>
+  String get whats_new_520_context =>
       '컨텍스트 미터가 움직이는 별빛이 있는 더 두꺼운 막대로 바뀌었고, ‘컨텍스트’ 글자와 백분율이 막대 안에 표시됩니다.';
 
   @override
-  String get whats_new_513_local_hermes =>
+  String get whats_new_520_local_hermes =>
       '이제 Ares가 이 컴퓨터에 Hermes를 설치하고 실행할 수 있으며 로컬 모델도 사용할 수 있습니다. 연결을 추가할 때 ‘이 컴퓨터에서 Hermes 실행’ 또는 설정에서 찾을 수 있습니다.';
+
+  @override
+  String get whats_new_520_install_game =>
+      '설치와 모델 다운로드에 진행률이 표시되고, 기다리는 동안 즐길 수 있는 작은 스케이트보드 게임이 생겼습니다.';
 
   @override
   String get whats_new_512_slider =>
@@ -15747,10 +15800,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_local_downloading => '다운로드 중';
 
   @override
-  String get ng_skate_start => '탭하거나 스페이스바를 눌러 시작';
+  String get ng_skate_start => '탭해서 시작';
 
   @override
   String get ng_skate_again => '넘어졌어요. 탭해서 다시 하기';
+
+  @override
+  String get ng_skate_start_desktop => '클릭하거나 스페이스바를 눌러 시작';
+
+  @override
+  String get ng_skate_again_desktop => '넘어졌어요. 클릭하거나 스페이스바를 눌러 다시 하기';
 
   @override
   String get ng_skate_semantics => '스케이트보드 게임. 탭해서 장애물을 뛰어넘으세요.';
@@ -16494,7 +16553,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_desktop_local_custom_models_section => '다운로드 및 가져온 모델';
 
   @override
-  String get ng_desktop_local_phone_section => '휴대폰용 모델';
+  String get ng_desktop_local_phone_section => '소형 모델';
 
   @override
   String ng_desktop_local_phone_ram(String ram) {

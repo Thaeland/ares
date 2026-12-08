@@ -1,5 +1,6 @@
 // NextGen settings: the gateway you're signed in to (with Kyllene's staged
 // connection check), saved gateways, appearance, and the NextGen switch.
+import '../../core/desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -661,7 +662,9 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     final ok = await ngConfirm(
       context,
       title: ngL.ng_sign_out_of(conn.label),
-      body: ngL.ng_this_gateway_and_its_saved_sign,
+      body: (isDesktopOs
+          ? ngL.ng_this_gateway_and_its_saved_sign_desktop(desktopDeviceName)
+          : ngL.ng_this_gateway_and_its_saved_sign),
       confirm: ngL.ng_sign_out,
     );
     if (!ok || !mounted || generation != _generation) return;
