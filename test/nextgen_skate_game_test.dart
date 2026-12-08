@@ -346,6 +346,43 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('on a phone the window sits near the bottom; on a wide '
+        'screen it is centred', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1;
+      for (final (size, bottom) in [
+        (const Size(390, 844), true),
+        (const Size(1280, 800), false),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showSkateWindow(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        final box = tester.getRect(
+          find.byKey(const ValueKey('ng-skate-window')),
+        );
+        final below = size.height - box.bottom, above = box.top;
+        if (bottom) {
+          expect(below, lessThan(60));
+          expect(above, greaterThan(below * 4));
+        } else {
+          expect((above - below).abs(), lessThan(2));
+        }
+        await tester.tap(find.byKey(const ValueKey('ng-skate-close')));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('a game nobody played is disposed cleanly', (tester) async {
       await tester.pumpWidget(_wrap(const SkateGame()));
       await tester.pumpWidget(const SizedBox());
