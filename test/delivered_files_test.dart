@@ -11,8 +11,7 @@ void main() {
       '[notes](file:///srv/data/notes.txt)': '/srv/data/notes.txt',
       '[todo](~/todo.md)': '~/todo.md',
       '[article](sandbox:/srv/out/article.md)': '/srv/out/article.md',
-      '[article](sandbox:///srv/out/my%20article.md)':
-          '/srv/out/my article.md',
+      '[article](sandbox:///srv/out/my%20article.md)': '/srv/out/my article.md',
       '[notes](<~/My Notes/todo with spaces.md>)':
           '~/My Notes/todo with spaces.md',
       r'[log](C:\logs\run.txt)': r'C:\logs\run.txt',

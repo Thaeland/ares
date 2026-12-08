@@ -16065,6 +16065,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nach jedem Update zeigt Ares jetzt, was sich geändert hat.';
 
   @override
+  String get whats_new_511_links =>
+      'Dateilinks in Antworten öffnen sich jetzt in Ares, statt nach einer anderen App zu fragen. E-Mail- und Telefonlinks funktionieren ebenfalls.';
+
+  @override
   String get whats_new_510_nextgen =>
       'Ares verwendet jetzt überall die NextGen-Oberfläche. Der klassische Modus wurde entfernt.';
 

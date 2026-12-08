@@ -7385,6 +7385,7 @@
   "whats_new_dismiss": "知道了",
   "whats_new_501_sidebar": "从左边缘滑动返回现在会打开侧边栏并保持打开。",
   "whats_new_501_popup": "每次更新后，Ares 现在会显示更新内容。",
+  "whats_new_511_links": "回复中的文件链接现在会在 Ares 内打开，不再要求使用其他应用。电子邮件和电话链接也可以打开。",
   "whats_new_510_nextgen": "Ares 现在在所有平台上使用 NextGen 界面。经典模式已移除。",
   "whats_new_510_picker": "全新模型选择轮盘：转到某个提供商并点按，然后选择模型。返回会回到提供商列表。",
   "whats_new_510_slider": "思考强度滑块更高了，并加入了随强度提升而加速的动态星空。",
