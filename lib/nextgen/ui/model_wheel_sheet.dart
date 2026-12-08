@@ -1017,7 +1017,7 @@ double _wheelSlotReach(double outer) =>
 bool _wheelDark(NgColors c) => c.sheet.computeLuminance() < 0.5;
 
 Color _wheelSlotColor(NgColors c) =>
-    Color.lerp(c.sheet, Colors.black, _wheelDark(c) ? 0.82 : 0.5)!;
+    Color.lerp(c.sheet, NgDepth.shade, _wheelDark(c) ? 0.82 : 0.5)!;
 
 /// The fan between the two slots: everything outside is under the screen.
 Path _wheelClipPath(Offset center, double outer, double bound) {
@@ -1301,13 +1301,13 @@ class _RainbowPainter extends CustomPainter {
     _solid(
       canvas,
       path.shift(const Offset(0, 1.3)),
-      Paint()..color = Colors.white.withValues(alpha: dark ? 0.16 : 0.95),
+      Paint()..color = NgDepth.light.withValues(alpha: dark ? 0.16 : 0.95),
       round,
     );
     _solid(
       canvas,
       path.shift(const Offset(0, -0.8)),
-      Paint()..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.28),
+      Paint()..color = NgDepth.shade.withValues(alpha: dark ? 0.55 : 0.28),
       round,
     );
     final slot = _wheelSlotColor(colors);
@@ -1317,8 +1317,8 @@ class _RainbowPainter extends CustomPainter {
       path,
       Paint()
         ..shader = ui.Gradient.linear(box.topCenter, box.bottomCenter, [
-          Colors.black.withValues(alpha: dark ? 0.75 : 0.4),
-          Colors.black.withValues(alpha: 0),
+          NgDepth.shade.withValues(alpha: dark ? 0.75 : 0.4),
+          NgDepth.shade.withValues(alpha: 0),
         ]),
     );
   }

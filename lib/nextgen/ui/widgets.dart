@@ -278,8 +278,8 @@ class NgKeyLook {
     : dark = c.sheet.computeLuminance() < 0.5 {
     var tone = face ?? c.surface2;
     // Dark surfaces sit within a shade of the sheet: lift the key off it.
-    if (dark) tone = Color.lerp(tone, Colors.white, lit ? 0.1 : 0.06)!;
-    if (!dark && lit) tone = Color.lerp(tone, Colors.white, 0.5)!;
+    if (dark) tone = Color.lerp(tone, NgDepth.light, lit ? 0.1 : 0.06)!;
+    if (!dark && lit) tone = Color.lerp(tone, NgDepth.light, 0.5)!;
     // Keys further from the light fall back towards the sheet.
     base = Color.lerp(Color.alphaBlend(tone, c.sheet), c.sheet, recede)!;
   }
@@ -287,16 +287,16 @@ class NgKeyLook {
   final bool dark;
   late final Color base;
 
-  Color get wall => Color.lerp(base, Colors.black, dark ? 0.5 : 0.3)!;
-  Color get foot => Color.lerp(base, Colors.black, dark ? 0.72 : 0.45)!;
-  Color get edge => Color.lerp(base, Colors.white, dark ? 0.42 : 0.9)!;
-  Color get faceTop => Color.lerp(base, Colors.white, dark ? 0.17 : 0.4)!;
-  Color get faceBottom => Color.lerp(base, Colors.black, dark ? 0.08 : 0.06)!;
-  Color get castShadow => Colors.black.withValues(alpha: dark ? 0.55 : 0.22);
-  Color get rimShadow => Colors.black.withValues(alpha: dark ? 0.6 : 0.2);
-  Color get rimLight => Colors.white.withValues(alpha: dark ? 0.26 : 0.95);
+  Color get wall => Color.lerp(base, NgDepth.shade, dark ? 0.5 : 0.3)!;
+  Color get foot => Color.lerp(base, NgDepth.shade, dark ? 0.72 : 0.45)!;
+  Color get edge => Color.lerp(base, NgDepth.light, dark ? 0.42 : 0.9)!;
+  Color get faceTop => Color.lerp(base, NgDepth.light, dark ? 0.17 : 0.4)!;
+  Color get faceBottom => Color.lerp(base, NgDepth.shade, dark ? 0.08 : 0.06)!;
+  Color get castShadow => NgDepth.shade.withValues(alpha: dark ? 0.55 : 0.22);
+  Color get rimShadow => NgDepth.shade.withValues(alpha: dark ? 0.6 : 0.2);
+  Color get rimLight => NgDepth.light.withValues(alpha: dark ? 0.26 : 0.95);
   Color get rimLine =>
-      Color.lerp(base, dark ? Colors.white : Colors.black, 0.22)!;
+      Color.lerp(base, dark ? NgDepth.light : NgDepth.shade, 0.22)!;
 }
 
 /// A glass pill: a faint sheen of fill inside a hairline edge that is
@@ -372,7 +372,7 @@ class _GlassPillPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // White glass on dark surfaces, smoked glass on light ones.
     final dark = colors.sheet.computeLuminance() < 0.5;
-    final tint = dark ? Colors.white : Colors.black;
+    final tint = dark ? NgDepth.light : NgDepth.shade;
     final strength = (dark ? 1.0 : 0.6) * (1 + glow * 0.9);
     final shape = RRect.fromRectAndRadius(
       Offset.zero & size,
