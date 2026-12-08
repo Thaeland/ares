@@ -8522,6 +8522,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_pantheon_save_failed => 'アバターを保存できませんでした。';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'エージェント $count 件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'エージェントを選ぶとチャットが開きます。';
+
+  @override
+  String get ng_agents_details => 'エージェントの詳細';
+
+  @override
   String get ng_more_bots => 'ボット';
 
   @override

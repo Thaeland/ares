@@ -52,9 +52,7 @@ Widget _host(
 }) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
-  theme: ThemeData(
-    colorScheme: ColorScheme.fromSeed(seedColor: Colors.purple),
-  ),
+  theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.purple)),
   home: Scaffold(
     body: Center(
       child: SizedBox(
@@ -128,10 +126,7 @@ void main() {
       attachmentVideoPreviewSupported(platform: TargetPlatform.windows),
       isTrue,
     );
-    expect(
-      attachmentVideoPreviewSupported(isWeb: true),
-      isFalse,
-    );
+    expect(attachmentVideoPreviewSupported(isWeb: true), isFalse);
   });
 
   testWidgets(
@@ -153,14 +148,8 @@ void main() {
         findsOneWidget,
       );
 
-      expect(
-        find.byKey(const Key('attachment-preview-save')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('attachment-preview-share')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('attachment-preview-save')), findsOneWidget);
+      expect(find.byKey(const Key('attachment-preview-share')), findsOneWidget);
       await tester.tap(find.byKey(const Key('attachment-preview-save')));
       await tester.pump();
       expect(picker.names, ['report.mp4']);
@@ -177,7 +166,10 @@ void main() {
   test('generated plugin registrants match the gated platforms', () {
     String read(String path) => File(path).readAsStringSync();
     // The Windows runner registers the video player the dialog relies on.
-    expect(read('windows/flutter/generated_plugins.cmake'), contains('video_player_win'));
+    expect(
+      read('windows/flutter/generated_plugins.cmake'),
+      contains('video_player_win'),
+    );
     // The Linux runner registers none; that absence is what the gate mirrors.
     expect(
       read('linux/flutter/generated_plugins.cmake'),

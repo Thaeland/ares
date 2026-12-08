@@ -8534,6 +8534,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_pantheon_save_failed => '아바타를 저장하지 못했습니다.';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '에이전트 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '에이전트를 선택하면 채팅이 열립니다.';
+
+  @override
+  String get ng_agents_details => '에이전트 세부 정보';
+
+  @override
   String get ng_more_bots => '봇';
 
   @override

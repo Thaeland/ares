@@ -8811,6 +8811,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_pantheon_save_failed => 'Не удалось сохранить аватар.';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count агента',
+      many: '$count агентов',
+      few: '$count агента',
+      one: '$count агент',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'Выберите агента, чтобы открыть его чат.';
+
+  @override
+  String get ng_agents_details => 'Сведения об агенте';
+
+  @override
   String get ng_more_bots => 'Боты';
 
   @override

@@ -14593,6 +14593,24 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the avatar.'**
   String get ng_pantheon_save_failed;
 
+  /// No description provided for @ng_agents_count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 agent} other{{count} agents}}'**
+  String ng_agents_count(int count);
+
+  /// No description provided for @ng_agents_pick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an agent to open its chat.'**
+  String get ng_agents_pick;
+
+  /// No description provided for @ng_agents_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent details'**
+  String get ng_agents_details;
+
   /// No description provided for @ng_more_bots.
   ///
   /// In en, this message translates to:

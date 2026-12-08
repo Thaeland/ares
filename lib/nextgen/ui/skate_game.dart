@@ -591,10 +591,17 @@ class _SkateWindow extends StatelessWidget {
         ),
       ),
     );
+    // On a phone the window sits near the bottom, under the thumb; on a
+    // wider screen it is centred.
+    final phone = MediaQuery.sizeOf(context).shortestSide < 600;
     return SafeArea(
-      child: Center(
+      child: Align(
+        key: const ValueKey('ng-skate-place'),
+        alignment: phone ? Alignment.bottomCenter : Alignment.center,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: phone
+              ? const EdgeInsets.fromLTRB(12, 16, 12, 28)
+              : const EdgeInsets.all(16),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             // A halo in the theme colour around the window. With the app's

@@ -8821,6 +8821,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_pantheon_save_failed => 'Não foi possível guardar o avatar.';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agentes',
+      one: '1 agente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'Escolha um agente para abrir a conversa.';
+
+  @override
+  String get ng_agents_details => 'Detalhes do agente';
+
+  @override
   String get ng_more_bots => 'Bots';
 
   @override
@@ -26235,6 +26252,23 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_pantheon_save_failed => 'Não foi possível salvar o avatar.';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agentes',
+      one: '1 agente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'Escolha um agente para abrir a conversa.';
+
+  @override
+  String get ng_agents_details => 'Detalhes do agente';
 
   @override
   String get ng_more_bots => 'Bots';

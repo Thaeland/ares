@@ -8741,6 +8741,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_pantheon_save_failed => 'Couldn\'t save the avatar.';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agents',
+      one: '1 agent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'Choose an agent to open its chat.';
+
+  @override
+  String get ng_agents_details => 'Agent details';
+
+  @override
   String get ng_more_bots => 'Bots';
 
   @override

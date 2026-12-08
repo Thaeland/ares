@@ -8723,6 +8723,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_pantheon_save_failed => 'تعذّر حفظ الصورة الرمزية.';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'عدد الوكلاء: $count',
+      one: 'وكيل واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'اختر وكيلًا لفتح محادثته.';
+
+  @override
+  String get ng_agents_details => 'تفاصيل الوكيل';
+
+  @override
   String get ng_more_bots => 'البوتات';
 
   @override

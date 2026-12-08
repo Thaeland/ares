@@ -229,27 +229,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     client.close();
   });
-  testWidgets(
-    'a host error after the credential is saved shows connected',
-    (tester) async {
-      final client = OAuthDashboard()
-        ..providerId = 'nous'
-        ..status = 'error'
-        ..loggedIn = true;
-      await start(tester, client);
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pumpAndSettle();
-      expect(find.text('Connected'), findsWidgets);
-      expect(find.textContaining('could not complete'), findsNothing);
-      expect(
-        find.textContaining('Could not check sign-in status'),
-        findsNothing,
-      );
-      expect(client.cancels, 0);
-      await tester.pumpWidget(const SizedBox());
-      client.close();
-    },
-  );
+  testWidgets('a host error after the credential is saved shows connected', (
+    tester,
+  ) async {
+    final client = OAuthDashboard()
+      ..providerId = 'nous'
+      ..status = 'error'
+      ..loggedIn = true;
+    await start(tester, client);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Connected'), findsWidgets);
+    expect(find.textContaining('could not complete'), findsNothing);
+    expect(find.textContaining('Could not check sign-in status'), findsNothing);
+    expect(client.cancels, 0);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
   testWidgets(
     'a dropped status poll keeps a credential the host already stored',
     (tester) async {

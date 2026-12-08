@@ -8365,6 +8365,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_pantheon_save_failed => '无法保存头像。';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个智能体',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '选择一个智能体以打开其聊天。';
+
+  @override
+  String get ng_agents_details => '智能体详情';
+
+  @override
   String get ng_more_bots => '机器人';
 
   @override
@@ -24712,6 +24728,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_pantheon_save_failed => '无法保存头像。';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个智能体',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '选择一个智能体以打开其聊天。';
+
+  @override
+  String get ng_agents_details => '智能体详情';
 
   @override
   String get ng_more_bots => '机器人';
@@ -41066,6 +41098,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_pantheon_save_failed => '無法儲存頭像。';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個智慧代理',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '選擇一個智慧代理以開啟其聊天。';
+
+  @override
+  String get ng_agents_details => '智慧代理詳細資料';
 
   @override
   String get ng_more_bots => '機器人';

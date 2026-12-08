@@ -17,7 +17,7 @@ final _theme = nextGenTheme(Brightness.dark, NextGenLook.instance);
 
 Future<void> _openPicker(WidgetTester tester) async {
   await botsShown(tester, find.byKey(const Key('bots-row-researchbot')));
-  await tester.tap(find.byKey(const Key('bots-row-researchbot')));
+  await tester.longPress(find.byKey(const Key('bots-row-researchbot')));
   await botsShown(tester, find.byKey(const Key('bots-change-avatar')));
   // Let the sheet finish sliding in before tapping inside it.
   await botsStep(tester, 6);

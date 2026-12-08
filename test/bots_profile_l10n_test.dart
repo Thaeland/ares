@@ -123,7 +123,7 @@ void main() {
     await tester.pumpWidget(botsReviewApp(owner, locale: _german));
     await botsShown(tester, find.text('WorkBot'));
     await botsStep(tester, 3);
-    await tester.tap(find.text('WorkBot'));
+    await tester.longPress(find.text('WorkBot'));
     await botsStep(tester, 3);
     await tester.tap(find.byKey(const Key('bots-edit-profile')));
     await botsStep(tester, 4);
@@ -185,7 +185,6 @@ void main() {
     seen.addAll(_shown());
     _expectLocalised(seen, const [
       'ng_bots_section_new',
-      'ng_bots_section_unassigned',
       'ng_bots_section_rename',
       'ng_bots_section_move_up',
       'ng_bots_section_move_down',
@@ -195,6 +194,13 @@ void main() {
       'ng_bots_section_new_ellipsis',
       'ng_bots_section_remove',
     ], 'the sections');
+    // Headings are shown in capitals.
+    expect(
+      seen,
+      contains(
+        (_arb('de')['ng_bots_section_unassigned'] as String).toUpperCase(),
+      ),
+    );
     expect(seen, contains('Optionen für Bereich Kunden'));
     expect(seen, contains('Aktionen für WorkBot'));
   });
