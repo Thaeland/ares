@@ -15852,6 +15852,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'After each update, Ares now shows you what changed.';
 
   @override
+  String get whats_new_512_slider =>
+      'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
+
+  @override
   String get whats_new_511_links =>
       'File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.';
 

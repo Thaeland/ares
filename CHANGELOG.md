@@ -21,6 +21,17 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.1.2] - 2026-12-08
+
+Patch `5.1.2+6012` for Android, iOS, macOS, Windows and Linux. It carries the
+5.1.1 link fixes, which Android and iOS did not have yet.
+
+### Fixed
+- **Thinking-effort slider.** Dragging the slider in the model picker towards
+  either end threw a range error on the frames just short of the end. Release
+  builds drew that as a grey box over the picker, and the box swallowed the
+  rest of the drag. The slider now stays in place at every position.
+
 ## [5.1.1] - 2026-12-08
 
 Desktop patch `5.1.1+6011` for macOS, Windows and Linux. Android and iOS stay

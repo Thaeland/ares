@@ -25944,6 +25944,12 @@ abstract class AppLocalizations {
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
 
+  /// No description provided for @whats_new_512_slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.'**
+  String get whats_new_512_slider;
+
   /// No description provided for @whats_new_511_links.
   ///
   /// In en, this message translates to:
