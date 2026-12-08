@@ -189,6 +189,24 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     Navigator.of(context).pop();
   }
 
+  /// Turn the wheel back to the model this chat is using.
+  void _showCurrent() {
+    final provider = _providers.indexWhere(
+      (p) => p.slug == widget.chat.provider,
+    );
+    if (provider < 0 || _switching) return;
+    final model = _providers[provider].models.indexOf(widget.chat.model ?? '');
+    _ticker.stop();
+    setState(() {
+      _provider = provider;
+      _mode = _WheelMode.models;
+      _position = model < 0 ? 0 : model.toDouble();
+      _target = null;
+      _afterTarget = null;
+      _velocity = 0;
+    });
+  }
+
   void _tick(Duration elapsed) {
     if (!mounted || _dragging || _count == 0) return;
     final dt = math.min(
@@ -697,8 +715,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                 children: [
                   SizedBox(
                     width: 143,
-                    child: NgCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: NgRaisedKey(
+                      key: const ValueKey('ng-wheel-current'),
+                      onTap: currentProvider.isEmpty ? null : _showCurrent,
                       child: Row(
                         children: [
                           NgProviderLogo(
@@ -987,7 +1006,7 @@ class _RainbowPainter extends CustomPainter {
         k,
     ]..sort((a, b) => (b - position).abs().compareTo((a - position).abs()));
     for (final k in slots) {
-      _paintKey(canvas, k % count, k - position, k == focusSlot, dark);
+      _paintKey(canvas, k % count, k - position, k == focusSlot);
     }
     canvas.drawCircle(
       center,
@@ -1101,13 +1120,7 @@ class _RainbowPainter extends CustomPainter {
     );
   }
 
-  void _paintKey(
-    Canvas canvas,
-    int index,
-    double relative,
-    bool active,
-    bool dark,
-  ) {
+  void _paintKey(Canvas canvas, int index, double relative, bool active) {
     final mid = -math.pi / 2 + relative * step;
     final lift = Offset(0, active ? -_raise : 0);
     final body = _keyPath(mid, _gap + _round);
@@ -1122,20 +1135,18 @@ class _RainbowPainter extends CustomPainter {
     if (active) {
       base = Color.alphaBlend(colors.accentText.withValues(alpha: 0.14), base);
     }
-    // Dark surfaces sit within a shade of the sheet: lift the key off it.
-    if (dark) base = Color.lerp(base, Colors.white, 0.06)!;
     // Keys further round the fan sit a little further from the light.
-    base = Color.lerp(
-      Color.alphaBlend(base, colors.sheet),
-      colors.sheet,
-      math.min(0.3, relative.abs() * 0.09),
-    )!;
+    final look = NgKeyLook(
+      colors,
+      face: base,
+      recede: math.min(0.3, relative.abs() * 0.09),
+    );
 
     // Cast shadow on the sheet.
     canvas.drawPath(
       body.shift(const Offset(0, _depth + 3)),
       Paint()
-        ..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.22)
+        ..color = look.castShadow
         ..style = PaintingStyle.stroke
         ..strokeWidth = _round * 2
         ..strokeJoin = StrokeJoin.round
@@ -1144,7 +1155,7 @@ class _RainbowPainter extends CustomPainter {
     canvas.drawPath(
       body.shift(const Offset(0, _depth + 3)),
       Paint()
-        ..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.22)
+        ..color = look.castShadow
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
     if (active) {
@@ -1161,30 +1172,24 @@ class _RainbowPainter extends CustomPainter {
     }
 
     // Side wall: the key's outline stacked from the sheet up to its face.
-    final wall = Color.lerp(base, Colors.black, dark ? 0.5 : 0.3)!;
-    final foot = Color.lerp(base, Colors.black, dark ? 0.72 : 0.45)!;
     for (var dy = _depth; dy > lift.dy; dy -= 1) {
       _solid(
         canvas,
         body.shift(Offset(0, dy)),
-        Paint()..color = dy == _depth ? foot : wall,
+        Paint()..color = dy == _depth ? look.foot : look.wall,
       );
     }
 
     // Top edge catching the light, then the face one pixel lower.
-    _solid(
-      canvas,
-      face.shift(const Offset(0, -1)),
-      Paint()..color = Color.lerp(base, Colors.white, dark ? 0.42 : 0.9)!,
-    );
+    _solid(canvas, face.shift(const Offset(0, -1)), Paint()..color = look.edge);
     final box = face.getBounds().inflate(_round);
     _solid(
       canvas,
       face,
       Paint()
         ..shader = ui.Gradient.linear(box.topCenter, box.bottomCenter, [
-          Color.lerp(base, Colors.white, dark ? 0.17 : 0.4)!,
-          Color.lerp(base, Colors.black, dark ? 0.08 : 0.06)!,
+          look.faceTop,
+          look.faceBottom,
         ]),
     );
 
@@ -1196,11 +1201,11 @@ class _RainbowPainter extends CustomPainter {
       ..color = color;
     canvas.drawPath(
       rim.shift(const Offset(0.7, 1.2)),
-      line(Colors.black.withValues(alpha: dark ? 0.6 : 0.2), 1.8),
+      line(look.rimShadow, 1.8),
     );
     canvas.drawPath(
       rim.shift(const Offset(-0.5, -1)),
-      line(Colors.white.withValues(alpha: dark ? 0.26 : 0.95), 1.2),
+      line(look.rimLight, 1.2),
     );
     if (active) {
       canvas.drawPath(
@@ -1209,15 +1214,7 @@ class _RainbowPainter extends CustomPainter {
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
       );
     }
-    canvas.drawPath(
-      rim,
-      line(
-        active
-            ? colors.accentText
-            : Color.lerp(base, dark ? Colors.white : Colors.black, 0.22)!,
-        1.4,
-      ),
-    );
+    canvas.drawPath(rim, line(active ? colors.accentText : look.rimLine, 1.4));
 
     if (index < labels.length && labels[index].isNotEmpty) {
       _paintLabel(canvas, labels[index], mid, active, lift.dy);

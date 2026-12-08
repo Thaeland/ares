@@ -3948,15 +3948,40 @@ class _NgChatViewState extends State<NgChatView>
                     Expanded(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: NgPill(
+                        child: NgRaisedKey(
                           key: const ValueKey('ng-model-picker'),
-                          modelLabel,
-                          leading: NgProviderLogo(
-                            provider: chat.provider ?? '',
-                            model: chat.model,
-                            size: 12,
+                          radius: 10,
+                          depth: 3,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
                           ),
                           onTap: () => showNgModelSheet(context, chat),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: NgProviderLogo(
+                                  provider: chat.provider ?? '',
+                                  model: chat.model,
+                                  size: 12,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  modelLabel,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: NgType.caption.copyWith(
+                                    color: c.text,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

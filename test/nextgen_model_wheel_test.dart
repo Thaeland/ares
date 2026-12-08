@@ -441,6 +441,64 @@ void main() {
     await _dispose(tester, opened);
   });
 
+  testWidgets('current-model key turns the wheel back to the chat model', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(780, 1688);
+    addTearDown(tester.view.reset);
+    final client = _client(3, manyModels: true);
+    final gateway = NextGenGateway(
+      _connection(),
+      dashboard: DashboardClient(
+        host: '10.0.0.5',
+        proxied: true,
+        httpClient: client,
+      ),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    final chat = NgChatController(gateway)
+      ..provider = 'anthropic'
+      ..model = 'claude-opus-4-1';
+    await tester.pumpWidget(
+      _app(chat: chat, gateway: gateway, connections: ConnectionManager(prefs)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await _capture(tester, 'composer');
+    await tester.tap(find.byKey(const ValueKey('ng-model-picker')));
+    await _frames(tester);
+
+    // Wander off to another provider's models, then tap the key.
+    await tester.tap(
+      find.byKey(const ValueKey('ng-wheel-provider-openai')),
+      warnIfMissed: false,
+    );
+    await _frames(tester, 30);
+    expect(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-claude-opus-4-1')),
+      findsNothing,
+    );
+    final current = find.byKey(const ValueKey('ng-wheel-current'));
+    expect(
+      find.descendant(of: current, matching: find.text('claude-opus-4-1')),
+      findsOneWidget,
+    );
+    await tester.tap(current);
+    await _frames(tester, 10);
+    await _capture(tester, 'current-key');
+    final semantics = tester.getSemantics(
+      find.byKey(const ValueKey('ng-wheel-model-anthropic-claude-opus-4-1')),
+    );
+    expect(semantics.flagsCollection.isSelected, ui.Tristate.isTrue);
+    expect(chat.model, 'claude-opus-4-1');
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    chat.dispose();
+    gateway.dispose();
+    client.close();
+  });
+
   testWidgets('rainbow flings through more than seven providers', (
     tester,
   ) async {
