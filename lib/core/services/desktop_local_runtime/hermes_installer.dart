@@ -325,13 +325,23 @@ class HermesInstaller {
   /// directory belongs to Ares's private install and must not shadow a user's
   /// own `hermes`, so remove exactly that entry again. The directory is
   /// passed through the environment, never interpolated into the script.
+  ///
+  /// Reads and writes `HKCU\Environment\Path` raw, keeping its registry kind
+  /// (REG_EXPAND_SZ by default) and unexpanded `%VAR%` entries:
+  /// `[Environment]::SetEnvironmentVariable` would rewrite it as an expanded
+  /// REG_SZ. Only exactly the Ares-owned entry is dropped; empty entries and
+  /// a trailing separator are left as they were.
   Future<void> _removeWindowsUserPathEntry(void Function(String) log) async {
     const script =
         r"$d = $env:ARES_HERMES_BIN.TrimEnd('\'); "
-        r"$p = [Environment]::GetEnvironmentVariable('Path', 'User'); "
-        r"if ($p) { "
-        r"$n = ($p -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ine $d) }) -join ';'; "
-        r"if ($n -ne $p) { [Environment]::SetEnvironmentVariable('Path', $n, 'User') } }";
+        r"$k = Get-Item -LiteralPath 'HKCU:\Environment'; "
+        r"if ($k.GetValueNames() -contains 'Path') { "
+        r"$p = $k.GetValue('Path', $null, 'DoNotExpandEnvironmentNames'); "
+        r"$kind = $k.GetValueKind('Path'); "
+        r"$parts = @($p -split ';'); "
+        r"$keep = @($parts | Where-Object { -not ($_ -and ($_.TrimEnd('\') -ieq $d)) }); "
+        r"if ($keep.Count -ne $parts.Count) { "
+        r"Set-ItemProperty -LiteralPath 'HKCU:\Environment' -Name 'Path' -Value ($keep -join ';') -Type $kind } }";
     try {
       await _run(
         'powershell.exe',
