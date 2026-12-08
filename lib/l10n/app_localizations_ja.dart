@@ -6894,6 +6894,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get render_load_widget => 'ウィジェットを読み込む';
 
   @override
+  String get render_widget_open_browser => 'ブラウザで開く';
+
+  @override
+  String get render_widget_browser_failed => 'ブラウザを開けませんでした。';
+
+  @override
   String get render_not_html_widget => 'このファイルは HTML ウィジェットではありません。';
 
   @override
@@ -15409,6 +15415,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get whats_new_501_popup => 'アップデートのたびに、変更点が表示されるようになりました。';
+
+  @override
+  String get whats_new_513_picker =>
+      'モデル選択ホイールの見た目が新しくなりました。画面の中へ滑り込む立体的なキー、一度に5つのモデル表示、そしてモデル検索に対応しています。';
+
+  @override
+  String get whats_new_513_widgets =>
+      '返信内のウィジェットが、テキスト表示ではなくチャット内でそのまま動作するようになりました。';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      '返信内のウィジェットを、動作する状態でブラウザで開けるようになりました。';
 
   @override
   String get whats_new_512_slider =>

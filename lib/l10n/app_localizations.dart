@@ -11907,6 +11907,18 @@ abstract class AppLocalizations {
   /// **'Load widget'**
   String get render_load_widget;
 
+  /// No description provided for @render_widget_open_browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get render_widget_open_browser;
+
+  /// No description provided for @render_widget_browser_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser.'**
+  String get render_widget_browser_failed;
+
   /// No description provided for @render_not_html_widget.
   ///
   /// In en, this message translates to:
@@ -25943,6 +25955,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
+
+  /// No description provided for @whats_new_513_picker.
+  ///
+  /// In en, this message translates to:
+  /// **'The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.'**
+  String get whats_new_513_picker;
+
+  /// No description provided for @whats_new_513_widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets in replies now run live in the chat instead of showing as plain text.'**
+  String get whats_new_513_widgets;
+
+  /// No description provided for @whats_new_513_widgets_browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets in replies can now be opened, running, in your browser.'**
+  String get whats_new_513_widgets_browser;
 
   /// No description provided for @whats_new_512_slider.
   ///

@@ -7057,6 +7057,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get render_load_widget => 'تحميل الأداة';
 
   @override
+  String get render_widget_open_browser => 'فتح في المتصفح';
+
+  @override
+  String get render_widget_browser_failed => 'تعذّر فتح المتصفح.';
+
+  @override
   String get render_not_html_widget => 'هذا الملف ليس أداة HTML.';
 
   @override
@@ -15835,6 +15841,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get whats_new_501_popup =>
       'بعد كل تحديث، يعرض Ares الآن ما الذي تغيّر.';
+
+  @override
+  String get whats_new_513_picker =>
+      'عجلة اختيار النموذج بمظهر جديد: مفاتيح بارزة تنزلق داخل الشاشة، وخمسة نماذج في وقت واحد، وبحث عن أي نموذج.';
+
+  @override
+  String get whats_new_513_widgets =>
+      'الأدوات في الردود تعمل الآن مباشرة داخل الدردشة بدلًا من عرضها كنص.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      'يمكن الآن فتح الأدوات الواردة في الردود وهي تعمل في متصفحك.';
 
   @override
   String get whats_new_512_slider =>

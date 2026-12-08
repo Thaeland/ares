@@ -1,0 +1,3 @@
+Ares 5.1.3 restyles the model picker and makes widgets in replies run live.
+- The model picker wheel has raised keys that slide into the screen, shows five models at a time and can search every model.
+- Widgets in replies now run live in the chat instead of showing as plain text, and their buttons can send to the chat.

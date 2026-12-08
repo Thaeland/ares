@@ -7138,6 +7138,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get render_load_widget => 'Charger le widget';
 
   @override
+  String get render_widget_open_browser => 'Ouvrir dans le navigateur';
+
+  @override
+  String get render_widget_browser_failed =>
+      'Impossible d’ouvrir le navigateur.';
+
+  @override
   String get render_not_html_widget => 'Ce fichier n’est pas un widget HTML.';
 
   @override
@@ -16127,6 +16134,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get whats_new_501_popup =>
       'Après chaque mise à jour, Ares vous montre désormais ce qui a changé.';
+
+  @override
+  String get whats_new_513_picker =>
+      'La roue de modèles change d’allure : des touches en relief qui glissent dans l’écran, cinq modèles à la fois et une recherche parmi tous les modèles.';
+
+  @override
+  String get whats_new_513_widgets =>
+      'Les widgets des réponses s’exécutent désormais en direct dans la discussion au lieu de s’afficher en texte.';
+
+  @override
+  String get whats_new_513_widgets_browser =>
+      'Les widgets des réponses peuvent désormais s’ouvrir, fonctionnels, dans votre navigateur.';
 
   @override
   String get whats_new_512_slider =>
