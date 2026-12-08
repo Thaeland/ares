@@ -586,6 +586,7 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                             fraction: status.downloadState == 'verifying'
                                 ? null
                                 : status.downloadFraction,
+                            moving: !status.isPaused,
                           ),
                           const SizedBox(height: 6),
                           Text(

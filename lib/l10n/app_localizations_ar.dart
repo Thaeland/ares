@@ -8693,6 +8693,36 @@ class AppLocalizationsAr extends AppLocalizations {
       'اللوحات وتبعيات المهام وتعيين العمّال والسجلات';
 
   @override
+  String get ng_agents => 'الوكلاء';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'الوكلاء · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'تغيير الصورة الرمزية';
+
+  @override
+  String get ng_pantheon_tone_theme => 'سمتك';
+
+  @override
+  String get ng_pantheon_tone_mono => 'أحادي اللون';
+
+  @override
+  String get ng_pantheon_suggested => 'مقترح';
+
+  @override
+  String get ng_pantheon_publish => 'الحفظ أيضًا كصورة للتطبيقات الأخرى';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'حُفظت على هذا الجهاز فقط. لا تستطيع هذه البوابة تخزين الصور الرمزية.';
+
+  @override
+  String get ng_pantheon_save_failed => 'تعذّر حفظ الصورة الرمزية.';
+
+  @override
   String get ng_more_bots => 'البوتات';
 
   @override

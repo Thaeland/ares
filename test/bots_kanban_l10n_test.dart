@@ -196,6 +196,7 @@ void main() {
     seen.addAll(_shown());
     _expectNoEnglish(seen, const [
       'Roster',
+      'Change avatar',
       'Rooms',
       'Screen',
       'Routines',
@@ -231,7 +232,7 @@ void main() {
       isEmpty,
     );
     _expectGerman(seen, const [
-      'ng_bots_tab_roster',
+      'ng_agents',
       'ng_bots_tab_screen',
       'ng_bots_search',
       'ng_bots_take_over',

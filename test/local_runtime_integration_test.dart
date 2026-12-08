@@ -800,22 +800,34 @@ void main() {
         await tester.ensureVisible(dlBtn);
         await tester.pumpAndSettle();
         await tester.tap(dlBtn);
-        await tester.pumpAndSettle();
+        // A running download's bar keeps moving, so nothing "settles" from
+        // here on: pump fixed steps instead.
+        Future<void> step() async {
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+
+        await step();
         expect(fake.startDownloadCalls, 1);
+        expect(
+          find.byKey(const ValueKey('ng-local-download-bar')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('ng-local-game')), findsOneWidget);
 
         // Pause & cancel controls work.
         final pauseBtn = find.byKey(const ValueKey('ng-local-pause-btn'));
         await tester.ensureVisible(pauseBtn);
-        await tester.pumpAndSettle();
+        await step();
         await tester.tap(pauseBtn);
-        await tester.pumpAndSettle();
+        await step();
         expect(fake.pauseDownloadCalls, 1);
 
         final cancelBtn = find.byKey(const ValueKey('ng-local-cancel-dl-btn'));
         await tester.ensureVisible(cancelBtn);
-        await tester.pumpAndSettle();
+        await step();
         await tester.tap(cancelBtn);
-        await tester.pumpAndSettle();
+        await step();
         expect(fake.cancelDownloadCalls, 1);
       },
     );

@@ -8779,6 +8779,37 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tableros, dependencias de tareas, asignación de workers y registros';
 
   @override
+  String get ng_agents => 'Agentes';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Agentes · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Cambiar avatar';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Tu tema';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Mono';
+
+  @override
+  String get ng_pantheon_suggested => 'Sugerido';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Guardar también como imagen para otras apps';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Guardado solo en este dispositivo. Este gateway no puede guardar avatares.';
+
+  @override
+  String get ng_pantheon_save_failed => 'No se pudo guardar el avatar.';
+
+  @override
   String get ng_more_bots => 'Bots';
 
   @override

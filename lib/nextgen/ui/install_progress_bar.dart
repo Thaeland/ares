@@ -7,7 +7,12 @@ import '../../core/widgets/composer_context_status.dart';
 import '../theme/nextgen_theme.dart';
 
 class NgInstallBar extends StatelessWidget {
-  const NgInstallBar({super.key, required this.label, required this.fraction});
+  const NgInstallBar({
+    super.key,
+    required this.label,
+    required this.fraction,
+    this.moving = true,
+  });
 
   /// What is happening, such as "Installing Hermes…".
   final String label;
@@ -15,6 +20,9 @@ class NgInstallBar extends StatelessWidget {
   /// 0 to 1, or null when there is nothing to measure yet. A null bar is a
   /// full, moving track with no number, never a made-up one.
   final double? fraction;
+
+  /// False while the work is paused: a paused bar stands still.
+  final bool moving;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +39,7 @@ class NgInstallBar extends StatelessWidget {
           backgroundColor: c.well,
           label: label,
           percent: percent,
+          animate: moving,
         ),
       ),
     );

@@ -8711,6 +8711,36 @@ class AppLocalizationsEn extends AppLocalizations {
       'Boards, task dependencies, worker assignment and logs';
 
   @override
+  String get ng_agents => 'Agents';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Agents · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Change avatar';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Your theme';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Mono';
+
+  @override
+  String get ng_pantheon_suggested => 'Suggested';
+
+  @override
+  String get ng_pantheon_publish => 'Also save as a picture for other apps';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Saved on this device only. This gateway cannot store avatars.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Couldn\'t save the avatar.';
+
+  @override
   String get ng_more_bots => 'Bots';
 
   @override

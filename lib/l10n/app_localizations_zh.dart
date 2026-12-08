@@ -8336,6 +8336,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_more_kanban_subtitle => '看板、任务依赖、工作者分配和日志';
 
   @override
+  String get ng_agents => '智能体';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '智能体 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '更换头像';
+
+  @override
+  String get ng_pantheon_tone_theme => '你的主题';
+
+  @override
+  String get ng_pantheon_tone_mono => '单色';
+
+  @override
+  String get ng_pantheon_suggested => '推荐';
+
+  @override
+  String get ng_pantheon_publish => '同时保存为图片供其他应用使用';
+
+  @override
+  String get ng_pantheon_saved_local => '仅保存在此设备上。此网关无法存储头像。';
+
+  @override
+  String get ng_pantheon_save_failed => '无法保存头像。';
+
+  @override
   String get ng_more_bots => '机器人';
 
   @override
@@ -24642,6 +24671,35 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_more_kanban_subtitle => '看板、任务依赖、工作者分配和日志';
+
+  @override
+  String get ng_agents => '智能体';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '智能体 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '更换头像';
+
+  @override
+  String get ng_pantheon_tone_theme => '你的主题';
+
+  @override
+  String get ng_pantheon_tone_mono => '单色';
+
+  @override
+  String get ng_pantheon_suggested => '推荐';
+
+  @override
+  String get ng_pantheon_publish => '同时保存为图片供其他应用使用';
+
+  @override
+  String get ng_pantheon_saved_local => '仅保存在此设备上。此网关无法存储头像。';
+
+  @override
+  String get ng_pantheon_save_failed => '无法保存头像。';
 
   @override
   String get ng_more_bots => '机器人';
@@ -40955,6 +41013,35 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_more_kanban_subtitle => '看板、任務相依性、工作者指派和記錄';
+
+  @override
+  String get ng_agents => '智慧代理';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '智慧代理 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '更換頭像';
+
+  @override
+  String get ng_pantheon_tone_theme => '你的主題';
+
+  @override
+  String get ng_pantheon_tone_mono => '單色';
+
+  @override
+  String get ng_pantheon_suggested => '推薦';
+
+  @override
+  String get ng_pantheon_publish => '同時儲存為圖片供其他 App 使用';
+
+  @override
+  String get ng_pantheon_saved_local => '僅儲存在此裝置上。此閘道無法儲存頭像。';
+
+  @override
+  String get ng_pantheon_save_failed => '無法儲存頭像。';
 
   @override
   String get ng_more_bots => '機器人';
