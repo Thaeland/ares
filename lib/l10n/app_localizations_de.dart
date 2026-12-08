@@ -16084,6 +16084,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Widgets in Antworten lassen sich jetzt lauffähig im Browser öffnen.';
 
   @override
+  String get whats_new_513_context =>
+      'Die Kontextanzeige ist jetzt ein dickerer Balken mit bewegtem Sternenfeld; das Wort „Kontext“ und der Prozentwert stehen darin.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares kann Hermes jetzt auf diesem Computer installieren und ausführen, auch mit lokalen Modellen. Du findest es beim Hinzufügen einer Verbindung unter „Hermes auf diesem Computer ausführen“ oder in den Einstellungen.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 

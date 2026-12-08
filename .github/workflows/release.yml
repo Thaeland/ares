@@ -89,7 +89,7 @@ jobs:
       - name: Verify release identity and upgrade versionCode
         env:
           MINIMUM_INSTALLED_VERSION_CODE: '2127'
-          REQUIRED_BASE_VERSION_CODE: '6013'
+          REQUIRED_BASE_VERSION_CODE: '6014'
         run: |
           python3 - <<'PY'
           import os

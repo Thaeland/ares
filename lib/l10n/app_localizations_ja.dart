@@ -15429,6 +15429,14 @@ class AppLocalizationsJa extends AppLocalizations {
       '返信内のウィジェットを、動作する状態でブラウザで開けるようになりました。';
 
   @override
+  String get whats_new_513_context =>
+      'コンテキストメーターが太いバーになり、動く星空が表示されます。「コンテキスト」の文字とパーセントはバーの中に表示されます。';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares がこのコンピューターに Hermes をインストールして実行できるようになり、ローカルモデルも使えます。接続の追加時の「このコンピューターで Hermes を実行」または設定から利用できます。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 

@@ -13030,6 +13030,8 @@
   "whats_new_513_picker": "The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.",
   "whats_new_513_widgets": "Widgets in replies now run live in the chat instead of showing as plain text.",
   "whats_new_513_widgets_browser": "Widgets in replies can now be opened, running, in your browser.",
+  "whats_new_513_context": "The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.",
+  "whats_new_513_local_hermes": "Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.",
   "whats_new_512_slider": "Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.",
   "whats_new_511_links": "File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.",
   "whats_new_510_nextgen": "Ares now uses the NextGen interface everywhere. Classic mode has been removed.",

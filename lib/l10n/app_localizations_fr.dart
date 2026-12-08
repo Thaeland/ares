@@ -16148,6 +16148,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les widgets des réponses peuvent désormais s’ouvrir, fonctionnels, dans votre navigateur.';
 
   @override
+  String get whats_new_513_context =>
+      'L’indicateur de contexte est désormais une barre plus épaisse avec un champ d’étoiles animé, qui contient le mot Contexte et le pourcentage.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares peut désormais installer et exécuter Hermes sur cet ordinateur, avec des modèles locaux. Retrouvez-le sous « Exécuter Hermes sur cet ordinateur » lors de l’ajout d’une connexion, ou dans les Réglages.';
+
+  @override
   String get whats_new_512_slider =>
       'Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.';
 

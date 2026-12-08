@@ -7394,6 +7394,8 @@
   "whats_new_513_picker": "Das Modellrad hat ein neues Aussehen: erhabene Tasten, die in den Bildschirm gleiten, fünf Modelle auf einmal und eine Suche nach jedem Modell.",
   "whats_new_513_widgets": "Widgets in Antworten laufen jetzt live im Chat, statt nur als Text angezeigt zu werden.",
   "whats_new_513_widgets_browser": "Widgets in Antworten lassen sich jetzt lauffähig im Browser öffnen.",
+  "whats_new_513_context": "Die Kontextanzeige ist jetzt ein dickerer Balken mit bewegtem Sternenfeld; das Wort „Kontext“ und der Prozentwert stehen darin.",
+  "whats_new_513_local_hermes": "Ares kann Hermes jetzt auf diesem Computer installieren und ausführen, auch mit lokalen Modellen. Du findest es beim Hinzufügen einer Verbindung unter „Hermes auf diesem Computer ausführen“ oder in den Einstellungen.",
   "whats_new_512_slider": "Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.",
   "whats_new_511_links": "Dateilinks in Antworten öffnen sich jetzt in Ares, statt nach einer anderen App zu fragen. E-Mail- und Telefonlinks funktionieren ebenfalls.",
   "whats_new_510_nextgen": "Ares verwendet jetzt überall die NextGen-Oberfläche. Der klassische Modus wurde entfernt.",

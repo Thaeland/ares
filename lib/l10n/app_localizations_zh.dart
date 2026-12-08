@@ -15127,6 +15127,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
 
   @override
+  String get whats_new_513_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31342,6 +31349,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_513_widgets_browser => '回复中的小组件现在可以在浏览器中打开并运行。';
+
+  @override
+  String get whats_new_513_context => '上下文指示条现在更粗，并带有流动的星空效果，“上下文”字样和百分比显示在条内。';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares 现在可以在这台电脑上安装并运行 Hermes，并支持本地模型。添加连接时选择“在此电脑上运行 Hermes”，或在设置中找到它。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -47567,6 +47581,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_513_widgets_browser => '回覆中的小工具現在可以在瀏覽器中開啟並執行。';
+
+  @override
+  String get whats_new_513_context => '上下文指示條現在更粗，並帶有流動的星空效果，「上下文」字樣和百分比顯示在條內。';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares 現在可以在這台電腦上安裝並執行 Hermes，並支援本機模型。新增連線時選擇「在此電腦上執行 Hermes」，或在設定中找到它。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';

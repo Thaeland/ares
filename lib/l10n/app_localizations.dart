@@ -25974,6 +25974,18 @@ abstract class AppLocalizations {
   /// **'Widgets in replies can now be opened, running, in your browser.'**
   String get whats_new_513_widgets_browser;
 
+  /// No description provided for @whats_new_513_context.
+  ///
+  /// In en, this message translates to:
+  /// **'The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.'**
+  String get whats_new_513_context;
+
+  /// No description provided for @whats_new_513_local_hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.'**
+  String get whats_new_513_local_hermes;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:

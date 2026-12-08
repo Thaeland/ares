@@ -16103,6 +16103,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os widgets nas respostas já podem ser abertos, a funcionar, no seu navegador.';
 
   @override
+  String get whats_new_513_context =>
+      'O medidor de contexto é agora uma barra mais grossa com um campo de estrelas em movimento, com a palavra Contexto e a percentagem no interior.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'O Ares já pode instalar e executar o Hermes neste computador, com modelos locais. Encontra-o em «Executar o Hermes neste computador» ao adicionar uma ligação, ou nas Definições.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -33359,6 +33367,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_513_widgets_browser =>
       'Os widgets nas respostas agora podem ser abertos, funcionando, no seu navegador.';
+
+  @override
+  String get whats_new_513_context =>
+      'O medidor de contexto agora é uma barra mais grossa com um campo de estrelas em movimento, com a palavra Contexto e a porcentagem dentro dela.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'O Ares agora pode instalar e executar o Hermes neste computador, com modelos locais. Você encontra isso em “Executar o Hermes neste computador” ao adicionar uma conexão, ou nas Configurações.';
 
   @override
   String get whats_new_512_slider =>

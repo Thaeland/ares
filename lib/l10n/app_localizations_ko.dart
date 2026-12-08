@@ -15436,6 +15436,14 @@ class AppLocalizationsKo extends AppLocalizations {
       '답변 속 위젯을 이제 브라우저에서 실행되는 상태로 열 수 있습니다.';
 
   @override
+  String get whats_new_513_context =>
+      '컨텍스트 미터가 움직이는 별빛이 있는 더 두꺼운 막대로 바뀌었고, ‘컨텍스트’ 글자와 백분율이 막대 안에 표시됩니다.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      '이제 Ares가 이 컴퓨터에 Hermes를 설치하고 실행할 수 있으며 로컬 모델도 사용할 수 있습니다. 연결을 추가할 때 ‘이 컴퓨터에서 Hermes 실행’ 또는 설정에서 찾을 수 있습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 

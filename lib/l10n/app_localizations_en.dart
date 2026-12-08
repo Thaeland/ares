@@ -15870,6 +15870,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Widgets in replies can now be opened, running, in your browser.';
 
   @override
+  String get whats_new_513_context =>
+      'The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.';
+
+  @override
   String get whats_new_512_slider =>
       'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
 

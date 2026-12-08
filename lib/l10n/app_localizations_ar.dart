@@ -15855,6 +15855,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'يمكن الآن فتح الأدوات الواردة في الردود وهي تعمل في متصفحك.';
 
   @override
+  String get whats_new_513_context =>
+      'أصبح مؤشر السياق شريطًا أكثر سماكة مع حقل نجوم متحرك، وتظهر كلمة «السياق» والنسبة المئوية داخله.';
+
+  @override
+  String get whats_new_513_local_hermes =>
+      'يستطيع Ares الآن تثبيت Hermes وتشغيله على هذا الكمبيوتر مع نماذج محلية. تجده ضمن «تشغيل Hermes على هذا الكمبيوتر» عند إضافة اتصال، أو في الإعدادات.';
+
+  @override
   String get whats_new_512_slider =>
       'سحب شريط مستوى التفكير إلى أحد طرفيه لم يعد يستبدل منتقي النماذج بمربع رمادي.';
 
