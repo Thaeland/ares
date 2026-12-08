@@ -79,6 +79,23 @@ class _MemoryCredentials implements CredentialStore {
 }
 
 void main() {
+  test('a failed install names the missing libatomic library even when '
+      'that line has scrolled out of the tail', () {
+    final lines = [
+      "x node: staged entry failed verification: node: error while loading "
+          "shared libraries: libatomic.so.1: cannot open shared object file",
+      for (var i = 0; i < 40; i++) '  python: $i%',
+      'x pm install failed',
+    ];
+    final message = HermesInstaller.describeInstallFailure(1, lines);
+    expect(message, contains('exit code 1'));
+    expect(message, contains('libatomic1'));
+    expect(
+      HermesInstaller.describeInstallFailure(2, ['x pm install failed']),
+      'The Hermes installer failed (exit code 2).',
+    );
+  });
+
   group('desktop_local_runtime_config', () {
     test('defaults: Windows/Linux on, macOS/Android/iOS/Web off', () {
       expect(

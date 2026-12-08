@@ -276,7 +276,7 @@ class HermesInstaller {
         return HermesInstallResult(
           ok: false,
           exitCode: exitCode,
-          errorMessage: 'The Hermes installer failed (exit code $exitCode).',
+          errorMessage: describeInstallFailure(exitCode, lines),
           tail: _tailOf(lines),
         );
       }
@@ -361,6 +361,20 @@ class HermesInstaller {
     } catch (e) {
       log('Could not tidy the user PATH: $e');
     }
+  }
+
+  /// The message for a failed installer run. Names the one fix the user can
+  /// make themselves when the output shows it: on a minimal Linux system the
+  /// Node.js that Hermes downloads needs the distro's libatomic package, and
+  /// that line scrolls out of the visible tail.
+  static String describeInstallFailure(int exitCode, List<String> lines) {
+    final base = 'The Hermes installer failed (exit code $exitCode).';
+    if (lines.any((line) => line.contains('libatomic.so.1'))) {
+      return '$base Hermes needs the libatomic system library. Install it '
+          '(Debian/Ubuntu: sudo apt install libatomic1; Fedora: sudo dnf '
+          'install libatomic), then try again.';
+    }
+    return base;
   }
 
   static List<String> _tailOf(List<String> lines) =>
