@@ -4395,6 +4395,16 @@
   "ng_pantheon_publish": "Also save as a picture for other apps",
   "ng_pantheon_saved_local": "Saved on this device only. This gateway cannot store avatars.",
   "ng_pantheon_save_failed": "Couldn't save the avatar.",
+  "ng_agents_count": "{count, plural, =1{1 agent} other{{count} agents}}",
+  "@ng_agents_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_agents_pick": "Choose an agent to open its chat.",
+  "ng_agents_details": "Agent details",
   "ng_more_bots": "Bots",
   "ng_more_bots_subtitle": "Roster, rooms, routines and Bot Desktop",
   "ng_slash_kanban": "Open the Kanban board",

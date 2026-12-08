@@ -140,7 +140,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.byKey(const ValueKey('phone-use-disclosure-dialog-accessibility')),
+          find.byKey(
+            const ValueKey('phone-use-disclosure-dialog-accessibility'),
+          ),
           findsOneWidget,
         );
         expect(
@@ -151,10 +153,7 @@ void main() {
           find.text(l10n.ng_phone_use_disclosure_usage_note),
           findsOneWidget,
         );
-        expect(
-          find.text(l10n.ng_phone_use_disclosure_not_now),
-          findsOneWidget,
-        );
+        expect(find.text(l10n.ng_phone_use_disclosure_not_now), findsOneWidget);
         expect(find.text(l10n.ng_phone_use_disclosure_agree), findsOneWidget);
 
         for (final english in forbiddenDisclosureLiterals) {
@@ -173,70 +172,60 @@ void main() {
       },
     );
 
-    testWidgets(
-      'PhoneUseRemoteGuidePage chrome is localised in $code',
-      (tester) async {
-        addTearDown(() async {
-          await tester.pumpWidget(
-            _localizedApp(const Locale('en'), const SizedBox.shrink()),
-          );
-        });
-        final l10n = lookupAppLocalizations(locale);
+    testWidgets('PhoneUseRemoteGuidePage chrome is localised in $code', (
+      tester,
+    ) async {
+      addTearDown(() async {
         await tester.pumpWidget(
-          _localizedApp(locale, const PhoneUseRemoteGuidePage()),
+          _localizedApp(const Locale('en'), const SizedBox.shrink()),
         );
-        await tester.pump();
+      });
+      final l10n = lookupAppLocalizations(locale);
+      await tester.pumpWidget(
+        _localizedApp(locale, const PhoneUseRemoteGuidePage()),
+      );
+      await tester.pump();
 
-        expect(find.text(l10n.ng_phone_use_remote_guide_title), findsOneWidget);
-        expect(find.text('Remote server setup'), findsNothing);
-        final btn = tester.widget<IconButton>(
-          find.byKey(const ValueKey('phone-use-guide-github')),
-        );
-        expect(btn.tooltip, l10n.ng_phone_use_remote_guide_open_github);
-        expect(btn.tooltip, isNot('Open on GitHub'));
-      },
-    );
+      expect(find.text(l10n.ng_phone_use_remote_guide_title), findsOneWidget);
+      expect(find.text('Remote server setup'), findsNothing);
+      final btn = tester.widget<IconButton>(
+        find.byKey(const ValueKey('phone-use-guide-github')),
+      );
+      expect(btn.tooltip, l10n.ng_phone_use_remote_guide_open_github);
+      expect(btn.tooltip, isNot('Open on GitHub'));
+    });
 
     test('PhoneToolRequestBroker.describe is localised in $code', () {
       final l10n = lookupAppLocalizations(locale);
-      final tap = PhoneToolRequestBroker.describe(
-        'tap',
-        const {'element_id': 'e3'},
-        l10n: l10n,
-      );
+      final tap = PhoneToolRequestBroker.describe('tap', const {
+        'element_id': 'e3',
+      }, l10n: l10n);
       expect(tap, contains('e3'));
       expect(tap, isNot(contains('Tap element')));
 
-      final typed = PhoneToolRequestBroker.describe(
-        'type',
-        const {'text': 'hello world'},
-        l10n: l10n,
-      );
+      final typed = PhoneToolRequestBroker.describe('type', const {
+        'text': 'hello world',
+      }, l10n: l10n);
       expect(typed, contains('11'));
       expect(typed, contains('hello world'));
       expect(typed, isNot(contains('Type 11 characters')));
 
-      final sms = PhoneToolRequestBroker.describe(
-        'sms_draft',
-        const {'to': '555', 'body': 'hi'},
-        l10n: l10n,
-      );
+      final sms = PhoneToolRequestBroker.describe('sms_draft', const {
+        'to': '555',
+        'body': 'hi',
+      }, l10n: l10n);
       expect(sms, contains('555'));
       expect(sms, isNot(contains('you still press Send')));
 
-      final alarms = PhoneToolRequestBroker.describe(
-        'alarm',
-        const {'kind': 'show'},
-        l10n: l10n,
-      );
+      final alarms = PhoneToolRequestBroker.describe('alarm', const {
+        'kind': 'show',
+      }, l10n: l10n);
       expect(alarms, l10n.ng_phone_use_desc_show_alarms);
       expect(alarms, isNot('Show alarms'));
 
-      final clip = PhoneToolRequestBroker.describe(
-        'clipboard_write',
-        const {'text': 'abc'},
-        l10n: l10n,
-      );
+      final clip = PhoneToolRequestBroker.describe('clipboard_write', const {
+        'text': 'abc',
+      }, l10n: l10n);
       expect(clip, contains('3'));
       expect(clip, isNot(contains('Copy 3 characters')));
     });

@@ -16,31 +16,42 @@ void main() {
 
   tearDown(() => TailnetRuntime.instance.resetForTesting());
 
-  test('normal SavedConnection factories remain direct without runtime setup', () {
-    final saved = connection();
-    expect(TailnetRuntime.factoryForConnection(saved).tailnetDialer, isNull);
-    final api = ApiClient.forConnection(saved);
-    final dashboard = DashboardClient.fromConnection(saved);
-    api.close();
-    dashboard.close();
-  });
+  test(
+    'normal SavedConnection factories remain direct without runtime setup',
+    () {
+      final saved = connection();
+      expect(TailnetRuntime.factoryForConnection(saved).tailnetDialer, isNull);
+      final api = ApiClient.forConnection(saved);
+      final dashboard = DashboardClient.fromConnection(saved);
+      api.close();
+      dashboard.close();
+    },
+  );
 
-  test('every SavedConnection REST and WebSocket entry fails closed when enabled', () {
-    TailnetRuntime.instance.resetForTesting();
-    final enabled = connection(enabled: true);
-    expect(
-      () => TailnetRuntime.factoryForConnection(enabled),
-      throwsStateError,
-    );
-    expect(() => ApiClient.forConnection(enabled), throwsStateError);
-    expect(() => DashboardClient.fromConnection(enabled), throwsStateError);
-    expect(() => DesktopGatewayClient.fromConnection(enabled), throwsStateError);
-  });
+  test(
+    'every SavedConnection REST and WebSocket entry fails closed when enabled',
+    () {
+      TailnetRuntime.instance.resetForTesting();
+      final enabled = connection(enabled: true);
+      expect(
+        () => TailnetRuntime.factoryForConnection(enabled),
+        throwsStateError,
+      );
+      expect(() => ApiClient.forConnection(enabled), throwsStateError);
+      expect(() => DashboardClient.fromConnection(enabled), throwsStateError);
+      expect(
+        () => DesktopGatewayClient.fromConnection(enabled),
+        throwsStateError,
+      );
+    },
+  );
 
   test('unsupported external and browser topologies cannot opt in', () {
     expect(
       TailnetRuntime.unsupportedReason(
-        connection().copyWith(desktopGatewayUrl: 'https://external.example:9119'),
+        connection().copyWith(
+          desktopGatewayUrl: 'https://external.example:9119',
+        ),
       ),
       isNotNull,
     );

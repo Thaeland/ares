@@ -292,39 +292,34 @@ void main() {
   });
 
   for (final category in SettingsCategory.values) {
-    testWidgets(
-      'nextgen ${category.name} at 320px, large text, RTL',
-      (tester) async {
-        tester.view.physicalSize = const Size(320, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final fixture = SettingsFixture(await SharedPreferences.getInstance());
-        addTearDown(fixture.dispose);
-        await tester.pumpWidget(
-          fixture.app(
-            category: category,
-            locale: const Locale('ar'),
-            scale: 2.0,
-          ),
-        );
-        if (category == SettingsCategory.connections) {
-          for (var i = 0; i < 10; i++) {
-            await tester.pump(const Duration(milliseconds: 50));
-          }
-        } else {
-          await tester.pumpAndSettle();
+    testWidgets('nextgen ${category.name} at 320px, large text, RTL', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final fixture = SettingsFixture(await SharedPreferences.getInstance());
+      addTearDown(fixture.dispose);
+      await tester.pumpWidget(
+        fixture.app(category: category, locale: const Locale('ar'), scale: 2.0),
+      );
+      if (category == SettingsCategory.connections) {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
         }
-        expect(tester.takeException(), isNull);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-        if (category == SettingsCategory.connections) {
-          for (var i = 0; i < 10; i++) {
-            await tester.pump(const Duration(milliseconds: 50));
-          }
-        } else {
-          await tester.pumpAndSettle();
+      } else {
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+      if (category == SettingsCategory.connections) {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
         }
-        expect(tester.takeException(), isNull);
-      },
-    );
+      } else {
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+    });
   }
 }

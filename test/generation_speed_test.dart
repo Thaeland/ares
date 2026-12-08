@@ -42,7 +42,10 @@ void main() {
     final unequal = snapshot();
     (unequal['models'] as List)[1]['duration_s'] = 20.0;
     (unequal['latest'] as Map)['duration_s'] = 20.0;
-    expect(GenerationSpeed.fromJson(unequal)!.average, closeTo(400 / 30, 0.00001));
+    expect(
+      GenerationSpeed.fromJson(unequal)!.average,
+      closeTo(400 / 30, 0.00001),
+    );
   });
   test('unknown is not rolling avg_tps or a fabricated zero', () {
     expect(GenerationSpeed.fromJson({'avg_tps': 70}), isNull);

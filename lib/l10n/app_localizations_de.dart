@@ -8821,6 +8821,23 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Avatar konnte nicht gespeichert werden.';
 
   @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Agenten',
+      one: '1 Agent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'Wähle einen Agenten, um seinen Chat zu öffnen.';
+
+  @override
+  String get ng_agents_details => 'Agentendetails';
+
+  @override
   String get ng_more_bots => 'Bots';
 
   @override
