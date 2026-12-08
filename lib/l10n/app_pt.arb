@@ -1080,7 +1080,9 @@
   "provider_oauth_browser_instruction": "Autorize {provider} no navegador. Se o Ares não reabrir automaticamente, copie o URL de redirecionamento completo ou o código de autorização e cole-o abaixo.",
   "@provider_oauth_browser_instruction": {
     "placeholders": {
-      "provider": {"type": "String"}
+      "provider": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_anthropic_instruction": "Depois de autorizar, copie o código completo mostrado pela Anthropic, incluindo # e todo o texto seguinte, e cole-o abaixo.",
@@ -1093,7 +1095,9 @@
   "provider_oauth_computer_required": "Este fornecedor requer a respetiva CLI num computador: {command}",
   "@provider_oauth_computer_required": {
     "placeholders": {
-      "command": {"type": "String"}
+      "command": {
+        "type": "String"
+      }
     }
   },
   "provider_oauth_qwen_discontinued": "O início de sessão OAuth da CLI antiga do Qwen foi descontinuado. Neste telefone, adicione uma chave API Qwen em Fornecedores na cloud → Chaves API e depois escolha um modelo Qwen.",
@@ -7445,7 +7449,7 @@
   "ng_local_memory_low": "Memória do dispositivo baixa; a inferência pode ser lenta ou descarregada pelo Android.",
   "ng_local_download_model": "Transferir modelo (~639 MB)",
   "ng_local_start_without_model": "Start without a local model",
-      "ng_connector_pair": "Pair this phone",
+  "ng_connector_pair": "Pair this phone",
   "ng_connector_unpair": "Unpair",
   "ng_connector_pairing": "Pairing…",
   "ng_connector_relay_missing": "Relay offline",
@@ -7470,7 +7474,7 @@
   },
   "ng_notify_section_device": "On this device",
   "ng_notify_section_server": "Server push",
-"ng_connector_title": "Hermes Mobile connector",
+  "ng_connector_title": "Hermes Mobile connector",
   "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
   "ng_connector_checking": "Checking",
   "ng_connector_paired": "Paired",
@@ -7500,7 +7504,7 @@
       }
     }
   },
-"ng_local_download_offline": "Download for offline use ~{size}",
+  "ng_local_download_offline": "Download for offline use ~{size}",
   "@ng_local_download_offline": {
     "placeholders": {
       "size": {
@@ -7667,5 +7671,86 @@
   "ng_phone_use_desc_show_alarms": "Mostrar alarmes",
   "ng_phone_use_desc_set_alarm": "Definir um alarme para as {time}",
   "ng_phone_use_desc_clipboard_write": "{count, plural, =1{Copiar {count} carácter para a área de transferência} other{Copiar {count} caracteres para a área de transferência}}",
-  "ng_phone_use_desc_generic": "Executar {tool}"
+  "ng_phone_use_desc_generic": "Executar {tool}",
+  "ng_desktop_local_error_not_installed": "O Hermes ainda não está instalado neste computador.",
+  "ng_desktop_local_error_exited": "O Hermes terminou durante o arranque (código de saída {code}).",
+  "ng_desktop_local_error_crashed": "O Hermes parou inesperadamente (código de saída {code}).",
+  "ng_desktop_local_error_health_timeout": "O Hermes demorou demasiado tempo a ficar pronto.",
+  "ng_desktop_local_error_spawn_failed": "Não foi possível iniciar o Hermes neste computador.",
+  "ng_desktop_local_account_label": "Este computador (Hermes local)",
+  "ng_desktop_local_run_on_computer": "Executar o Hermes neste computador",
+  "ng_desktop_local_run_subtitle": "Instale e execute o Hermes localmente com modelos locais ou fornecedores na nuvem.",
+  "ng_desktop_local_badge_computer": "Este computador",
+  "ng_desktop_local_use_this_computer": "Usar este computador",
+  "ng_desktop_local_running_on_port": "Em execução neste computador (porta {port})",
+  "ng_desktop_local_resuming_title": "A iniciar o Hermes local neste computador",
+  "ng_desktop_local_resuming_body": "A aguardar que o Hermes local fique pronto neste computador.",
+  "ng_desktop_local_connect_this_mac": "Ligar ao Hermes neste Mac",
+  "ng_desktop_local_connect_this_mac_subtitle": "Procurar um painel do Hermes já em execução neste computador (porta 9119).",
+  "ng_desktop_local_connect_this_mac_not_found": "Nenhum painel do Hermes foi encontrado em localhost porta 9119. Inicie o Hermes neste computador primeiro e tente novamente.",
+  "ng_desktop_local_connect_this_mac_found": "Hermes encontrado em localhost porta 9119.",
+  "ng_desktop_local_hermes_section": "Hermes neste computador",
+  "ng_desktop_local_notice": "O Ares gere uma instalação privada do Hermes na sua própria pasta, separada de qualquer instalação existente neste computador.",
+  "ng_desktop_local_checking": "A verificar a instalação local do Hermes…",
+  "ng_desktop_local_not_installed": "Não instalado",
+  "ng_desktop_local_not_installed_body": "Transferir e instalar a versão oficial mais recente do Hermes na pasta privada do Ares.",
+  "ng_desktop_local_install": "Instalar o Hermes",
+  "ng_desktop_local_installing": "A instalar o Hermes…",
+  "ng_desktop_local_updating": "A atualizar o Hermes…",
+  "ng_desktop_local_cancel_install": "Cancelar",
+  "ng_desktop_local_installed_version": "Instalado (v{version})",
+  "ng_desktop_local_installed_unknown": "Instalado",
+  "ng_desktop_local_update_available": "Atualização disponível (v{version})",
+  "ng_desktop_local_update": "Atualizar",
+  "ng_desktop_local_install_failed": "Falha na instalação",
+  "ng_desktop_local_install_failed_code": "Falha na instalação (código de saída {code})",
+  "ng_desktop_local_retry_install": "Tentar novamente",
+  "ng_desktop_local_view_log": "Ver registo",
+  "ng_desktop_local_log_title": "Registos do Hermes local",
+  "ng_desktop_local_log_install_tab": "Instalador",
+  "ng_desktop_local_log_server_tab": "Servidor",
+  "ng_desktop_local_log_empty": "Ainda sem saída de registo.",
+  "ng_desktop_local_log_copied": "Registo copiado",
+  "ng_desktop_local_models_section": "Modelos locais",
+  "ng_desktop_local_models_start_hint": "Inicie o Hermes local acima para verificar a compatibilidade de hardware, transferir modelos e gerir o servidor local.",
+  "ng_desktop_local_models_unavailable": "Esta versão do Hermes não expõe a API de modelos locais. Atualize o Hermes para gerir modelos locais aqui.",
+  "ng_desktop_local_hardware_title": "Hardware e motor",
+  "ng_desktop_local_hardware_unified": "Memória unificada: {vram}",
+  "ng_desktop_local_hardware_vram": "Memória GPU: {vram}",
+  "ng_desktop_local_hardware_ram": "RAM do sistema: {available} livres de {total}",
+  "ng_desktop_local_engine_installed": "Motor de modelos local pronto ({backend})",
+  "ng_desktop_local_engine_not_installed": "Motor de modelos local ainda não instalado",
+  "ng_desktop_local_engine_install": "Instalar motor",
+  "ng_desktop_local_server_running": "Servidor de modelos em execução",
+  "ng_desktop_local_server_stopped": "Servidor de modelos parado",
+  "ng_desktop_local_server_start": "Iniciar servidor",
+  "ng_desktop_local_server_stop": "Parar servidor",
+  "ng_desktop_local_catalog_section": "Catálogo de modelos",
+  "ng_desktop_local_catalog_empty": "Nenhum modelo de catálogo disponível.",
+  "ng_desktop_local_custom_models_section": "Modelos transferidos e importados",
+  "ng_desktop_local_pill_recommended": "Recomendado",
+  "ng_desktop_local_pill_active": "Ativo",
+  "ng_desktop_local_pill_loaded": "Carregado",
+  "ng_desktop_local_pill_downloaded": "Transferido",
+  "ng_desktop_local_pill_too_big": "Demasiado grande",
+  "ng_desktop_local_pill_needs_ram": "Usa RAM",
+  "ng_desktop_local_pill_fits_gpu": "Cabe na GPU",
+  "ng_desktop_local_pill_vision": "Visão",
+  "ng_desktop_local_pill_needs_engine": "Atualização do motor necessária",
+  "ng_desktop_local_action_download": "Transferir",
+  "ng_desktop_local_action_activate": "Ativar",
+  "ng_desktop_local_action_eject": "Descarregar",
+  "ng_desktop_local_action_delete": "Eliminar",
+  "ng_desktop_local_delete_confirm": "Eliminar {model} deste computador?",
+  "ng_desktop_local_job_paused": "Em pausa",
+  "ng_desktop_local_hf_section": "Pesquisar GGUF no Hugging Face",
+  "ng_desktop_local_hf_hint": "Pesquisar modelos GGUF (ex. Qwen3, Llama, Gemma)…",
+  "ng_desktop_local_hf_search": "Pesquisar",
+  "ng_desktop_local_hf_no_results": "Nenhum repositório GGUF correspondente encontrado.",
+  "ng_desktop_local_hf_files_title": "Ficheiros GGUF em {repo}",
+  "ng_desktop_local_hf_no_files": "Nenhum ficheiro GGUF utilizável encontrado neste repositório.",
+  "ng_desktop_local_sideload_title": "Importar um ficheiro GGUF local",
+  "ng_desktop_local_sideload_subtitle": "Registar um ficheiro .gguf já existente neste computador sem o copiar quando possível.",
+  "ng_desktop_local_sideload_button": "Importar GGUF",
+  "ng_desktop_local_sideload_success": "{model} importado"
 }

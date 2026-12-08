@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/desktop_gateway_client.dart';
+import '../../core/services/desktop_local_runtime/desktop_local_runtime_config.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/services/remote_files_client.dart';
@@ -84,12 +85,17 @@ class NgServerRequest {
 }
 
 class NextGenGateway extends ChangeNotifier {
-  NextGenGateway(this.connection, {DashboardClient? dashboard})
-    : url = GatewayUrl.parse(
-        connection.singleLoginUrl ??
-            DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
-      ),
-      dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
+  NextGenGateway(
+    this.connection, {
+    DashboardClient? dashboard,
+    bool? desktopLocalTokenWs,
+  }) : _desktopLocalTokenWs =
+           desktopLocalTokenWs ?? isDesktopLocalRuntimeEnabled,
+       url = GatewayUrl.parse(
+         connection.singleLoginUrl ??
+             DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
+       ),
+       dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
     // NextGen reads chats from the dashboard for every connection, so stored
     // ids always match the ones its `/api/ws` socket resumes.
     api = DashboardApiClient.withDashboard(this.dashboard, profile: profile);
@@ -107,6 +113,8 @@ class NextGenGateway extends ChangeNotifier {
     );
     SystemSleepGate.instance.addListener(_onSystemSleep);
   }
+
+  final bool _desktopLocalTokenWs;
 
   /// The socket was stopped because the computer slept or the session
   /// locked; it restarts when [SystemSleepGate] clears. Open chats resume
@@ -717,14 +725,15 @@ class NextGenGateway extends ChangeNotifier {
       _set(NgConnectionState(NgConnectionPhase.connecting, attempt: _attempt));
       WsClient? client;
       try {
-        // A remote deployment-token connection authenticates the upgrade with
-        // `?token=` exactly as Hermes Desktop does; loopback gateways cannot
-        // mint `POST /api/auth/ws-ticket` tickets. Native local-device Hermes
-        // uses its mobile ASGI wrapper to mint single-use subprotocol tickets
-        // over `POST /api/auth/ws-ticket` (no query-string token).
+        // A remote deployment-token connection (and desktop's managed
+        // loopback `hermes serve`, which runs without a gated auth session)
+        // authenticates `/api/ws` with its session token. Android's embedded
+        // mobile ASGI wrapper mints single-use subprotocol tickets over
+        // `POST /api/auth/ws-ticket` (no query-string token).
         final deploymentToken = dashboard.deploymentToken;
         final useSubprotocolTicket =
-            deploymentToken == null || connection.isLocalDevice;
+            deploymentToken == null ||
+            (connection.isLocalDevice && !_desktopLocalTokenWs);
         String? ticket;
         if (useSubprotocolTicket) {
           try {

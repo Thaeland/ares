@@ -16992,6 +16992,300 @@ class AppLocalizationsPt extends AppLocalizations {
   String ng_phone_use_desc_generic(String tool) {
     return 'Executar $tool';
   }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      'O Hermes ainda não está instalado neste computador.';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'O Hermes terminou durante o arranque (código de saída $code).';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'O Hermes parou inesperadamente (código de saída $code).';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout =>
+      'O Hermes demorou demasiado tempo a ficar pronto.';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      'Não foi possível iniciar o Hermes neste computador.';
+
+  @override
+  String get ng_desktop_local_account_label => 'Este computador (Hermes local)';
+
+  @override
+  String get ng_desktop_local_run_on_computer =>
+      'Executar o Hermes neste computador';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      'Instale e execute o Hermes localmente com modelos locais ou fornecedores na nuvem.';
+
+  @override
+  String get ng_desktop_local_badge_computer => 'Este computador';
+
+  @override
+  String get ng_desktop_local_use_this_computer => 'Usar este computador';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return 'Em execução neste computador (porta $port)';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title =>
+      'A iniciar o Hermes local neste computador';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      'A aguardar que o Hermes local fique pronto neste computador.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => 'Ligar ao Hermes neste Mac';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      'Procurar um painel do Hermes já em execução neste computador (porta 9119).';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'Nenhum painel do Hermes foi encontrado em localhost porta 9119. Inicie o Hermes neste computador primeiro e tente novamente.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'Hermes encontrado em localhost porta 9119.';
+
+  @override
+  String get ng_desktop_local_hermes_section => 'Hermes neste computador';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'O Ares gere uma instalação privada do Hermes na sua própria pasta, separada de qualquer instalação existente neste computador.';
+
+  @override
+  String get ng_desktop_local_checking =>
+      'A verificar a instalação local do Hermes…';
+
+  @override
+  String get ng_desktop_local_not_installed => 'Não instalado';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      'Transferir e instalar a versão oficial mais recente do Hermes na pasta privada do Ares.';
+
+  @override
+  String get ng_desktop_local_install => 'Instalar o Hermes';
+
+  @override
+  String get ng_desktop_local_installing => 'A instalar o Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => 'A atualizar o Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => 'Cancelar';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return 'Instalado (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => 'Instalado';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return 'Atualização disponível (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => 'Atualizar';
+
+  @override
+  String get ng_desktop_local_install_failed => 'Falha na instalação';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return 'Falha na instalação (código de saída $code)';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => 'Tentar novamente';
+
+  @override
+  String get ng_desktop_local_view_log => 'Ver registo';
+
+  @override
+  String get ng_desktop_local_log_title => 'Registos do Hermes local';
+
+  @override
+  String get ng_desktop_local_log_install_tab => 'Instalador';
+
+  @override
+  String get ng_desktop_local_log_server_tab => 'Servidor';
+
+  @override
+  String get ng_desktop_local_log_empty => 'Ainda sem saída de registo.';
+
+  @override
+  String get ng_desktop_local_log_copied => 'Registo copiado';
+
+  @override
+  String get ng_desktop_local_models_section => 'Modelos locais';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      'Inicie o Hermes local acima para verificar a compatibilidade de hardware, transferir modelos e gerir o servidor local.';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      'Esta versão do Hermes não expõe a API de modelos locais. Atualize o Hermes para gerir modelos locais aqui.';
+
+  @override
+  String get ng_desktop_local_hardware_title => 'Hardware e motor';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return 'Memória unificada: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'Memória GPU: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return 'RAM do sistema: $available livres de $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return 'Motor de modelos local pronto ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed =>
+      'Motor de modelos local ainda não instalado';
+
+  @override
+  String get ng_desktop_local_engine_install => 'Instalar motor';
+
+  @override
+  String get ng_desktop_local_server_running =>
+      'Servidor de modelos em execução';
+
+  @override
+  String get ng_desktop_local_server_stopped => 'Servidor de modelos parado';
+
+  @override
+  String get ng_desktop_local_server_start => 'Iniciar servidor';
+
+  @override
+  String get ng_desktop_local_server_stop => 'Parar servidor';
+
+  @override
+  String get ng_desktop_local_catalog_section => 'Catálogo de modelos';
+
+  @override
+  String get ng_desktop_local_catalog_empty =>
+      'Nenhum modelo de catálogo disponível.';
+
+  @override
+  String get ng_desktop_local_custom_models_section =>
+      'Modelos transferidos e importados';
+
+  @override
+  String get ng_desktop_local_pill_recommended => 'Recomendado';
+
+  @override
+  String get ng_desktop_local_pill_active => 'Ativo';
+
+  @override
+  String get ng_desktop_local_pill_loaded => 'Carregado';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => 'Transferido';
+
+  @override
+  String get ng_desktop_local_pill_too_big => 'Demasiado grande';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'Usa RAM';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'Cabe na GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => 'Visão';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine =>
+      'Atualização do motor necessária';
+
+  @override
+  String get ng_desktop_local_action_download => 'Transferir';
+
+  @override
+  String get ng_desktop_local_action_activate => 'Ativar';
+
+  @override
+  String get ng_desktop_local_action_eject => 'Descarregar';
+
+  @override
+  String get ng_desktop_local_action_delete => 'Eliminar';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return 'Eliminar $model deste computador?';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => 'Em pausa';
+
+  @override
+  String get ng_desktop_local_hf_section => 'Pesquisar GGUF no Hugging Face';
+
+  @override
+  String get ng_desktop_local_hf_hint =>
+      'Pesquisar modelos GGUF (ex. Qwen3, Llama, Gemma)…';
+
+  @override
+  String get ng_desktop_local_hf_search => 'Pesquisar';
+
+  @override
+  String get ng_desktop_local_hf_no_results =>
+      'Nenhum repositório GGUF correspondente encontrado.';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return 'Ficheiros GGUF em $repo';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      'Nenhum ficheiro GGUF utilizável encontrado neste repositório.';
+
+  @override
+  String get ng_desktop_local_sideload_title =>
+      'Importar um ficheiro GGUF local';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      'Registar um ficheiro .gguf já existente neste computador sem o copiar quando possível.';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'Importar GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '$model importado';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -33953,5 +34247,300 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String ng_phone_use_desc_generic(String tool) {
     return 'Executar $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      'O Hermes ainda não está instalado neste computador.';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'O Hermes encerrou durante a inicialização (código de saída $code).';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'O Hermes parou inesperadamente (código de saída $code).';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout =>
+      'O Hermes demorou muito para ficar pronto.';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      'Não foi possível iniciar o Hermes neste computador.';
+
+  @override
+  String get ng_desktop_local_account_label => 'Este computador (Hermes local)';
+
+  @override
+  String get ng_desktop_local_run_on_computer =>
+      'Executar o Hermes neste computador';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      'Instale e execute o Hermes localmente com modelos locais ou provedores em nuvem.';
+
+  @override
+  String get ng_desktop_local_badge_computer => 'Este computador';
+
+  @override
+  String get ng_desktop_local_use_this_computer => 'Usar este computador';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return 'Em execução neste computador (porta $port)';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title =>
+      'Iniciando o Hermes local neste computador';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      'Aguardando o Hermes local ficar pronto neste computador.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac =>
+      'Conectar ao Hermes neste Mac';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      'Procurar um painel do Hermes já em execução neste computador (porta 9119).';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'Nenhum painel do Hermes foi encontrado em localhost porta 9119. Inicie o Hermes neste computador primeiro e tente novamente.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'Hermes encontrado em localhost porta 9119.';
+
+  @override
+  String get ng_desktop_local_hermes_section => 'Hermes neste computador';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'O Ares gerencia uma instalação privada do Hermes em sua própria pasta, separada de qualquer instalação existente neste computador.';
+
+  @override
+  String get ng_desktop_local_checking =>
+      'Verificando a instalação local do Hermes…';
+
+  @override
+  String get ng_desktop_local_not_installed => 'Não instalado';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      'Baixar e instalar a versão oficial mais recente do Hermes na pasta privada do Ares.';
+
+  @override
+  String get ng_desktop_local_install => 'Instalar o Hermes';
+
+  @override
+  String get ng_desktop_local_installing => 'Instalando o Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => 'Atualizando o Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => 'Cancelar';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return 'Instalado (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => 'Instalado';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return 'Atualização disponível (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => 'Atualizar';
+
+  @override
+  String get ng_desktop_local_install_failed => 'Falha na instalação';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return 'Falha na instalação (código de saída $code)';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => 'Tentar novamente';
+
+  @override
+  String get ng_desktop_local_view_log => 'Ver log';
+
+  @override
+  String get ng_desktop_local_log_title => 'Logs do Hermes local';
+
+  @override
+  String get ng_desktop_local_log_install_tab => 'Instalador';
+
+  @override
+  String get ng_desktop_local_log_server_tab => 'Servidor';
+
+  @override
+  String get ng_desktop_local_log_empty => 'Nenhuma saída de log ainda.';
+
+  @override
+  String get ng_desktop_local_log_copied => 'Log copiado';
+
+  @override
+  String get ng_desktop_local_models_section => 'Modelos locais';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      'Inicie o Hermes local acima para verificar a compatibilidade de hardware, baixar modelos e gerenciar o servidor local.';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      'Esta versão do Hermes não expõe a API de modelos locais. Atualize o Hermes para gerenciar modelos locais aqui.';
+
+  @override
+  String get ng_desktop_local_hardware_title => 'Hardware e motor';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return 'Memória unificada: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'Memória GPU: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return 'RAM do sistema: $available livres de $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return 'Motor de modelos local pronto ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed =>
+      'Motor de modelos local ainda não instalado';
+
+  @override
+  String get ng_desktop_local_engine_install => 'Instalar motor';
+
+  @override
+  String get ng_desktop_local_server_running =>
+      'Servidor de modelos em execução';
+
+  @override
+  String get ng_desktop_local_server_stopped => 'Servidor de modelos parado';
+
+  @override
+  String get ng_desktop_local_server_start => 'Iniciar servidor';
+
+  @override
+  String get ng_desktop_local_server_stop => 'Parar servidor';
+
+  @override
+  String get ng_desktop_local_catalog_section => 'Catálogo de modelos';
+
+  @override
+  String get ng_desktop_local_catalog_empty =>
+      'Nenhum modelo de catálogo disponível.';
+
+  @override
+  String get ng_desktop_local_custom_models_section =>
+      'Modelos baixados e importados';
+
+  @override
+  String get ng_desktop_local_pill_recommended => 'Recomendado';
+
+  @override
+  String get ng_desktop_local_pill_active => 'Ativo';
+
+  @override
+  String get ng_desktop_local_pill_loaded => 'Carregado';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => 'Baixado';
+
+  @override
+  String get ng_desktop_local_pill_too_big => 'Grande demais';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'Usa RAM';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'Cabe na GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => 'Visão';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine =>
+      'Atualização do motor necessária';
+
+  @override
+  String get ng_desktop_local_action_download => 'Baixar';
+
+  @override
+  String get ng_desktop_local_action_activate => 'Ativar';
+
+  @override
+  String get ng_desktop_local_action_eject => 'Descarregar';
+
+  @override
+  String get ng_desktop_local_action_delete => 'Excluir';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return 'Excluir $model deste computador?';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => 'Pausado';
+
+  @override
+  String get ng_desktop_local_hf_section => 'Pesquisar GGUF no Hugging Face';
+
+  @override
+  String get ng_desktop_local_hf_hint =>
+      'Pesquisar modelos GGUF (ex. Qwen3, Llama, Gemma)…';
+
+  @override
+  String get ng_desktop_local_hf_search => 'Pesquisar';
+
+  @override
+  String get ng_desktop_local_hf_no_results =>
+      'Nenhum repositório GGUF correspondente encontrado.';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return 'Arquivos GGUF em $repo';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      'Nenhum arquivo GGUF utilizável encontrado neste repositório.';
+
+  @override
+  String get ng_desktop_local_sideload_title =>
+      'Importar um arquivo GGUF local';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      'Registrar um arquivo .gguf já presente neste computador sem copiá-lo quando possível.';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'Importar GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '$model importado';
   }
 }

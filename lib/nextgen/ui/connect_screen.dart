@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
+import '../../core/services/desktop_local_runtime/desktop_local_runtime_config.dart';
 import '../../core/services/gateway_headers.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/lan_discovery_service.dart';
@@ -39,11 +40,19 @@ class NgConnectScreen extends StatefulWidget {
     this.firstRun = true,
     this.onCancel,
     this.localRuntime,
+    this.macLoopbackConnect,
+    this.probeMacLoopback,
   });
 
   final ConnectionManager connManager;
   final ValueChanged<SavedConnection> onConnected;
   final LocalRuntimeController? localRuntime;
+
+  /// Overrides [offersMacLoopbackConnect] (for tests).
+  final bool? macLoopbackConnect;
+
+  /// Overrides probing `http://127.0.0.1:9119` (for tests).
+  final Future<ProbeResult> Function(GatewayUrl url)? probeMacLoopback;
 
   /// A saved connection to sign in to again (address pre-filled).
   final SavedConnection? existing;
@@ -71,6 +80,8 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
   bool _testing = false;
   ProbeResult? _probe;
   String? _addressError;
+  bool _probingMacLoopback = false;
+  String? _macLoopbackError;
   bool _showAccess = false;
   bool _showCustomHeaders = false;
   bool _showCertificate = false;
@@ -95,7 +106,7 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
     super.initState();
     _certificate.addListener(_onCertificate);
     final localCtrl = widget.localRuntime ?? LocalRuntimeController.instance;
-    if (isLocalRuntimeBuild || widget.localRuntime != null) {
+    if (isAnyLocalRuntimeEnabled || widget.localRuntime != null) {
       unawaited(localCtrl.refresh());
     }
     final existing = widget.existing;
@@ -766,23 +777,108 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
     );
   }
 
+  Future<void> _probeLocalMacHermes() async {
+    if (_probingMacLoopback) return;
+    setState(() {
+      _probingMacLoopback = true;
+      _macLoopbackError = null;
+    });
+    final url = GatewayUrl.parse(
+      'http://127.0.0.1:$hermesDefaultDashboardPort',
+    );
+    ProbeResult result;
+    try {
+      result =
+          await (widget.probeMacLoopback ?? ((u) => GatewayProbe().probe(u)))(
+            url,
+          );
+    } catch (_) {
+      result = ProbeUnreachable(url, 'unreachable');
+    }
+    if (!mounted) return;
+    if (result is ProbeReachable) {
+      _address.text = url.toString();
+      setState(() {
+        _probingMacLoopback = false;
+        _macLoopbackError = null;
+        _addressError = null;
+        _probe = result;
+        _clearPendingProfileChoice();
+      });
+      ngToast(context, ngL.ng_desktop_local_connect_this_mac_found);
+    } else {
+      setState(() {
+        _probingMacLoopback = false;
+        _macLoopbackError = ngL.ng_desktop_local_connect_this_mac_not_found;
+      });
+    }
+  }
+
   Widget _localDeviceOption(NgColors c) {
     final localCtrl = widget.localRuntime ?? LocalRuntimeController.instance;
+    final offerMacLoopback =
+        widget.macLoopbackConnect ?? offersMacLoopbackConnect;
     return ListenableBuilder(
       listenable: localCtrl,
       builder: (context, _) {
-        if (!localCtrl.isSupported) return const SizedBox.shrink();
+        if (!localCtrl.isSupported) {
+          if (!offerMacLoopback) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: NgCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NgRow(
+                    key: const ValueKey('ng-connect-mac-loopback'),
+                    icon: Icons.computer_rounded,
+                    title: ngL.ng_desktop_local_connect_this_mac,
+                    subtitle: ngL.ng_desktop_local_connect_this_mac_subtitle,
+                    trailing: _probingMacLoopback
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : null,
+                    onTap: _probingMacLoopback ? null : _probeLocalMacHermes,
+                  ),
+                  if (_macLoopbackError != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _macLoopbackError!,
+                      key: const ValueKey('ng-connect-mac-loopback-error'),
+                      style: NgType.caption.copyWith(color: c.warning),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+        final isDesktop = localCtrl.capabilities.desktopHost;
         return Padding(
           padding: const EdgeInsets.only(top: 16),
           child: NgCard(
             child: NgRow(
               key: const ValueKey('ng-connect-run-local'),
-              icon: Icons.phone_android_rounded,
-              title: ngL.ng_local_run_on_device,
-              subtitle: localCtrl.capabilities.basicChatTextOnly
+              icon: isDesktop
+                  ? Icons.computer_rounded
+                  : Icons.phone_android_rounded,
+              title: isDesktop
+                  ? ngL.ng_desktop_local_run_on_computer
+                  : ngL.ng_local_run_on_device,
+              subtitle: isDesktop
+                  ? ngL.ng_desktop_local_run_subtitle
+                  : localCtrl.capabilities.basicChatTextOnly
                   ? ngL.ng_local_run_on_device_subtitle
                   : ngL.ng_local_full_subtitle,
-              trailing: localCtrl.capabilities.basicChatTextOnly
+              trailing: isDesktop
+                  ? NgPill(
+                      ngL.ng_desktop_local_badge_computer,
+                      tone: NgTone.accent,
+                    )
+                  : localCtrl.capabilities.basicChatTextOnly
                   ? NgPill(
                       ngL.ng_local_experimental_badge,
                       tone: NgTone.warning,

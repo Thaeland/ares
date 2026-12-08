@@ -1560,13 +1560,17 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
                       Row(
                         children: [
                           Icon(
-                            Icons.phone_android_rounded,
+                            _localRuntime.capabilities.desktopHost
+                                ? Icons.computer_rounded
+                                : Icons.phone_android_rounded,
                             color: c.accentText,
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              ngL.ng_local_resuming_title,
+                              _localRuntime.capabilities.desktopHost
+                                  ? ngL.ng_desktop_local_resuming_title
+                                  : ngL.ng_local_resuming_title,
                               style: NgType.heading.copyWith(color: c.text),
                             ),
                           ),
@@ -1574,7 +1578,9 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        ngL.ng_local_resuming_body,
+                        _localRuntime.capabilities.desktopHost
+                            ? ngL.ng_desktop_local_resuming_body
+                            : ngL.ng_local_resuming_body,
                         style: NgType.bodySmall.copyWith(color: c.text2),
                       ),
                       if (_localResuming) ...[
