@@ -1,5 +1,5 @@
-import 'package:ares/core/services/local_runtime_platform.dart';
-import 'package:ares/nextgen/data/local_background_controller.dart';
+import 'package:hermes_android/core/services/local_runtime_platform.dart';
+import 'package:hermes_android/nextgen/data/local_background_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
