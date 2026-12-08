@@ -16084,6 +16084,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Após cada atualização, o Ares mostra-lhe agora o que mudou.';
 
   @override
+  String get whats_new_512_slider =>
+      'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
+
+  @override
   String get whats_new_511_links =>
       'As ligações para ficheiros nas respostas abrem agora dentro do Ares, em vez de pedirem outra aplicação. As ligações de e-mail e de telefone também abrem.';
 
@@ -33023,6 +33027,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_501_popup =>
       'Após cada atualização, o Ares agora mostra o que mudou.';
+
+  @override
+  String get whats_new_512_slider =>
+      'Arrastar o controle de esforço de raciocínio até uma das extremidades não substitui mais o seletor de modelos por uma caixa cinza.';
 
   @override
   String get whats_new_511_links =>

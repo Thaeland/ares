@@ -15837,6 +15837,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'بعد كل تحديث، يعرض Ares الآن ما الذي تغيّر.';
 
   @override
+  String get whats_new_512_slider =>
+      'سحب شريط مستوى التفكير إلى أحد طرفيه لم يعد يستبدل منتقي النماذج بمربع رمادي.';
+
+  @override
   String get whats_new_511_links =>
       'روابط الملفات في الردود تُفتح الآن داخل Ares بدلًا من طلب تطبيق آخر. وتُفتح روابط البريد الإلكتروني والهاتف أيضًا.';
 

@@ -389,6 +389,14 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.1.2
+
+- **Thinking-effort slider.** Dragging the slider in the model picker to either
+  end no longer replaces the picker with a grey box.
+- **Every platform.** Android and iOS also get the 5.1.1 link fixes below.
+
+See [5.1.2 release notes](docs/releases/5.1.2.md).
+
 ## What's new in v5.1.1
 
 - **Links in replies.** A link to a file Hermes wrote (`sandbox:/path`) now
@@ -396,8 +404,8 @@ See [4.0.0 release notes](docs/releases/4.0.0.md).
   'sandbox' link" and macOS and Linux did nothing.
 - **Email and phone links** (`mailto:`, `tel:`) open in your mail and phone
   apps. Links with any other scheme do nothing.
-- This is a desktop release (macOS, Windows, Linux). Android and iOS stay on
-  [5.1.0](https://github.com/rusty4444/ares/releases/tag/v5.1.0).
+- 5.1.1 was a desktop release (macOS, Windows, Linux). Android and iOS get
+  these fixes in 5.1.2.
 
 See [5.1.1 release notes](docs/releases/5.1.1.md).
 
@@ -414,16 +422,6 @@ See [5.1.1 release notes](docs/releases/5.1.1.md).
 - **Linux** tarball and AppImage builds.
 
 See [5.1.0 release notes](docs/releases/5.1.0.md).
-
-## What's new in v5.0.6
-
-- **Play phone compatibility.** The Google Play phone build no longer advertises
-  Android Auto support. Phone notifications, Reply and Mark as read remain
-  available. Other Android distributions and the separate parked Automotive OS
-  build retain their existing behaviour.
-- This is an Android-only packaging update; Apple and Windows remain on 5.0.5.
-
-See [5.0.6 release notes](docs/releases/5.0.6.md).
 
 ## Features
 
