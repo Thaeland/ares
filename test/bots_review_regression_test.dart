@@ -81,7 +81,7 @@ void main() {
       await tester.pumpWidget(botsReviewApp(owner));
       await botsShown(tester, find.text('WorkBot'));
       expect(find.text('Relay'), findsNothing);
-      for (final tab in ['Rooms', 'Screen', 'Routines', 'Roster']) {
+      for (final tab in ['Rooms', 'Screen', 'Routines', 'Agents']) {
         await tester.tap(find.text(tab));
         await botsStep(tester, 4);
         expect(find.text('Relay'), findsNothing);

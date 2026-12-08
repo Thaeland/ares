@@ -247,7 +247,7 @@ class NgMorePage extends StatelessWidget {
                 ),
                 NgRow(
                   icon: Icons.pets_outlined,
-                  title: ngL.ng_more_bots,
+                  title: ngL.ng_agents,
                   subtitle: ngL.ng_more_bots_subtitle,
                   onTap: () => push(
                     BotsScreen(

@@ -14539,6 +14539,60 @@ abstract class AppLocalizations {
   /// **'Boards, task dependencies, worker assignment and logs'**
   String get ng_more_kanban_subtitle;
 
+  /// No description provided for @ng_agents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents'**
+  String get ng_agents;
+
+  /// No description provided for @ng_agents_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents · {connection}'**
+  String ng_agents_title(String connection);
+
+  /// No description provided for @ng_pantheon_change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change avatar'**
+  String get ng_pantheon_change;
+
+  /// No description provided for @ng_pantheon_tone_theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Your theme'**
+  String get ng_pantheon_tone_theme;
+
+  /// No description provided for @ng_pantheon_tone_mono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get ng_pantheon_tone_mono;
+
+  /// No description provided for @ng_pantheon_suggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get ng_pantheon_suggested;
+
+  /// No description provided for @ng_pantheon_publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Also save as a picture for other apps'**
+  String get ng_pantheon_publish;
+
+  /// No description provided for @ng_pantheon_saved_local.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device only. This gateway cannot store avatars.'**
+  String get ng_pantheon_saved_local;
+
+  /// No description provided for @ng_pantheon_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the avatar.'**
+  String get ng_pantheon_save_failed;
+
   /// No description provided for @ng_more_bots.
   ///
   /// In en, this message translates to:

@@ -8803,6 +8803,37 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tableaux, dépendances des tâches, affectation des workers et journaux';
 
   @override
+  String get ng_agents => 'Agents';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Agents · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Changer d’avatar';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Votre thème';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Mono';
+
+  @override
+  String get ng_pantheon_suggested => 'Suggéré';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Enregistrer aussi comme image pour les autres apps';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Enregistré sur cet appareil uniquement. Cette passerelle ne peut pas stocker les avatars.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Impossible d’enregistrer l’avatar.';
+
+  @override
   String get ng_more_bots => 'Bots';
 
   @override

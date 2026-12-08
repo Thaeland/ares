@@ -8790,6 +8790,37 @@ class AppLocalizationsPt extends AppLocalizations {
       'Quadros, dependências de tarefas, atribuição de executores e registos';
 
   @override
+  String get ng_agents => 'Agentes';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Agentes · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Alterar avatar';
+
+  @override
+  String get ng_pantheon_tone_theme => 'O seu tema';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Mono';
+
+  @override
+  String get ng_pantheon_suggested => 'Sugerido';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Guardar também como imagem para outras apps';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Guardado apenas neste dispositivo. Este gateway não consegue guardar avatares.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Não foi possível guardar o avatar.';
+
+  @override
   String get ng_more_bots => 'Bots';
 
   @override
@@ -26161,6 +26192,37 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_more_kanban_subtitle =>
       'Quadros, dependências de tarefas, atribuição de executores e logs';
+
+  @override
+  String get ng_agents => 'Agentes';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Agentes · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Alterar avatar';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Seu tema';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Mono';
+
+  @override
+  String get ng_pantheon_suggested => 'Sugerido';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Salvar também como imagem para outros apps';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Salvo somente neste dispositivo. Este gateway não consegue armazenar avatares.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Não foi possível salvar o avatar.';
 
   @override
   String get ng_more_bots => 'Bots';

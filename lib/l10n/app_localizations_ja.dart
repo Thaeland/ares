@@ -8493,6 +8493,35 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_more_kanban_subtitle => 'ボード、タスクの依存関係、ワーカーの割り当て、ログ';
 
   @override
+  String get ng_agents => 'エージェント';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'エージェント · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'アバターを変更';
+
+  @override
+  String get ng_pantheon_tone_theme => 'あなたのテーマ';
+
+  @override
+  String get ng_pantheon_tone_mono => 'モノクロ';
+
+  @override
+  String get ng_pantheon_suggested => 'おすすめ';
+
+  @override
+  String get ng_pantheon_publish => '他のアプリ用に画像としても保存';
+
+  @override
+  String get ng_pantheon_saved_local => 'この端末にのみ保存しました。このゲートウェイはアバターを保存できません。';
+
+  @override
+  String get ng_pantheon_save_failed => 'アバターを保存できませんでした。';
+
+  @override
   String get ng_more_bots => 'ボット';
 
   @override

@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../bots/pantheon.dart';
+import '../bots/pantheon_picker.dart';
 import '../l10n/l10n.dart';
 import '../services/connection_manager.dart';
 import '../services/connection_mutation_barrier.dart';
@@ -14,8 +19,11 @@ import '../theme/hermes_theme.dart';
 import '../widgets/bot_desktop_viewer.dart';
 import '../../nextgen/data/chat_controller.dart';
 import '../../nextgen/data/nextgen_gateway.dart';
+import '../../nextgen/nextgen_preferences.dart';
 import '../../nextgen/ui/chat_view.dart';
+import '../../nextgen/theme/nextgen_theme.dart';
 import '../../nextgen/ui/nextgen_scope.dart';
+import '../../nextgen/ui/widgets.dart' show ngAgo;
 import 'bot_profile_forms.dart';
 
 /// Native Bot Mode workspace (`F11`): the bot roster, canonical bot chats,
@@ -134,6 +142,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       if (next != _search && mounted) setState(() => _search = next);
     });
     unawaited(_load());
+    unawaited(_loadLocalPantheon());
   }
 
   @override
@@ -344,16 +353,160 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       ? DisplayThumbnail.decode(_avatars[bot.name])
       : null;
 
+  // ── Pantheon avatars ──────────────────────────────────────────────────
+
+  /// Picks kept on this device, for a gateway that cannot store them.
+  Map<String, PantheonLook> _localPantheon = const {};
+
+  String get _pantheonPrefsKey => 'ares.pantheon.${widget.connection.id}';
+
+  Future<void> _loadLocalPantheon() async {
+    final String? raw;
+    try {
+      raw = (await SharedPreferences.getInstance()).getString(
+        _pantheonPrefsKey,
+      );
+    } on Exception {
+      // No preference store (or it failed): only the gateway's picks show.
+      return;
+    }
+    if (raw == null || !mounted) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final looks = <String, PantheonLook>{};
+      for (final entry in decoded.entries) {
+        final look = PantheonLook.fromMeta(entry.value);
+        if (look != null) looks['${entry.key}'] = look;
+      }
+      setState(() => _localPantheon = looks);
+    } on FormatException {
+      // A damaged entry is the same as none.
+    }
+  }
+
+  Future<void> _keepLocalPantheon(String name, PantheonLook look) async {
+    setState(() => _localPantheon = {..._localPantheon, name: look});
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _pantheonPrefsKey,
+        jsonEncode({
+          for (final entry in _localPantheon.entries)
+            entry.key: entry.value.toMeta(),
+        }),
+      );
+    } on Exception {
+      // The pick still shows for this visit.
+    }
+  }
+
+  /// The agent's god: the one stored on its profile, else the one kept on
+  /// this device, else the one its title or name gives it.
+  PantheonLook _pantheonOf(BotRosterProfile bot) =>
+      PantheonLook.fromMeta(bot.aresMeta) ??
+      _localPantheon[bot.name] ??
+      PantheonLook(god: defaultPantheonGod(bot.name, title: bot.title).id);
+
+  /// A picture wins over the god unless it is the copy Ares itself
+  /// published for other apps (its hash is in the record): then someone
+  /// uploading a different picture elsewhere shows up here too.
+  bool _showsPicture(BotRosterProfile bot, Uint8List? picture) {
+    if (picture == null) return false;
+    final published = bot.aresMeta['asset_sha'];
+    if (published is! String) return true;
+    return sha256.convert(picture).toString() != published;
+  }
+
   Widget _face(BotRosterProfile bot, double size) {
-    final look = botAppearance(bot.name, bot.look);
-    return BotFace(
+    final picture = _avatarOf(bot);
+    if (_showsPicture(bot, picture)) {
+      final look = botAppearance(bot.name, bot.look);
+      return BotFace(
+        key: Key('bots-face-${bot.name}'),
+        name: bot.name,
+        shape: 'circle',
+        color: look.color,
+        image: picture,
+        size: size,
+      );
+    }
+    final look = _pantheonOf(bot);
+    return PantheonMedallion(
       key: Key('bots-face-${bot.name}'),
-      name: bot.name,
-      shape: look.shape,
-      color: look.color,
-      image: _avatarOf(bot),
+      god: pantheonGod(look.god) ?? pantheonGods.first,
+      tone: look.tone,
       size: size,
     );
+  }
+
+  /// Opens the picker and stores the choice on the agent's profile, so every
+  /// device draws the same god. A gateway that cannot store it keeps the
+  /// pick on this device.
+  Future<void> _changeAvatar(BotRosterProfile bot) async {
+    final target = _target;
+    if (target == null || !_owns(target)) return;
+    final l10n = context.sharedL10n;
+    final brightness = Theme.of(context).brightness;
+    final choice = await showPantheonPicker(
+      context,
+      name: bot.title,
+      title: bot.description,
+      initial: _pantheonOf(bot),
+    );
+    if (choice == null || !mounted || !_owns(target)) return;
+    final meta = <String, dynamic>{...choice.look.toMeta()};
+    var remove = const <String>{};
+    try {
+      if (choice.publish) {
+        final png = await renderPantheonPng(
+          choice.look,
+          brightness: brightness,
+          accent: NextGenLook.instance.accent,
+        );
+        await target.botProfileSetAvatar(bot.name, png.dataUrl);
+        if (!_owns(target)) return;
+        meta['asset_sha'] = sha256.convert(png.bytes).toString();
+        if (identical(_avatarTarget, target)) {
+          _avatars = {..._avatars, bot.name: png.dataUrl};
+        }
+      } else {
+        remove = const {'asset_sha'};
+      }
+      final saved = await target.botSaveAresMeta(
+        bot.name,
+        meta,
+        remove: remove,
+      );
+      if (!mounted || !_owns(target)) return;
+      if (saved == BotLookSave.failed) {
+        setState(() => _errorDetail = l10n.ng_pantheon_save_failed);
+        return;
+      }
+      if (saved == BotLookSave.unsupported) {
+        await _keepLocalPantheon(bot.name, choice.look);
+        if (mounted) {
+          setState(() => _errorDetail = l10n.ng_pantheon_saved_local);
+        }
+        return;
+      }
+      setState(() {
+        _roster = [
+          for (final row in _roster)
+            row.name == bot.name
+                ? row.withAresMeta(
+                    {...row.aresMeta, ...meta}
+                      ..removeWhere((key, _) => remove.contains(key)),
+                  )
+                : row,
+        ];
+      });
+      unawaited(_load());
+    } on WorkspaceException {
+      if (mounted && _owns(target)) {
+        setState(() => _errorDetail = l10n.ng_pantheon_save_failed);
+      }
+    }
   }
 
   // ── New Bot ───────────────────────────────────────────────────────────
@@ -1275,7 +1428,9 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     final isNarrow = MediaQuery.of(context).size.width < 480;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.sharedL10n.ng_bots_title(widget.connection.label)),
+        title: Text(
+          context.sharedL10n.ng_agents_title(widget.connection.label),
+        ),
         actions: [
           if (_botModeProtocol)
             Padding(
@@ -1305,11 +1460,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   }
 
   List<(_BotsTab, String, IconData)> get _tabSpecs => [
-    (
-      _BotsTab.roster,
-      context.sharedL10n.ng_bots_tab_roster,
-      Icons.people_outline,
-    ),
+    (_BotsTab.roster, context.sharedL10n.ng_agents, Icons.people_outline),
     (
       _BotsTab.rooms,
       context.sharedL10n.ng_bots_tab_rooms,
@@ -1632,46 +1783,110 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// A roster row, after the approved mock-up: the face, the name, what the
+  /// agent runs on, the latest line from its chat and when it was last active.
   Widget _botCard(BotRosterProfile bot) {
     final l10n = context.sharedL10n;
-    return Card(
+    final c = NgColors.of(context);
+    final preview = bot.activityPreview?.trim() ?? '';
+    final when = bot.lastActive > 0
+        ? ngAgo(
+            DateTime.fromMillisecondsSinceEpoch(
+              (bot.lastActive * 1000).round(),
+            ),
+          )
+        : '';
+    return Padding(
       key: Key('bots-row-${bot.name}'),
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: _face(bot, 40),
-        title: Text(
-          bot.title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          [
-            bot.model.isNotEmpty ? bot.model : l10n.ng_bots_no_model,
-            if (bot.provider.isNotEmpty) bot.provider,
-            l10n.ng_bots_skill_count(bot.skillCount),
-            if (bot.canonicalSessionId != null) l10n.ng_bots_bot_chat,
-          ].join(' · '),
-        ),
-        trailing: PopupMenuButton<String>(
-          key: Key('bots-row-menu-${bot.name}'),
-          tooltip: l10n.ng_bots_bot_actions(bot.title),
-          onSelected: (action) => switch (action) {
-            'edit' => _openEditProfile(bot),
-            _ => unawaited(_openMoveTo(bot)),
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              key: const Key('bots-row-edit'),
-              value: 'edit',
-              child: Text(l10n.ng_bots_edit_profile),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(NgRadii.md),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(NgRadii.md),
+          onTap: () => _openRosterDetail(bot),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 2, 10),
+            child: Row(
+              children: [
+                _face(bot, 42),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bot.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: NgType.label.copyWith(
+                          color: c.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        [
+                          bot.model.isNotEmpty
+                              ? bot.model
+                              : l10n.ng_bots_no_model,
+                          if (bot.provider.isNotEmpty) bot.provider,
+                          l10n.ng_bots_skill_count(bot.skillCount),
+                          if (bot.canonicalSessionId != null)
+                            l10n.ng_bots_bot_chat,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: NgType.caption.copyWith(color: c.text2),
+                      ),
+                      if (preview.isNotEmpty)
+                        Text(
+                          preview,
+                          key: Key('bots-row-preview-${bot.name}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NgType.caption.copyWith(color: c.text3),
+                        ),
+                    ],
+                  ),
+                ),
+                if (when.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Text(
+                      when,
+                      style: NgType.caption.copyWith(color: c.text3),
+                    ),
+                  ),
+                PopupMenuButton<String>(
+                  key: Key('bots-row-menu-${bot.name}'),
+                  tooltip: l10n.ng_bots_bot_actions(bot.title),
+                  onSelected: (action) => switch (action) {
+                    'avatar' => unawaited(_changeAvatar(bot)),
+                    'edit' => _openEditProfile(bot),
+                    _ => unawaited(_openMoveTo(bot)),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      key: const Key('bots-row-avatar'),
+                      value: 'avatar',
+                      child: Text(l10n.ng_pantheon_change),
+                    ),
+                    PopupMenuItem(
+                      key: const Key('bots-row-edit'),
+                      value: 'edit',
+                      child: Text(l10n.ng_bots_edit_profile),
+                    ),
+                    PopupMenuItem(
+                      key: const Key('bots-row-move'),
+                      value: 'move',
+                      child: Text(l10n.ng_bots_section_move_to),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            PopupMenuItem(
-              key: const Key('bots-row-move'),
-              value: 'move',
-              child: Text(l10n.ng_bots_section_move_to),
-            ),
-          ],
+          ),
         ),
-        onTap: () => _openRosterDetail(bot),
       ),
     );
   }
@@ -1683,6 +1898,10 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       builder: (sheetContext) => _RosterDetailSheet(
         bot: bot,
         face: _face(bot, 44),
+        onChangeAvatar: () {
+          Navigator.of(sheetContext).pop();
+          unawaited(_changeAvatar(bot));
+        },
         onEditProfile: () {
           Navigator.of(sheetContext).pop();
           _openEditProfile(bot);
@@ -2452,6 +2671,7 @@ class _RosterDetailSheet extends StatelessWidget {
   const _RosterDetailSheet({
     required this.bot,
     required this.face,
+    required this.onChangeAvatar,
     required this.onEditProfile,
     required this.onOpenChat,
     required this.onOpenRoutines,
@@ -2460,6 +2680,7 @@ class _RosterDetailSheet extends StatelessWidget {
 
   final BotRosterProfile bot;
   final Widget face;
+  final VoidCallback onChangeAvatar;
   final VoidCallback onEditProfile;
   final VoidCallback onOpenChat;
   final VoidCallback onOpenRoutines;
@@ -2477,7 +2698,12 @@ class _RosterDetailSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                face,
+                InkWell(
+                  key: const Key('bots-detail-face'),
+                  customBorder: const CircleBorder(),
+                  onTap: onChangeAvatar,
+                  child: face,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -2534,6 +2760,12 @@ class _RosterDetailSheet extends StatelessWidget {
                     icon: const Icon(Icons.chat_bubble_outline),
                     label: Text(context.sharedL10n.ng_bots_open_chat),
                     onPressed: onOpenChat,
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('bots-change-avatar'),
+                    icon: const Icon(Icons.face_retouching_natural_outlined),
+                    label: Text(context.sharedL10n.ng_pantheon_change),
+                    onPressed: onChangeAvatar,
                   ),
                   OutlinedButton.icon(
                     key: const Key('bots-edit-profile'),

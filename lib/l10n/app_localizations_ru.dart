@@ -8780,6 +8780,37 @@ class AppLocalizationsRu extends AppLocalizations {
       'Доски, зависимости задач, назначение исполнителей и журналы';
 
   @override
+  String get ng_agents => 'Агенты';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Агенты · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Сменить аватар';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Ваша тема';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Моно';
+
+  @override
+  String get ng_pantheon_suggested => 'Рекомендуем';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Также сохранить как картинку для других приложений';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Сохранено только на этом устройстве. Этот шлюз не умеет хранить аватары.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Не удалось сохранить аватар.';
+
+  @override
   String get ng_more_bots => 'Боты';
 
   @override

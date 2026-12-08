@@ -8504,6 +8504,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_more_kanban_subtitle => '보드, 작업 종속성, 워커 할당 및 로그';
 
   @override
+  String get ng_agents => '에이전트';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '에이전트 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '아바타 변경';
+
+  @override
+  String get ng_pantheon_tone_theme => '내 테마';
+
+  @override
+  String get ng_pantheon_tone_mono => '모노';
+
+  @override
+  String get ng_pantheon_suggested => '추천';
+
+  @override
+  String get ng_pantheon_publish => '다른 앱용 사진으로도 저장';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      '이 기기에만 저장했습니다. 이 게이트웨이는 아바타를 저장할 수 없습니다.';
+
+  @override
+  String get ng_pantheon_save_failed => '아바타를 저장하지 못했습니다.';
+
+  @override
   String get ng_more_bots => '봇';
 
   @override

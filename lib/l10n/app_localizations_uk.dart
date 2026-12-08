@@ -8777,6 +8777,37 @@ class AppLocalizationsUk extends AppLocalizations {
       'Дошки, залежності завдань, призначення виконавців і журнали';
 
   @override
+  String get ng_agents => 'Агенти';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Агенти · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Змінити аватар';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Ваша тема';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Моно';
+
+  @override
+  String get ng_pantheon_suggested => 'Радимо';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Також зберегти як зображення для інших застосунків';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Збережено лише на цьому пристрої. Цей шлюз не вміє зберігати аватари.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Не вдалося зберегти аватар.';
+
+  @override
   String get ng_more_bots => 'Боти';
 
   @override
