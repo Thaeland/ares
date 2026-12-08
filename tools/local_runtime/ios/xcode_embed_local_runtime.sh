@@ -138,9 +138,9 @@ convert_so_to_framework() {
 echo "==> Wrapping stdlib and wheel .so extensions as signed iOS frameworks..."
 COUNT=0
 for base in "python/lib/python3.14/lib-dynload" "app_packages"; do
-  while IFS= read -r -d '' so_file; do
+  for so_file in $(find "${APP_BUNDLE}/${base}" -name "*.so"); do
     convert_so_to_framework "${base}" "${so_file}"
     COUNT=$((COUNT + 1))
-  done < <(find "${APP_BUNDLE}/${base}" -name "*.so" -print0)
+  done
 done
 echo "==> Embedded Local Hermes runtime (${COUNT} extension frameworks wrapped)."

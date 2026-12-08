@@ -445,8 +445,8 @@
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"${SRCROOT}/../tools/local_runtime/ios/xcode_embed_local_runtime.sh\"\n";
+			shellPath = /bin/bash;
+			shellScript = "/bin/bash \"${SRCROOT}/../tools/local_runtime/ios/xcode_embed_local_runtime.sh\"\n";
 		};
 		CB54C069A0792A9C0BA3654A /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
