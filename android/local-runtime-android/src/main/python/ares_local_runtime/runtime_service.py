@@ -124,6 +124,21 @@ def extract_hermes_snapshot(archive_path: str, manifest_path: str, snapshot_root
     )
 
 
+def _create_llama_backend() -> Any:
+    """Select the native llama.cpp adapter.
+
+    Android ALWAYS uses Chaquopy JNI (``JniLlamaBackend``) so existing Android
+    behaviour and tests are unchanged. On iOS (or macOS when
+    ``ARES_LLAMA_LIBRARY`` is configured), bind ``AresLlama.framework`` /
+    ``libares_llama.dylib`` via :class:`CtypesLlamaBackend`.
+    """
+    if sys.platform != "android" and (sys.platform == "ios" or os.environ.get("ARES_LLAMA_LIBRARY")):
+        from ares_local_runtime.ctypes_llama_backend import CtypesLlamaBackend
+
+        return CtypesLlamaBackend()
+    return JniLlamaBackend()
+
+
 def read_proc_memory_kb() -> dict[str, int]:
     out: dict[str, int] = {}
     try:
@@ -144,6 +159,16 @@ def read_proc_memory_kb() -> dict[str, int]:
                         out[key[:-1]] = int(parts[1])
     except OSError:
         pass
+    if "VmHWM" not in out and sys.platform in ("ios", "darwin"):
+        try:
+            import resource
+
+            # On Darwin/iOS ru_maxrss is reported in bytes.
+            max_rss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+            if max_rss > 0:
+                out["VmHWM"] = max_rss // 1024
+        except Exception:
+            pass
     return out
 
 
@@ -159,11 +184,42 @@ def prepare_mobile_environment(
 
     The standalone CPython home is extracted once per APK build; a failure there leaves Hermes
     running with ``python_cli_ready: false`` (and no ``HERMES_MOBILE_PYTHON``) rather than
-    failing the whole runtime.
+    failing the whole runtime. On iOS, fork/exec is forbidden so no CLI launcher is configured.
     """
     from ares_local_runtime import mobile_env
 
     home = Path(home_dir)
+    if sys.platform == "ios":
+        ios_tmp = tmp_dir or str(home / "tmp")
+        env: dict[str, str] = {
+            "HERMES_HOME": str(home),
+            "HOME": str(home),
+            "TMPDIR": ios_tmp,
+            "PYTHONPATH": str(source_dir),
+            "HERMES_MOBILE_PYTHONPATH": str(source_dir),
+            "PYTHONUNBUFFERED": "1",
+        }
+        if not os.environ.get("SSL_CERT_FILE"):
+            try:
+                import certifi
+
+                ca = certifi.where()
+                if ca and Path(ca).is_file():
+                    env["SSL_CERT_FILE"] = ca
+            except Exception:
+                pass
+        applied = mobile_env.apply_mobile_environment(env, managed_llama_token=llama_token)
+        _ENV_STATE.clear()
+        _ENV_STATE.update(
+            {
+                "python_cli_ready": False,
+                "python_cli_error": "ios_no_subprocess",
+                "python_home_cached": False,
+                "python_home_key": "",
+                "removed_env": applied.get("removed", []),
+            }
+        )
+        return dict(_ENV_STATE)
     python_home: dict[str, Any] | None = None
     error = ""
     if native_lib_dir and apk_path:
@@ -379,7 +435,7 @@ def _ensure_local_model_loaded_locked() -> dict[str, Any]:
     llama_srv = _RUNTIME_STATE.get("llama_srv")
     try:
         if backend is None:
-            backend = JniLlamaBackend()
+            backend = _create_llama_backend()
             backend.init()
             created_backend = True
         info = _load_model_locked(backend)
@@ -484,7 +540,7 @@ def start_local_hermes(
                     return json.dumps(reply)
             return json.dumps(_running_reply_locked())
 
-        backend: JniLlamaBackend | None = None
+        backend: Any = None
         llama_srv: LocalLlamaHttpServer | None = None
         try:
             ensure_hermes_source_on_path(source_dir)
@@ -495,7 +551,7 @@ def start_local_hermes(
             model_info: dict[str, Any] = {"loaded": False, "n_ctx": safe_ctx, "n_threads": safe_threads}
             llama_port = 0
             if model_path:
-                backend = JniLlamaBackend()
+                backend = _create_llama_backend()
                 backend.init()
                 model_info = backend.load_model(
                     model_path,
