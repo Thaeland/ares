@@ -42,7 +42,7 @@ void main() {
           expect(gateway.calls('session.create').single.params, {
             'source': 'desktop',
             'cwd': '/srv/project',
-            if (profile != null) 'profile': profile,
+            'profile': ?profile,
           });
 
           final disconnected = Completer<void>();
@@ -79,7 +79,7 @@ void main() {
                 'omit_messages': true,
                 'defer_history': true,
                 'inline_images': false,
-                if (profile != null) 'profile': profile,
+                'profile': ?profile,
               },
               for (var i = 0; i < 2; i++)
                 {
@@ -88,7 +88,7 @@ void main() {
                   'omit_messages': true,
                   'defer_history': true,
                   'inline_images': false,
-                  if (profile != null) 'profile': profile,
+                  'profile': ?profile,
                 },
             ],
           );

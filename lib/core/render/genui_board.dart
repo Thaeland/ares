@@ -420,7 +420,9 @@ class _BoardRenderer {
 
   bool safeMessage(Object? value) {
     if (value is! String || value.length > maxText ||
-        value.trim().isEmpty || value.trim().length > maxIntentLength) return false;
+        value.trim().isEmpty || value.trim().length > maxIntentLength) {
+      return false;
+    }
     // Refuse control and Unicode format characters, including invisible
     // prefixes that can hide commands from a visual inspection.
     for (final c in value.runes) {
@@ -432,7 +434,9 @@ class _BoardRenderer {
           c == 0xfeff || (c >= 0xfff9 && c <= 0xfffb) || c == 0x110bd ||
           c == 0x110cd || (c >= 0x13430 && c <= 0x1343f) ||
           (c >= 0x1bca0 && c <= 0x1bca3) || (c >= 0x1d173 && c <= 0x1d17a) ||
-          c == 0xe0001 || (c >= 0xe0020 && c <= 0xe007f)) return false;
+          c == 0xe0001 || (c >= 0xe0020 && c <= 0xe007f)) {
+        return false;
+      }
     }
     final s = value.trim();
     return !RegExp(r'^[/@!]|@\w[\w-]*:|@(?:diff|staged)\b', caseSensitive: false).hasMatch(s);
