@@ -218,16 +218,14 @@ class NgSessionsModel extends ChangeNotifier {
         ? 0.0
         : (row.lastActive > 0 ? row.lastActive : row.startedAt);
     seen.markLooked(id, activity > now ? activity : now, running: running);
-    if (row != null && (row.unread || row.lastReadAt != null)) {
+    if (row != null) {
       sessions[i] = row.withReadState(unread: false, lastReadAt: now);
-      if (row.unread || (row.lastReadAt ?? 0) < activity) {
-        unawaited(
-          scope.gateway.api
-              .setSessionUnread(id, unread: false)
-              .catchError((_) {}),
-        );
-      }
     }
+    unawaited(
+      scope.gateway.api
+          .setSessionUnread(id, unread: false)
+          .catchError((_) {}),
+    );
     notifyListeners();
   }
 
@@ -236,14 +234,14 @@ class NgSessionsModel extends ChangeNotifier {
   void markUnread(Session s) {
     seen.markUnread(s.id);
     final i = sessions.indexWhere((e) => e.id == s.id);
-    if (i >= 0 && s.lastReadAt != null) {
-      sessions[i] = s.withReadState(unread: true, lastReadAt: 0);
-      unawaited(
-        scope.gateway.api
-            .setSessionUnread(s.id, unread: true)
-            .catchError((_) {}),
-      );
+    if (i >= 0) {
+      sessions[i] = sessions[i].withReadState(unread: true, lastReadAt: 0);
     }
+    unawaited(
+      scope.gateway.api
+          .setSessionUnread(s.id, unread: true)
+          .catchError((_) {}),
+    );
     notifyListeners();
   }
 

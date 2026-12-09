@@ -20,6 +20,7 @@ Session _row(
   double lastActive, {
   String source = 'desktop',
   bool unread = false,
+  bool unreadKnown = false,
   double? lastReadAt,
   String title = '',
   bool active = false,
@@ -34,6 +35,7 @@ Session _row(
   startedAt: 1000,
   lastActive: lastActive,
   unread: unread,
+  unreadKnown: unreadKnown,
   lastReadAt: lastReadAt,
 );
 
@@ -52,7 +54,13 @@ class _ControlledSessionsApi extends DashboardApiClient {
   _ControlledSessionsApi(super.dashboard) : super.withDashboard();
 
   final calls = <({int offset, String? title})>[];
+  final readWrites = <({String sessionId, bool unread})>[];
   final _pages = <Completer<SessionListPage>>[];
+
+  @override
+  Future<void> setSessionUnread(String sessionId, {required bool unread}) async {
+    readWrites.add((sessionId: sessionId, unread: unread));
+  }
 
   @override
   Future<bool?> showSubagentSessions({String? profile}) async => false;
@@ -249,6 +257,78 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  test('opened chats sync reads without a server read-state field', () async {
+    SharedPreferences.setMockInitialValues({
+      'nextgen.seen_chats.c1': '{"since": 1000}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final api = _ControlledSessionsApi(gateway.dashboard);
+    gateway.api = api;
+    final model = _model(gateway, prefs, gateway.connection)
+      ..sessions = [_row('chat', 2000)];
+    addTearDown(model.dispose);
+
+    expect(model.isUnread(model.sessions.single), isTrue);
+    model.markRead('chat');
+    expect(api.readWrites, [(sessionId: 'chat', unread: false)]);
+    expect(model.sessions.single.unreadKnown, isTrue);
+    expect(model.isUnread(model.sessions.single), isFalse);
+
+    model.markUnread(model.sessions.single);
+    expect(api.readWrites, [
+      (sessionId: 'chat', unread: false),
+      (sessionId: 'chat', unread: true),
+    ]);
+    expect(model.sessions.single.unreadKnown, isTrue);
+    expect(model.isUnread(model.sessions.single), isTrue);
+  });
+
+  test('gateway read state clears activity and a later reply is unread', () async {
+    SharedPreferences.setMockInitialValues({
+      'nextgen.seen_chats.c1': '{"since": 1000}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final api = _ControlledSessionsApi(gateway.dashboard);
+    gateway.api = api;
+    final model = _model(gateway, prefs, gateway.connection);
+    addTearDown(model.dispose);
+
+    Future<void> refreshWith(Session row, int pageIndex) async {
+      final refresh = model.refresh();
+      await pumpEventQueue();
+      api.complete(pageIndex, [row]);
+      await refresh;
+    }
+
+    await refreshWith(
+      _row('chat', 2000, unreadKnown: true),
+      0,
+    );
+    expect(model.attentionOf(model.sessions.single), NgChatAttention.none);
+
+    model.markUnread(model.sessions.single);
+    expect(model.attentionOf(model.sessions.single), NgChatAttention.finished);
+    await refreshWith(
+      _row('chat', 2000, unreadKnown: true),
+      1,
+    );
+    expect(
+      model.attentionOf(model.sessions.single),
+      NgChatAttention.none,
+      reason: 'an explicit server read clears a local unread mark',
+    );
+
+    await refreshWith(
+      _row('chat', 3000, unread: true, unreadKnown: true),
+      2,
+    );
+    expect(model.attentionOf(model.sessions.single), NgChatAttention.finished);
+  });
+
   group('seen chats', () {
     test('activity after the last look here is unread', () {
       final seen = NgSeenChats(since: 2000, chats: {'a': 3000});
@@ -308,9 +388,15 @@ void main() {
         'started_at': 1,
       });
       expect(s.unread, isTrue);
+      expect(s.unreadKnown, isTrue);
       expect(s.lastReadAt, 12.5);
       expect(s.withTitle('t').lastReadAt, 12.5);
-      expect(Session.fromJson({'id': 'y'}).lastReadAt, isNull);
+      final missing = Session.fromJson({'id': 'y'});
+      expect(missing.lastReadAt, isNull);
+      expect(missing.unreadKnown, isFalse);
+      final read = Session.fromJson({'id': 'z', 'unread': false});
+      expect(read.unread, isFalse);
+      expect(read.unreadKnown, isTrue);
     });
   });
 

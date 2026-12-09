@@ -72,6 +72,7 @@ class NgSeenChats {
   /// The gateway's watermark wins over a local look when it keeps one; with
   /// none, activity after the last look here counts as new.
   bool isUnread(Session s) {
+    if (s.unreadKnown) return s.unread;
     if (markedUnread.contains(s.id)) return true;
     final activity = s.lastActive > 0 ? s.lastActive : s.startedAt;
     final shared = s.lastReadAt;
