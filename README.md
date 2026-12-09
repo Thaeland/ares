@@ -393,6 +393,16 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.2.2
+
+- **Fallback models per agent.** New agent and Edit profile list each agent's
+  own fallback models, tried in order when its model is unavailable. Add them
+  on the model wheel, reorder or remove them.
+- **Fixes.** The Rooms tab loads rooms again, and the Clone from profile label
+  is no longer hidden in New agent.
+
+See [5.2.2 release notes](docs/releases/5.2.2.md).
+
 ## What's new in v5.2.1
 
 - **Agents show what they are doing.** Avatars glow green and move while an
@@ -428,14 +438,6 @@ See [5.2.1 release notes](docs/releases/5.2.1.md).
   running on the Mac.
 
 See [5.2.0 release notes](docs/releases/5.2.0.md).
-
-## What's new in v5.1.2
-
-- **Thinking-effort slider.** Dragging the slider in the model picker to either
-  end no longer replaces the picker with a grey box.
-- **Every platform.** Android and iOS also get the 5.1.1 link fixes below.
-
-See [5.1.2 release notes](docs/releases/5.1.2.md).
 
 ## Features
 

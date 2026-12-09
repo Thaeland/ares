@@ -7453,6 +7453,8 @@
   "whats_new_521_highlights": "Eine neue Chat-Einstellung schaltet die Hervorhebung von Chats mit ungelesenen Antworten ab. Anfragen an dich und laufende Chats bleiben markiert.",
   "whats_new_521_return_key": "Auf Smartphones fügt die Eingabetaste wieder eine neue Zeile ein; gesendet wird mit der Senden-Taste.",
   "whats_new_521_skate": "Skate wird mit der Zeit schneller, mit abwechslungsreicheren Lücken, und jeder Sprung bleibt schaffbar.",
+  "whats_new_522_fallbacks": "Gib jedem Agenten unter Neuer Agent und Profil bearbeiten eigene Ausweichmodelle. Sie werden der Reihe nach versucht, wenn das Modell des Agenten nicht verfügbar ist.",
+  "whats_new_522_fixes": "Der Tab Räume lädt wieder Räume, und die Beschriftung Von Profil klonen ist unter Neuer Agent nicht mehr verdeckt.",
   "whats_new_512_slider": "Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.",
   "whats_new_511_links": "Dateilinks in Antworten öffnen sich jetzt in Ares, statt nach einer anderen App zu fragen. E-Mail- und Telefonlinks funktionieren ebenfalls.",
   "whats_new_510_nextgen": "Ares verwendet jetzt überall die NextGen-Oberfläche. Der klassische Modus wurde entfernt.",

@@ -26332,6 +26332,18 @@ abstract class AppLocalizations {
   /// **'Skate gets faster as you go, with more varied gaps, and every jump can still be cleared.'**
   String get whats_new_521_skate;
 
+  /// No description provided for @whats_new_522_fallbacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Give each agent its own fallback models in New agent and Edit profile. They are tried in order when the agent\'s model is unavailable.'**
+  String get whats_new_522_fallbacks;
+
+  /// No description provided for @whats_new_522_fixes.
+  ///
+  /// In en, this message translates to:
+  /// **'The Rooms tab loads rooms again, and the Clone from profile label is no longer hidden in New agent.'**
+  String get whats_new_522_fixes;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:

@@ -15357,6 +15357,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_521_skate => 'Skate 会越玩越快，间隔更加多变，但每一次跳跃都能过去。';
 
   @override
+  String get whats_new_522_fallbacks =>
+      '在“新建智能体”和“编辑资料”中为每个智能体设置备用模型。当智能体的模型不可用时，按顺序尝试。';
+
+  @override
+  String get whats_new_522_fixes => '“房间”标签页可以再次加载房间，“新建智能体”中的“从资料克隆”标签也不再被遮挡。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31879,6 +31886,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_521_skate => 'Skate 会越玩越快，间隔更加多变，但每一次跳跃都能过去。';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      '在“新建智能体”和“编辑资料”中为每个智能体设置备用模型。当智能体的模型不可用时，按顺序尝试。';
+
+  @override
+  String get whats_new_522_fixes => '“房间”标签页可以再次加载房间，“新建智能体”中的“从资料克隆”标签也不再被遮挡。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -48411,6 +48425,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_521_skate => 'Skate 會越玩越快，間隔更加多變，但每一次跳躍都能過去。';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      '在「新增智慧體」和「編輯個人資料」中為每個智慧體設定備用模型。當智慧體的模型無法使用時，依序嘗試。';
+
+  @override
+  String get whats_new_522_fixes =>
+      '「房間」分頁可以再次載入房間，「新增智慧體」中的「從個人資料複製」標籤也不再被遮住。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';
