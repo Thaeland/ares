@@ -7544,6 +7544,7 @@
   "ng_local_resume_download": "Retomar transferência",
   "ng_local_pause_download": "Pausar",
   "ng_local_cancel_download": "Cancelar",
+  "ng_local_already_downloading": "Este modelo já está a ser transferido",
   "ng_local_retry_download": "Tentar novamente",
   "ng_local_delete_model": "Remover modelo",
   "ng_local_verifying_model": "A verificar soma SHA-256…",

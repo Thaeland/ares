@@ -16486,6 +16486,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_local_cancel_download => 'Отмена';
 
   @override
+  String get ng_local_already_downloading => 'Эта модель уже загружается';
+
+  @override
   String get ng_local_retry_download => 'Повторить загрузку';
 
   @override

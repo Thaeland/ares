@@ -16527,6 +16527,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_local_cancel_download => 'Cancelar';
 
   @override
+  String get ng_local_already_downloading =>
+      'Este modelo já está a ser transferido';
+
+  @override
   String get ng_local_retry_download => 'Tentar novamente';
 
   @override
@@ -33962,6 +33966,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_local_cancel_download => 'Cancelar';
+
+  @override
+  String get ng_local_already_downloading =>
+      'Este modelo já está sendo baixado';
 
   @override
   String get ng_local_retry_download => 'Tentar novamente';

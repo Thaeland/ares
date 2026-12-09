@@ -73,6 +73,99 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
   List<LocalModelJob> _jobs = const [];
   Timer? _jobPollTimer;
 
+  /// Downloads asked for but not yet showing as a job (a second press in
+  /// that moment must not start another).
+  final Set<String> _startingDownloads = {};
+
+  /// Downloads cancelled here. Hermes's API can only pause a download, so a
+  /// cancelled one is paused and no longer shown; its downloaded part stays
+  /// with Hermes, so downloading the model again carries on from there.
+  static final Set<String> _cancelledJobs = {};
+
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _downloadsKey = GlobalKey(debugLabel: 'downloads');
+
+  /// Jobs shown here: everything Hermes reports except cancelled downloads.
+  List<LocalModelJob> get _shownJobs => [
+    for (final j in _jobs)
+      if (!_cancelledJobs.contains(j.jobId)) j,
+  ];
+
+  /// Hermes's id for a model downloaded by file: the file name without
+  /// `.gguf` or a split-part suffix (`download-browsed`).
+  static String browsedModelId(String path) => path
+      .split('/')
+      .last
+      .replaceFirst(
+        RegExp(r'(?:-\d{5}-of-\d{5})?\.gguf$', caseSensitive: false),
+        '',
+      );
+
+  bool _isDownloading(String modelId) {
+    final id = modelId.toLowerCase();
+    return _startingDownloads.contains(id) ||
+        _shownJobs.any(
+          (j) =>
+              j.isActive &&
+              j.kind == 'model-download' &&
+              j.modelId?.toLowerCase() == id,
+        );
+  }
+
+  /// Starts a download unless that model is already downloading, then
+  /// brings the download into view.
+  Future<void> _startDownload(
+    String modelId,
+    Future<void> Function(LocalModelsApi api) action,
+  ) async {
+    final id = modelId.toLowerCase();
+    if (_isDownloading(id)) {
+      ngToast(context, ngL.ng_local_already_downloading);
+      _scrollToDownloads();
+      return;
+    }
+    setState(() => _startingDownloads.add(id));
+    try {
+      await _runModelAction(action);
+    } finally {
+      if (mounted) setState(() => _startingDownloads.remove(id));
+    }
+    if (mounted) _scrollToDownloads();
+  }
+
+  /// Scrolls up so the download cards are at the top of the view.
+  void _scrollToDownloads() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      var target = _downloadsKey.currentContext;
+      if (target == null && _scroll.hasClients) {
+        // Off screen and not built yet: go up first, then line it up.
+        await _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+        if (!mounted) return;
+        target = _downloadsKey.currentContext;
+      }
+      if (target == null || !target.mounted) return;
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
+  Future<void> _cancelDownload(LocalModelJob job) async {
+    setState(() => _cancelledJobs.add(job.jobId));
+    _syncJobPolling();
+    if (job.canPause) {
+      await _runModelAction((api) => api.pauseDownload(job.jobId));
+    }
+  }
+
   // Hugging Face search state.
   bool _searchingHf = false;
   bool _hasSearchedHf = false;
@@ -102,6 +195,7 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
     _jobPollTimer?.cancel();
     widget.service.removeListener(_onServiceChanged);
     _hfQuery.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -177,7 +271,10 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
   }
 
   void _syncJobPolling() {
-    final hasActive = _jobs.any((j) => j.isActive);
+    // Keep polling while a cancelled download is still winding down.
+    final hasActive =
+        _shownJobs.any((j) => j.isActive) ||
+        _jobs.any((j) => j.status == 'running');
     if (hasActive && _jobPollTimer == null) {
       _jobPollTimer = Timer.periodic(
         widget.pollInterval,
@@ -192,11 +289,13 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
   Future<void> _pollJobs() async {
     final api = _boundApi;
     if (api == null || !mounted) return;
-    final hadActive = _jobs.any((j) => j.isActive);
+    final hadActive = _shownJobs.any((j) => j.isActive);
     try {
       final jobs = await api.jobs();
       if (!mounted || !identical(api, _boundApi)) return;
-      final stillActive = jobs.any((j) => j.isActive);
+      final stillActive = jobs.any(
+        (j) => j.isActive && !_cancelledJobs.contains(j.jobId),
+      );
       setState(() => _jobs = jobs);
       _syncJobPolling();
       if (hadActive && !stillActive) {
@@ -354,9 +453,10 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
         repo: hit.repo,
         onDownload: (group) async {
           Navigator.of(sheetContext).pop();
-          await _runModelAction((a) async {
-            await a.downloadBrowsed(hit.repo, group.paths);
-          });
+          await _startDownload(
+            browsedModelId(group.paths.first),
+            (a) async => a.downloadBrowsed(hit.repo, group.paths),
+          );
         },
       ),
     );
@@ -432,6 +532,7 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
 
     return ListView(
       key: const ValueKey('ng-desktop-local-list'),
+      controller: _scroll,
       padding: EdgeInsetsDirectional.fromSTEB(side, 8, side, 36),
       children: [
         NgCard(
@@ -766,7 +867,8 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
   List<Widget> _buildModelsSection(NgColors c) {
     final status = _modelsStatus;
     final hw = _hardware;
-    final activeJobs = _jobs.where((j) => j.isActive || j.isError).toList();
+    final shownJobs = _shownJobs;
+    final activeJobs = shownJobs.where((j) => j.isActive || j.isError).toList();
     final catalogDownloadedIds = {
       for (final e in _catalog)
         if (e.downloadedModelId != null) e.downloadedModelId!,
@@ -808,12 +910,15 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
       if (hw != null || status != null) _buildHardwareCard(c, hw, status),
       if (activeJobs.isNotEmpty) ...[
         const SizedBox(height: 12),
-        for (final job in activeJobs) ...[
-          _buildJobCard(c, job),
+        for (final (i, job) in activeJobs.indexed) ...[
+          if (i == 0)
+            KeyedSubtree(key: _downloadsKey, child: _buildJobCard(c, job))
+          else
+            _buildJobCard(c, job),
           const SizedBox(height: 8),
         ],
         // One game for however many downloads are running.
-        if (_jobs.any((j) => j.isActive)) ...[
+        if (shownJobs.any((j) => j.isActive)) ...[
           const SkateGame(key: ValueKey('ng-desktop-jobs-game')),
           const SizedBox(height: 8),
         ],
@@ -1029,7 +1134,9 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
               style: NgType.caption.copyWith(color: c.text3),
             ),
           ],
-          if (job.canPause || job.canResume) ...[
+          if (job.canPause ||
+              job.canResume ||
+              (job.kind == 'model-download' && job.isPaused)) ...[
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1048,6 +1155,14 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
                         _runModelAction((api) => api.resumeDownload(job.jobId)),
                     child: Text(ngL.ng_local_resume_download),
                   ),
+                if (job.kind == 'model-download' &&
+                    (job.canPause || job.isPaused))
+                  TextButton.icon(
+                    key: ValueKey('ng-desktop-job-cancel-${job.jobId}'),
+                    onPressed: () => unawaited(_cancelDownload(job)),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: Text(ngL.ng_local_cancel_download),
+                  ),
               ],
             ),
           ],
@@ -1063,9 +1178,6 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
   ) {
     final downloaded = (status?.models ?? const <StagedLocalModel>[]).any(
       (staged) => model.matchesStaged(staged.id),
-    );
-    final busy = _jobs.any(
-      (j) => j.isActive && j.target.contains(model.filename),
     );
     return NgCard(
       key: ValueKey('ng-desktop-phone-${model.id}'),
@@ -1107,11 +1219,10 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               key: ValueKey('ng-desktop-phone-download-${model.id}'),
-              onPressed: busy
-                  ? null
-                  : () => _runModelAction((a) async {
-                      await a.downloadBrowsed(model.repo, [model.filename]);
-                    }),
+              onPressed: () => _startDownload(
+                browsedModelId(model.filename),
+                (a) async => a.downloadBrowsed(model.repo, [model.filename]),
+              ),
               icon: const Icon(Icons.download_rounded, size: 18),
               label: Text(ngL.ng_desktop_local_action_download),
             ),
@@ -1225,8 +1336,10 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
               if (!entry.downloaded && entry.fits && !entry.needsEngine)
                 FilledButton.icon(
                   key: ValueKey('ng-desktop-download-${entry.id}'),
-                  onPressed: () =>
-                      _runModelAction((api) => api.download(entry.id)),
+                  onPressed: () => _startDownload(
+                    entry.id,
+                    (api) async => api.download(entry.id),
+                  ),
                   icon: const Icon(Icons.download_rounded, size: 18),
                   label: Text(ngL.ng_desktop_local_action_download),
                 ),

@@ -254,6 +254,56 @@ class _FakeLocalModelsApi implements LocalModelsApi {
   }
 }
 
+/// Hermes as it really behaves: each download POST starts a running job.
+class _JobMakingApi extends _FakeLocalModelsApi {
+  var _next = 0;
+
+  @override
+  Future<LocalJobStart> download(String modelId) async {
+    calls.add('download:$modelId');
+    final id = 'dl-${++_next}';
+    currentJobs = [
+      ...currentJobs,
+      LocalModelJob(
+        jobId: id,
+        kind: 'model-download',
+        target: '$modelId (Q4_K_M)',
+        modelId: modelId,
+        status: 'running',
+        phase: 'downloading',
+        detail: 'Downloading $modelId',
+        totalBytes: 1000,
+        doneBytes: 100,
+        percent: 10,
+        canPause: true,
+      ),
+    ];
+    return LocalJobStart(jobId: id, modelId: modelId);
+  }
+
+  @override
+  Future<bool> pauseDownload(String jobId) async {
+    calls.add('pause:$jobId');
+    currentJobs = [
+      for (final j in currentJobs)
+        j.jobId == jobId
+            ? LocalModelJob(
+                jobId: j.jobId,
+                kind: j.kind,
+                target: j.target,
+                modelId: j.modelId,
+                status: 'paused',
+                phase: j.phase,
+                totalBytes: j.totalBytes,
+                doneBytes: j.doneBytes,
+                canResume: true,
+              )
+            : j,
+    ];
+    return true;
+  }
+}
+
 class _FakeDesktopPlatform extends ChangeNotifier
     implements LocalRuntimePlatform, DesktopLocalHermesService {
   _FakeDesktopPlatform({
@@ -727,6 +777,10 @@ void main() {
           api.calls,
           contains('downloadBrowsed:Qwen/Qwen3-0.6B-GGUF:Qwen3-0.6B-Q8_0.gguf'),
         );
+        // A download scrolls back up to the downloads; let it finish.
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 80));
+        }
 
         api.calls.clear();
 
@@ -778,6 +832,107 @@ void main() {
         expect(api.calls, contains('sideload:/Users/test/custom.gguf'));
       },
     );
+
+    testWidgets('a download scrolls to its progress, a second press says it '
+        'is already downloading, and Cancel stops it', (tester) async {
+      tester.view.physicalSize = const Size(1000, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final cm = await _connManager();
+      final api = _JobMakingApi();
+      final platform = _FakeDesktopPlatform(
+        initialSnapshot: const DesktopLocalHermesSnapshot(
+          phase: DesktopHermesInstallPhase.installed,
+          version: '0.19.0',
+          serve: HermesServeStatus(
+            state: HermesServeState.running,
+            port: 43210,
+            generation: 1,
+          ),
+        ),
+        modelsApi: api,
+      );
+      final ctrl = LocalRuntimeController(
+        platform: platform,
+        healthProbe: (_, _) async => true,
+      );
+      addTearDown(ctrl.dispose);
+      await tester.pumpWidget(
+        _wrap(
+          NgLocalRuntimeScreen(
+            connManager: cm,
+            controller: ctrl,
+            onConnected: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final button = find.byKey(const ValueKey('ng-desktop-download-qwen3-8b'));
+      await tester.scrollUntilVisible(
+        button,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(button);
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(api.calls.where((c) => c == 'download:qwen3-8b'), hasLength(1));
+
+      // The list scrolled up so the new download's card is on screen.
+      final card = find.byKey(const ValueKey('ng-desktop-job-dl-1'));
+      expect(card, findsOneWidget);
+      final top = tester.getTopLeft(card).dy;
+      expect(top, greaterThanOrEqualTo(0));
+      expect(top, lessThan(900));
+
+      // Pressing Download again does not start a second download.
+      await tester.scrollUntilVisible(
+        button,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(button);
+      await tester.pump();
+      expect(find.text('This model is already downloading'), findsOneWidget);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(api.calls.where((c) => c == 'download:qwen3-8b'), hasLength(1));
+      expect(tester.getTopLeft(card).dy, lessThan(900));
+
+      // Cancel stops it (Hermes pauses it) and the card goes, once the
+      // message has gone from over the button.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+      await tester.tap(
+        find.byKey(const ValueKey('ng-desktop-job-cancel-dl-1')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(api.calls, contains('pause:dl-1'));
+      expect(card, findsNothing);
+
+      // After cancelling, the model can be downloaded again.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.scrollUntilVisible(
+        button,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(button);
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(api.calls.where((c) => c == 'download:qwen3-8b'), hasLength(2));
+      expect(find.byKey(const ValueKey('ng-desktop-job-dl-2')), findsOneWidget);
+    });
 
     testWidgets('404 Not Found shows local models unavailable card', (
       tester,

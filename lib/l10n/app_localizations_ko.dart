@@ -15848,6 +15848,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_local_cancel_download => '취소';
 
   @override
+  String get ng_local_already_downloading => '이 모델은 이미 다운로드 중입니다';
+
+  @override
   String get ng_local_retry_download => '다시 시도';
 
   @override

@@ -16276,6 +16276,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_local_cancel_download => 'إلغاء';
 
   @override
+  String get ng_local_already_downloading => 'يتم تنزيل هذا النموذج بالفعل';
+
+  @override
   String get ng_local_retry_download => 'إعادة المحاولة';
 
   @override

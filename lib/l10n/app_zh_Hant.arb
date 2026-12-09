@@ -8502,6 +8502,7 @@
   "ng_local_resume_download": "繼續下載",
   "ng_local_pause_download": "暫停",
   "ng_local_cancel_download": "取消",
+  "ng_local_already_downloading": "此模型已在下載中",
   "ng_local_retry_download": "重試下載",
   "ng_local_delete_model": "移除模型",
   "ng_local_verifying_model": "正在驗證 SHA-256…",

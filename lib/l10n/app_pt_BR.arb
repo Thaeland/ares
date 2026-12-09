@@ -7544,6 +7544,7 @@
   "ng_local_resume_download": "Retomar download",
   "ng_local_pause_download": "Pausar",
   "ng_local_cancel_download": "Cancelar",
+  "ng_local_already_downloading": "Este modelo já está sendo baixado",
   "ng_local_retry_download": "Tentar novamente",
   "ng_local_delete_model": "Remover modelo",
   "ng_local_verifying_model": "Verificando SHA-256…",

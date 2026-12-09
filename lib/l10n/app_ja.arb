@@ -7544,6 +7544,7 @@
   "ng_local_resume_download": "ダウンロードを再開",
   "ng_local_pause_download": "一時停止",
   "ng_local_cancel_download": "キャンセル",
+  "ng_local_already_downloading": "このモデルはすでにダウンロード中です",
   "ng_local_retry_download": "再試行",
   "ng_local_delete_model": "モデルを削除",
   "ng_local_verifying_model": "SHA-256 チェックサムを検証中…",

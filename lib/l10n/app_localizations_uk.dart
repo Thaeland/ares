@@ -16478,6 +16478,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_local_cancel_download => 'Скасувати';
 
   @override
+  String get ng_local_already_downloading => 'Ця модель уже завантажується';
+
+  @override
   String get ng_local_retry_download => 'Повторити завантаження';
 
   @override

@@ -16509,6 +16509,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ng_local_cancel_download => 'Abbrechen';
 
   @override
+  String get ng_local_already_downloading =>
+      'Dieses Modell wird bereits heruntergeladen';
+
+  @override
   String get ng_local_retry_download => 'Erneut versuchen';
 
   @override

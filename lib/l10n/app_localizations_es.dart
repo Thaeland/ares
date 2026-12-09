@@ -16527,6 +16527,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ng_local_cancel_download => 'Cancelar';
 
   @override
+  String get ng_local_already_downloading =>
+      'Este modelo ya se está descargando';
+
+  @override
   String get ng_local_retry_download => 'Reintentar descarga';
 
   @override

@@ -26644,6 +26644,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get ng_local_cancel_download;
 
+  /// Shown when Download is pressed for a model that is already downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'This model is already downloading'**
+  String get ng_local_already_downloading;
+
   /// No description provided for @ng_local_retry_download.
   ///
   /// In en, this message translates to:

@@ -8490,6 +8490,7 @@
   "ng_local_resume_download": "استئناف التنزيل",
   "ng_local_pause_download": "إيقاف مؤقت",
   "ng_local_cancel_download": "إلغاء",
+  "ng_local_already_downloading": "يتم تنزيل هذا النموذج بالفعل",
   "ng_local_retry_download": "إعادة المحاولة",
   "ng_local_delete_model": "إزالة النموذج",
   "ng_local_verifying_model": "جارٍ التحقق من SHA-256…",

@@ -15523,6 +15523,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_local_cancel_download => '取消';
 
   @override
+  String get ng_local_already_downloading => '此模型已在下载中';
+
+  @override
   String get ng_local_retry_download => '重试下载';
 
   @override
@@ -31906,6 +31909,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_already_downloading => '此模型已在下载中';
 
   @override
   String get ng_local_retry_download => '重试下载';
@@ -48299,6 +48305,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_already_downloading => '此模型已在下載中';
 
   @override
   String get ng_local_retry_download => '重試下載';
