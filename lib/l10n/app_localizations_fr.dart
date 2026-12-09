@@ -17503,4 +17503,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String ng_desktop_local_sideload_success(String model) {
     return '$model importé';
   }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modèles supplémentaires apparaîtront',
+      one: '1 modèle supplémentaire apparaîtra',
+    );
+    return '$_temp0 une fois la dernière version de Hermes et son moteur de modèles installés.';
+  }
 }

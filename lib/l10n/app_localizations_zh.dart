@@ -16377,6 +16377,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String ng_desktop_local_sideload_success(String model) {
     return '已导入 $model';
   }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '安装最新版 Hermes 及其模型引擎后，将再显示 $count 个模型。',
+    );
+    return '$_temp0';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -32751,6 +32761,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '已导入 $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '安装最新版 Hermes 及其模型引擎后，将再显示 $count 个模型。',
+    );
+    return '$_temp0';
   }
 }
 
@@ -49134,5 +49154,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '已匯入 $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '安裝最新版 Hermes 及其模型引擎後，將再顯示 $count 個模型。',
+    );
+    return '$_temp0';
   }
 }

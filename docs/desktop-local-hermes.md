@@ -61,6 +61,37 @@ When starting Local Hermes (`HermesServeSupervisor`):
 
 `DesktopLocalRuntimePlatform` implements `LocalRuntimePlatform` and `DesktopLocalHermesService`, plugging directly into `LocalRuntimeController`, `NgLocalRuntimeScreen`, `NgConnectScreen`, `NgSettingsPage`, and `NextGenHome` recovery. Android continues using `MethodChannelLocalRuntimePlatform` and `defaultLocalHealthProbe` unchanged.
 
+### 5. Ares's model catalogue
+
+The **Model catalog** section lists Ares's own models, not Hermes's built-in ones. The list is `assets/local_models/ares_catalog.json`, in Hermes's catalogue format (schema 3):
+
+| Model | Build | Download | Drafter |
+|---|---|---|---|
+| AEON Qwen3.8 27B Uncensored | `mradermacher/…AEON-ULTIMATE-UNCENSORED-BF16-i1-GGUF` i1-Q4_K_M | 17.6 GB | z-lab DFlash2 (and the built-in MTP head) |
+| Inkling 2 Mini Uncensored | `AtomicChat/Inkling-2-Mini-Uncensored-GGUF` AD-IQ4_XS | 14.6 GB | none: `maternion`'s DFlash2 drafter fails every speculative batch on b12969 (tested on macOS) |
+| Qwen4 35B-A3B (16 GB) | `unsloth/Qwen4-35B-A3B-GGUF` UD-IQ2_M; its 11.5 GB n-gram table is read from disk | 26.0 GB | `foobarbif` DFlash2 (and the built-in MTP head) |
+| AEON Gemma 4 12B Abliterated | `mradermacher/Gemma-4-12B-it-AEON-Abliterated-K4-BF16-i1-GGUF` i1-Q4_K_M | 7.5 GB | unsloth's Gemma 4 12B MTP head |
+| Gemma 4 E2B (QAT + MTP) | `unsloth/gemma-4-E2B-it-qat-mobile-GGUF` qat-UD-Q2_K_XL; listed under **Small models**, as on the phone | 3.0 GB | unsloth's Gemma 4 assistant MTP head (59 MB) |
+| Qwen3.8 Flash Next Abliterated | `SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF` Q2_0 | 66.9 GB | SC117's MTP head (stock llama.cpp cannot run its DFlash2 drafter yet) |
+| GLM 5.3 Flash REAP | `patrickbdevaney/GLM-5.3-Flash-REAP50-GGUF` IQ3_M | 68.2 GB | none (its DFlash2 GGUF needs a llama.cpp fork) |
+| DeepSeek V4.1 Flash | `ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF` IQ1_M; the 110.6 GB Engram table is read from disk | 223.8 GB | unsloth's DSpark head, used when the model spills past GPU memory |
+
+Every entry pins each file to a Hugging Face commit, carries its vision projector and the author's sampling (AEON: temperature 0.6, top-p 0.95, top-k 20, plus presence penalty 0.5 for Flash Next; AEON Gemma: temperature 1.0, top-k 64; Mia's Inkling and GLM recipes: temperature 0.7, top-k 20), and needs llama.cpp `b12969` (Hermes v1.0.0's engine). Hermes prices each one for the machine and marks the ones that do not fit as **Too large**. The **Small models** section is unchanged.
+
+Hermes reads companions and sampling only from its built-in catalogue and re-fetches that from GitHub, so Ares patches its private Hermes copy (`AresLocalCatalog`, `lib/core/services/desktop_local_runtime/ares_local_catalog.dart`):
+
+- `startRuntime` writes the list to `<home>/ares-local-catalog.json`, appends the block in `assets/local_models/ares_catalog_patch.py` to `<agent>/hermes_cli/local_runtime/catalog.py`, and starts `hermes serve` with `ARES_LOCAL_CATALOG` naming the list. The block makes the list replace the packaged and refreshed catalogues, lets the list's sampling win over the GGUF's own `general.sampling.*` metadata, and tells Hermes that DeepSeek V4.1's Engram table is read from disk, as Hermes already does for Qwen4.
+- `install()` takes the block out first, so the official installer finds the checkout exactly as it left it and has nothing to stash.
+- When `catalog.py` no longer has `_load_catalog`, `CATALOG`, `refresh_catalog` and `entry_for_model`, Ares leaves it unpatched and does not set the variable. Hermes then shows its own catalogue.
+
+The block also adds ggml's ternary types (TQ1_0, TQ2_0) to Hermes's GGUF reader, which Gemma 4 E2B's mobile build uses; without them Hermes refuses to plan the file.
+
+A small model with a `catalogId` in `phone_models.dart` (Gemma 4 E2B) appears under **Small models** as its catalogue row, so its download brings the drafter and vision projector, and is left out of the catalogue list.
+
+The view shows catalogue models only once Hermes reports the engine installed and new enough for them. Until then a note counts the models still to come.
+
+Verified on macOS against Hermes v1.0.0 (Apple M-series, 24 GB). The patched catalogue replaced Hermes's and survived `refresh_catalog(force=True)`. Hermes priced Inkling 2 Mini and AEON Gemma as fitting and the rest as too large. Its download plan fetched AEON Gemma's three files at the pinned revisions with the expected byte counts. llama.cpp `b12969` (archive SHA-256 matching Hermes's lock) served it from Hermes's own preset: MTP drafting at 67.5% acceptance and 53 tok/s, and an image prompt answered correctly. Gemma 4 E2B ran the same way from Hermes's preset with its MTP draft and vision projector and described an image correctly. Inkling 2 Mini ran from Hermes's preset at 6.9 tok/s. The larger models were checked only through their GGUF headers, read with Hermes's own reader.
+
 ---
 
 ## Per-Platform Behavior & Build Flags

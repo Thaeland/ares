@@ -7793,5 +7793,6 @@
   "ng_desktop_local_sideload_title": "Importar um ficheiro GGUF local",
   "ng_desktop_local_sideload_subtitle": "Registar um ficheiro .gguf já existente neste computador sem o copiar quando possível.",
   "ng_desktop_local_sideload_button": "Importar GGUF",
-  "ng_desktop_local_sideload_success": "{model} importado"
+  "ng_desktop_local_sideload_success": "{model} importado",
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, =1{Aparecerá mais 1 modelo} other{Aparecerão mais {count} modelos}} quando a versão mais recente do Hermes e o respetivo motor de modelos estiverem instalados."
 }

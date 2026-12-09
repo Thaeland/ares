@@ -774,6 +774,25 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
     final customStaged = (status?.models ?? const <StagedLocalModel>[])
         .where((m) => !catalogDownloadedIds.contains(m.id))
         .toList();
+    // Catalogue models show once the engine that loads them is installed;
+    // until then a note counts them.
+    final engineReady = status?.runtimeInstalled ?? false;
+    final ready = [
+      for (final e in _catalog)
+        if (engineReady && !e.needsEngine) e,
+    ];
+    final waitingForEngine = _catalog.length - ready.length;
+    // Small models that Ares's catalogue carries (drafter, vision) show as
+    // that catalogue row under Small models, not in the catalogue list.
+    final smallCatalogIds = {
+      for (final m in phoneLocalModels)
+        if (m.catalogId != null) m.catalogId!,
+    };
+    final shownCatalog = [
+      for (final e in ready)
+        if (!smallCatalogIds.contains(e.id)) e,
+    ];
+    final readyById = {for (final e in ready) e.id: e};
 
     return [
       if (_modelsError != null) ...[
@@ -807,16 +826,31 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
             style: NgType.bodySmall.copyWith(color: c.text2),
           ),
         )
-      else
-        for (final entry in _catalog) ...[
+      else ...[
+        for (final entry in shownCatalog) ...[
           _buildCatalogRow(c, entry, status),
           const SizedBox(height: 10),
         ],
-      NgSectionLabel(ngL.ng_desktop_local_phone_section),
-      for (final model in phoneLocalModels) ...[
-        _buildPhoneModelRow(c, model, status),
-        const SizedBox(height: 10),
+        if (waitingForEngine > 0) ...[
+          NgCard(
+            key: const ValueKey('ng-desktop-catalog-engine-hint'),
+            child: Text(
+              ngL.ng_desktop_local_catalog_engine_hint(waitingForEngine),
+              style: NgType.bodySmall.copyWith(color: c.text2),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
       ],
+      NgSectionLabel(ngL.ng_desktop_local_phone_section),
+      for (final model in phoneLocalModels)
+        if (model.catalogId == null) ...[
+          _buildPhoneModelRow(c, model, status),
+          const SizedBox(height: 10),
+        ] else if (readyById[model.catalogId] case final entry?) ...[
+          _buildCatalogRow(c, entry, status),
+          const SizedBox(height: 10),
+        ],
       if (customStaged.isNotEmpty) ...[
         NgSectionLabel(ngL.ng_desktop_local_custom_models_section),
         for (final staged in customStaged) ...[

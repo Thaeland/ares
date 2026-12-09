@@ -17454,6 +17454,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String ng_desktop_local_sideload_success(String model) {
     return '$model importado';
   }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aparecerão mais $count modelos',
+      one: 'Aparecerá mais 1 modelo',
+    );
+    return '$_temp0 quando a versão mais recente do Hermes e o respetivo motor de modelos estiverem instalados.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -34878,5 +34889,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '$model importado';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mais $count modelos aparecerão',
+      one: 'Mais 1 modelo aparecerá',
+    );
+    return '$_temp0 quando a versão mais recente do Hermes e seu mecanismo de modelos estiverem instalados.';
   }
 }

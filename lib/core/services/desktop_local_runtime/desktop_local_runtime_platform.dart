@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/service_strings.dart';
 import '../local_runtime_platform.dart';
+import 'ares_local_catalog.dart';
 import 'hermes_install_paths.dart';
 import 'hermes_installer.dart';
 import 'hermes_serve_supervisor.dart';
@@ -205,8 +206,10 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
     LocalModelsApi Function(int port, String token)? modelsFactory,
     LatestHermesVersionLookup? latestVersion,
     HermesProcessRunner? runProcess,
+    AresLocalCatalog? localCatalog,
     this.observeAppLifecycle = true,
-  }) : _installerFactory = installerFactory ?? _defaultInstaller,
+  }) : _localCatalog = localCatalog ?? AresLocalCatalog(),
+       _installerFactory = installerFactory ?? _defaultInstaller,
        _supervisorFactory = supervisorFactory ?? _defaultSupervisor,
        _modelsFactory = modelsFactory ?? _defaultModels,
        _latestVersion = latestVersion ?? fetchLatestHermesRelease,
@@ -230,6 +233,7 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
   final LocalModelsApi Function(int, String) _modelsFactory;
   final LatestHermesVersionLookup _latestVersion;
   final HermesProcessRunner _run;
+  final AresLocalCatalog _localCatalog;
 
   /// Registers for app-exit so `hermes serve` stops when Ares quits.
   final bool observeAppLifecycle;
@@ -388,6 +392,11 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
       await _supervisor?.stop();
     }
     _installLog.clear();
+    // The installer stashes local changes in its checkout: hand it a clean
+    // one. startRuntime puts Ares's catalogue back.
+    try {
+      await _localCatalog.remove(_paths!);
+    } catch (_) {}
     _setSnapshot(
       _snapshot.copyWith(
         phase: DesktopHermesInstallPhase.installing,
@@ -516,6 +525,15 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
     }
     final paths = _paths!;
     await Directory(paths.homeDir).create(recursive: true);
+    final environment = _installer!.childEnvironment();
+    // Ares's model list, with drafters and settings; Hermes's own when the
+    // installed Hermes no longer has what the patch hooks.
+    try {
+      if (await _localCatalog.apply(paths) == AresCatalogPatchState.applied) {
+        environment[AresLocalCatalog.environmentKey] =
+            AresLocalCatalog.catalogFile(paths);
+      }
+    } catch (_) {}
     try {
       final endpoint = await _supervisor!.start(
         executable: paths.binaryCommand(record.binary, const []).executable,
@@ -525,7 +543,7 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
               paths.serveArguments(port, isolated: record.supportsIsolated),
             )
             .arguments,
-        environment: _installer!.childEnvironment(),
+        environment: environment,
         workingDirectory: paths.homeDir,
       );
       await _writePid(paths, _supervisor!.pid);

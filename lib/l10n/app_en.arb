@@ -13826,5 +13826,13 @@
         "type": "String"
       }
     }
+  },
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, =1{1 more model appears} other{{count} more models appear}} once the latest Hermes and its model engine are installed.",
+  "@ng_desktop_local_catalog_engine_hint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

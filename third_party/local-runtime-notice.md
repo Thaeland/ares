@@ -74,6 +74,18 @@ only after explicit user confirmation.
   - Size: `639,446,688` bytes
   - SHA-256: `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf** (Google's mobile QAT build of Gemma 4 E2B)
+  - Repository: `https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF`
+  - Pinned revision: `46af839dc23aceb4b965ab640dae7fc1bea39bba`
+  - Size: `2,186,186,784` bytes
+  - SHA-256: `0a5bbc20f91f92da96ab4870fa71b356c45b8500a7b8b9c3e0eb48359b72da28`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
+- **mtp-gemma-4-E2B-it-Q4_0.gguf** (Gemma 4 assistant MTP head)
+  - Repository: `https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF` (`MTP/` folder)
+  - Pinned revision: `46af839dc23aceb4b965ab640dae7fc1bea39bba`
+  - Size: `59,235,648` bytes
+  - SHA-256: `586f2460b909008640981ec34060aa864e03c144fbabfb3173c4335087e4aae0`
+  - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
 - **Qwen4-35B-A3B-Tarkh-Mobile-96E-Turbo-Q4Core-Q2-PV.gguf**
   - Repository: `https://huggingface.co/RTorney/Qwen4-35B-A3B-Tarkh-Mobile-GGUF`
   - Pinned revision: `862d684cd1fb8bce5a48425a6f4df164539a695e`

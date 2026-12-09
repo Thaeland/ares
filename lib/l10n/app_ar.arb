@@ -8739,5 +8739,6 @@
   "ng_desktop_local_sideload_title": "استيراد ملف GGUF محلي",
   "ng_desktop_local_sideload_subtitle": "تسجيل ملف .gguf موجود بالفعل على هذا الكمبيوتر دون نسخه إن أمكن.",
   "ng_desktop_local_sideload_button": "استيراد GGUF",
-  "ng_desktop_local_sideload_success": "تم استيراد {model}"
+  "ng_desktop_local_sideload_success": "تم استيراد {model}",
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, zero{لن تظهر نماذج إضافية} one{سيظهر نموذج واحد إضافي} two{سيظهر نموذجان إضافيان} few{ستظهر {count} نماذج إضافية} many{سيظهر {count} نموذجًا إضافيًا} other{سيظهر {count} نموذج إضافي}} بعد تثبيت أحدث إصدار من Hermes ومحرك النماذج الخاص به."
 }

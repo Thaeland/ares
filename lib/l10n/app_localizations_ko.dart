@@ -16717,4 +16717,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String ng_desktop_local_sideload_success(String model) {
     return '$model 가져옴';
   }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최신 Hermes와 모델 엔진을 설치하면 모델 $count개가 더 표시됩니다.',
+    );
+    return '$_temp0';
+  }
 }

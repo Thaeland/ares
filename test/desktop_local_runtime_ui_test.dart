@@ -1013,5 +1013,133 @@ void main() {
         );
       },
     );
+    testWidgets(
+      'catalogue models wait for the engine that loads them, with a count',
+      (tester) async {
+        tester.view.physicalSize = const Size(1000, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final cm = await _connManager();
+        final api = _FakeLocalModelsApi(
+          status: const LocalModelsStatus(enabled: true, serverRunning: true),
+          catalog: const [
+            LocalCatalogEntry(
+              id: 'aeon-gemma-4-12b',
+              displayName: 'AEON Gemma 4 12B Abliterated',
+              fits: true,
+              sizeLabel: '7.5 GB',
+            ),
+            LocalCatalogEntry(
+              id: 'inkling-2-mini-uncensored',
+              displayName: 'Inkling 2 Mini Uncensored',
+              fits: true,
+              sizeLabel: '14.9 GB',
+            ),
+            LocalCatalogEntry(
+              id: 'deepseek-v4.1-flash-1017',
+              displayName: 'DeepSeek V4.1 Flash',
+              needsEngine: true,
+              minEngine: 'b12969',
+              sizeLabel: '223.8 GB',
+            ),
+            LocalCatalogEntry(
+              id: 'gemma-4-e2b-qat',
+              displayName: 'Gemma 4 E2B (QAT + MTP)',
+              fits: true,
+              vision: true,
+              sizeLabel: '3.0 GB',
+            ),
+          ],
+        );
+        final platform = _FakeDesktopPlatform(
+          initialSnapshot: const DesktopLocalHermesSnapshot(
+            phase: DesktopHermesInstallPhase.installed,
+            version: '1.0.0',
+            serve: HermesServeStatus(
+              state: HermesServeState.running,
+              port: 43210,
+              generation: 1,
+            ),
+          ),
+          modelsApi: api,
+        );
+        final ctrl = LocalRuntimeController(
+          platform: platform,
+          healthProbe: (_, _) async => true,
+        );
+        addTearDown(ctrl.dispose);
+
+        Future<void> show() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            _wrap(
+              NgLocalRuntimeScreen(
+                connManager: cm,
+                controller: ctrl,
+                onConnected: (_) {},
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.scrollUntilVisible(
+            find.byKey(const ValueKey('ng-desktop-catalog-engine-hint')),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+
+        // No engine yet: every catalogue model waits.
+        await show();
+        expect(find.text('AEON Gemma 4 12B Abliterated'), findsNothing);
+        expect(find.text('DeepSeek V4.1 Flash'), findsNothing);
+        expect(
+          find.text(
+            '4 more models appear once the latest Hermes and its model '
+            'engine are installed.',
+          ),
+          findsOneWidget,
+        );
+
+        // Engine installed: only the model this engine is too old for waits.
+        api.currentStatus = const LocalModelsStatus(
+          enabled: true,
+          runtimeInstalled: true,
+          runtimeBackend: 'metal',
+          serverRunning: true,
+        );
+        await show();
+        expect(find.text('AEON Gemma 4 12B Abliterated'), findsOneWidget);
+        expect(find.text('Inkling 2 Mini Uncensored'), findsOneWidget);
+        expect(find.text('DeepSeek V4.1 Flash'), findsNothing);
+        expect(
+          find.text(
+            '1 more model appears once the latest Hermes and its model '
+            'engine are installed.',
+          ),
+          findsOneWidget,
+        );
+        // Gemma 4 E2B is a small model: its catalogue row (drafter and
+        // vision) sits under Small models, once, and not in the catalogue.
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('ng-desktop-catalog-gemma-4-e2b-qat')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Gemma 4 E2B (QAT + MTP)'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('ng-desktop-phone-gemma-4-e2b-qat-mtp')),
+          findsNothing,
+        );
+        final smallLabel = tester.getTopLeft(find.text('SMALL MODELS')).dy;
+        final gemmaRow = tester
+            .getTopLeft(
+              find.byKey(const ValueKey('ng-desktop-catalog-gemma-4-e2b-qat')),
+            )
+            .dy;
+        expect(gemmaRow, greaterThan(smallLabel));
+      },
+    );
   });
 }

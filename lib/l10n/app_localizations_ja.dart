@@ -16713,4 +16713,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String ng_desktop_local_sideload_success(String model) {
     return '$model をインポートしました';
   }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '最新の Hermes とそのモデルエンジンをインストールすると、さらに $count 個のモデルが表示されます。',
+    );
+    return '$_temp0';
+  }
 }

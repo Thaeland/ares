@@ -28131,6 +28131,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Imported {model}'**
   String ng_desktop_local_sideload_success(String model);
+
+  /// No description provided for @ng_desktop_local_catalog_engine_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more model appears} other{{count} more models appear}} once the latest Hermes and its model engine are installed.'**
+  String ng_desktop_local_catalog_engine_hint(int count);
 }
 
 class _AppLocalizationsDelegate
