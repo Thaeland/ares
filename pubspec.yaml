@@ -160,7 +160,7 @@ msix_config:
   publisher_display_name: Sam Russell
   identity_name: com.hermesagent.ares
   publisher: CN=Sam Russell
-  msix_version: 5.2.0.0
+  msix_version: 5.2.1.0
   logo_path: assets/icon/icon.png
   # Toast tickets, and hermes:// links (routed by the runner to the primary
   # window only, like the toast tickets).
