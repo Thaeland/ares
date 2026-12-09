@@ -35,7 +35,7 @@ AresLocalCatalog _catalog() => AresLocalCatalog(
   loadCatalog: () async =>
       File('assets/local_models/ares_catalog.json').readAsString(),
   loadPatch: () async =>
-      File('assets/local_models/ares_catalog_patch.py').readAsString(),
+      File('assets/local_models/ares_catalog_patch.txt').readAsString(),
 );
 
 Future<DesktopHermesPaths> _paths() async {

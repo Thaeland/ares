@@ -40,7 +40,9 @@ class AresLocalCatalog {
        _loadPatch =
            loadPatch ??
            (() => rootBundle.loadString(
-             'assets/local_models/ares_catalog_patch.py',
+             // Bundled as .txt: App Store export rejects a .py file in the app as
+             // unsigned code. Ares only appends this text to Hermes's catalog.py.
+             'assets/local_models/ares_catalog_patch.txt',
            ));
 
   final Future<String> Function() _loadCatalog;
