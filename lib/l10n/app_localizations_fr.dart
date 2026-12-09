@@ -16394,6 +16394,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Skate accélère au fil de la partie, avec des écarts plus variés, et chaque saut reste faisable.';
 
   @override
+  String get whats_new_522_fallbacks =>
+      'Donnez à chaque agent ses propres modèles de secours dans Nouvel agent et Modifier le profil. Ils sont essayés dans l\'ordre quand le modèle de l\'agent est indisponible.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'L\'onglet Salons charge de nouveau les salons, et le libellé Cloner depuis le profil n\'est plus masqué dans Nouvel agent.';
+
+  @override
   String get whats_new_512_slider =>
       'Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.';
 

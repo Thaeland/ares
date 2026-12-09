@@ -24,6 +24,8 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
+String _fallbacks522(AppLocalizations l) => l.whats_new_522_fallbacks;
+String _fixes522(AppLocalizations l) => l.whats_new_522_fixes;
 String _agentsStatus521(AppLocalizations l) => l.whats_new_521_agents_status;
 String _agentsSetup521(AppLocalizations l) => l.whats_new_521_agents_setup;
 String _bubbles521(AppLocalizations l) => l.whats_new_521_bubbles;
@@ -68,6 +70,10 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.2.2', [
+    ReleaseNoteItem(_fallbacks522),
+    ReleaseNoteItem(_fixes522),
+  ]),
   ReleaseNote('5.2.1', [
     ReleaseNoteItem(_agentsStatus521),
     ReleaseNoteItem(_agentsSetup521),

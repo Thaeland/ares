@@ -16348,6 +16348,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Skate se acelera a medida que avanzas, con huecos más variados, y todos los saltos se pueden superar.';
 
   @override
+  String get whats_new_522_fallbacks =>
+      'Asigna a cada agente sus propios modelos de respaldo en Nuevo agente y Editar perfil. Se prueban en orden cuando el modelo del agente no está disponible.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'La pestaña Salas vuelve a cargar las salas y la etiqueta Clonar desde perfil ya no queda oculta en Nuevo agente.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 

@@ -16329,6 +16329,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Skate wird mit der Zeit schneller, mit abwechslungsreicheren Lücken, und jeder Sprung bleibt schaffbar.';
 
   @override
+  String get whats_new_522_fallbacks =>
+      'Gib jedem Agenten unter Neuer Agent und Profil bearbeiten eigene Ausweichmodelle. Sie werden der Reihe nach versucht, wenn das Modell des Agenten nicht verfügbar ist.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'Der Tab Räume lädt wieder Räume, und die Beschriftung Von Profil klonen ist unter Neuer Agent nicht mehr verdeckt.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 

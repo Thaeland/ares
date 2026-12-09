@@ -15667,6 +15667,14 @@ class AppLocalizationsJa extends AppLocalizations {
       'Skate は進むほど速くなり、すき間もさまざまになりますが、どのジャンプも必ずクリアできます。';
 
   @override
+  String get whats_new_522_fallbacks =>
+      '新しいエージェントとプロフィールの編集で、エージェントごとにフォールバックモデルを設定できます。エージェントのモデルが使えないとき、上から順に試します。';
+
+  @override
+  String get whats_new_522_fixes =>
+      'ルームタブが再びルームを読み込むようになり、新しいエージェントの「プロフィールから複製」ラベルが隠れなくなりました。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 

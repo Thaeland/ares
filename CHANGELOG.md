@@ -21,6 +21,20 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.2.2] - 2026-12-10
+
+Release `5.2.2+6027` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.2.md](docs/releases/5.2.2.md).
+
+### Added
+- **Fallback models per agent.** New agent and Edit profile list the agent's
+  own fallback models: add them on the model wheel, reorder or remove them
+  (#488).
+
+### Fixed
+- The Rooms tab loads gateway rooms again (#483, #484).
+- The Clone from profile label is no longer clipped in New agent (#488).
+
 ## [5.2.1] - 2026-12-09
 
 Release `5.2.1+6026` for Android, iOS, macOS, Windows and Linux. Details:

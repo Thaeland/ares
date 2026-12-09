@@ -15675,6 +15675,14 @@ class AppLocalizationsKo extends AppLocalizations {
       'Skate는 진행할수록 빨라지고 간격도 다양해지지만, 모든 점프는 여전히 넘을 수 있습니다.';
 
   @override
+  String get whats_new_522_fallbacks =>
+      '새 에이전트와 프로필 편집에서 에이전트마다 대체 모델을 지정할 수 있습니다. 에이전트의 모델을 사용할 수 없을 때 순서대로 시도합니다.';
+
+  @override
+  String get whats_new_522_fixes =>
+      '방 탭이 다시 방을 불러오고, 새 에이전트의 \'프로필에서 복제\' 레이블이 더 이상 가려지지 않습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 

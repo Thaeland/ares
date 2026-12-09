@@ -16113,6 +16113,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Skate gets faster as you go, with more varied gaps, and every jump can still be cleared.';
 
   @override
+  String get whats_new_522_fallbacks =>
+      'Give each agent its own fallback models in New agent and Edit profile. They are tried in order when the agent\'s model is unavailable.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'The Rooms tab loads rooms again, and the Clone from profile label is no longer hidden in New agent.';
+
+  @override
   String get whats_new_512_slider =>
       'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
 

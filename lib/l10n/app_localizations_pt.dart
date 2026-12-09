@@ -16347,6 +16347,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'O Skate fica mais rápido à medida que avança, com intervalos mais variados, e todos os saltos continuam possíveis.';
 
   @override
+  String get whats_new_522_fallbacks =>
+      'Dê a cada agente os seus próprios modelos alternativos em Novo agente e Editar perfil. São experimentados por ordem quando o modelo do agente não está disponível.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'O separador Salas volta a carregar as salas e a etiqueta Clonar a partir do perfil já não fica tapada em Novo agente.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -33930,6 +33938,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_521_skate =>
       'O Skate fica mais rápido conforme você avança, com espaços mais variados, e todos os saltos continuam possíveis.';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      'Defina modelos alternativos para cada agente em Novo agente e Editar perfil. Eles são tentados em ordem quando o modelo do agente não está disponível.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'A aba Salas volta a carregar as salas, e o rótulo Clonar do perfil não fica mais escondido em Novo agente.';
 
   @override
   String get whats_new_512_slider =>
