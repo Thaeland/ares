@@ -719,6 +719,7 @@ class BotProfileEdit {
   const BotProfileEdit({
     this.look,
     this.lookRemove = const {},
+    this.pantheon,
     this.imageChanged = false,
     this.image,
     this.description,
@@ -735,6 +736,9 @@ class BotProfileEdit {
 
   /// Look fields to drop (a colour reset to the name's own).
   final Set<String> lookRemove;
+
+  /// The new Pantheon god and tone, or null when unchanged.
+  final PantheonLook? pantheon;
   final bool imageChanged;
 
   /// The new picture as a data URL; null with [imageChanged] clears it.
@@ -766,6 +770,7 @@ class BotEditForm extends StatefulWidget {
     required this.loadAdvanced,
     required this.confirm,
     required this.onSubmit,
+    this.pantheon,
     this.pickImage = pickBotAvatarImage,
     this.pickModel,
   });
@@ -774,6 +779,9 @@ class BotEditForm extends StatefulWidget {
   final BotModelPicker? pickModel;
 
   final BotRosterProfile bot;
+
+  /// The bot's current Pantheon god and tone, if known.
+  final PantheonLook? pantheon;
 
   /// The bot's stored picture as a data URL, if it has one.
   final String? image;
@@ -787,15 +795,19 @@ class BotEditForm extends StatefulWidget {
 }
 
 class _BotEditFormState extends State<BotEditForm> {
-  late final ({String shape, String? color}) _opened = botAppearance(
-    widget.bot.name,
-    widget.bot.look,
-  );
   late final String _openedTitle = widget.bot.look['title'] is String
       ? (widget.bot.look['title'] as String).trim()
       : '';
-  late String _shape = _opened.shape;
-  late String? _color = _opened.color;
+  late final PantheonLook _openedPantheon =
+      widget.pantheon ??
+      PantheonLook.fromMeta(widget.bot.aresMeta) ??
+      PantheonLook(
+        god: defaultPantheonGod(
+          widget.bot.name,
+          title: '${widget.bot.title} ${widget.bot.description}',
+        ).id,
+      );
+  late PantheonLook _pantheon = _openedPantheon;
   late String? _image = widget.image;
   late Uint8List? _imageBytes = DisplayThumbnail.decode(widget.image);
   late final _title = TextEditingController(text: _openedTitle);
@@ -915,18 +927,11 @@ class _BotEditFormState extends State<BotEditForm> {
 
   BotProfileEdit _edit() {
     final look = <String, dynamic>{};
-    final remove = <String>{};
-    if (_shape != _opened.shape) look['shape'] = _shape;
-    if (_color != _opened.color) {
-      if (_color == null) {
-        remove.add('color');
-      } else {
-        look['color'] = _color;
-      }
-    }
     final imageChanged = _image != widget.image;
-    if (imageChanged) look['imageKind'] = _image != null ? 'photo' : 'shape';
-    if (look.isNotEmpty || remove.isNotEmpty) look['custom'] = true;
+    if (imageChanged) {
+      look['imageKind'] = _image != null ? 'photo' : 'shape';
+      look['custom'] = true;
+    }
     if (_title.text.trim() != _openedTitle) look['title'] = _title.text.trim();
     final d = _loaded;
     final description = _description.text.trim();
@@ -941,7 +946,7 @@ class _BotEditFormState extends State<BotEditForm> {
     }
     return BotProfileEdit(
       look: look.isEmpty ? null : look,
-      lookRemove: remove,
+      pantheon: _pantheon != _openedPantheon ? _pantheon : null,
       imageChanged: imageChanged,
       image: _image,
       description: description != widget.bot.description.trim()
@@ -1058,16 +1063,18 @@ class _BotEditFormState extends State<BotEditForm> {
       children: [
         Text(l10n.ng_bots_edit_description(bot.title, bot.name)),
         _gap(),
-        BotAvatarPicker(
-          name: bot.name,
-          shape: _shape,
-          color: _color,
+        PantheonField(
+          key: const Key('bots-edit-pantheon'),
+          look: _pantheon,
+          title:
+              '${_title.text.trim().isNotEmpty ? _title.text.trim() : bot.title} ${_description.text}',
+          onChanged: (look) => setState(() => _pantheon = look),
+        ),
+        BotPictureField(
           image: _imageBytes,
-          onShape: (s) => setState(() => _shape = s),
-          onColor: (c) => setState(() => _color = c),
           onImage: (i) => setState(() {
             _image = i;
-            _imageBytes = DisplayThumbnail.decode(i);
+            _imageBytes = i == null ? null : DisplayThumbnail.decode(i);
           }),
           onUpload: () => unawaited(_upload()),
           uploadError: _uploadError,
