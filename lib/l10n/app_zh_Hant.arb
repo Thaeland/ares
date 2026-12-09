@@ -3701,6 +3701,8 @@
   "ng_bots_provider": "供應商",
   "ng_bots_model": "模型",
   "ng_bots_model_pair": "請同時輸入供應商和模型。",
+  "ng_bots_fallback_hint": "當此智慧體的模型無法使用時，依序嘗試。",
+  "ng_bots_fallback_create_failed": "已建立 {name}，但其備用模型未儲存。請在編輯個人資料中新增。",
   "ng_bots_soul": "SOUL.md（選填 — 取代產生的人設）",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "正在建立…",

@@ -2743,6 +2743,8 @@
   "ng_bots_provider": "Anbieter",
   "ng_bots_model": "Modell",
   "ng_bots_model_pair": "Anbieter und Modell angeben.",
+  "ng_bots_fallback_hint": "Werden der Reihe nach versucht, wenn das Modell dieses Agenten nicht verfügbar ist.",
+  "ng_bots_fallback_create_failed": "{name} wurde erstellt, aber die Ausweichmodelle wurden nicht gespeichert. Füge sie unter Profil bearbeiten hinzu.",
   "ng_bots_soul": "SOUL.md (optional — ersetzt die erzeugte Persona)",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "Wird erstellt…",

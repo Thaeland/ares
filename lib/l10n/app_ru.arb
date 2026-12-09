@@ -2743,6 +2743,8 @@
   "ng_bots_provider": "Провайдер",
   "ng_bots_model": "Модель",
   "ng_bots_model_pair": "Укажите и провайдера, и модель.",
+  "ng_bots_fallback_hint": "Используются по порядку, когда модель этого агента недоступна.",
+  "ng_bots_fallback_create_failed": "Агент {name} создан, но его резервные модели не сохранены. Добавьте их в разделе «Изменить профиль».",
   "ng_bots_soul": "SOUL.md (необязательно — заменяет созданную персону)",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "Создание…",

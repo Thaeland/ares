@@ -9749,6 +9749,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_bots_model_pair => 'Informe um provedor e um modelo.';
 
   @override
+  String get ng_bots_fallback_hint =>
+      'Experimentados por ordem quando o modelo deste agente não está disponível.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name foi criado, mas os modelos alternativos não foram guardados. Adicione-os em Editar perfil.';
+  }
+
+  @override
   String get ng_bots_soul => 'SOUL.md (opcional — substitui a persona gerada)';
 
   @override
@@ -27340,6 +27349,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_bots_model_pair => 'Informe um provedor e um modelo.';
+
+  @override
+  String get ng_bots_fallback_hint =>
+      'Tentados em ordem quando o modelo deste agente não está disponível.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name foi criado, mas os modelos alternativos não foram salvos. Adicione-os em Editar perfil.';
+  }
 
   @override
   String get ng_bots_soul => 'SOUL.md (opcional — substitui a persona gerada)';

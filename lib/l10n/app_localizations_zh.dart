@@ -9259,6 +9259,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_bots_model_pair => '请同时输入提供商和模型。';
 
   @override
+  String get ng_bots_fallback_hint => '当此智能体的模型不可用时，按顺序尝试。';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '已创建 $name，但其备用模型未保存。请在编辑资料中添加。';
+  }
+
+  @override
   String get ng_bots_soul => 'SOUL.md（可选 — 替换生成的人设）';
 
   @override
@@ -25773,6 +25781,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_bots_model_pair => '请同时输入提供商和模型。';
+
+  @override
+  String get ng_bots_fallback_hint => '当此智能体的模型不可用时，按顺序尝试。';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '已创建 $name，但其备用模型未保存。请在编辑资料中添加。';
+  }
 
   @override
   String get ng_bots_soul => 'SOUL.md（可选 — 替换生成的人设）';
@@ -42294,6 +42310,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_bots_model_pair => '請同時輸入供應商和模型。';
+
+  @override
+  String get ng_bots_fallback_hint => '當此智慧體的模型無法使用時，依序嘗試。';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '已建立 $name，但其備用模型未儲存。請在編輯個人資料中新增。';
+  }
 
   @override
   String get ng_bots_soul => 'SOUL.md（選填 — 取代產生的人設）';

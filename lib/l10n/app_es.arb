@@ -2743,6 +2743,8 @@
   "ng_bots_provider": "Proveedor",
   "ng_bots_model": "Modelo",
   "ng_bots_model_pair": "Indica un proveedor y un modelo.",
+  "ng_bots_fallback_hint": "Se prueban en orden cuando el modelo de este agente no está disponible.",
+  "ng_bots_fallback_create_failed": "Se creó {name}, pero no se guardaron sus modelos de respaldo. Añádelos en Editar perfil.",
   "ng_bots_soul": "SOUL.md (opcional — sustituye la persona generada)",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "Creando…",

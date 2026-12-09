@@ -9432,6 +9432,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_bots_model_pair => '공급자와 모델을 모두 입력하세요.';
 
   @override
+  String get ng_bots_fallback_hint => '이 에이전트의 모델을 사용할 수 없을 때 순서대로 시도합니다.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name을(를) 만들었지만 대체 모델은 저장되지 않았습니다. 프로필 편집에서 추가하세요.';
+  }
+
+  @override
   String get ng_bots_soul => 'SOUL.md(선택 — 생성된 페르소나를 대체)';
 
   @override

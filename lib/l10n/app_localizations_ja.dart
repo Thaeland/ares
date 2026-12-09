@@ -9420,6 +9420,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_bots_model_pair => 'プロバイダーとモデルの両方を入力してください。';
 
   @override
+  String get ng_bots_fallback_hint => 'このエージェントのモデルが使えないとき、上から順に試します。';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name を作成しましたが、フォールバックモデルは保存されませんでした。プロフィールの編集で追加してください。';
+  }
+
+  @override
   String get ng_bots_soul => 'SOUL.md（任意 — 生成されたペルソナを置き換え）';
 
   @override

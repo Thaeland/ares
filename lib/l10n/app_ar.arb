@@ -3689,6 +3689,8 @@
   "ng_bots_provider": "المزوّد",
   "ng_bots_model": "النموذج",
   "ng_bots_model_pair": "أدخل المزوّد والنموذج معًا.",
+  "ng_bots_fallback_hint": "تُجرَّب بالترتيب عندما لا يتوفر نموذج هذا الوكيل.",
+  "ng_bots_fallback_create_failed": "تم إنشاء {name}، لكن لم تُحفظ نماذجه الاحتياطية. أضفها من تعديل الملف الشخصي.",
   "ng_bots_soul": "SOUL.md (اختياري — يستبدل الشخصية المُنشأة)",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "جارٍ الإنشاء…",

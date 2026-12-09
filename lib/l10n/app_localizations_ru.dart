@@ -9738,6 +9738,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_bots_model_pair => 'Укажите и провайдера, и модель.';
 
   @override
+  String get ng_bots_fallback_hint =>
+      'Используются по порядку, когда модель этого агента недоступна.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return 'Агент $name создан, но его резервные модели не сохранены. Добавьте их в разделе «Изменить профиль».';
+  }
+
+  @override
   String get ng_bots_soul =>
       'SOUL.md (необязательно — заменяет созданную персону)';
 

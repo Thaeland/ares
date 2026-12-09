@@ -9765,6 +9765,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ng_bots_model_pair => 'Indiquez un fournisseur et un modèle.';
 
   @override
+  String get ng_bots_fallback_hint =>
+      'Essayés dans l\'ordre quand le modèle de cet agent est indisponible.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name a été créé, mais ses modèles de secours n\'ont pas été enregistrés. Ajoutez-les dans Modifier le profil.';
+  }
+
+  @override
   String get ng_bots_soul =>
       'SOUL.md (facultatif — remplace la persona générée)';
 

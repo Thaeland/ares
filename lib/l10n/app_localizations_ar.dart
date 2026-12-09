@@ -9635,6 +9635,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_bots_model_pair => 'أدخل المزوّد والنموذج معًا.';
 
   @override
+  String get ng_bots_fallback_hint =>
+      'تُجرَّب بالترتيب عندما لا يتوفر نموذج هذا الوكيل.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return 'تم إنشاء $name، لكن لم تُحفظ نماذجه الاحتياطية. أضفها من تعديل الملف الشخصي.';
+  }
+
+  @override
   String get ng_bots_soul => 'SOUL.md (اختياري — يستبدل الشخصية المُنشأة)';
 
   @override

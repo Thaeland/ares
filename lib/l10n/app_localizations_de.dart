@@ -9745,6 +9745,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ng_bots_model_pair => 'Anbieter und Modell angeben.';
 
   @override
+  String get ng_bots_fallback_hint =>
+      'Werden der Reihe nach versucht, wenn das Modell dieses Agenten nicht verfügbar ist.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name wurde erstellt, aber die Ausweichmodelle wurden nicht gespeichert. Füge sie unter Profil bearbeiten hinzu.';
+  }
+
+  @override
   String get ng_bots_soul =>
       'SOUL.md (optional — ersetzt die erzeugte Persona)';
 
