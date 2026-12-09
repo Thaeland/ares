@@ -2743,6 +2743,8 @@
   "ng_bots_provider": "提供商",
   "ng_bots_model": "模型",
   "ng_bots_model_pair": "请同时输入提供商和模型。",
+  "ng_bots_fallback_hint": "当此智能体的模型不可用时，按顺序尝试。",
+  "ng_bots_fallback_create_failed": "已创建 {name}，但其备用模型未保存。请在编辑资料中添加。",
   "ng_bots_soul": "SOUL.md（可选 — 替换生成的人设）",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "正在创建…",

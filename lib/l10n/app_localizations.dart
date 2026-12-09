@@ -16043,6 +16043,18 @@ abstract class AppLocalizations {
   /// **'Enter both a provider and a model.'**
   String get ng_bots_model_pair;
 
+  /// No description provided for @ng_bots_fallback_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tried in order when this agent\'s model is unavailable.'**
+  String get ng_bots_fallback_hint;
+
+  /// No description provided for @ng_bots_fallback_create_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was created, but its fallback models were not saved. Add them in Edit profile.'**
+  String ng_bots_fallback_create_failed(String name);
+
   /// No description provided for @ng_bots_soul.
   ///
   /// In en, this message translates to:

@@ -9651,6 +9651,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_bots_model_pair => 'Enter both a provider and a model.';
 
   @override
+  String get ng_bots_fallback_hint =>
+      'Tried in order when this agent\'s model is unavailable.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name was created, but its fallback models were not saved. Add them in Edit profile.';
+  }
+
+  @override
   String get ng_bots_soul =>
       'SOUL.md (optional — replaces the generated persona)';
 

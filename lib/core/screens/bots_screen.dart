@@ -618,9 +618,32 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     };
   }
 
+  /// The agent forms' fallback list: this connection's config API, named
+  /// to the agent's own profile. Null outside NextGen, or when the scope's
+  /// gateway is another connection's.
+  BotFallbackStore? _fallbackStore() {
+    final scope = context.getInheritedWidgetOfExactType<NgScope>();
+    if (scope == null || scope.gateway.connection.id != widget.connection.id) {
+      return null;
+    }
+    final client = scope.gateway.dashboard;
+    return BotFallbackStore(
+      load: (profile) => client.getFallbackConfig(profile: profile),
+      save: (profile, entries, before) async {
+        final was = before ?? await client.getFallbackConfig(profile: profile);
+        if (!await client.setFallbackProviders(entries, profile: profile)) {
+          return false;
+        }
+        final now = await client.getFallbackConfig(profile: profile);
+        return now.confirms(entries, was);
+      },
+    );
+  }
+
   void _openNewBot() {
     final target = _target;
     if (target == null || !_owns(target)) return;
+    final fallbacks = _fallbackStore();
     unawaited(
       showBotForm(
         context,
@@ -628,7 +651,8 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
           roster: _roster,
           pickImage: widget.pickAvatarImage ?? pickBotAvatarImage,
           pickModel: _modelPicker(),
-          onSubmit: (draft) => _createBot(target, draft),
+          fallbacks: fallbacks,
+          onSubmit: (draft) => _createBot(target, draft, fallbacks),
         ),
       ),
     );
@@ -639,8 +663,9 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   /// reply that arrives after the connection changed is dropped.
   Future<BotFormResult> _createBot(
     WorkspaceTarget target,
-    BotCreateDraft draft,
-  ) async {
+    BotCreateDraft draft, [
+    BotFallbackStore? fallbacks,
+  ]) async {
     final l10n = context.sharedL10n;
     final brightness = Theme.of(context).brightness;
     if (!_owns(target)) return const BotFormDropped();
@@ -704,10 +729,26 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       lookSaved = false;
     }
     final shown = draft.title.isNotEmpty ? draft.title : created.name;
+    // Fallbacks go on the new profile's own config; like the look, a failure
+    // leaves the agent created and Edit profile can finish it.
+    var fallbacksSaved = true;
+    if (fallbacks != null && draft.fallbacks.isNotEmpty) {
+      try {
+        fallbacksSaved = await fallbacks.save(
+          created.name,
+          draft.fallbacks,
+          null,
+        );
+      } catch (_) {
+        fallbacksSaved = false;
+      }
+      if (!_owns(target)) return const BotFormDropped();
+    }
     _toast(
       [
         l10n.ng_bots_created(shown),
         if (!lookSaved) l10n.ng_bots_look_failed,
+        if (!fallbacksSaved) l10n.ng_bots_fallback_create_failed(shown),
         ...created.warnings,
       ].join('\n'),
     );
@@ -988,6 +1029,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   void _openEditProfile(BotRosterProfile bot) {
     final target = _target;
     if (target == null || !_owns(target)) return;
+    final fallbacks = _fallbackStore();
     unawaited(
       showBotForm(
         context,
@@ -997,6 +1039,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
           image: identical(_avatarTarget, target) ? _avatars[bot.name] : null,
           pickImage: widget.pickAvatarImage ?? pickBotAvatarImage,
           pickModel: _modelPicker(),
+          fallbacks: fallbacks,
           loadAdvanced: () async {
             final described = await target.botProfileDescribe(bot.name);
             if (!_owns(target)) {
@@ -1006,7 +1049,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
           },
           confirm: (title, message, ok) =>
               _confirm(title: title, message: message, confirmLabel: ok),
-          onSubmit: (edit) => _saveProfile(target, bot.name, edit),
+          onSubmit: (edit) => _saveProfile(target, bot.name, edit, fallbacks),
         ),
       ),
     );
@@ -1020,8 +1063,9 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   Future<BotFormResult> _saveProfile(
     WorkspaceTarget target,
     String name,
-    BotProfileEdit edit,
-  ) async {
+    BotProfileEdit edit, [
+    BotFallbackStore? fallbacks,
+  ]) async {
     final l10n = context.sharedL10n;
     if (!_owns(target)) return const BotFormDropped();
     final failed = <String>[];
@@ -1104,6 +1148,14 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
             modelKept = true;
           }
         }
+      }
+      if ((edit.fallbacks, fallbacks) case (final list?, final store?)) {
+        var saved = false;
+        try {
+          saved = await store.save(name, list, edit.fallbacksBefore);
+        } catch (_) {}
+        if (!_owns(target)) return const BotFormDropped();
+        if (!saved) failed.add('fallback_providers');
       }
     } on BotProfileRefusal catch (e) {
       if (!_owns(target)) return const BotFormDropped();

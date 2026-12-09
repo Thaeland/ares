@@ -2743,6 +2743,8 @@
   "ng_bots_provider": "プロバイダー",
   "ng_bots_model": "モデル",
   "ng_bots_model_pair": "プロバイダーとモデルの両方を入力してください。",
+  "ng_bots_fallback_hint": "このエージェントのモデルが使えないとき、上から順に試します。",
+  "ng_bots_fallback_create_failed": "{name} を作成しましたが、フォールバックモデルは保存されませんでした。プロフィールの編集で追加してください。",
   "ng_bots_soul": "SOUL.md（任意 — 生成されたペルソナを置き換え）",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "作成中…",
