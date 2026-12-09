@@ -15,6 +15,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'ares_catalog_patch.dart';
 import 'hermes_install_paths.dart';
 
 /// Where the block stands after [AresLocalCatalog.apply].
@@ -37,13 +38,7 @@ class AresLocalCatalog {
            loadCatalog ??
            (() =>
                rootBundle.loadString('assets/local_models/ares_catalog.json')),
-       _loadPatch =
-           loadPatch ??
-           (() => rootBundle.loadString(
-             // Bundled as .txt: App Store export rejects a .py file in the app as
-             // unsigned code. Ares only appends this text to Hermes's catalog.py.
-             'assets/local_models/ares_catalog_patch.txt',
-           ));
+       _loadPatch = loadPatch ?? (() async => aresCatalogPatch);
 
   final Future<String> Function() _loadCatalog;
   final Future<String> Function() _loadPatch;

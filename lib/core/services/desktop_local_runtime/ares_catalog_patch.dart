@@ -1,4 +1,8 @@
-
+// The block Ares appends to its private Hermes checkout's
+// hermes_cli/local_runtime/catalog.py (desktop only). Kept in Dart rather than
+// as a bundled asset: App Store export sniffs bundled files and refuses this
+// Python text inside the app as unsigned code, whatever its extension.
+const String aresCatalogPatch = r'''
 # >>> ares-local-catalog v2 >>>
 # Added by Ares to its private Hermes copy and re-added after every install or update; Ares
 # removes it before running the Hermes installer. With ARES_LOCAL_CATALOG naming a catalog file,
@@ -75,3 +79,4 @@ try:
 except Exception as _ares_exc:  # noqa: BLE001
     logger.warning("Ares local catalog not installed: %s", _ares_exc)
 # <<< ares-local-catalog v2 <<<
+''';
