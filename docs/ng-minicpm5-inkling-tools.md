@@ -80,10 +80,13 @@ No compatible high-RAM phone is attached. Actual MiniCPM5/Inkling target+drafter
 
 ## Gemma 4 E2B artifacts
 
-- Target: `unsloth/gemma-4-E2B-it-qat-mobile-GGUF` @ `46af839dc23aceb4b965ab640dae7fc1bea39bba`
-  - `gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf` (Google's mobile QAT build; ternary TQ2_0 core)
-  - 2,186,186,784 bytes
-  - SHA-256 `0a5bbc20f91f92da96ab4870fa71b356c45b8500a7b8b9c3e0eb48359b72da28`
+- Target: `unsloth/gemma-4-E2B-it-qat-GGUF` @ `66a399f68ddd113b06dff02fca9523e55465d11d`
+  - `gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf` (Google's QAT build, 4-bit)
+  - 2,620,370,976 bytes
+  - SHA-256 `e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889`
+  - Replaced the 2-bit mobile build (`qat-UD-Q2_K_XL`, `unsloth/gemma-4-E2B-it-qat-mobile-GGUF`), which emitted a schema-valid
+    tool call for Hermes's real request (17 tools) in 3 of 24 streamed runs; this build did in 24 of 24
+    (llama.cpp b12969, default sampling).
 - Drafter: same repository and revision, `MTP/mtp-gemma-4-E2B-it-Q4_0.gguf`
   - 59,235,648 bytes
   - SHA-256 `586f2460b909008640981ec34060aa864e03c144fbabfb3173c4335087e4aae0`

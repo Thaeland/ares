@@ -218,16 +218,16 @@
   {
    "id": "gemma-4-e2b-qat",
    "display_name": "Gemma 4 E2B (QAT + MTP)",
-   "description": "Google's mobile QAT build of Gemma 4 E2B with its MTP drafter; sees images",
-   "repo": "unsloth/gemma-4-E2B-it-qat-mobile-GGUF",
+   "description": "Google's QAT build of Gemma 4 E2B (4-bit) with its MTP drafter; sees images and uses tools",
+   "repo": "unsloth/gemma-4-E2B-it-qat-GGUF",
    "variants": [
     {
-     "quant": "qat-UD-Q2_K_XL",
+     "quant": "qat-UD-Q4_K_XL",
      "files": [
       {
-       "path": "gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf",
-       "size_bytes": 2186186784,
-       "revision": "46af839dc23aceb4b965ab640dae7fc1bea39bba"
+       "path": "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
+       "size_bytes": 2620370976,
+       "revision": "66a399f68ddd113b06dff02fca9523e55465d11d"
       }
      ]
     }
@@ -244,13 +244,13 @@
    "mmproj": {
     "path": "mmproj-BF16.gguf",
     "size_bytes": 986833728,
-    "revision": "46af839dc23aceb4b965ab640dae7fc1bea39bba",
+    "revision": "66a399f68ddd113b06dff02fca9523e55465d11d",
     "local": "mmproj-gemma-4-E2B-it-BF16.gguf"
    },
    "mtp_head": {
     "path": "MTP/mtp-gemma-4-E2B-it-Q4_0.gguf",
     "size_bytes": 59235648,
-    "revision": "46af839dc23aceb4b965ab640dae7fc1bea39bba",
+    "revision": "66a399f68ddd113b06dff02fca9523e55465d11d",
     "local": "mtp-gemma-4-E2B-it-Q4_0.gguf"
    },
    "min_engine": "b12969",

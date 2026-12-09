@@ -56,9 +56,9 @@ const List<PhoneLocalModel> phoneLocalModels = [
   PhoneLocalModel(
     id: 'gemma-4-e2b-qat-mtp',
     displayName: 'Gemma 4 E2B (QAT + MTP)',
-    repo: 'unsloth/gemma-4-E2B-it-qat-mobile-GGUF',
-    filename: 'gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf',
-    bytes: 2186186784,
+    repo: 'unsloth/gemma-4-E2B-it-qat-GGUF',
+    filename: 'gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf',
+    bytes: 2620370976,
     license: 'Apache-2.0',
     ramLabel: '6 GB+',
     tools: true,

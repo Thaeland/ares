@@ -98,7 +98,7 @@ object LocalRuntimeCatalog {
     )
 
     /**
-     * Google's mobile QAT build of Gemma 4 E2B (unsloth UD-Q2_K_XL, ternary core) with
+     * Google's QAT build of Gemma 4 E2B (unsloth UD-Q4_K_XL) with
      * unsloth's Gemma 4 assistant MTP head as the draft. The JNI links the draft context to
      * the target (ctx_other), which the assistant head needs. Image input needs mtmd, which
      * the phone engine does not build, so this runs text and tools only on the phone.
@@ -106,21 +106,21 @@ object LocalRuntimeCatalog {
     val GEMMA4_E2B_QAT_MTP = PinnedLocalModel(
         id = GEMMA4_E2B_MODEL_ID,
         displayName = "Gemma 4 E2B (QAT + MTP)",
-        filename = "gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf",
-        repository = "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF",
-        revision = "46af839dc23aceb4b965ab640dae7fc1bea39bba",
-        downloadUrl = "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF/resolve/46af839dc23aceb4b965ab640dae7fc1bea39bba/gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf",
-        expectedBytes = 2_186_186_784L,
-        expectedSha256 = "0a5bbc20f91f92da96ab4870fa71b356c45b8500a7b8b9c3e0eb48359b72da28",
+        filename = "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
+        repository = "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF",
+        revision = "66a399f68ddd113b06dff02fca9523e55465d11d",
+        downloadUrl = "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF/resolve/66a399f68ddd113b06dff02fca9523e55465d11d/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
+        expectedBytes = 2_620_370_976L,
+        expectedSha256 = "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889",
         license = "Apache-2.0",
         // Measured with llama.cpp: 24 MiB for the shared full-attention cache plus 12 MiB
         // for the 512-token sliding window at 4096 ctx (f16).
         fp16KvBytesAt4096 = 37_748_736L,
-        // 1.35 GiB mapped weights + 0.40 GiB CPU repack + ~0.3 GiB 32K KV + MTP head,
-        // with headroom for embedded Hermes, Flutter and Android.
-        estimatedMinRuntimeRamBytes = 3_500_000_000L,
+        // The 2-bit mobile build (2.04 GiB) emitted a valid Hermes tool call in 3/24 runs; this
+        // 4-bit build did in 24/24. It maps ~0.4 GiB more, so the estimate grows by that much.
+        estimatedMinRuntimeRamBytes = 3_950_000_000L,
         capabilityLabel = "Tools enabled",
-        description = "Google's mobile QAT build of Gemma 4 E2B with its MTP drafter. 2.10 GiB verified download, 32K context and tools.",
+        description = "Google's mobile QAT build of Gemma 4 E2B with its MTP drafter. 2.44 GiB verified download, 32K context and tools.",
         minimumTotalRamBytes = 5_500_000_000L,
         ramRequirementLabel = "6 GB+",
         recommendedRamLabel = "8 GB recommended",
@@ -129,7 +129,7 @@ object LocalRuntimeCatalog {
         maxContextLength = 32_768,
         decodeBackend = "llama.cpp + native MTP",
         draftFilename = "mtp-gemma-4-E2B-it-Q4_0.gguf",
-        draftDownloadUrl = "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF/resolve/46af839dc23aceb4b965ab640dae7fc1bea39bba/MTP/mtp-gemma-4-E2B-it-Q4_0.gguf",
+        draftDownloadUrl = "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF/resolve/66a399f68ddd113b06dff02fca9523e55465d11d/MTP/mtp-gemma-4-E2B-it-Q4_0.gguf",
         draftExpectedBytes = 59_235_648L,
         draftExpectedSha256 = "586f2460b909008640981ec34060aa864e03c144fbabfb3173c4335087e4aae0",
     )

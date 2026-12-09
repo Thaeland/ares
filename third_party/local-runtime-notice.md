@@ -74,15 +74,15 @@ only after explicit user confirmation.
   - Size: `639,446,688` bytes
   - SHA-256: `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
-- **gemma-4-E2B-it-qat-UD-Q2_K_XL.gguf** (Google's mobile QAT build of Gemma 4 E2B)
-  - Repository: `https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF`
-  - Pinned revision: `46af839dc23aceb4b965ab640dae7fc1bea39bba`
-  - Size: `2,186,186,784` bytes
-  - SHA-256: `0a5bbc20f91f92da96ab4870fa71b356c45b8500a7b8b9c3e0eb48359b72da28`
+- **gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf** (Google's QAT build of Gemma 4 E2B, 4-bit)
+  - Repository: `https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF`
+  - Pinned revision: `66a399f68ddd113b06dff02fca9523e55465d11d`
+  - Size: `2,620,370,976` bytes
+  - SHA-256: `e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)
 - **mtp-gemma-4-E2B-it-Q4_0.gguf** (Gemma 4 assistant MTP head)
-  - Repository: `https://huggingface.co/unsloth/gemma-4-E2B-it-qat-mobile-GGUF` (`MTP/` folder)
-  - Pinned revision: `46af839dc23aceb4b965ab640dae7fc1bea39bba`
+  - Repository: `https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF` (`MTP/` folder)
+  - Pinned revision: `66a399f68ddd113b06dff02fca9523e55465d11d`
   - Size: `59,235,648` bytes
   - SHA-256: `586f2460b909008640981ec34060aa864e03c144fbabfb3173c4335087e4aae0`
   - Licence: Apache-2.0 (`third_party/licenses/Apache-2.0.txt`)

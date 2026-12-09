@@ -71,7 +71,7 @@ The **Model catalog** section lists Ares's own models, not Hermes's built-in one
 | Inkling 2 Mini Uncensored | `AtomicChat/Inkling-2-Mini-Uncensored-GGUF` AD-IQ4_XS | 14.6 GB | none: `maternion`'s DFlash2 drafter fails every speculative batch on b12969 (tested on macOS) |
 | Qwen4 35B-A3B (16 GB) | `unsloth/Qwen4-35B-A3B-GGUF` UD-IQ2_M; its 11.5 GB n-gram table is read from disk | 26.0 GB | `foobarbif` DFlash2 (and the built-in MTP head) |
 | AEON Gemma 4 12B Abliterated | `mradermacher/Gemma-4-12B-it-AEON-Abliterated-K4-BF16-i1-GGUF` i1-Q4_K_M | 7.5 GB | unsloth's Gemma 4 12B MTP head |
-| Gemma 4 E2B (QAT + MTP) | `unsloth/gemma-4-E2B-it-qat-mobile-GGUF` qat-UD-Q2_K_XL; listed under **Small models**, as on the phone | 3.0 GB | unsloth's Gemma 4 assistant MTP head (59 MB) |
+| Gemma 4 E2B (QAT + MTP) | `unsloth/gemma-4-E2B-it-qat-GGUF` qat-UD-Q4_K_XL; listed under **Small models**, as on the phone | 3.4 GB | unsloth's Gemma 4 assistant MTP head (59 MB) |
 | Qwen3.8 Flash Next Abliterated | `SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF` Q2_0 | 66.9 GB | SC117's MTP head (stock llama.cpp cannot run its DFlash2 drafter yet) |
 | GLM 5.3 Flash REAP | `patrickbdevaney/GLM-5.3-Flash-REAP50-GGUF` IQ3_M | 68.2 GB | none (its DFlash2 GGUF needs a llama.cpp fork) |
 | DeepSeek V4.1 Flash | `ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF` IQ1_M; the 110.6 GB Engram table is read from disk | 223.8 GB | unsloth's DSpark head, used when the model spills past GPU memory |
