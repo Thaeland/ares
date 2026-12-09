@@ -82,6 +82,8 @@ class NgSessionsModel extends ChangeNotifier {
     _scope = value;
     _bindSearchAccess();
     _seen = null;
+    _unreadWriteGenerations.clear();
+    _unreadWrites.clear();
     _showSubagents = null;
     _debounce?.cancel();
     _changedDebounce?.cancel();
@@ -143,6 +145,54 @@ class NgSessionsModel extends ChangeNotifier {
         ? connectionProfileScopeKey(scope.connection.id, scope.gateway.profile)
         : scope.connection.id,
   );
+
+  final Map<String, int> _unreadWriteGenerations = {};
+  final Map<String, Future<void>> _unreadWrites = {};
+  int _nextUnreadWriteGeneration = 0;
+  bool _disposed = false;
+
+  void _writeSharedUnread(String id, {required bool unread}) {
+    final targetScope = scope;
+    final api = targetScope.gateway.api;
+    final localSeen = seen.chats;
+    final generation = ++_nextUnreadWriteGeneration;
+    final previousWrite = _unreadWrites[id] ?? Future<void>.value();
+    final queuedWrite = Completer<void>();
+    _unreadWriteGenerations[id] = generation;
+    _unreadWrites[id] = queuedWrite.future;
+    localSeen.beginUnreadWrite(id, unread: unread);
+    unawaited(() async {
+      try {
+        await previousWrite;
+      } catch (_) {}
+      var succeeded = false;
+      try {
+        await api.setSessionUnread(id, unread: unread);
+        succeeded = true;
+      } catch (_) {}
+      if (_unreadWriteGenerations[id] == generation) {
+        _unreadWriteGenerations.remove(id);
+        localSeen.finishUnreadWrite(id);
+        if (succeeded &&
+            unread &&
+            !_disposed &&
+            identical(scope.gateway, targetScope.gateway)) {
+          final i = sessions.indexWhere((s) => s.id == id);
+          if (i >= 0) {
+            sessions[i] = sessions[i].withReadState(
+              unread: true,
+              lastReadAt: 0,
+            );
+          }
+        }
+        if (!_disposed) notifyListeners();
+      }
+      queuedWrite.complete();
+      if (identical(_unreadWrites[id], queuedWrite.future)) {
+        _unreadWrites.remove(id);
+      }
+    }());
+  }
 
   StreamSubscription<dynamic>? _changes;
   Timer? _changedDebounce;
@@ -221,11 +271,7 @@ class NgSessionsModel extends ChangeNotifier {
     if (row != null) {
       sessions[i] = row.withReadState(unread: false, lastReadAt: now);
     }
-    unawaited(
-      scope.gateway.api
-          .setSessionUnread(id, unread: false)
-          .catchError((_) {}),
-    );
+    _writeSharedUnread(id, unread: false);
     notifyListeners();
   }
 
@@ -237,11 +283,7 @@ class NgSessionsModel extends ChangeNotifier {
     if (i >= 0) {
       sessions[i] = sessions[i].withReadState(unread: true, lastReadAt: 0);
     }
-    unawaited(
-      scope.gateway.api
-          .setSessionUnread(s.id, unread: true)
-          .catchError((_) {}),
-    );
+    _writeSharedUnread(s.id, unread: true);
     notifyListeners();
   }
 
@@ -370,6 +412,9 @@ class NgSessionsModel extends ChangeNotifier {
         _serverOffset = offset;
         hasMore = more;
       }
+      for (final row in sessions) {
+        seen.chats.observeServerRead(row);
+      }
       // The chat on screen is read through whatever the list now says.
       final current = currentId;
       if (current != null) {
@@ -423,6 +468,9 @@ class NgSessionsModel extends ChangeNotifier {
           }
         }
         _browseRows = sessions = collected.where((s) => !_removed(s)).toList();
+        for (final row in sessions) {
+          seen.chats.observeServerRead(row);
+        }
         hasMore = page.sessions.isNotEmpty && page.hasMore;
         if (!hasMore || addedVisible >= _targetChats) break;
       }
@@ -492,6 +540,9 @@ class NgSessionsModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _unreadWriteGenerations.clear();
+    _unreadWrites.clear();
     searchAccess.dispose();
     _generation++;
     _refreshPending = false;

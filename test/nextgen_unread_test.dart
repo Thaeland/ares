@@ -56,10 +56,15 @@ class _ControlledSessionsApi extends DashboardApiClient {
   final calls = <({int offset, String? title})>[];
   final readWrites = <({String sessionId, bool unread})>[];
   final _pages = <Completer<SessionListPage>>[];
+  Completer<void>? pendingReadWrite;
 
   @override
-  Future<void> setSessionUnread(String sessionId, {required bool unread}) async {
+  Future<void> setSessionUnread(
+    String sessionId, {
+    required bool unread,
+  }) async {
     readWrites.add((sessionId: sessionId, unread: unread));
+    await pendingReadWrite?.future;
   }
 
   @override
@@ -272,61 +277,142 @@ void main() {
 
     expect(model.isUnread(model.sessions.single), isTrue);
     model.markRead('chat');
+    await pumpEventQueue();
     expect(api.readWrites, [(sessionId: 'chat', unread: false)]);
     expect(model.sessions.single.unreadKnown, isTrue);
     expect(model.isUnread(model.sessions.single), isFalse);
 
     model.markUnread(model.sessions.single);
+    await pumpEventQueue();
     expect(api.readWrites, [
       (sessionId: 'chat', unread: false),
       (sessionId: 'chat', unread: true),
     ]);
     expect(model.sessions.single.unreadKnown, isTrue);
     expect(model.isUnread(model.sessions.single), isTrue);
+    expect(model.seen.chats.markedUnread, contains('chat'));
+
+    final pendingWrite = Completer<void>();
+    api.pendingReadWrite = pendingWrite;
+    model.markUnread(model.sessions.single);
+    await pumpEventQueue();
+    model.markRead('chat');
+    await pumpEventQueue();
+    expect(api.readWrites, [
+      (sessionId: 'chat', unread: false),
+      (sessionId: 'chat', unread: true),
+    ]);
+    pendingWrite.complete();
+    api.pendingReadWrite = null;
+    await pumpEventQueue();
+    expect(api.readWrites, [
+      (sessionId: 'chat', unread: false),
+      (sessionId: 'chat', unread: true),
+      (sessionId: 'chat', unread: false),
+    ]);
+    expect(model.isUnread(model.sessions.single), isFalse);
   });
 
-  test('gateway read state clears activity and a later reply is unread', () async {
+  test(
+    'gateway read state clears activity and a later reply is unread',
+    () async {
+      final now = DateTime.now().millisecondsSinceEpoch / 1000.0;
+      SharedPreferences.setMockInitialValues({
+        'nextgen.seen_chats.c1': '{"since": ${now - 3600}}',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final gateway = NextGenGateway(_conn());
+      addTearDown(gateway.dispose);
+      final api = _ControlledSessionsApi(gateway.dashboard);
+      gateway.api = api;
+      final model = _model(gateway, prefs, gateway.connection);
+      addTearDown(model.dispose);
+
+      Future<void> refreshWith(Session row, int pageIndex) async {
+        final refresh = model.refresh();
+        await pumpEventQueue();
+        api.complete(pageIndex, [row]);
+        await refresh;
+      }
+
+      await refreshWith(
+        _row('chat', now - 20, unreadKnown: true),
+        0,
+      );
+      expect(model.attentionOf(model.sessions.single), NgChatAttention.none);
+
+      final pendingWrite = Completer<void>();
+      api.pendingReadWrite = pendingWrite;
+      model.markUnread(model.sessions.single);
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.finished,
+      );
+      await refreshWith(
+        _row('chat', now - 20, unreadKnown: true),
+        1,
+      );
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.finished,
+        reason: 'a stale server response cannot erase a pending local mark',
+      );
+      pendingWrite.complete();
+      api.pendingReadWrite = null;
+      await pumpEventQueue();
+
+      await refreshWith(
+        _row('chat', now - 20, unreadKnown: true),
+        2,
+      );
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.none,
+        reason: 'an explicit server read clears a confirmed local mark',
+      );
+      expect(model.seen.chats.markedUnread, isNot(contains('chat')));
+
+      await refreshWith(_row('chat', now - 20), 3);
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.none,
+        reason: 'the explicit read is retained if a later row omits unread',
+      );
+
+      await refreshWith(
+        _row('chat', now + 10, unread: true, unreadKnown: true),
+        4,
+      );
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.finished,
+      );
+    },
+  );
+
+  test('load more reconciles an explicit server read', () async {
+    final now = DateTime.now().millisecondsSinceEpoch / 1000.0;
     SharedPreferences.setMockInitialValues({
-      'nextgen.seen_chats.c1': '{"since": 1000}',
+      'nextgen.seen_chats.c1': '{"since": ${now - 3600}}',
     });
     final prefs = await SharedPreferences.getInstance();
     final gateway = NextGenGateway(_conn());
     addTearDown(gateway.dispose);
     final api = _ControlledSessionsApi(gateway.dashboard);
     gateway.api = api;
-    final model = _model(gateway, prefs, gateway.connection);
+    final model = _model(gateway, prefs, gateway.connection)
+      ..sessions = [_row('existing', now - 60)]
+      ..hasMore = true;
     addTearDown(model.dispose);
+    model.seen.chats.markUnread('page');
 
-    Future<void> refreshWith(Session row, int pageIndex) async {
-      final refresh = model.refresh();
-      await pumpEventQueue();
-      api.complete(pageIndex, [row]);
-      await refresh;
-    }
+    final loading = model.loadMore();
+    await pumpEventQueue();
+    api.complete(0, [_row('page', now - 20, unreadKnown: true)]);
+    await loading;
 
-    await refreshWith(
-      _row('chat', 2000, unreadKnown: true),
-      0,
-    );
-    expect(model.attentionOf(model.sessions.single), NgChatAttention.none);
-
-    model.markUnread(model.sessions.single);
-    expect(model.attentionOf(model.sessions.single), NgChatAttention.finished);
-    await refreshWith(
-      _row('chat', 2000, unreadKnown: true),
-      1,
-    );
-    expect(
-      model.attentionOf(model.sessions.single),
-      NgChatAttention.none,
-      reason: 'an explicit server read clears a local unread mark',
-    );
-
-    await refreshWith(
-      _row('chat', 3000, unread: true, unreadKnown: true),
-      2,
-    );
-    expect(model.attentionOf(model.sessions.single), NgChatAttention.finished);
+    expect(model.attentionOf(model.sessions.last), NgChatAttention.none);
+    expect(model.seen.chats.markedUnread, isNot(contains('page')));
   });
 
   group('seen chats', () {
@@ -391,6 +477,7 @@ void main() {
       expect(s.unreadKnown, isTrue);
       expect(s.lastReadAt, 12.5);
       expect(s.withTitle('t').lastReadAt, 12.5);
+      expect(s.withTitle('t').unreadKnown, isTrue);
       final missing = Session.fromJson({'id': 'y'});
       expect(missing.lastReadAt, isNull);
       expect(missing.unreadKnown, isFalse);
