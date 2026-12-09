@@ -5483,6 +5483,91 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => 'تمييز المحادثات التي فيها ردود';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      'تمييز الردود والتحديثات غير المقروءة. تبقى طلبات الإدخال أو الموافقة ومؤشرات التشغيل ظاهرة.';
+
+  @override
+  String get ng_bubbles_title => 'فقاعات الوكلاء';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'تعرض فقاعات عائمة للوكلاء المثبّتين عند تصغير Ares. اضغط على فقاعة لفتح محادثة سريعة فوق التطبيقات الأخرى.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'لا يوجد وكلاء مثبّتون بعد. ثبّت الوكلاء من قائمة الوكلاء لعرضهم كفقاعات.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'الفقاعات المثبّتة ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'فقاعات Android مسموح بها لـ Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'اسمح بالفقاعات في إعدادات إشعارات Android حتى يطفو الوكلاء المثبّتون فوق التطبيقات الأخرى.';
+
+  @override
+  String get ng_bubbles_android_settings => 'إعدادات الفقاعات';
+
+  @override
+  String get ng_bubbles_hide => 'إخفاء الفقاعات';
+
+  @override
+  String get ng_bubbles_working => 'يعمل…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'فتح في Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'طي';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'ابدأ محادثة سريعة مع $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'رسالة إلى $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'إرسال';
+
+  @override
+  String get ng_bubbles_pin => 'تثبيت كفقاعة';
+
+  @override
+  String get ng_bubbles_unpin => 'إلغاء تثبيت الفقاعة';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'يمكنك تثبيت ما يصل إلى $max من فقاعات الوكلاء.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return 'تم تثبيت $name في فقاعات الوكلاء';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return 'تم إلغاء تثبيت $name من فقاعات الوكلاء';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'غير متصل ببوابة Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'فشل الدور';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -15971,6 +16056,38 @@ class AppLocalizationsAr extends AppLocalizations {
       'تزلّج، لعبة لوح تزلج بزر واحد، موجودة في «المزيد».';
 
   @override
+  String get whats_new_521_agents_status =>
+      'تعرض صور الوكلاء الآن ما يفعله كل وكيل: توهج أخضر أثناء العمل، وأصفر أثناء انتظارك، وأحمر عندما يفشل دوره الأخير. وتعرض محادثة الوكيل صورته واسمه وحالته في الأعلى.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'اختر نموذج الوكيل من عجلة النماذج، واختر صورة الإله الخاصة به عند إنشائه أو تعديله.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'فقاعات الوكلاء: فعّلها من الإعدادات ليبقى الوكلاء المثبّتون على الشاشة كفقاعات محادثة أثناء تصغير Ares. اضغط على إحداها لمحادثة سريعة فوق ما تفعله.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'النماذج المحلية: يمكنك إلغاء التنزيل، والضغطة الثانية تخبرك بأن النموذج قيد التنزيل بالفعل، ويستخدم Gemma 4 E2B الأدوات الآن، ويعمل عدّاد السرعة، ويتحدّث Hermes في مكانه مع إعادة تشغيل لثوانٍ قليلة فقط.';
+
+  @override
+  String get whats_new_521_genui =>
+      'تظهر بطاقات لوحات GenUI في Hermes داخل المحادثة، ويمكن أن تحتوي الردود على أقسام قابلة للطي.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'إعداد جديد للمحادثة يوقف تمييز المحادثات التي فيها ردود غير مقروءة. تبقى الطلبات التي تنتظرك والمحادثات الجارية مميّزة.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'على الهواتف، يضيف مفتاح Return سطرًا جديدًا مرة أخرى؛ أرسل باستخدام زر الإرسال.';
+
+  @override
+  String get whats_new_521_skate =>
+      'تزداد سرعة Skate كلما تقدمت، مع فجوات أكثر تنوعًا، ويظل كل قفزة ممكنة.';
+
+  @override
   String get whats_new_512_slider =>
       'سحب شريط مستوى التفكير إلى أحد طرفيه لم يعد يستبدل منتقي النماذج بمربع رمادي.';
 
@@ -16267,6 +16384,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_local_cancel_download => 'إلغاء';
+
+  @override
+  String get ng_local_already_downloading => 'يتم تنزيل هذا النموذج بالفعل';
+
+  @override
+  String get ng_agent_status_working => 'يعمل';
+
+  @override
+  String get ng_agent_status_waiting => 'بانتظارك';
+
+  @override
+  String get ng_agent_status_error => 'فشل الدور الأخير';
 
   @override
   String get ng_local_retry_download => 'إعادة المحاولة';
@@ -17005,6 +17134,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_desktop_local_update => 'تحديث';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version جاهز. أعد التشغيل لإكمال التحديث؛ يستغرق ذلك بضع ثوانٍ.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'أعد التشغيل للتحديث';
+
+  @override
   String get ng_desktop_local_install_failed => 'فشل التثبيت';
 
   @override
@@ -17194,5 +17331,20 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return 'تم استيراد $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سيظهر $count نموذج إضافي',
+      many: 'سيظهر $count نموذجًا إضافيًا',
+      few: 'ستظهر $count نماذج إضافية',
+      two: 'سيظهر نموذجان إضافيان',
+      one: 'سيظهر نموذج واحد إضافي',
+      zero: 'لن تظهر نماذج إضافية',
+    );
+    return '$_temp0 بعد تثبيت أحدث إصدار من Hermes ومحرك النماذج الخاص به.';
   }
 }

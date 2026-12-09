@@ -21,6 +21,34 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.2.1] - 2026-12-09
+
+Release `5.2.1+6026` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.1.md](docs/releases/5.2.1.md).
+
+### Added
+- **Live agent status.** Avatars glow green and move while an agent works,
+  yellow while it waits for you, red after a failed turn; an agent's chat shows
+  its avatar, name and status in the top bar.
+- **Agent Bubbles** (Android, macOS, Windows, Linux): pinned agents float as
+  chat bubbles while Ares is minimised, with a quick-chat window.
+- **Hermes GenUI boards** and collapsible sections in replies (#425).
+- **Reply highlights setting** (#485).
+- **Local Hermes updates in place** with `hermes update` and a few seconds'
+  restart, falling back to the installer.
+- Local model downloads can be cancelled; a duplicate download is refused.
+
+### Changed
+- New agent and Edit profile use the god avatars; models are picked on the
+  model wheel.
+- Gemma 4 E2B downloads the 4-bit QAT build, which uses tools.
+- Skate gets faster with more varied gaps.
+
+### Fixed
+- Return inserts a new line on Android and iOS again (#447).
+- The tokens-per-second counter works with Ares's own Hermes.
+- Agent Bubbles are translated into every language Ares ships.
+
 ## [5.2.0] - 2026-12-08
 
 Release `5.2.0+6021` for Android, iOS, macOS, Windows and Linux. It replaces

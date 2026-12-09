@@ -5528,6 +5528,93 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => 'Resaltar chats con respuestas';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      'Resalta respuestas y novedades sin leer. Las solicitudes de datos o aprobación y los indicadores de ejecución siguen visibles.';
+
+  @override
+  String get ng_bubbles_title => 'Burbujas de agentes';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Muestra burbujas flotantes de los agentes fijados cuando Ares está minimizado. Toca una burbuja para abrir un chat rápido sobre otras apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Aún no hay agentes fijados. Fija agentes desde el menú Agentes para verlos como burbujas.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Burbujas fijadas ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'Las burbujas de Android están permitidas para Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Permite las burbujas en los ajustes de notificaciones de Android para que los agentes fijados floten sobre otras apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Ajustes de burbujas';
+
+  @override
+  String get ng_bubbles_hide => 'Ocultar burbujas';
+
+  @override
+  String get ng_bubbles_working => 'Trabajando…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Abrir en Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Contraer';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Empieza un chat rápido con $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Mensaje para $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Enviar';
+
+  @override
+  String get ng_bubbles_pin => 'Fijar como burbuja';
+
+  @override
+  String get ng_bubbles_unpin => 'Quitar burbuja';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Puedes fijar hasta $max burbujas de agentes.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name fijado en las burbujas de agentes';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name quitado de las burbujas de agentes';
+  }
+
+  @override
+  String get ng_bubbles_not_connected =>
+      'Sin conexión con un gateway de Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'El turno falló';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -16220,6 +16307,38 @@ class AppLocalizationsEs extends AppLocalizations {
       'Patinar, un juego de monopatín de un solo botón, está en Más.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Los avatares de los agentes muestran ahora qué hace cada uno: brillo verde mientras trabaja, amarillo mientras te espera y rojo si su último turno falló. El chat de un agente muestra arriba su avatar, nombre y estado.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Elige el modelo de un agente en la rueda de modelos y su avatar de dios al crearlo o editarlo.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Burbujas de agentes: actívalas en Ajustes y los agentes fijados se quedan en pantalla como burbujas de chat mientras Ares está minimizado. Toca una para un chat rápido sobre lo que estés haciendo.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Modelos locales: cancela una descarga, un segundo toque avisa de que el modelo ya se está descargando, Gemma 4 E2B ya usa herramientas, el contador de velocidad funciona y Hermes se actualiza en el sitio con solo unos segundos de reinicio.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Las tarjetas de los tableros GenUI de Hermes aparecen en el chat, y las respuestas pueden tener secciones plegables.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Un nuevo ajuste del chat desactiva el resaltado de los chats con respuestas sin leer. Las peticiones que te esperan y los chats en curso siguen marcados.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'En los teléfonos, Intro vuelve a añadir una línea nueva; envía con el botón de enviar.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate se acelera a medida que avanzas, con huecos más variados, y todos los saltos se pueden superar.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 
@@ -16518,6 +16637,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ng_local_cancel_download => 'Cancelar';
+
+  @override
+  String get ng_local_already_downloading =>
+      'Este modelo ya se está descargando';
+
+  @override
+  String get ng_agent_status_working => 'Trabajando';
+
+  @override
+  String get ng_agent_status_waiting => 'Esperándote';
+
+  @override
+  String get ng_agent_status_error => 'El último turno falló';
 
   @override
   String get ng_local_retry_download => 'Reintentar descarga';
@@ -17263,6 +17395,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ng_desktop_local_update => 'Actualizar';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version está listo. Reinicia para terminar la actualización; tarda unos segundos.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Reiniciar para actualizar';
+
+  @override
   String get ng_desktop_local_install_failed => 'Error de instalación';
 
   @override
@@ -17454,5 +17594,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '$model importado';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aparecerán $count modelos más',
+      one: 'Aparecerá 1 modelo más',
+    );
+    return '$_temp0 cuando estén instalados el Hermes más reciente y su motor de modelos.';
   }
 }

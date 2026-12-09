@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/bubbles/agent_bubbles_protocol.dart' show agentBubblesMarker;
+import 'core/bubbles/agent_bubbles_window.dart';
 import 'core/desktop/desktop_integration.dart';
 import 'core/desktop/desktop_os.dart';
 import 'core/desktop/quick_entry.dart' show quickEntryMarker;
@@ -73,6 +75,10 @@ void main([List<String> args = const []]) {
   }
   if (args.contains(quickEntryMarker)) {
     runQuickEntryChild(args);
+    return;
+  }
+  if (args.contains(agentBubblesMarker)) {
+    runAgentBubblesChild(args);
     return;
   }
   // Remove any private key left behind by a cancelled connection import.

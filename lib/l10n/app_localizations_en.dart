@@ -5485,6 +5485,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => 'Highlight chats with replies';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.';
+
+  @override
+  String get ng_bubbles_title => 'Agent bubbles';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Show floating bubbles for pinned agents when Ares is minimised. Tap a bubble to open a quick chat over other apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'No agents pinned yet. Pin agents from the Agents menu to show them as bubbles.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Pinned bubbles ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'Android Bubbles are allowed for Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Allow Bubbles in Android notification settings so pinned agents can float over other apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Bubble settings';
+
+  @override
+  String get ng_bubbles_hide => 'Hide bubbles';
+
+  @override
+  String get ng_bubbles_working => 'Working…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Open in Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Collapse';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Start a quick chat with $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Message $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Send';
+
+  @override
+  String get ng_bubbles_pin => 'Pin as bubble';
+
+  @override
+  String get ng_bubbles_unpin => 'Unpin bubble';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'You can pin up to $max agent bubbles.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name pinned to agent bubbles';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name unpinned from agent bubbles';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Not connected to a Hermes gateway.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'The turn failed';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -15986,6 +16072,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'Skate, a one-button skateboard game, is under More.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Agent avatars now show what each agent is doing: a green glow while it works, yellow while it waits for you, and red when its last turn failed. An agent\'s chat shows its avatar, name and status at the top.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Pick an agent\'s model on the model wheel, and choose its god avatar when you create or edit it.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Agent bubbles: turn them on in Settings and pinned agents stay on screen as chat bubbles while Ares is minimised. Tap one for a quick chat over whatever you are doing.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Local models: cancel a download, a second tap says the model is already downloading, Gemma 4 E2B now uses tools, the speed counter works, and Hermes updates in place with only a few seconds\' restart.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Cards from Hermes\'s GenUI boards show in the chat, and replies can have collapsible sections.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'A new chat setting turns off the highlight on chats with unread replies. Requests for your input and running chats stay marked.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'On phones, Return adds a new line again; send with the send button.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate gets faster as you go, with more varied gaps, and every jump can still be cleared.';
+
+  @override
   String get whats_new_512_slider =>
       'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
 
@@ -16283,6 +16401,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ng_local_cancel_download => 'Cancel';
+
+  @override
+  String get ng_local_already_downloading =>
+      'This model is already downloading';
+
+  @override
+  String get ng_agent_status_working => 'Working';
+
+  @override
+  String get ng_agent_status_waiting => 'Waiting for you';
+
+  @override
+  String get ng_agent_status_error => 'Last turn failed';
 
   @override
   String get ng_local_retry_download => 'Retry download';
@@ -17014,6 +17145,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_desktop_local_update => 'Update';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version is ready. Restart to finish updating; it takes a few seconds.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Restart to update';
+
+  @override
   String get ng_desktop_local_install_failed => 'Installation failed';
 
   @override
@@ -17202,5 +17341,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return 'Imported $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more models appear',
+      one: '1 more model appears',
+    );
+    return '$_temp0 once the latest Hermes and its model engine are installed.';
   }
 }

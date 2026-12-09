@@ -5260,6 +5260,89 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => '突出显示有回复的聊天';
+
+  @override
+  String get ng_highlight_replies_hint => '突出显示未读回复和更新。输入或批准请求以及运行指示始终可见。';
+
+  @override
+  String get ng_bubbles_title => '智能体气泡';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares 最小化时，以悬浮气泡显示已固定的智能体。点按气泡即可在其他应用上方打开快速聊天。';
+
+  @override
+  String get ng_bubbles_none_pinned => '还没有固定任何智能体。在智能体菜单中固定后即可显示为气泡。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '已固定的气泡（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => '已允许 Ares 使用 Android 气泡。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '请在 Android 通知设置中允许气泡，让已固定的智能体悬浮在其他应用上方。';
+
+  @override
+  String get ng_bubbles_android_settings => '气泡设置';
+
+  @override
+  String get ng_bubbles_hide => '隐藏气泡';
+
+  @override
+  String get ng_bubbles_working => '工作中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => '在 Ares 中打开';
+
+  @override
+  String get ng_bubbles_collapse => '收起';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '与 $name 开始快速聊天';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '发消息给 $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => '发送';
+
+  @override
+  String get ng_bubbles_pin => '固定为气泡';
+
+  @override
+  String get ng_bubbles_unpin => '取消固定气泡';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '最多可以固定 $max 个智能体气泡。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '已将 $name 固定为智能体气泡';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '已将 $name 从智能体气泡中移除';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => '未连接到 Hermes 网关。';
+
+  @override
+  String get ng_bubbles_turn_failed => '这一轮失败了';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -15238,6 +15321,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
 
   @override
+  String get whats_new_521_agents_status =>
+      '智能体头像现在会显示每个智能体的状态：工作时发绿光，等待你处理时发黄光，上一轮失败时发红光。智能体的聊天顶部会显示其头像、名称和状态。';
+
+  @override
+  String get whats_new_521_agents_setup => '在模型转盘上为智能体选择模型，并在创建或编辑时选择它的神祇头像。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '智能体气泡：在设置中开启后，Ares 最小化时已固定的智能体会以聊天气泡留在屏幕上。点按一个即可在当前内容上方快速聊天。';
+
+  @override
+  String get whats_new_521_local_models =>
+      '本地模型：可以取消下载，再次点按会提示模型已在下载，Gemma 4 E2B 现在会使用工具，速度计数器可以正常工作，Hermes 原地更新，只需几秒钟重启。';
+
+  @override
+  String get whats_new_521_genui => 'Hermes GenUI 看板的卡片会显示在聊天中，回复也可以包含可折叠的段落。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新的聊天设置可以关闭有未读回复的聊天的高亮。需要你处理的请求和正在运行的聊天仍会标记。';
+
+  @override
+  String get whats_new_521_return_key => '在手机上，Return 键重新用于换行；请用发送按钮发送。';
+
+  @override
+  String get whats_new_521_skate => 'Skate 会越玩越快，间隔更加多变，但每一次跳跃都能过去。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -15514,6 +15625,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_already_downloading => '此模型已在下载中';
+
+  @override
+  String get ng_agent_status_working => '工作中';
+
+  @override
+  String get ng_agent_status_waiting => '等待你处理';
+
+  @override
+  String get ng_agent_status_error => '上一轮失败';
 
   @override
   String get ng_local_retry_download => '重试下载';
@@ -16193,6 +16316,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_desktop_local_update => '更新';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 已就绪。重新启动即可完成更新，只需几秒钟。';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '重新启动以更新';
+
+  @override
   String get ng_desktop_local_install_failed => '安装失败';
 
   @override
@@ -16376,6 +16507,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '已导入 $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '安装最新版 Hermes 及其模型引擎后，将再显示 $count 个模型。',
+    );
+    return '$_temp0';
   }
 }
 
@@ -21633,6 +21774,89 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_highlight_replies => '突出显示有回复的聊天';
+
+  @override
+  String get ng_highlight_replies_hint => '突出显示未读回复和更新。输入或批准请求以及运行指示始终可见。';
+
+  @override
+  String get ng_bubbles_title => '智能体气泡';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares 最小化时，以悬浮气泡显示已固定的智能体。点按气泡即可在其他应用上方打开快速聊天。';
+
+  @override
+  String get ng_bubbles_none_pinned => '还没有固定任何智能体。在智能体菜单中固定后即可显示为气泡。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '已固定的气泡（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => '已允许 Ares 使用 Android 气泡。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '请在 Android 通知设置中允许气泡，让已固定的智能体悬浮在其他应用上方。';
+
+  @override
+  String get ng_bubbles_android_settings => '气泡设置';
+
+  @override
+  String get ng_bubbles_hide => '隐藏气泡';
+
+  @override
+  String get ng_bubbles_working => '工作中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => '在 Ares 中打开';
+
+  @override
+  String get ng_bubbles_collapse => '收起';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '与 $name 开始快速聊天';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '发消息给 $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => '发送';
+
+  @override
+  String get ng_bubbles_pin => '固定为气泡';
+
+  @override
+  String get ng_bubbles_unpin => '取消固定气泡';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '最多可以固定 $max 个智能体气泡。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '已将 $name 固定为智能体气泡';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '已将 $name 从智能体气泡中移除';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => '未连接到 Hermes 网关。';
+
+  @override
+  String get ng_bubbles_turn_failed => '这一轮失败了';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';
@@ -31613,6 +31837,34 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
 
   @override
+  String get whats_new_521_agents_status =>
+      '智能体头像现在会显示每个智能体的状态：工作时发绿光，等待你处理时发黄光，上一轮失败时发红光。智能体的聊天顶部会显示其头像、名称和状态。';
+
+  @override
+  String get whats_new_521_agents_setup => '在模型转盘上为智能体选择模型，并在创建或编辑时选择它的神祇头像。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '智能体气泡：在设置中开启后，Ares 最小化时已固定的智能体会以聊天气泡留在屏幕上。点按一个即可在当前内容上方快速聊天。';
+
+  @override
+  String get whats_new_521_local_models =>
+      '本地模型：可以取消下载，再次点按会提示模型已在下载，Gemma 4 E2B 现在会使用工具，速度计数器可以正常工作，Hermes 原地更新，只需几秒钟重启。';
+
+  @override
+  String get whats_new_521_genui => 'Hermes GenUI 看板的卡片会显示在聊天中，回复也可以包含可折叠的段落。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新的聊天设置可以关闭有未读回复的聊天的高亮。需要你处理的请求和正在运行的聊天仍会标记。';
+
+  @override
+  String get whats_new_521_return_key => '在手机上，Return 键重新用于换行；请用发送按钮发送。';
+
+  @override
+  String get whats_new_521_skate => 'Skate 会越玩越快，间隔更加多变，但每一次跳跃都能过去。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31889,6 +32141,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_already_downloading => '此模型已在下载中';
+
+  @override
+  String get ng_agent_status_working => '工作中';
+
+  @override
+  String get ng_agent_status_waiting => '等待你处理';
+
+  @override
+  String get ng_agent_status_error => '上一轮失败';
 
   @override
   String get ng_local_retry_download => '重试下载';
@@ -32568,6 +32832,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_desktop_local_update => '更新';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 已就绪。重新启动即可完成更新，只需几秒钟。';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '重新启动以更新';
+
+  @override
   String get ng_desktop_local_install_failed => '安装失败';
 
   @override
@@ -32751,6 +33023,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '已导入 $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '安装最新版 Hermes 及其模型引擎后，将再显示 $count 个模型。',
+    );
+    return '$_temp0';
   }
 }
 
@@ -38008,6 +38290,89 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_highlight_replies => '醒目顯示有回覆的聊天';
+
+  @override
+  String get ng_highlight_replies_hint => '醒目顯示未讀回覆與更新。輸入或核准要求以及執行中指示會一直顯示。';
+
+  @override
+  String get ng_bubbles_title => '智慧體氣泡';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares 最小化時，以懸浮氣泡顯示已固定的智慧體。點按氣泡即可在其他 App 上方開啟快速聊天。';
+
+  @override
+  String get ng_bubbles_none_pinned => '尚未固定任何智慧體。在智慧體選單中固定後即可顯示為氣泡。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '已固定的氣泡（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => '已允許 Ares 使用 Android 氣泡。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '請在 Android 通知設定中允許氣泡，讓已固定的智慧體懸浮在其他 App 上方。';
+
+  @override
+  String get ng_bubbles_android_settings => '氣泡設定';
+
+  @override
+  String get ng_bubbles_hide => '隱藏氣泡';
+
+  @override
+  String get ng_bubbles_working => '工作中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => '在 Ares 中開啟';
+
+  @override
+  String get ng_bubbles_collapse => '收合';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '與 $name 開始快速聊天';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '傳訊息給 $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => '傳送';
+
+  @override
+  String get ng_bubbles_pin => '固定為氣泡';
+
+  @override
+  String get ng_bubbles_unpin => '取消固定氣泡';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '最多可以固定 $max 個智慧體氣泡。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '已將 $name 固定為智慧體氣泡';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '已將 $name 從智慧體氣泡中移除';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => '未連線到 Hermes 閘道。';
+
+  @override
+  String get ng_bubbles_turn_failed => '這一輪失敗了';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';
@@ -47996,6 +48361,34 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get whats_new_520_skate => '單鍵滑板小遊戲「滑板」現在位於「更多」中。';
 
   @override
+  String get whats_new_521_agents_status =>
+      '智慧體頭像現在會顯示每個智慧體的狀態：工作時發綠光，等待你處理時發黃光，上一輪失敗時發紅光。智慧體的聊天頂部會顯示其頭像、名稱和狀態。';
+
+  @override
+  String get whats_new_521_agents_setup => '在模型轉盤上為智慧體選擇模型，並在建立或編輯時選擇它的神祇頭像。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '智慧體氣泡：在設定中開啟後，Ares 最小化時已固定的智慧體會以聊天氣泡留在畫面上。點按一個即可在目前內容上方快速聊天。';
+
+  @override
+  String get whats_new_521_local_models =>
+      '本機模型：可以取消下載，再次點按會提示模型已在下載，Gemma 4 E2B 現在會使用工具，速度計數器可以正常運作，Hermes 原地更新，只需幾秒鐘重新啟動。';
+
+  @override
+  String get whats_new_521_genui => 'Hermes GenUI 看板的卡片會顯示在聊天中，回覆也可以包含可摺疊的段落。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新的聊天設定可以關閉有未讀回覆之聊天的醒目標示。需要你處理的請求和正在執行的聊天仍會標示。';
+
+  @override
+  String get whats_new_521_return_key => '在手機上，Return 鍵重新用於換行；請用傳送按鈕傳送。';
+
+  @override
+  String get whats_new_521_skate => 'Skate 會越玩越快，間隔更加多變，但每一次跳躍都能過去。';
+
+  @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';
 
   @override
@@ -48272,6 +48665,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_cancel_download => '取消';
+
+  @override
+  String get ng_local_already_downloading => '此模型已在下載中';
+
+  @override
+  String get ng_agent_status_working => '工作中';
+
+  @override
+  String get ng_agent_status_waiting => '等待你處理';
+
+  @override
+  String get ng_agent_status_error => '上一輪失敗';
 
   @override
   String get ng_local_retry_download => '重試下載';
@@ -48951,6 +49356,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ng_desktop_local_update => '更新';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 已就緒。重新啟動即可完成更新，只需幾秒鐘。';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '重新啟動以更新';
+
+  @override
   String get ng_desktop_local_install_failed => '安裝失敗';
 
   @override
@@ -49134,5 +49547,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '已匯入 $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '安裝最新版 Hermes 及其模型引擎後，將再顯示 $count 個模型。',
+    );
+    return '$_temp0';
   }
 }

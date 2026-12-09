@@ -296,6 +296,10 @@ rows and offers Retry rather than claiming the archive is empty.
   tool cards show a time for each call, and a collapsed card shows the latest
   known activity. Live events use the phone's observation time; persisted
   results use the server's recorded time. Unknown times are not guessed.
+- **Settings → Chat → Highlight chats with replies** is on by default. Turn it
+  off to hide green unread-reply and blue update highlights (and their attention
+  badges) when, for example, you read replies on another client. Input/approval
+  highlights and running indicators remain visible; unread tracking is unchanged.
 - Tap a delegated task to inspect its recorded messages, tool arguments/results
   and exposed reasoning in a read-only sheet or dialog above the parent chat.
   Missing durable references show an unavailable explanation; omitted compression
@@ -389,6 +393,22 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.2.1
+
+- **Agents show what they are doing.** Avatars glow green and move while an
+  agent works, yellow while it waits for you and red after a failed turn; an
+  agent's chat shows its avatar, name and status at the top.
+- **Agent Bubbles** on Android, macOS, Windows and Linux: pinned agents float
+  as chat bubbles while Ares is minimised, with a quick-chat window.
+- **Local models.** Cancel downloads, Gemma 4 E2B uses tools, the speed
+  counter works, and Local Hermes updates in place with a restart of a few
+  seconds.
+- **Chat.** Hermes GenUI boards and collapsible sections in replies, a
+  setting for unread-reply highlights, and Return inserts a new line on phones
+  again.
+
+See [5.2.1 release notes](docs/releases/5.2.1.md).
+
 ## What's new in v5.2.0
 
 - **Agents.** A new Agents entry in the sidebar lists rooms and agents; a tap
@@ -416,18 +436,6 @@ See [5.2.0 release notes](docs/releases/5.2.0.md).
 - **Every platform.** Android and iOS also get the 5.1.1 link fixes below.
 
 See [5.1.2 release notes](docs/releases/5.1.2.md).
-
-## What's new in v5.1.1
-
-- **Links in replies.** A link to a file Hermes wrote (`sandbox:/path`) now
-  opens inside Ares. Before, Windows asked you to "get an app to open this
-  'sandbox' link" and macOS and Linux did nothing.
-- **Email and phone links** (`mailto:`, `tel:`) open in your mail and phone
-  apps. Links with any other scheme do nothing.
-- 5.1.1 was a desktop release (macOS, Windows, Linux). Android and iOS get
-  these fixes in 5.1.2.
-
-See [5.1.1 release notes](docs/releases/5.1.1.md).
 
 ## Features
 
@@ -728,7 +736,14 @@ Android app (Flutter)
 - **Verbose mode** — Toggle in the app settings. Off shows the conversation only;
   on exposes retained reasoning, tools, tasks and message metadata in collapsed
   sections. The bottom status bar shows current work in both modes.
-- **Markdown rendering** — Assistant messages render markdown (code blocks, tables, lists, links).
+- **Markdown rendering** — Assistant messages render markdown (code blocks,
+  tables, lists, links and simple `<details>` sections).
+- **Hermes GenUI boards** — When the `hermes-genui` plugin and its dashboard
+  API are available on the chat's gateway, supported board blocks render in
+  the reply. Message buttons continue an idle chat. Unsupported blocks are
+  identified and can be read using the plugin's plain-text fallback when
+  available; interactive charts, forms and persistent checklist state are
+  not yet supported.
 - **Message times:** local-clock footers follow your device locale and 12/24-hour setting. A tooltip shows the full date and server-recorded versus device-observed provenance. Missing server times are not guessed. Conversation lists retain relative ages.
 
 ### Inspect a delegated task
