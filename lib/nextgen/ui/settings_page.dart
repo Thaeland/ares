@@ -310,6 +310,27 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               ),
             ),
             SettingsItem(
+              id: 'ng.chat.highlightReplies',
+              category: SettingsCategory.chat,
+              title: (l) => l.ng_highlight_replies,
+              summary: (l) => l.ng_highlight_replies_hint,
+              builder: (_) => Card(
+                child: SwitchListTile(
+                  key: const ValueKey('ng-highlight-replies'),
+                  title: Text(ngL.ng_highlight_replies),
+                  subtitle: Text(ngL.ng_highlight_replies_hint),
+                  value: NextGenPreferences.highlightReplies(scope.prefs),
+                  onChanged: (value) async {
+                    await scope.prefs.setBool(
+                      NextGenPreferences.highlightRepliesKey,
+                      value,
+                    );
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+            ),
+            SettingsItem(
               id: 'ng.chat.reopen',
               category: SettingsCategory.chat,
               title: (l) => l.settings_reopen_chat,

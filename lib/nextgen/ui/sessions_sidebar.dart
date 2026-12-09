@@ -23,6 +23,7 @@ import '../../core/widgets/new_chat_sheet.dart' show ProjectPickerSheet;
 import '../../core/widgets/server_profile_sheet.dart';
 import '../../core/widgets/session_organisation.dart';
 import '../data/seen_chats.dart';
+import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'nextgen_scope.dart';
 import 'widgets.dart';
@@ -178,7 +179,9 @@ class NgSessionsModel extends ChangeNotifier {
     if ((needsYou ?? scope.gateway.needsYou).contains(s.id)) {
       return NgChatAttention.waiting;
     }
-    if (!isUnread(s)) return NgChatAttention.none;
+    if (!NextGenPreferences.highlightReplies(scope.prefs) || !isUnread(s)) {
+      return NgChatAttention.none;
+    }
     return s.isActive ? NgChatAttention.updates : NgChatAttention.finished;
   }
 

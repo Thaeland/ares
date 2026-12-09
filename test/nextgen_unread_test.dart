@@ -12,6 +12,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:hermes_android/nextgen/ui/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Session _row(
@@ -97,6 +98,157 @@ NgSessionsModel _model(
 );
 
 void main() {
+  test('reply highlights default on and follow the preference', () async {
+    SharedPreferences.setMockInitialValues({
+      'nextgen.seen_chats.c1': '{"since": 1000}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final model = _model(gateway, prefs, gateway.connection);
+    addTearDown(model.dispose);
+    final finished = _row('finished', 2000);
+    final running = _row('running', 2000, active: true);
+    model.sessions = [finished, running];
+
+    expect(NextGenPreferences.highlightReplies(prefs), isTrue);
+    expect(model.attentionOf(finished), NgChatAttention.finished);
+    expect(model.attentionOf(running), NgChatAttention.updates);
+    expect(model.unreadCount, 2);
+
+    await prefs.setBool(NextGenPreferences.highlightRepliesKey, false);
+    expect(model.attentionOf(finished), NgChatAttention.none);
+    expect(model.attentionOf(running), NgChatAttention.none);
+    expect(model.unreadCount, 0);
+    expect(model.topAttention, NgChatAttention.none);
+    expect(model.isUnread(finished), isTrue);
+    expect(
+      model.attentionOf(finished, needsYou: {'finished'}),
+      NgChatAttention.waiting,
+    );
+
+    await prefs.setBool(NextGenPreferences.highlightRepliesKey, true);
+    expect(model.attentionOf(finished), NgChatAttention.finished);
+    expect(model.attentionOf(running), NgChatAttention.updates);
+    expect(model.unreadCount, 2);
+  });
+
+  testWidgets('disabled reply highlights keep waiting and running indicators', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      NextGenPreferences.highlightRepliesKey: false,
+      'nextgen.seen_chats.c1': '{"since": 1000}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final model = _model(gateway, prefs, gateway.connection)
+      ..sessions = [
+        _row('finished', 2000),
+        _row('running', 2000, active: true),
+        _row('waiting', 2000),
+      ];
+    addTearDown(model.dispose);
+    gateway.openRequests['approval'] = NgServerRequest(
+      GatewayServerRequest.forTesting(
+        id: 'approval',
+        method: 'approval',
+        params: {'session_id': 'waiting'},
+        respond: (_) => fail('must not answer for the user'),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgScope(
+          connManager: model.scope.connManager,
+          gateway: gateway,
+          connections: [gateway.connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: Scaffold(
+            body: NgSessionsSidebar(
+              model: model,
+              currentSessionId: null,
+              onOpen: (_) {},
+              onNewChat: () {},
+              onDestination: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('ng-session-finished')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ng-session-running')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('ng-session-waiting-waiting')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('ng-session-running')),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.pan_tool_alt), findsOneWidget);
+    expect(model.unreadCount, 1);
+    expect(model.topAttention, NgChatAttention.waiting);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Chat reply-highlight setting defaults on and persists off', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final conn = _conn();
+    final gateway = NextGenGateway(conn);
+    addTearDown(gateway.dispose);
+
+    Widget app() => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [conn],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: const NgSettingsPage(initialTarget: 'ng.chat.highlightReplies'),
+      ),
+    );
+    final toggle = find.byKey(const ValueKey('ng-highlight-replies'));
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Highlight chats with replies'), findsWidgets);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(prefs.getBool(NextGenPreferences.highlightRepliesKey), isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   group('seen chats', () {
     test('activity after the last look here is unread', () {
       final seen = NgSeenChats(since: 2000, chats: {'a': 3000});
