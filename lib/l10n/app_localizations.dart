@@ -26272,6 +26272,54 @@ abstract class AppLocalizations {
   /// **'Skate, a one-button skateboard game, is under More.'**
   String get whats_new_520_skate;
 
+  /// No description provided for @whats_new_521_agents_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent avatars now show what each agent is doing: a green glow while it works, yellow while it waits for you, and red when its last turn failed. An agent\'s chat shows its avatar, name and status at the top.'**
+  String get whats_new_521_agents_status;
+
+  /// No description provided for @whats_new_521_agents_setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an agent\'s model on the model wheel, and choose its god avatar when you create or edit it.'**
+  String get whats_new_521_agents_setup;
+
+  /// No description provided for @whats_new_521_bubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent bubbles: turn them on in Settings and pinned agents stay on screen as chat bubbles while Ares is minimised. Tap one for a quick chat over whatever you are doing.'**
+  String get whats_new_521_bubbles;
+
+  /// No description provided for @whats_new_521_local_models.
+  ///
+  /// In en, this message translates to:
+  /// **'Local models: cancel a download, a second tap says the model is already downloading, Gemma 4 E2B now uses tools, the speed counter works, and Hermes updates in place with only a few seconds\' restart.'**
+  String get whats_new_521_local_models;
+
+  /// No description provided for @whats_new_521_genui.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards from Hermes\'s GenUI boards show in the chat, and replies can have collapsible sections.'**
+  String get whats_new_521_genui;
+
+  /// No description provided for @whats_new_521_highlights.
+  ///
+  /// In en, this message translates to:
+  /// **'A new chat setting turns off the highlight on chats with unread replies. Requests for your input and running chats stay marked.'**
+  String get whats_new_521_highlights;
+
+  /// No description provided for @whats_new_521_return_key.
+  ///
+  /// In en, this message translates to:
+  /// **'On phones, Return adds a new line again; send with the send button.'**
+  String get whats_new_521_return_key;
+
+  /// No description provided for @whats_new_521_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate gets faster as you go, with more varied gaps, and every jump can still be cleared.'**
+  String get whats_new_521_skate;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:

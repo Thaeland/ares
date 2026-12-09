@@ -16353,6 +16353,38 @@ class AppLocalizationsFr extends AppLocalizations {
       'Skate, un jeu de skateboard à un seul bouton, se trouve dans Plus.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Les avatars des agents montrent maintenant ce que fait chacun : lueur verte pendant qu\'il travaille, jaune quand il vous attend, rouge si son dernier tour a échoué. Le chat d\'un agent affiche en haut son avatar, son nom et son état.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Choisissez le modèle d\'un agent sur la roue des modèles et son avatar de dieu en le créant ou en le modifiant.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Bulles d\'agents : activez-les dans les Réglages et les agents épinglés restent à l\'écran en bulles de chat quand Ares est réduit. Touchez-en une pour un chat rapide par-dessus ce que vous faites.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Modèles locaux : annulez un téléchargement, un second appui indique que le modèle se télécharge déjà, Gemma 4 E2B utilise maintenant les outils, le compteur de vitesse fonctionne et Hermes se met à jour sur place avec un redémarrage de quelques secondes.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Les cartes des tableaux GenUI de Hermes s\'affichent dans le chat, et les réponses peuvent avoir des sections repliables.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Un nouveau réglage du chat désactive la mise en évidence des chats avec des réponses non lues. Les demandes qui vous attendent et les chats en cours restent signalés.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'Sur téléphone, Entrée ajoute de nouveau une ligne ; envoyez avec le bouton d\'envoi.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate accélère au fil de la partie, avec des écarts plus variés, et chaque saut reste faisable.';
+
+  @override
   String get whats_new_512_slider =>
       'Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.';
 

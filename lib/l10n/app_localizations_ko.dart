@@ -15635,6 +15635,38 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_520_skate => '버튼 하나로 즐기는 스케이트보드 게임 \'스케이트\'가 더보기에 있습니다.';
 
   @override
+  String get whats_new_521_agents_status =>
+      '에이전트 아바타가 이제 각 에이전트의 상태를 보여 줍니다. 작업 중이면 초록색, 사용자를 기다리면 노란색, 마지막 턴이 실패하면 빨간색으로 빛납니다. 에이전트 채팅 상단에는 아바타, 이름, 상태가 표시됩니다.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      '에이전트의 모델은 모델 휠에서 고르고, 만들거나 편집할 때 신 아바타를 고를 수 있습니다.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '에이전트 버블: 설정에서 켜면 Ares를 최소화한 동안에도 고정한 에이전트가 채팅 버블로 화면에 남습니다. 탭하면 지금 하던 작업 위에서 간단히 채팅할 수 있습니다.';
+
+  @override
+  String get whats_new_521_local_models =>
+      '로컬 모델: 다운로드를 취소할 수 있고, 한 번 더 탭하면 이미 다운로드 중이라고 알려 줍니다. Gemma 4 E2B가 이제 도구를 사용하고, 속도 카운터가 작동하며, Hermes는 몇 초의 재시작만으로 제자리에서 업데이트됩니다.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Hermes GenUI 보드의 카드가 채팅에 표시되고, 답장에 접을 수 있는 섹션을 넣을 수 있습니다.';
+
+  @override
+  String get whats_new_521_highlights =>
+      '새 채팅 설정으로 읽지 않은 답장이 있는 채팅의 강조 표시를 끌 수 있습니다. 사용자 입력 요청과 실행 중인 채팅은 계속 표시됩니다.';
+
+  @override
+  String get whats_new_521_return_key =>
+      '휴대전화에서 Return 키가 다시 줄을 바꿉니다. 보내기 버튼으로 보내세요.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate는 진행할수록 빨라지고 간격도 다양해지지만, 모든 점프는 여전히 넘을 수 있습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 

@@ -16288,6 +16288,38 @@ class AppLocalizationsDe extends AppLocalizations {
       'Skaten, ein Skateboard-Spiel mit einer Taste, findest du unter Mehr.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Agenten-Avatare zeigen jetzt, was jeder Agent tut: grünes Leuchten, während er arbeitet, gelb, während er auf dich wartet, und rot, wenn sein letzter Durchlauf fehlgeschlagen ist. Der Chat eines Agenten zeigt oben Avatar, Name und Status.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Wähle das Modell eines Agenten am Modellrad und seinen Götter-Avatar, wenn du ihn erstellst oder bearbeitest.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Agenten-Bubbles: Schalte sie in den Einstellungen ein, dann bleiben angeheftete Agenten als Chat-Bubbles auf dem Bildschirm, während Ares minimiert ist. Tippe auf eine für einen kurzen Chat über dem, was du gerade tust.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Lokale Modelle: Downloads lassen sich abbrechen, ein zweites Tippen meldet, dass das Modell schon lädt, Gemma 4 E2B nutzt jetzt Tools, der Geschwindigkeitszähler funktioniert, und Hermes aktualisiert sich vor Ort mit nur wenigen Sekunden Neustart.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Karten aus Hermes\' GenUI-Boards erscheinen im Chat, und Antworten können aufklappbare Abschnitte haben.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Eine neue Chat-Einstellung schaltet die Hervorhebung von Chats mit ungelesenen Antworten ab. Anfragen an dich und laufende Chats bleiben markiert.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'Auf Smartphones fügt die Eingabetaste wieder eine neue Zeile ein; gesendet wird mit der Senden-Taste.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate wird mit der Zeit schneller, mit abwechslungsreicheren Lücken, und jeder Sprung bleibt schaffbar.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 

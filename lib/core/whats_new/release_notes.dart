@@ -24,6 +24,14 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
+String _agentsStatus521(AppLocalizations l) => l.whats_new_521_agents_status;
+String _agentsSetup521(AppLocalizations l) => l.whats_new_521_agents_setup;
+String _bubbles521(AppLocalizations l) => l.whats_new_521_bubbles;
+String _localModels521(AppLocalizations l) => l.whats_new_521_local_models;
+String _genui521(AppLocalizations l) => l.whats_new_521_genui;
+String _highlights521(AppLocalizations l) => l.whats_new_521_highlights;
+String _returnKey521(AppLocalizations l) => l.whats_new_521_return_key;
+String _skate521(AppLocalizations l) => l.whats_new_521_skate;
 String _picker520(AppLocalizations l) => l.whats_new_520_picker;
 String _widgets520(AppLocalizations l) => l.whats_new_520_widgets;
 String _widgetsBrowser520(AppLocalizations l) =>
@@ -60,6 +68,30 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.2.1', [
+    ReleaseNoteItem(_agentsStatus521),
+    ReleaseNoteItem(_agentsSetup521),
+    ReleaseNoteItem(
+      _bubbles521,
+      platforms: {
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      },
+    ),
+    ReleaseNoteItem(
+      _localModels521,
+      platforms: {TargetPlatform.windows, TargetPlatform.linux},
+    ),
+    ReleaseNoteItem(_genui521),
+    ReleaseNoteItem(_highlights521),
+    ReleaseNoteItem(
+      _returnKey521,
+      platforms: {TargetPlatform.android, TargetPlatform.iOS},
+    ),
+    ReleaseNoteItem(_skate521),
+  ]),
   ReleaseNote('5.2.0', [
     ReleaseNoteItem(_agents520),
     ReleaseNoteItem(_picker520),

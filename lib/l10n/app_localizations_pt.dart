@@ -16306,6 +16306,38 @@ class AppLocalizationsPt extends AppLocalizations {
       'Skate, um jogo de skate de um só botão, está em Mais.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Os avatares dos agentes mostram agora o que cada um está a fazer: brilho verde enquanto trabalha, amarelo enquanto espera por si e vermelho quando a última vez falhou. O chat de um agente mostra no topo o avatar, o nome e o estado.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Escolha o modelo de um agente na roda de modelos e o avatar de deus ao criá-lo ou editá-lo.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Bolhas de agentes: ative-as nas Definições e os agentes afixados ficam no ecrã como bolhas de chat enquanto o Ares está minimizado. Toque numa para um chat rápido por cima do que estiver a fazer.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Modelos locais: cancele uma transferência, um segundo toque avisa que o modelo já está a ser transferido, o Gemma 4 E2B já usa ferramentas, o contador de velocidade funciona e o Hermes atualiza-se no local com um reinício de poucos segundos.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Os cartões dos painéis GenUI do Hermes aparecem no chat, e as respostas podem ter secções recolhíveis.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Uma nova definição do chat desliga o realce dos chats com respostas por ler. Os pedidos que esperam por si e os chats em curso continuam assinalados.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'Nos telemóveis, Enter volta a acrescentar uma linha; envie com o botão de enviar.';
+
+  @override
+  String get whats_new_521_skate =>
+      'O Skate fica mais rápido à medida que avança, com intervalos mais variados, e todos os saltos continuam possíveis.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -33848,6 +33880,38 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_520_skate =>
       'Skate, um jogo de skate de um botão só, está em Mais.';
+
+  @override
+  String get whats_new_521_agents_status =>
+      'Os avatares dos agentes agora mostram o que cada um está fazendo: brilho verde enquanto trabalha, amarelo enquanto espera por você e vermelho quando a última rodada falhou. O chat de um agente mostra no topo o avatar, o nome e o status.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Escolha o modelo de um agente na roda de modelos e o avatar de deus ao criá-lo ou editá-lo.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Bolhas de agentes: ative nas Configurações e os agentes fixados ficam na tela como bolhas de chat enquanto o Ares está minimizado. Toque em uma para um chat rápido sobre o que você estiver fazendo.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Modelos locais: cancele um download, um segundo toque avisa que o modelo já está baixando, o Gemma 4 E2B agora usa ferramentas, o contador de velocidade funciona e o Hermes se atualiza no lugar com um reinício de poucos segundos.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Os cards dos painéis GenUI do Hermes aparecem no chat, e as respostas podem ter seções recolhíveis.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Uma nova configuração do chat desativa o destaque de chats com respostas não lidas. Pedidos aguardando você e chats em andamento continuam marcados.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'Nos celulares, Enter volta a inserir uma nova linha; envie com o botão de enviar.';
+
+  @override
+  String get whats_new_521_skate =>
+      'O Skate fica mais rápido conforme você avança, com espaços mais variados, e todos os saltos continuam possíveis.';
 
   @override
   String get whats_new_512_slider =>

@@ -15627,6 +15627,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_520_skate => 'ワンボタンのスケートボードゲーム「スケート」が「その他」に加わりました。';
 
   @override
+  String get whats_new_521_agents_status =>
+      'エージェントのアバターが、それぞれの状態を表示するようになりました。作業中は緑、あなたの対応待ちは黄色、直前のターンが失敗したときは赤に光ります。エージェントのチャットでは、上部にアバター・名前・状態が表示されます。';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'エージェントのモデルはモデルホイールで選べます。作成・編集時に神のアバターも選べます。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'エージェントバブル：設定でオンにすると、Ares を最小化している間もピン留めしたエージェントがチャットバブルとして画面に残ります。タップすると、今の作業の上で簡単なチャットができます。';
+
+  @override
+  String get whats_new_521_local_models =>
+      'ローカルモデル：ダウンロードを取り消せるようになり、もう一度タップすると「すでにダウンロード中」と表示されます。Gemma 4 E2B がツールを使えるようになり、速度カウンターが動作し、Hermes は数秒の再起動だけでその場で更新されます。';
+
+  @override
+  String get whats_new_521_genui =>
+      'Hermes の GenUI ボードのカードがチャットに表示され、返信に折りたたみセクションを含められるようになりました。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新しいチャット設定で、未読の返信があるチャットの強調表示をオフにできます。あなたへの依頼や実行中のチャットは引き続き表示されます。';
+
+  @override
+  String get whats_new_521_return_key =>
+      'スマートフォンでは Return キーで再び改行できます。送信は送信ボタンで行います。';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate は進むほど速くなり、すき間もさまざまになりますが、どのジャンプも必ずクリアできます。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 

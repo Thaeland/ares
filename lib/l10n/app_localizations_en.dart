@@ -16072,6 +16072,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'Skate, a one-button skateboard game, is under More.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Agent avatars now show what each agent is doing: a green glow while it works, yellow while it waits for you, and red when its last turn failed. An agent\'s chat shows its avatar, name and status at the top.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Pick an agent\'s model on the model wheel, and choose its god avatar when you create or edit it.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Agent bubbles: turn them on in Settings and pinned agents stay on screen as chat bubbles while Ares is minimised. Tap one for a quick chat over whatever you are doing.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Local models: cancel a download, a second tap says the model is already downloading, Gemma 4 E2B now uses tools, the speed counter works, and Hermes updates in place with only a few seconds\' restart.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Cards from Hermes\'s GenUI boards show in the chat, and replies can have collapsible sections.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'A new chat setting turns off the highlight on chats with unread replies. Requests for your input and running chats stay marked.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'On phones, Return adds a new line again; send with the send button.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate gets faster as you go, with more varied gaps, and every jump can still be cleared.';
+
+  @override
   String get whats_new_512_slider =>
       'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
 

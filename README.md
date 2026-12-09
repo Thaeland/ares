@@ -393,6 +393,22 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.2.1
+
+- **Agents show what they are doing.** Avatars glow green and move while an
+  agent works, yellow while it waits for you and red after a failed turn; an
+  agent's chat shows its avatar, name and status at the top.
+- **Agent Bubbles** on Android, macOS, Windows and Linux: pinned agents float
+  as chat bubbles while Ares is minimised, with a quick-chat window.
+- **Local models.** Cancel downloads, Gemma 4 E2B uses tools, the speed
+  counter works, and Local Hermes updates in place with a restart of a few
+  seconds.
+- **Chat.** Hermes GenUI boards and collapsible sections in replies, a
+  setting for unread-reply highlights, and Return inserts a new line on phones
+  again.
+
+See [5.2.1 release notes](docs/releases/5.2.1.md).
+
 ## What's new in v5.2.0
 
 - **Agents.** A new Agents entry in the sidebar lists rooms and agents; a tap
@@ -420,18 +436,6 @@ See [5.2.0 release notes](docs/releases/5.2.0.md).
 - **Every platform.** Android and iOS also get the 5.1.1 link fixes below.
 
 See [5.1.2 release notes](docs/releases/5.1.2.md).
-
-## What's new in v5.1.1
-
-- **Links in replies.** A link to a file Hermes wrote (`sandbox:/path`) now
-  opens inside Ares. Before, Windows asked you to "get an app to open this
-  'sandbox' link" and macOS and Linux did nothing.
-- **Email and phone links** (`mailto:`, `tel:`) open in your mail and phone
-  apps. Links with any other scheme do nothing.
-- 5.1.1 was a desktop release (macOS, Windows, Linux). Android and iOS get
-  these fixes in 5.1.2.
-
-See [5.1.1 release notes](docs/releases/5.1.1.md).
 
 ## Features
 

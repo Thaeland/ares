@@ -16307,6 +16307,38 @@ class AppLocalizationsEs extends AppLocalizations {
       'Patinar, un juego de monopatín de un solo botón, está en Más.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Los avatares de los agentes muestran ahora qué hace cada uno: brillo verde mientras trabaja, amarillo mientras te espera y rojo si su último turno falló. El chat de un agente muestra arriba su avatar, nombre y estado.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Elige el modelo de un agente en la rueda de modelos y su avatar de dios al crearlo o editarlo.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Burbujas de agentes: actívalas en Ajustes y los agentes fijados se quedan en pantalla como burbujas de chat mientras Ares está minimizado. Toca una para un chat rápido sobre lo que estés haciendo.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Modelos locales: cancela una descarga, un segundo toque avisa de que el modelo ya se está descargando, Gemma 4 E2B ya usa herramientas, el contador de velocidad funciona y Hermes se actualiza en el sitio con solo unos segundos de reinicio.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Las tarjetas de los tableros GenUI de Hermes aparecen en el chat, y las respuestas pueden tener secciones plegables.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Un nuevo ajuste del chat desactiva el resaltado de los chats con respuestas sin leer. Las peticiones que te esperan y los chats en curso siguen marcados.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'En los teléfonos, Intro vuelve a añadir una línea nueva; envía con el botón de enviar.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate se acelera a medida que avanzas, con huecos más variados, y todos los saltos se pueden superar.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 

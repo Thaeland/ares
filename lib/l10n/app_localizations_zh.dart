@@ -15321,6 +15321,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
 
   @override
+  String get whats_new_521_agents_status =>
+      '智能体头像现在会显示每个智能体的状态：工作时发绿光，等待你处理时发黄光，上一轮失败时发红光。智能体的聊天顶部会显示其头像、名称和状态。';
+
+  @override
+  String get whats_new_521_agents_setup => '在模型转盘上为智能体选择模型，并在创建或编辑时选择它的神祇头像。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '智能体气泡：在设置中开启后，Ares 最小化时已固定的智能体会以聊天气泡留在屏幕上。点按一个即可在当前内容上方快速聊天。';
+
+  @override
+  String get whats_new_521_local_models =>
+      '本地模型：可以取消下载，再次点按会提示模型已在下载，Gemma 4 E2B 现在会使用工具，速度计数器可以正常工作，Hermes 原地更新，只需几秒钟重启。';
+
+  @override
+  String get whats_new_521_genui => 'Hermes GenUI 看板的卡片会显示在聊天中，回复也可以包含可折叠的段落。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新的聊天设置可以关闭有未读回复的聊天的高亮。需要你处理的请求和正在运行的聊天仍会标记。';
+
+  @override
+  String get whats_new_521_return_key => '在手机上，Return 键重新用于换行；请用发送按钮发送。';
+
+  @override
+  String get whats_new_521_skate => 'Skate 会越玩越快，间隔更加多变，但每一次跳跃都能过去。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31807,6 +31835,34 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_520_skate => '单键滑板小游戏“滑板”现在位于“更多”中。';
+
+  @override
+  String get whats_new_521_agents_status =>
+      '智能体头像现在会显示每个智能体的状态：工作时发绿光，等待你处理时发黄光，上一轮失败时发红光。智能体的聊天顶部会显示其头像、名称和状态。';
+
+  @override
+  String get whats_new_521_agents_setup => '在模型转盘上为智能体选择模型，并在创建或编辑时选择它的神祇头像。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '智能体气泡：在设置中开启后，Ares 最小化时已固定的智能体会以聊天气泡留在屏幕上。点按一个即可在当前内容上方快速聊天。';
+
+  @override
+  String get whats_new_521_local_models =>
+      '本地模型：可以取消下载，再次点按会提示模型已在下载，Gemma 4 E2B 现在会使用工具，速度计数器可以正常工作，Hermes 原地更新，只需几秒钟重启。';
+
+  @override
+  String get whats_new_521_genui => 'Hermes GenUI 看板的卡片会显示在聊天中，回复也可以包含可折叠的段落。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新的聊天设置可以关闭有未读回复的聊天的高亮。需要你处理的请求和正在运行的聊天仍会标记。';
+
+  @override
+  String get whats_new_521_return_key => '在手机上，Return 键重新用于换行；请用发送按钮发送。';
+
+  @override
+  String get whats_new_521_skate => 'Skate 会越玩越快，间隔更加多变，但每一次跳跃都能过去。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -48303,6 +48359,34 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get whats_new_520_skate => '單鍵滑板小遊戲「滑板」現在位於「更多」中。';
+
+  @override
+  String get whats_new_521_agents_status =>
+      '智慧體頭像現在會顯示每個智慧體的狀態：工作時發綠光，等待你處理時發黃光，上一輪失敗時發紅光。智慧體的聊天頂部會顯示其頭像、名稱和狀態。';
+
+  @override
+  String get whats_new_521_agents_setup => '在模型轉盤上為智慧體選擇模型，並在建立或編輯時選擇它的神祇頭像。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '智慧體氣泡：在設定中開啟後，Ares 最小化時已固定的智慧體會以聊天氣泡留在畫面上。點按一個即可在目前內容上方快速聊天。';
+
+  @override
+  String get whats_new_521_local_models =>
+      '本機模型：可以取消下載，再次點按會提示模型已在下載，Gemma 4 E2B 現在會使用工具，速度計數器可以正常運作，Hermes 原地更新，只需幾秒鐘重新啟動。';
+
+  @override
+  String get whats_new_521_genui => 'Hermes GenUI 看板的卡片會顯示在聊天中，回覆也可以包含可摺疊的段落。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新的聊天設定可以關閉有未讀回覆之聊天的醒目標示。需要你處理的請求和正在執行的聊天仍會標示。';
+
+  @override
+  String get whats_new_521_return_key => '在手機上，Return 鍵重新用於換行；請用傳送按鈕傳送。';
+
+  @override
+  String get whats_new_521_skate => 'Skate 會越玩越快，間隔更加多變，但每一次跳躍都能過去。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';
