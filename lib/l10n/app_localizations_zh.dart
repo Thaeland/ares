@@ -5260,11 +5260,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
-  String get ng_highlight_replies => 'Highlight chats with replies';
+  String get ng_highlight_replies => '突出显示有回复的聊天';
 
   @override
-  String get ng_highlight_replies_hint =>
-      'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.';
+  String get ng_highlight_replies_hint => '突出显示未读回复和更新。输入或批准请求以及运行指示始终可见。';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';
@@ -21655,6 +21654,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => '突出显示有回复的聊天';
+
+  @override
+  String get ng_highlight_replies_hint => '突出显示未读回复和更新。输入或批准请求以及运行指示始终可见。';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -38041,6 +38046,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_highlight_replies => '醒目顯示有回覆的聊天';
+
+  @override
+  String get ng_highlight_replies_hint => '醒目顯示未讀回覆與更新。輸入或核准要求以及執行中指示會一直顯示。';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';

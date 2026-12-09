@@ -78,7 +78,7 @@
                 android:value="false" />
         </activity>
         <!-- Embedded mini-chat window for Android 11+ Agent Bubbles (Play Store safe,
-             no SYSTEM_ALERT_WINDOW). -->
+             no draw-over-other-apps permission). -->
         <activity
             android:name=".BubbleChatActivity"
             android:allowEmbedded="true"

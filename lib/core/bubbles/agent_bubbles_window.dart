@@ -20,7 +20,9 @@ import '../bots/pantheon.dart';
 import '../desktop/desktop_os.dart';
 import 'agent_bubbles_protocol.dart';
 
-const _bubbleWindowChannel = MethodChannel('com.hermesagent.ares/bubble_window');
+const _bubbleWindowChannel = MethodChannel(
+  'com.hermesagent.ares/bubble_window',
+);
 
 /// Entry point for a child process started with [agentBubblesMarker].
 void runAgentBubblesChild(List<String> args) {
@@ -105,9 +107,7 @@ class _BubblesChildController extends ChangeNotifier {
   void applyReply(Map<String, dynamic> frame) {
     final updated = BubbleAgent.fromJson(frame['agent']);
     if (updated == null) return;
-    _agents = [
-      for (final a in _agents) a.name == updated.name ? updated : a,
-    ];
+    _agents = [for (final a in _agents) a.name == updated.name ? updated : a];
     notifyListeners();
   }
 
@@ -341,7 +341,7 @@ class _AgentBubblesSurfaceState extends State<AgentBubblesSurface> {
                   border: Border.all(color: c.stroke),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
+                      color: NgDepth.shade.withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -432,7 +432,7 @@ class _BubbleHead extends StatelessWidget {
                   width: 13,
                   height: 13,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF22C55E),
+                    color: c.success,
                     shape: BoxShape.circle,
                     border: Border.all(color: c.surface, width: 2),
                   ),

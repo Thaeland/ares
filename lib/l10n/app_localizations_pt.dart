@@ -5534,11 +5534,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
-  String get ng_highlight_replies => 'Highlight chats with replies';
+  String get ng_highlight_replies => 'Destacar conversas com respostas';
 
   @override
   String get ng_highlight_replies_hint =>
-      'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.';
+      'Destaca respostas e atualizações não lidas. Pedidos de dados ou aprovação e indicadores de execução continuam visíveis.';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';
@@ -23001,6 +23001,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_highlight_replies => 'Destacar conversas com respostas';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      'Destaca respostas e atualizações não lidas. Pedidos de informação ou aprovação e indicadores de execução continuam visíveis.';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';

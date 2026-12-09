@@ -5357,11 +5357,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
-  String get ng_highlight_replies => 'Highlight chats with replies';
+  String get ng_highlight_replies => '답장이 있는 채팅 강조';
 
   @override
   String get ng_highlight_replies_hint =>
-      'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.';
+      '읽지 않은 답장과 업데이트를 강조합니다. 입력이나 승인 요청, 실행 중 표시는 계속 보입니다.';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';

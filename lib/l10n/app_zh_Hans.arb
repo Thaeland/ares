@@ -1586,6 +1586,8 @@
   "ng_thinking_2": "思考",
   "ng_wheel_providers_hint": "Swipe sideways · Tap a provider",
   "ng_wheel_models_hint": "Swipe sideways · Tap a model to select",
+  "ng_highlight_replies": "突出显示有回复的聊天",
+  "ng_highlight_replies_hint": "突出显示未读回复和更新。输入或批准请求以及运行指示始终可见。",
   "ng_wheel_model_picker": "Wheel model picker",
   "ng_wheel_model_picker_summary": "Spin through connected providers and their models. Turn off for the classic list.",
   "ng_search_models": "搜索模型",

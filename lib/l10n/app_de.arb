@@ -1586,6 +1586,8 @@
   "ng_thinking_2": "Denken",
   "ng_wheel_providers_hint": "Swipe sideways · Tap a provider",
   "ng_wheel_models_hint": "Swipe sideways · Tap a model to select",
+  "ng_highlight_replies": "Chats mit Antworten hervorheben",
+  "ng_highlight_replies_hint": "Ungelesene Antworten und Updates hervorheben. Anfragen nach Eingaben oder Freigaben sowie Laufanzeigen bleiben sichtbar.",
   "ng_wheel_model_picker": "Wheel model picker",
   "ng_wheel_model_picker_summary": "Spin through connected providers and their models. Turn off for the classic list.",
   "ng_search_models": "Modelle suchen",

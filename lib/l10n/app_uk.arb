@@ -1702,6 +1702,8 @@
   "ng_thinking_2": "Думає",
   "ng_wheel_providers_hint": "Swipe sideways · Tap a provider",
   "ng_wheel_models_hint": "Swipe sideways · Tap a model to select",
+  "ng_highlight_replies": "Виділяти чати з відповідями",
+  "ng_highlight_replies_hint": "Виділяє непрочитані відповіді й оновлення. Запити на введення чи схвалення та індикатори виконання залишаються видимими.",
   "ng_wheel_model_picker": "Wheel model picker",
   "ng_wheel_model_picker_summary": "Spin through connected providers and their models. Turn off for the classic list.",
   "ng_search_models": "Пошук моделей",

@@ -37,7 +37,7 @@ data class BubbleAgentState(
  * Android 11+ (API 30+) native Bubbles API bridge for Ares Agent Bubbles.
  *
  * Play Store safe: uses system-managed Notification.BubbleMetadata +
- * ShortcutManagerCompat + an embedded BubbleChatActivity (no SYSTEM_ALERT_WINDOW).
+ * ShortcutManagerCompat + an embedded BubbleChatActivity (no draw-over-other-apps permission).
  */
 object AgentBubblesPlugin {
     private const val CHANNEL_NAME = "com.hermesagent.ares/agent_bubbles"
