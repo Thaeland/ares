@@ -222,6 +222,26 @@ class _NgChatViewState extends State<NgChatView>
     }
   }
 
+  Future<T> _withGenuiDashboard<T>(
+    Future<T> Function(DashboardClient client, void Function() check) read,
+  ) {
+    final owner = chat;
+    void check() {
+      if (!mounted || !identical(owner, widget.chat)) {
+        throw StateError('Chat changed');
+      }
+    }
+
+    return read(owner.gateway.dashboard, check);
+  }
+
+  Future<Map<String, dynamic>> _readGenuiBoard(String id) =>
+      _withGenuiDashboard((client, check) => client.readGenUiBoard(id, check: check));
+
+  Future<String> _readGenuiMarkdown(String id) => _withGenuiDashboard(
+    (client, check) => client.readGenUiBoardMarkdown(id, check: check),
+  );
+
   /// Installs a failed catalog plugin again after its operation settled,
   /// through the capabilities install of the chat's own connection and
   /// profile (not the active one, which may be another connection) into the
@@ -3588,6 +3608,8 @@ class _NgChatViewState extends State<NgChatView>
                 : null,
             readAloud: _readAloud,
             readHtml: _readWidgetHtml,
+            readBoard: _readGenuiBoard,
+            readBoardMarkdown: _readGenuiMarkdown,
             onIntent: _deliverWidgetIntent,
           ),
           if (!item.open &&
@@ -4646,10 +4668,14 @@ class _AssistantBlock extends StatefulWidget {
     required this.filesIdentity,
     required this.readAloud,
     this.readHtml,
+    this.readBoard,
+    this.readBoardMarkdown,
     this.onIntent,
     this.onRetry,
   });
   final WidgetHtmlReader? readHtml;
+  final GenuiBoardReader? readBoard;
+  final GenuiMarkdownReader? readBoardMarkdown;
   final Future<void> Function(String prompt)? onIntent;
   final NgAssistantItem item;
 
@@ -4826,6 +4852,8 @@ class _AssistantBlockState extends State<_AssistantBlock> {
             text: inlineMediaTagsAsLinks(block, isFinal: isFinal),
             markdown: (chunk) => prose(chunk),
             readHtml: widget.readHtml,
+            readBoard: widget.readBoard,
+            readBoardMarkdown: widget.readBoardMarkdown,
             onIntent: widget.onIntent,
           ),
         );
@@ -4843,6 +4871,8 @@ class _AssistantBlockState extends State<_AssistantBlock> {
               text: inlineMediaTagsAsLinks(segment.text, isFinal: isFinal),
               markdown: (chunk) => prose(chunk),
               readHtml: widget.readHtml,
+              readBoard: widget.readBoard,
+              readBoardMarkdown: widget.readBoardMarkdown,
               onIntent: widget.onIntent,
             ),
           );
