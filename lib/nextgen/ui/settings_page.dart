@@ -1,5 +1,7 @@
 // NextGen settings: the gateway you're signed in to (with Kyllene's staged
 // connection check), saved gateways, appearance, and the NextGen switch.
+import '../../core/bubbles/agent_bubbles_prefs.dart';
+import '../../core/bubbles/agent_bubbles_settings_card.dart';
 import '../../core/desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -329,6 +331,16 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 ),
               ),
             ),
+            if (!isParkedAutomotive && supportsAgentBubbles)
+              SettingsItem(
+                id: 'ng.chat.agent_bubbles',
+                category: SettingsCategory.chat,
+                title: (_) => 'Agent bubbles',
+                summary: (_) =>
+                    'Floating chat bubbles for pinned agents when minimised',
+                terms: (_) => 'bubble bubbles floating chat head minimised overlay',
+                builder: (_) => const AgentBubblesSettingsCard(),
+              ),
             SettingsItem(
               id: 'ng.notifications',
               category: SettingsCategory.notifications,

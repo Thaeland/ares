@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../bots/pantheon.dart';
 import '../bots/pantheon_picker.dart';
+import '../bubbles/agent_bubbles_controller.dart';
+import '../bubbles/agent_bubbles_prefs.dart';
 import '../l10n/l10n.dart';
 import '../services/connection_manager.dart';
 import '../services/connection_mutation_barrier.dart';
@@ -304,6 +306,10 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       if (!mounted || !identical(token, _token)) return;
       setState(() {
         _roster = roster.profiles;
+        AgentBubblesController.instance.updateRoster(
+          _roster,
+          pantheonOf: _pantheonOf,
+        );
         _botModeProtocol = roster.botModeProtocol;
         _installId = roster.installId;
         _loading = false;
@@ -929,6 +935,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
         context,
         BotEditForm(
           bot: bot,
+          pantheon: _pantheonOf(bot),
           image: identical(_avatarTarget, target) ? _avatars[bot.name] : null,
           pickImage: widget.pickAvatarImage ?? pickBotAvatarImage,
           pickModel: _modelPicker(),
@@ -970,6 +977,31 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
         );
         if (!_owns(target)) return const BotFormDropped();
         if (saved == BotLookSave.failed) failed.add('ui_meta');
+      }
+      if (edit.pantheon case final look?) {
+        final meta = look.toMeta();
+        final saved = await target.botSaveAresMeta(
+          name,
+          meta,
+          remove: const {'asset_sha'},
+        );
+        if (!_owns(target)) return const BotFormDropped();
+        if (saved == BotLookSave.failed) {
+          failed.add('ares_meta');
+        } else if (saved == BotLookSave.unsupported) {
+          await _keepLocalPantheon(name, look);
+        } else if (mounted) {
+          setState(() {
+            _roster = [
+              for (final row in _roster)
+                row.name == name
+                    ? row.withAresMeta(
+                        {...row.aresMeta, ...meta}..remove('asset_sha'),
+                      )
+                    : row,
+            ];
+          });
+        }
       }
       if (edit.imageChanged) {
         await target.botProfileSetAvatar(name, edit.image);
@@ -2094,6 +2126,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
           onSelected: (action) => switch (action) {
             'details' => _openRosterDetail(bot),
             'avatar' => unawaited(_changeAvatar(bot)),
+            'bubble' => unawaited(_toggleBubblePin(bot)),
             'edit' => _openEditProfile(bot),
             _ => unawaited(_openMoveTo(bot)),
           },
@@ -2108,6 +2141,16 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
               value: 'avatar',
               child: Text(l10n.ng_pantheon_change),
             ),
+            if (supportsAgentBubbles)
+              PopupMenuItem(
+                key: const Key('bots-row-bubble'),
+                value: 'bubble',
+                child: Text(
+                  AgentBubblesPrefs.instance.isPinned(bot.name)
+                      ? 'Unpin bubble'
+                      : 'Pin as bubble',
+                ),
+              ),
             PopupMenuItem(
               key: const Key('bots-row-edit'),
               value: 'edit',
@@ -2122,6 +2165,28 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  Future<void> _toggleBubblePin(BotRosterProfile bot) async {
+    final prefs = AgentBubblesPrefs.instance;
+    if (!prefs.loaded) await prefs.load();
+    final wasPinned = prefs.isPinned(bot.name);
+    final ok = await prefs.setPinned(bot.name, !wasPinned);
+    AgentBubblesController.instance.updateRoster(
+      _roster,
+      pantheonOf: _pantheonOf,
+    );
+    if (!mounted) return;
+    setState(() {});
+    if (!ok) {
+      _toast('You can pin up to $maxPinnedAgentBubbles agent bubbles.');
+    } else {
+      _toast(
+        wasPinned
+            ? '${bot.title} unpinned from agent bubbles'
+            : '${bot.title} pinned to agent bubbles',
+      );
+    }
   }
 
   /// What draws the agent's face: "Athena · Your theme"; null for a
