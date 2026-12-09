@@ -22,6 +22,7 @@ import '../../nextgen/data/nextgen_gateway.dart';
 import '../../nextgen/nextgen_preferences.dart';
 import '../../nextgen/ui/chat_view.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
+import '../../nextgen/ui/model_sheet.dart' show showNgModelWheelPicker;
 import '../../nextgen/ui/nextgen_scope.dart';
 import '../../nextgen/ui/widgets.dart' show ngAgo;
 import 'bot_profile_forms.dart';
@@ -534,6 +535,25 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   // ── New Bot ───────────────────────────────────────────────────────────
 
+  /// The model wheel for the agent forms, over this connection's models.
+  /// Null outside NextGen (no scope to read them from): the forms then take
+  /// a typed provider and model.
+  BotModelPicker? _modelPicker() {
+    final scope = context.getInheritedWidgetOfExactType<NgScope>();
+    if (scope == null) return null;
+    return (formContext, {provider, model}) async {
+      final choice = await showNgModelWheelPicker(
+        formContext,
+        scope: scope,
+        provider: provider,
+        model: model,
+      );
+      return choice == null
+          ? null
+          : (provider: choice.provider, model: choice.model);
+    };
+  }
+
   void _openNewBot() {
     final target = _target;
     if (target == null || !_owns(target)) return;
@@ -543,6 +563,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
         BotCreateForm(
           roster: _roster,
           pickImage: widget.pickAvatarImage ?? pickBotAvatarImage,
+          pickModel: _modelPicker(),
           onSubmit: (draft) => _createBot(target, draft),
         ),
       ),
@@ -910,6 +931,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
           bot: bot,
           image: identical(_avatarTarget, target) ? _avatars[bot.name] : null,
           pickImage: widget.pickAvatarImage ?? pickBotAvatarImage,
+          pickModel: _modelPicker(),
           loadAdvanced: () async {
             final described = await target.botProfileDescribe(bot.name);
             if (!_owns(target)) {

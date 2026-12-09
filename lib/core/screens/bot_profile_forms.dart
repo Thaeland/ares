@@ -390,14 +390,7 @@ class BotAvatarPicker extends StatelessWidget {
     required this.onImage,
     required this.onUpload,
     this.uploadError,
-    this.showPreview = true,
-    this.showUpload = true,
   });
-
-  /// False where the form already shows the avatar and its picture controls
-  /// (the New agent form, where this is only the look other apps draw).
-  final bool showPreview;
-  final bool showUpload;
 
   final String name;
   final String shape;
@@ -417,18 +410,16 @@ class BotAvatarPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showPreview) ...[
-          Center(
-            child: BotFace(
-              name: name,
-              shape: shape,
-              color: color,
-              image: image,
-              size: 64,
-            ),
+        Center(
+          child: BotFace(
+            name: name,
+            shape: shape,
+            color: color,
+            image: image,
+            size: 64,
           ),
-          const SizedBox(height: 12),
-        ],
+        ),
+        const SizedBox(height: 12),
         Text(l10n.ng_bots_avatar_shape, style: TextStyle(color: tokens.muted)),
         const SizedBox(height: 4),
         Wrap(
@@ -511,13 +502,12 @@ class BotAvatarPicker extends StatelessWidget {
             ),
           ],
         ),
-        if (showUpload)
-          BotPictureField(
-            image: image,
-            onImage: onImage,
-            onUpload: onUpload,
-            uploadError: uploadError,
-          ),
+        BotPictureField(
+          image: image,
+          onImage: onImage,
+          onUpload: onUpload,
+          uploadError: uploadError,
+        ),
       ],
     );
   }
@@ -587,6 +577,82 @@ class BotPictureField extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Opens a model picker over a form and returns the pick, or null when it is
+/// dismissed. [provider] and [model] are what the form holds now.
+typedef BotModelPicker =
+    Future<({String provider, String model})?> Function(
+      BuildContext context, {
+      String? provider,
+      String? model,
+    });
+
+/// The agent's model as one row that opens the picker. No model means the
+/// profile's default; [onClear] (when given) goes back to that.
+class BotModelField extends StatelessWidget {
+  const BotModelField({
+    super.key,
+    required this.provider,
+    required this.model,
+    required this.enabled,
+    required this.onPick,
+    this.onClear,
+  });
+
+  final String provider;
+  final String model;
+  final bool enabled;
+  final VoidCallback onPick;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.sharedL10n;
+    final tokens = HermesTokens.of(context);
+    final picked = model.isNotEmpty;
+    final clear = onClear;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: enabled ? onPick : null,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: l10n.ng_bots_model,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            border: const OutlineInputBorder(),
+            enabled: enabled,
+            suffixIcon: picked && clear != null
+                ? IconButton(
+                    key: const Key('bots-model-clear'),
+                    tooltip: l10n.ng_default,
+                    icon: const Icon(Icons.close),
+                    onPressed: enabled ? clear : null,
+                  )
+                : const Icon(Icons.expand_more),
+          ),
+          child: picked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(model),
+                    if (provider.isNotEmpty)
+                      Text(
+                        provider,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: tokens.muted),
+                      ),
+                  ],
+                )
+              : Text(l10n.ng_default, style: TextStyle(color: tokens.muted)),
+        ),
+      ),
     );
   }
 }
@@ -701,7 +767,11 @@ class BotEditForm extends StatefulWidget {
     required this.confirm,
     required this.onSubmit,
     this.pickImage = pickBotAvatarImage,
+    this.pickModel,
   });
+
+  /// Opens the model picker. Without one the provider and model are typed.
+  final BotModelPicker? pickModel;
 
   final BotRosterProfile bot;
 
@@ -896,6 +966,17 @@ class _BotEditFormState extends State<BotEditForm> {
     );
   }
 
+  Future<void> _pickModel(BotModelPicker pick) async {
+    final choice = await pick(
+      context,
+      provider: _provider.text.trim(),
+      model: _model.text.trim(),
+    );
+    if (!mounted || choice == null) return;
+    _provider.text = choice.provider;
+    _model.text = choice.model;
+  }
+
   Future<void> _submit() async {
     if (_busy || _modelPairBroken) return;
     final l10n = context.sharedL10n;
@@ -1028,27 +1109,39 @@ class _BotEditFormState extends State<BotEditForm> {
             if (_loading) const LinearProgressIndicator(),
             _inlineError(context, _loadError, 'bots-edit-advanced-error'),
             if (_loaded != null) ...[
-              TextField(
-                key: const Key('bots-edit-provider'),
-                controller: _provider,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: l10n.ng_bots_provider,
-                  border: const OutlineInputBorder(),
+              if (widget.pickModel case final pick?)
+                BotModelField(
+                  key: const Key('bots-edit-model-pick'),
+                  provider: _provider.text.trim(),
+                  model: _model.text.trim(),
+                  enabled: !_busy,
+                  onPick: () => unawaited(_pickModel(pick)),
+                )
+              else ...[
+                TextField(
+                  key: const Key('bots-edit-provider'),
+                  controller: _provider,
+                  enabled: !_busy,
+                  decoration: InputDecoration(
+                    labelText: l10n.ng_bots_provider,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              _gap(),
-              TextField(
-                key: const Key('bots-edit-model'),
-                controller: _model,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: l10n.ng_bots_model,
-                  border: const OutlineInputBorder(),
-                  errorText: _modelPairBroken ? l10n.ng_bots_model_pair : null,
-                  errorMaxLines: 3,
+                _gap(),
+                TextField(
+                  key: const Key('bots-edit-model'),
+                  controller: _model,
+                  enabled: !_busy,
+                  decoration: InputDecoration(
+                    labelText: l10n.ng_bots_model,
+                    border: const OutlineInputBorder(),
+                    errorText: _modelPairBroken
+                        ? l10n.ng_bots_model_pair
+                        : null,
+                    errorMaxLines: 3,
+                  ),
                 ),
-              ),
+              ],
               _gap(),
               TextField(
                 key: const Key('bots-edit-soul'),
@@ -1206,7 +1299,11 @@ class BotCreateForm extends StatefulWidget {
     required this.roster,
     required this.onSubmit,
     this.pickImage = pickBotAvatarImage,
+    this.pickModel,
   });
+
+  /// Opens the model picker. Without one the provider and model are typed.
+  final BotModelPicker? pickModel;
 
   /// The connection's bots: their names are taken, and any can be cloned.
   final List<BotRosterProfile> roster;
@@ -1226,8 +1323,6 @@ class _BotCreateFormState extends State<BotCreateForm> {
   final _provider = TextEditingController();
   final _model = TextEditingController();
   final _soul = TextEditingController();
-  String? _shape;
-  String? _color;
   String? _image;
   Uint8List? _imageBytes;
 
@@ -1317,6 +1412,17 @@ class _BotCreateFormState extends State<BotCreateForm> {
     }
   }
 
+  Future<void> _pickModel(BotModelPicker pick) async {
+    final choice = await pick(
+      context,
+      provider: _provider.text.trim(),
+      model: _model.text.trim(),
+    );
+    if (!mounted || choice == null) return;
+    _provider.text = choice.provider;
+    _model.text = choice.model;
+  }
+
   Future<void> _submit() async {
     if (_busy || !_valid) return;
     final identity = _identity;
@@ -1340,8 +1446,9 @@ class _BotCreateFormState extends State<BotCreateForm> {
       provider: _provider.text.trim(),
       model: _model.text.trim(),
       look: {
-        'shape': _shape ?? botDefaultShape(identity.slug),
-        'color': ?_color,
+        // Ares draws the god; this is the face other Hermes apps fall back
+        // to, left at the name's own shape and colour.
+        'shape': botDefaultShape(identity.slug),
         'imageKind': _image != null ? 'photo' : 'shape',
         'title': identity.title,
         'created': DateTime.now().millisecondsSinceEpoch,
@@ -1379,7 +1486,6 @@ class _BotCreateFormState extends State<BotCreateForm> {
         : _taken
         ? l10n.ng_bots_name_taken(slug)
         : null;
-    final pickerName = slug.isEmpty ? 'agent' : slug;
     return _FormFrame(
       title: l10n.ng_bots_new_bot,
       busy: _busy,
@@ -1449,21 +1555,6 @@ class _BotCreateFormState extends State<BotCreateForm> {
           title: Text(l10n.ng_bots_advanced),
           childrenPadding: const EdgeInsets.only(bottom: 8),
           children: [
-            // The face Hermes Desktop draws for this agent: it does not know
-            // the gods, so it keeps its own shape and colour.
-            BotAvatarPicker(
-              name: pickerName,
-              shape: _shape ?? botDefaultShape(pickerName),
-              color: _color,
-              image: null,
-              showPreview: false,
-              showUpload: false,
-              onShape: (s) => setState(() => _shape = s),
-              onColor: (c) => setState(() => _color = c),
-              onImage: (_) {},
-              onUpload: () {},
-            ),
-            _gap(),
             DropdownButtonFormField<String>(
               key: const Key('bots-new-clone'),
               initialValue: _cloneFrom,
@@ -1517,27 +1608,41 @@ class _BotCreateFormState extends State<BotCreateForm> {
                   : (v) => setState(() => _shareAuth = v ?? true),
             ),
             _gap(),
-            TextField(
-              key: const Key('bots-new-provider'),
-              controller: _provider,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                labelText: l10n.ng_bots_provider,
-                border: const OutlineInputBorder(),
+            if (widget.pickModel case final pick?)
+              BotModelField(
+                key: const Key('bots-new-model-pick'),
+                provider: _provider.text.trim(),
+                model: _model.text.trim(),
+                enabled: !_busy,
+                onPick: () => unawaited(_pickModel(pick)),
+                onClear: () {
+                  _provider.clear();
+                  _model.clear();
+                },
+              )
+            else ...[
+              TextField(
+                key: const Key('bots-new-provider'),
+                controller: _provider,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                  labelText: l10n.ng_bots_provider,
+                  border: const OutlineInputBorder(),
+                ),
               ),
-            ),
-            _gap(),
-            TextField(
-              key: const Key('bots-new-model'),
-              controller: _model,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                labelText: l10n.ng_bots_model,
-                border: const OutlineInputBorder(),
-                errorText: _modelPairBroken ? l10n.ng_bots_model_pair : null,
-                errorMaxLines: 3,
+              _gap(),
+              TextField(
+                key: const Key('bots-new-model'),
+                controller: _model,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                  labelText: l10n.ng_bots_model,
+                  border: const OutlineInputBorder(),
+                  errorText: _modelPairBroken ? l10n.ng_bots_model_pair : null,
+                  errorMaxLines: 3,
+                ),
               ),
-            ),
+            ],
             _gap(),
             TextField(
               key: const Key('bots-new-soul'),
