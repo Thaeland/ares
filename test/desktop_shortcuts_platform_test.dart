@@ -10,6 +10,7 @@
 // Cocoa's delete-to-end-of-line instead of opening the palette.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,14 @@ import 'package:hermes_android/core/services/shortcuts_store.dart';
 import 'package:hermes_android/core/widgets/desktop_shortcuts.dart';
 import 'package:hermes_android/core/widgets/keyboard_shortcuts_settings_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// flutter_test's key simulator has no Windows key code for Numpad Enter, so
+/// that one key is sent with Linux's key map; the app still runs as Windows.
+String? _keyMapFor(LogicalKeyboardKey key) =>
+    defaultTargetPlatform == TargetPlatform.windows &&
+        key == LogicalKeyboardKey.numpadEnter
+    ? 'linux'
+    : null;
 
 Future<List<DesktopShortcut>> _press(
   WidgetTester tester,
@@ -113,7 +122,7 @@ void main() {
         LogicalKeyboardKey.numpadEnter,
       ]) {
         final before = sends;
-        await tester.sendKeyEvent(key);
+        await tester.sendKeyEvent(key, platform: _keyMapFor(key));
         expect(sends, greaterThan(before));
         expect(navigated, isNot(contains(key)));
       }
@@ -123,7 +132,7 @@ void main() {
         LogicalKeyboardKey.enter,
         LogicalKeyboardKey.numpadEnter,
       ]) {
-        await tester.sendKeyEvent(key);
+        await tester.sendKeyEvent(key, platform: _keyMapFor(key));
         expect(navigated, contains(key));
       }
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);

@@ -292,6 +292,8 @@ void main() {
     expect(model.isUnread(model.sessions.single), isTrue);
     expect(model.seen.chats.markedUnread, contains('chat'));
 
+    // Writes are serialised: a read while an unread write is still in
+    // flight waits for it, then goes out, so the gateway ends up read.
     final pendingWrite = Completer<void>();
     api.pendingReadWrite = pendingWrite;
     model.markUnread(model.sessions.single);
@@ -301,12 +303,14 @@ void main() {
     expect(api.readWrites, [
       (sessionId: 'chat', unread: false),
       (sessionId: 'chat', unread: true),
+      (sessionId: 'chat', unread: true),
     ]);
     pendingWrite.complete();
     api.pendingReadWrite = null;
     await pumpEventQueue();
     expect(api.readWrites, [
       (sessionId: 'chat', unread: false),
+      (sessionId: 'chat', unread: true),
       (sessionId: 'chat', unread: true),
       (sessionId: 'chat', unread: false),
     ]);
@@ -335,10 +339,7 @@ void main() {
         await refresh;
       }
 
-      await refreshWith(
-        _row('chat', now - 20, unreadKnown: true),
-        0,
-      );
+      await refreshWith(_row('chat', now - 20, unreadKnown: true), 0);
       expect(model.attentionOf(model.sessions.single), NgChatAttention.none);
 
       final pendingWrite = Completer<void>();
@@ -348,10 +349,7 @@ void main() {
         model.attentionOf(model.sessions.single),
         NgChatAttention.finished,
       );
-      await refreshWith(
-        _row('chat', now - 20, unreadKnown: true),
-        1,
-      );
+      await refreshWith(_row('chat', now - 20, unreadKnown: true), 1);
       expect(
         model.attentionOf(model.sessions.single),
         NgChatAttention.finished,
@@ -361,10 +359,7 @@ void main() {
       api.pendingReadWrite = null;
       await pumpEventQueue();
 
-      await refreshWith(
-        _row('chat', now - 20, unreadKnown: true),
-        2,
-      );
+      await refreshWith(_row('chat', now - 20, unreadKnown: true), 2);
       expect(
         model.attentionOf(model.sessions.single),
         NgChatAttention.none,

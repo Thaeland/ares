@@ -313,6 +313,11 @@ void main() {
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ask'));
+    await tester.pumpAndSettle();
+    // Board messages are confirmed before they are sent.
+    expect(find.text('Send this message?'), findsOneWidget);
+    await tester.tap(find.text('Send'));
+    await tester.pump();
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     pending.completeError(StateError('offline'));
     await tester.pump();

@@ -424,6 +424,10 @@ void main() {
       ),
     );
     await tester.pump();
+    // The board is read over a real (mocked) HTTP stream: let it finish.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await tester.pump();
     expect(find.text('NextGen board'), findsOneWidget);
     expect(
