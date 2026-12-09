@@ -7621,6 +7621,7 @@
   "ng_phone_use_intro_heading": "Permitir que o Hermes use este celular",
   "ng_phone_use_intro_body": "O Hermes pode ler a tela, tocar e digitar por você e usar seu calendário, contatos, rascunhos de SMS/chamadas, alarmes, localização, notificações e área de transferência: só enquanto estiver ativado, só nas categorias que você permitir e pedindo confirmação antes de alterar qualquer coisa. Nunca lê nem digita senhas e nunca age dentro do Ares.",
   "ng_phone_use_intro_body_ios": "O Hermes pode consultar seu calendário e contatos, usar sua localização, abrir links e apps, preparar rascunhos de mensagens e chamadas e usar sua área de transferência: só enquanto estiver ativado, só nas categorias que você permitir e pedindo confirmação antes de alterar qualquer coisa.",
+  "ng_phone_use_play_note": "A versão do Ares no Google Play não inclui ler nem controlar a tela.",
   "ng_phone_use_intro_servers": "Hermes no dispositivo: funciona direto, sem precisar instalar nada. Já inclui o patch client-toolsets e o plugin ares_phone.\nServidor Hermes remoto: exige o patch client-toolsets e o plugin ares_phone no servidor.",
   "ng_phone_use_intro_servers_ios": "Servidor Hermes remoto: exige o patch client-toolsets e o plugin ares_phone no servidor.",
   "ng_phone_use_remote_guide_link": "Como configurar o uso do celular em um servidor Hermes remoto",

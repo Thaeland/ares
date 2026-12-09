@@ -15771,6 +15771,9 @@ class AppLocalizationsZh extends AppLocalizations {
       'Hermes 可以查看日历和联系人、使用你的位置、打开链接和应用、起草短信和通话草稿以及使用剪贴板：仅在此开关开启时、仅限你允许的类别，且在更改任何内容前都会先征求确认。';
 
   @override
+  String get ng_phone_use_play_note => 'Google Play 版 Ares 不包含读取屏幕和控制屏幕的功能。';
+
+  @override
   String get ng_phone_use_intro_servers =>
       '本机 Hermes：开箱即用，无需安装。已内置 client-toolsets 补丁和 ares_phone 插件。\n远程 Hermes 服务器：需要在服务器上安装 client-toolsets 补丁和 ares_phone 插件。';
 
@@ -32141,6 +32144,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get ng_phone_use_intro_body_ios =>
       'Hermes 可以查看日历和联系人、使用你的位置、打开链接和应用、起草短信和通话草稿以及使用剪贴板：仅在此开关开启时、仅限你允许的类别，且在更改任何内容前都会先征求确认。';
+
+  @override
+  String get ng_phone_use_play_note => 'Google Play 版 Ares 不包含读取屏幕和控制屏幕的功能。';
 
   @override
   String get ng_phone_use_intro_servers =>
@@ -48521,6 +48527,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get ng_phone_use_intro_body_ios =>
       'Hermes 可以查看行事曆和聯絡人、使用你的位置、開啟連結和 App、起草訊息與通話草稿以及使用剪貼簿：僅在此開關開啟時、僅限你允許的類別，且在變更任何內容前都會先徵求確認。';
+
+  @override
+  String get ng_phone_use_play_note => 'Google Play 版 Ares 不包含讀取螢幕和控制螢幕的功能。';
 
   @override
   String get ng_phone_use_intro_servers =>

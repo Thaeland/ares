@@ -7621,6 +7621,7 @@
   "ng_phone_use_intro_heading": "Hermes にこの端末の操作を許可する",
   "ng_phone_use_intro_body": "Hermes は画面の読み取り、タップや文字入力のほか、カレンダー、連絡先、SMS・通話の下書き、アラーム、位置情報、通知、クリップボードを利用できます。この設定がオンの間、許可したカテゴリに限って動作し、状態を変更する前には必ず確認します。パスワードの読み取り・入力や Ares 自身の操作は行いません。",
   "ng_phone_use_intro_body_ios": "Hermes はカレンダーや連絡先の確認、位置情報の取得、リンクやアプリの起動、メッセージ・通話の下書き作成、クリップボードの利用を行えます。この設定がオンの間、許可したカテゴリに限って動作し、状態を変更する前には必ず確認します。",
+  "ng_phone_use_play_note": "Google Play 版の Ares には、画面の読み取りと操作は含まれていません。",
   "ng_phone_use_intro_servers": "端末内の Hermes：そのまま動作し、追加のインストールは不要です。client-toolsets パッチと ares_phone プラグインが含まれています。\nリモート Hermes サーバー：サーバー側に client-toolsets パッチと ares_phone プラグインが必要です。",
   "ng_phone_use_intro_servers_ios": "リモート Hermes サーバー：サーバー側に client-toolsets パッチと ares_phone プラグインが必要です。",
   "ng_phone_use_remote_guide_link": "リモート Hermes サーバーでスマートフォン操作を設定する方法",

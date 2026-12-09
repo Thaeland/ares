@@ -14,18 +14,19 @@ void main() {
       expect(match, isNotNull);
       expect(match!.group(1), '5.2.0');
       final baseCode = int.parse(match.group(2)!);
-      expect(baseCode, 6021);
+      expect(baseCode, 6022);
       expect(baseCode, greaterThan(6012));
-      // Every split must upgrade the highest published 5.1.2 split and its
-      // on-device build (60124).
+      // Build 6022 is 5.2.0 without the accessibility service in the Google
+      // Play bundle. Every split must upgrade the published 5.2.0 splits and
+      // on-device build (60214).
       for (final abiCode in [1, 2, 3]) {
-        expect(baseCode * 10 + abiCode, greaterThan(60124));
+        expect(baseCode * 10 + abiCode, greaterThan(60214));
       }
       expect(
         [
           for (final abiCode in [1, 2, 3]) baseCode * 10 + abiCode,
         ],
-        [60211, 60212, 60213],
+        [60221, 60222, 60223],
       );
     },
   );
@@ -50,7 +51,7 @@ void main() {
     );
     expect(gradle, contains('variant.versionCode * 10 + abiVersionCode'));
     expect(releaseWorkflow, contains("MINIMUM_INSTALLED_VERSION_CODE: '2127'"));
-    expect(releaseWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6021'"));
+    expect(releaseWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6022'"));
     expect(releaseWorkflow, contains("ARM64_ABI_CODE: '2'"));
     expect(
       releaseWorkflow,
@@ -75,7 +76,7 @@ void main() {
     );
     expect(releaseWorkflow, contains('if certs != {expected_cert}:'));
     expect(qualityWorkflow, contains("MINIMUM_INSTALLED_VERSION_CODE: '2127'"));
-    expect(qualityWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6021'"));
+    expect(qualityWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6022'"));
     expect(qualityWorkflow, contains('scripts.test_verify_release_apks'));
     expect(releaseWorkflow, contains('scripts.test_verify_play_bundle'));
     expect(
@@ -88,10 +89,10 @@ void main() {
 
   test('Store notes cover the base and every exact ABI split code', () {
     const directory = 'fastlane/metadata/android/en-US/changelogs';
-    final notes = File('$directory/6021.txt').readAsStringSync();
+    final notes = File('$directory/6022.txt').readAsStringSync();
     expect(notes.trim(), isNotEmpty);
     expect(notes.runes.length, lessThanOrEqualTo(500));
-    for (final splitCode in [60211, 60212, 60213]) {
+    for (final splitCode in [60221, 60222, 60223]) {
       expect(File('$directory/$splitCode.txt').readAsStringSync(), notes);
     }
   });

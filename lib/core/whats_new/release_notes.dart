@@ -6,6 +6,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../play_build.dart';
 
 class ReleaseNoteItem {
   const ReleaseNoteItem(this.text, {this.platforms});
@@ -38,7 +39,9 @@ String _nextgen510(AppLocalizations l) => l.whats_new_510_nextgen;
 String _picker510(AppLocalizations l) => l.whats_new_510_picker;
 String _slider510(AppLocalizations l) => l.whats_new_510_slider;
 String _notifications510(AppLocalizations l) => l.whats_new_510_notifications;
-String _phoneUse510(AppLocalizations l) => l.whats_new_510_phone_use;
+// The Google Play build has no screen reading or control, like iOS.
+String _phoneUse510(AppLocalizations l) =>
+    isPlayBuild ? l.whats_new_510_phone_use_ios : l.whats_new_510_phone_use;
 String _phoneUse510Ios(AppLocalizations l) => l.whats_new_510_phone_use_ios;
 String _playPackaging506(AppLocalizations l) => l.whats_new_506_play_packaging;
 String _contextMeter505(AppLocalizations l) => l.whats_new_505_context_meter;

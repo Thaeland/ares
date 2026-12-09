@@ -16101,6 +16101,10 @@ class AppLocalizationsKo extends AppLocalizations {
       'Hermes는 캘린더와 연락처 확인, 위치 사용, 링크 및 앱 열기, 메시지·통화 초안 작성, 클립보드 사용을 할 수 있습니다. 이 기능이 켜져 있고 사용자가 허용한 범주에서만 동작하며, 변경 전에는 항상 확인합니다.';
 
   @override
+  String get ng_phone_use_play_note =>
+      'Google Play 버전의 Ares에는 화면 읽기와 화면 제어가 포함되어 있지 않습니다.';
+
+  @override
   String get ng_phone_use_intro_servers =>
       '기기 내 Hermes: 별도 설치 없이 바로 작동합니다. client-toolsets 패치와 ares_phone 플러그인이 이미 포함되어 있습니다.\n원격 Hermes 서버: 서버에 client-toolsets 패치와 ares_phone 플러그인이 필요합니다.';
 
