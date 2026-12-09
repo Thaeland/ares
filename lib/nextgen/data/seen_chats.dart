@@ -115,6 +115,21 @@ class NgSeenChats {
     markLooked(s.id, activity > now ? activity : now, running: s.isActive);
   }
 
+  /// Records that [id] was on screen up to [at]. Never moves a look back.
+  void markLooked(String id, double at, {bool running = false}) {
+    final before = chats[id];
+    if (before == null || at > before) chats[id] = at;
+    markedUnread.remove(id);
+    if (running) {
+      leftRunning.add(id);
+    } else {
+      leftRunning.remove(id);
+    }
+  }
+
+  /// Marks [id] unread again on this phone.
+  void markUnread(String id) => markedUnread.add(id);
+
   void beginUnreadWrite(String id, {required bool unread}) {
     if (unread) {
       pendingUnreadWrites.add(id);
@@ -189,21 +204,14 @@ class NgSeenStore {
   /// Records that [id] was on screen with everything up to [at] in it, and
   /// whether a turn still ran there. Never moves a look back.
   void markLooked(String id, double at, {bool running = false}) {
-    final before = chats.chats[id];
-    if (before == null || at > before) chats.chats[id] = at;
-    chats.markedUnread.remove(id);
-    if (running) {
-      chats.leftRunning.add(id);
-    } else {
-      chats.leftRunning.remove(id);
-    }
+    chats.markLooked(id, at, running: running);
     _trim();
     _save();
   }
 
   /// Marks [id] unread again on this phone.
   void markUnread(String id) {
-    chats.markedUnread.add(id);
+    chats.markUnread(id);
     _save();
   }
 
