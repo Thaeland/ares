@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/services/desktop_local_runtime/ares_catalog_patch.dart';
 import 'package:hermes_android/core/services/desktop_local_runtime/ares_local_catalog.dart';
 import 'package:hermes_android/core/services/desktop_local_runtime/desktop_local_runtime_platform.dart';
 import 'package:hermes_android/core/services/desktop_local_runtime/hermes_install_paths.dart';
@@ -34,8 +35,7 @@ def entry_for_model(model_id: str):
 AresLocalCatalog _catalog() => AresLocalCatalog(
   loadCatalog: () async =>
       File('assets/local_models/ares_catalog.json').readAsString(),
-  loadPatch: () async =>
-      File('assets/local_models/ares_catalog_patch.py').readAsString(),
+  loadPatch: () async => aresCatalogPatch,
 );
 
 Future<DesktopHermesPaths> _paths() async {
