@@ -5541,6 +5541,85 @@ class AppLocalizationsPt extends AppLocalizations {
       'Destaca respostas e atualizações não lidas. Pedidos de dados ou aprovação e indicadores de execução continuam visíveis.';
 
   @override
+  String get ng_bubbles_title => 'Bolhas de agentes';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Mostra bolhas flutuantes dos agentes afixados quando o Ares está minimizado. Toque numa bolha para abrir um chat rápido sobre outras apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Ainda não há agentes afixados. Afixe agentes no menu Agentes para os mostrar como bolhas.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Bolhas afixadas ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'As bolhas do Android estão permitidas para o Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Permita as bolhas nas definições de notificações do Android para que os agentes afixados flutuem sobre outras apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Definições das bolhas';
+
+  @override
+  String get ng_bubbles_hide => 'Ocultar bolhas';
+
+  @override
+  String get ng_bubbles_working => 'A trabalhar…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Abrir no Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Recolher';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Comece um chat rápido com $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Mensagem para $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Enviar';
+
+  @override
+  String get ng_bubbles_pin => 'Afixar como bolha';
+
+  @override
+  String get ng_bubbles_unpin => 'Desafixar bolha';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Pode afixar até $max bolhas de agentes.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name afixado nas bolhas de agentes';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name desafixado das bolhas de agentes';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Sem ligação a um gateway Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'A vez falhou';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -23025,6 +23104,85 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_highlight_replies_hint =>
       'Destaca respostas e atualizações não lidas. Pedidos de informação ou aprovação e indicadores de execução continuam visíveis.';
+
+  @override
+  String get ng_bubbles_title => 'Bolhas de agentes';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Mostra bolhas flutuantes dos agentes fixados quando o Ares está minimizado. Toque em uma bolha para abrir um chat rápido sobre outros apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Nenhum agente fixado ainda. Fixe agentes no menu Agentes para mostrá-los como bolhas.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Bolhas fixadas ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'As bolhas do Android estão permitidas para o Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Permita as bolhas nas configurações de notificação do Android para que os agentes fixados flutuem sobre outros apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Configurações de bolhas';
+
+  @override
+  String get ng_bubbles_hide => 'Ocultar bolhas';
+
+  @override
+  String get ng_bubbles_working => 'Trabalhando…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Abrir no Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Recolher';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Comece um chat rápido com $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Mensagem para $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Enviar';
+
+  @override
+  String get ng_bubbles_pin => 'Fixar como bolha';
+
+  @override
+  String get ng_bubbles_unpin => 'Desafixar bolha';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Você pode fixar até $max bolhas de agentes.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name fixado nas bolhas de agentes';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name desafixado das bolhas de agentes';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Sem conexão com um gateway Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'A rodada falhou';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';

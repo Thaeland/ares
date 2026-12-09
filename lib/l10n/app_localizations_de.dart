@@ -5543,6 +5543,86 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ungelesene Antworten und Updates hervorheben. Anfragen nach Eingaben oder Freigaben sowie Laufanzeigen bleiben sichtbar.';
 
   @override
+  String get ng_bubbles_title => 'Agenten-Bubbles';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Zeigt schwebende Bubbles für angeheftete Agenten, wenn Ares minimiert ist. Tippe auf eine Bubble, um über anderen Apps einen kurzen Chat zu öffnen.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Noch keine Agenten angeheftet. Hefte Agenten im Agenten-Menü an, um sie als Bubbles zu zeigen.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Angeheftete Bubbles ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'Android-Bubbles sind für Ares erlaubt.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Erlaube Bubbles in den Android-Benachrichtigungseinstellungen, damit angeheftete Agenten über anderen Apps schweben können.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Bubble-Einstellungen';
+
+  @override
+  String get ng_bubbles_hide => 'Bubbles ausblenden';
+
+  @override
+  String get ng_bubbles_working => 'Arbeitet…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'In Ares öffnen';
+
+  @override
+  String get ng_bubbles_collapse => 'Einklappen';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Starte einen kurzen Chat mit $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Nachricht an $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Senden';
+
+  @override
+  String get ng_bubbles_pin => 'Als Bubble anheften';
+
+  @override
+  String get ng_bubbles_unpin => 'Bubble lösen';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Du kannst bis zu $max Agenten-Bubbles anheften.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name als Bubble angeheftet';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name nicht mehr als Bubble angeheftet';
+  }
+
+  @override
+  String get ng_bubbles_not_connected =>
+      'Nicht mit einem Hermes-Gateway verbunden.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'Der Durchlauf ist fehlgeschlagen';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../nextgen/data/nextgen_gateway.dart';
 import '../../nextgen/nextgen_preferences.dart';
+import '../../nextgen/nextgen_l10n.dart';
 import '../bots/agent_activity.dart';
 import '../bots/pantheon.dart';
 import '../bots/pantheon_picker.dart' show renderPantheonPng;
@@ -207,7 +208,7 @@ class AgentBubblesController {
     if (gateway == null) {
       working = working.copyWith(
         busy: false,
-        error: 'Not connected to a Hermes gateway.',
+        error: ngL.ng_bubbles_not_connected,
       );
       _agents[norm] = working;
       await _platform.updateAgent(working);
@@ -291,7 +292,8 @@ class AgentBubblesController {
           completer.complete(buffer.toString().trim());
         }
       } else if (event.type == 'error') {
-        final msg = event.data['message']?.toString() ?? 'Turn failed';
+        final msg =
+            event.data['message']?.toString() ?? ngL.ng_bubbles_turn_failed;
         if (!completer.isCompleted) {
           completer.completeError(StateError(msg));
         }

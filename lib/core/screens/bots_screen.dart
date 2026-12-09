@@ -2210,8 +2210,8 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
                 value: 'bubble',
                 child: Text(
                   AgentBubblesPrefs.instance.isPinned(bot.name)
-                      ? 'Unpin bubble'
-                      : 'Pin as bubble',
+                      ? l10n.ng_bubbles_unpin
+                      : l10n.ng_bubbles_pin,
                 ),
               ),
             PopupMenuItem(
@@ -2242,12 +2242,12 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() {});
     if (!ok) {
-      _toast('You can pin up to $maxPinnedAgentBubbles agent bubbles.');
+      _toast(context.sharedL10n.ng_bubbles_pin_limit(maxPinnedAgentBubbles));
     } else {
       _toast(
         wasPinned
-            ? '${bot.title} unpinned from agent bubbles'
-            : '${bot.title} pinned to agent bubbles',
+            ? context.sharedL10n.ng_bubbles_unpinned_toast(bot.title)
+            : context.sharedL10n.ng_bubbles_pinned_toast(bot.title),
       );
     }
   }

@@ -5524,6 +5524,85 @@ class AppLocalizationsUk extends AppLocalizations {
       'Виділяє непрочитані відповіді й оновлення. Запити на введення чи схвалення та індикатори виконання залишаються видимими.';
 
   @override
+  String get ng_bubbles_title => 'Бульбашки агентів';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Показує плаваючі бульбашки закріплених агентів, коли Ares згорнуто. Торкніться бульбашки, щоб відкрити швидкий чат поверх інших застосунків.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Закріплених агентів ще немає. Закріпіть агентів у меню «Агенти», щоб вони з\'явилися як бульбашки.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Закріплені бульбашки ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'Бульбашки Android дозволено для Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Дозвольте бульбашки в налаштуваннях сповіщень Android, щоб закріплені агенти з\'являлися поверх інших застосунків.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Налаштування бульбашок';
+
+  @override
+  String get ng_bubbles_hide => 'Сховати бульбашки';
+
+  @override
+  String get ng_bubbles_working => 'Працює…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Відкрити в Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Згорнути';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Почніть швидкий чат з $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Повідомлення для $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Надіслати';
+
+  @override
+  String get ng_bubbles_pin => 'Закріпити бульбашкою';
+
+  @override
+  String get ng_bubbles_unpin => 'Відкріпити бульбашку';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Можна закріпити до $max бульбашок агентів.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name закріплено в бульбашках агентів';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name відкріплено від бульбашок агентів';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Немає з\'єднання зі шлюзом Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'Хід завершився помилкою';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

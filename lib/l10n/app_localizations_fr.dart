@@ -5552,6 +5552,86 @@ class AppLocalizationsFr extends AppLocalizations {
       'Met en évidence les réponses et mises à jour non lues. Les demandes de saisie ou d’approbation et les indicateurs d’exécution restent visibles.';
 
   @override
+  String get ng_bubbles_title => 'Bulles d\'agents';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Affiche des bulles flottantes pour les agents épinglés quand Ares est réduit. Touchez une bulle pour ouvrir un chat rapide par-dessus les autres apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Aucun agent épinglé. Épinglez des agents depuis le menu Agents pour les afficher en bulles.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Bulles épinglées ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'Les bulles Android sont autorisées pour Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Autorisez les bulles dans les paramètres de notification d\'Android pour que les agents épinglés flottent au-dessus des autres apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Paramètres des bulles';
+
+  @override
+  String get ng_bubbles_hide => 'Masquer les bulles';
+
+  @override
+  String get ng_bubbles_working => 'Au travail…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Ouvrir dans Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Réduire';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Commencez un chat rapide avec $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Message à $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Envoyer';
+
+  @override
+  String get ng_bubbles_pin => 'Épingler en bulle';
+
+  @override
+  String get ng_bubbles_unpin => 'Détacher la bulle';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Vous pouvez épingler jusqu\'à $max bulles d\'agents.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name épinglé aux bulles d\'agents';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name retiré des bulles d\'agents';
+  }
+
+  @override
+  String get ng_bubbles_not_connected =>
+      'Non connecté à une passerelle Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'Le tour a échoué';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

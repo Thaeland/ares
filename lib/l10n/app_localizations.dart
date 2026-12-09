@@ -9235,6 +9235,132 @@ abstract class AppLocalizations {
   /// **'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.'**
   String get ng_highlight_replies_hint;
 
+  /// No description provided for @ng_bubbles_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent bubbles'**
+  String get ng_bubbles_title;
+
+  /// No description provided for @ng_bubbles_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show floating bubbles for pinned agents when Ares is minimised. Tap a bubble to open a quick chat over other apps.'**
+  String get ng_bubbles_subtitle;
+
+  /// No description provided for @ng_bubbles_none_pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'No agents pinned yet. Pin agents from the Agents menu to show them as bubbles.'**
+  String get ng_bubbles_none_pinned;
+
+  /// No description provided for @ng_bubbles_pinned_count.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned bubbles ({count}/{max})'**
+  String ng_bubbles_pinned_count(int count, int max);
+
+  /// No description provided for @ng_bubbles_android_allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Bubbles are allowed for Ares.'**
+  String get ng_bubbles_android_allowed;
+
+  /// No description provided for @ng_bubbles_android_allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Bubbles in Android notification settings so pinned agents can float over other apps.'**
+  String get ng_bubbles_android_allow;
+
+  /// No description provided for @ng_bubbles_android_settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bubble settings'**
+  String get ng_bubbles_android_settings;
+
+  /// No description provided for @ng_bubbles_hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide bubbles'**
+  String get ng_bubbles_hide;
+
+  /// No description provided for @ng_bubbles_working.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get ng_bubbles_working;
+
+  /// No description provided for @ng_bubbles_open_in_ares.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Ares'**
+  String get ng_bubbles_open_in_ares;
+
+  /// No description provided for @ng_bubbles_collapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get ng_bubbles_collapse;
+
+  /// No description provided for @ng_bubbles_start_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a quick chat with {name}'**
+  String ng_bubbles_start_chat(String name);
+
+  /// No description provided for @ng_bubbles_message_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {name}…'**
+  String ng_bubbles_message_hint(String name);
+
+  /// No description provided for @ng_bubbles_send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get ng_bubbles_send;
+
+  /// No description provided for @ng_bubbles_pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin as bubble'**
+  String get ng_bubbles_pin;
+
+  /// No description provided for @ng_bubbles_unpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin bubble'**
+  String get ng_bubbles_unpin;
+
+  /// No description provided for @ng_bubbles_pin_limit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pin up to {max} agent bubbles.'**
+  String ng_bubbles_pin_limit(int max);
+
+  /// No description provided for @ng_bubbles_pinned_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pinned to agent bubbles'**
+  String ng_bubbles_pinned_toast(String name);
+
+  /// No description provided for @ng_bubbles_unpinned_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} unpinned from agent bubbles'**
+  String ng_bubbles_unpinned_toast(String name);
+
+  /// No description provided for @ng_bubbles_not_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected to a Hermes gateway.'**
+  String get ng_bubbles_not_connected;
+
+  /// No description provided for @ng_bubbles_turn_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The turn failed'**
+  String get ng_bubbles_turn_failed;
+
   /// No description provided for @ng_wheel_model_picker.
   ///
   /// In en, this message translates to:

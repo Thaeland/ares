@@ -5528,6 +5528,84 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выделяет непрочитанные ответы и обновления. Запросы на ввод или одобрение и индикаторы выполнения остаются видны.';
 
   @override
+  String get ng_bubbles_title => 'Пузыри агентов';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Показывает плавающие пузыри закреплённых агентов, когда Ares свёрнут. Коснитесь пузыря, чтобы открыть быстрый чат поверх других приложений.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Закреплённых агентов пока нет. Закрепите агентов в меню «Агенты», чтобы они появились в виде пузырей.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Закреплённые пузыри ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'Пузыри Android разрешены для Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Разрешите пузыри в настройках уведомлений Android, чтобы закреплённые агенты отображались поверх других приложений.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Настройки пузырей';
+
+  @override
+  String get ng_bubbles_hide => 'Скрыть пузыри';
+
+  @override
+  String get ng_bubbles_working => 'Работает…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Открыть в Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Свернуть';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Начните быстрый чат с $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Сообщение для $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Отправить';
+
+  @override
+  String get ng_bubbles_pin => 'Закрепить пузырём';
+
+  @override
+  String get ng_bubbles_unpin => 'Открепить пузырь';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Можно закрепить не больше $max пузырей агентов.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name закреплён в пузырях агентов';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name откреплён от пузырей агентов';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Нет подключения к шлюзу Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'Ход завершился ошибкой';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

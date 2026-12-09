@@ -5535,6 +5535,86 @@ class AppLocalizationsEs extends AppLocalizations {
       'Resalta respuestas y novedades sin leer. Las solicitudes de datos o aprobación y los indicadores de ejecución siguen visibles.';
 
   @override
+  String get ng_bubbles_title => 'Burbujas de agentes';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Muestra burbujas flotantes de los agentes fijados cuando Ares está minimizado. Toca una burbuja para abrir un chat rápido sobre otras apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Aún no hay agentes fijados. Fija agentes desde el menú Agentes para verlos como burbujas.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Burbujas fijadas ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'Las burbujas de Android están permitidas para Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Permite las burbujas en los ajustes de notificaciones de Android para que los agentes fijados floten sobre otras apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Ajustes de burbujas';
+
+  @override
+  String get ng_bubbles_hide => 'Ocultar burbujas';
+
+  @override
+  String get ng_bubbles_working => 'Trabajando…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Abrir en Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Contraer';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Empieza un chat rápido con $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Mensaje para $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Enviar';
+
+  @override
+  String get ng_bubbles_pin => 'Fijar como burbuja';
+
+  @override
+  String get ng_bubbles_unpin => 'Quitar burbuja';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Puedes fijar hasta $max burbujas de agentes.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name fijado en las burbujas de agentes';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name quitado de las burbujas de agentes';
+  }
+
+  @override
+  String get ng_bubbles_not_connected =>
+      'Sin conexión con un gateway de Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'El turno falló';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

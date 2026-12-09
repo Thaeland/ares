@@ -189,10 +189,7 @@ class AgentBubblesPlatform {
     }
     if (_isDesktop && _desktopProcess != null) {
       _sendToDesktop(
-        encodeBubbleFrame({
-          'type': 'reply',
-          'agent': agent.toJson(),
-        }),
+        encodeBubbleFrame({'type': 'reply', 'agent': agent.toJson()}),
       );
     }
   }
@@ -231,11 +228,9 @@ class AgentBubblesPlatform {
       await tmp.create(recursive: true);
       final dir = await tmp.createTemp('ares-bubbles-');
       _desktopTempDir = dir;
-      final process = await Process.start(
-        Platform.resolvedExecutable,
-        const [agentBubblesMarker],
-        workingDirectory: dir.path,
-      );
+      final process = await Process.start(Platform.resolvedExecutable, const [
+        agentBubblesMarker,
+      ], workingDirectory: dir.path);
       _desktopProcess = process;
       _desktopReady = false;
       process.stdout

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../nextgen/nextgen_l10n.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
 import 'agent_bubbles_platform.dart';
 import 'agent_bubbles_prefs.dart';
@@ -12,11 +13,7 @@ import 'agent_bubbles_prefs.dart';
 /// Hidden completely on unsupported platforms (including iOS, which forbids
 /// floating overlays over other apps).
 class AgentBubblesSettingsCard extends StatefulWidget {
-  const AgentBubblesSettingsCard({
-    super.key,
-    this.prefs,
-    this.platform,
-  });
+  const AgentBubblesSettingsCard({super.key, this.prefs, this.platform});
 
   final AgentBubblesPrefs? prefs;
   final AgentBubblesPlatform? platform;
@@ -70,12 +67,8 @@ class _AgentBubblesSettingsCardState extends State<AgentBubblesSettingsCard> {
               SwitchListTile(
                 key: const ValueKey('ng-agent-bubbles-toggle'),
                 secondary: Icon(Icons.bubble_chart_outlined, color: c.accent),
-                title: const Text('Agent bubbles'),
-                subtitle: const Text(
-                  'Show floating bubbles for pinned agents when Ares is '
-                  'minimised. Click a bubble to open a quick chat popup over '
-                  'other apps.',
-                ),
+                title: Text(ngL.ng_bubbles_title),
+                subtitle: Text(ngL.ng_bubbles_subtitle),
                 value: enabled,
                 onChanged: (value) => unawaited(_prefs.setEnabled(value)),
               ),
@@ -88,9 +81,11 @@ class _AgentBubblesSettingsCardState extends State<AgentBubblesSettingsCard> {
                     children: [
                       Text(
                         pinned.isEmpty
-                            ? 'No agents pinned yet. Pin agents from the '
-                                'Agents menu to show them as bubbles.'
-                            : 'Pinned bubbles (${pinned.length}/$maxPinnedAgentBubbles)',
+                            ? ngL.ng_bubbles_none_pinned
+                            : ngL.ng_bubbles_pinned_count(
+                                pinned.length,
+                                maxPinnedAgentBubbles,
+                              ),
                         style: TextStyle(fontSize: 12.5, color: c.text2),
                       ),
                       if (pinned.isNotEmpty) ...[
@@ -118,10 +113,8 @@ class _AgentBubblesSettingsCardState extends State<AgentBubblesSettingsCard> {
                             Expanded(
                               child: Text(
                                 status.bubblesAllowed
-                                    ? 'Android Bubbles are allowed for Ares.'
-                                    : 'Allow Bubbles in Android notification '
-                                        'settings so pinned agents can float '
-                                        'over other apps.',
+                                    ? ngL.ng_bubbles_android_allowed
+                                    : ngL.ng_bubbles_android_allow,
                                 style: TextStyle(fontSize: 12, color: c.text3),
                               ),
                             ),
@@ -134,7 +127,7 @@ class _AgentBubblesSettingsCardState extends State<AgentBubblesSettingsCard> {
                                 await _platform.openAndroidBubbleSettings();
                                 await _refreshAndroidStatus();
                               },
-                              child: const Text('Bubble settings'),
+                              child: Text(ngL.ng_bubbles_android_settings),
                             ),
                           ],
                         ),

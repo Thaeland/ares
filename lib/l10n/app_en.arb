@@ -2228,6 +2228,72 @@
   "ng_wheel_models_hint": "Swipe sideways · Tap a model to select",
   "ng_highlight_replies": "Highlight chats with replies",
   "ng_highlight_replies_hint": "Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.",
+  "ng_bubbles_title": "Agent bubbles",
+  "ng_bubbles_subtitle": "Show floating bubbles for pinned agents when Ares is minimised. Tap a bubble to open a quick chat over other apps.",
+  "ng_bubbles_none_pinned": "No agents pinned yet. Pin agents from the Agents menu to show them as bubbles.",
+  "ng_bubbles_pinned_count": "Pinned bubbles ({count}/{max})",
+  "@ng_bubbles_pinned_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_bubbles_android_allowed": "Android Bubbles are allowed for Ares.",
+  "ng_bubbles_android_allow": "Allow Bubbles in Android notification settings so pinned agents can float over other apps.",
+  "ng_bubbles_android_settings": "Bubble settings",
+  "ng_bubbles_hide": "Hide bubbles",
+  "ng_bubbles_working": "Working…",
+  "ng_bubbles_open_in_ares": "Open in Ares",
+  "ng_bubbles_collapse": "Collapse",
+  "ng_bubbles_start_chat": "Start a quick chat with {name}",
+  "@ng_bubbles_start_chat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_message_hint": "Message {name}…",
+  "@ng_bubbles_message_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_send": "Send",
+  "ng_bubbles_pin": "Pin as bubble",
+  "ng_bubbles_unpin": "Unpin bubble",
+  "ng_bubbles_pin_limit": "You can pin up to {max} agent bubbles.",
+  "@ng_bubbles_pin_limit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_bubbles_pinned_toast": "{name} pinned to agent bubbles",
+  "@ng_bubbles_pinned_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_unpinned_toast": "{name} unpinned from agent bubbles",
+  "@ng_bubbles_unpinned_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_not_connected": "Not connected to a Hermes gateway.",
+  "ng_bubbles_turn_failed": "The turn failed",
   "ng_wheel_model_picker": "Wheel model picker",
   "ng_wheel_model_picker_summary": "Spin through connected providers and their models. Turn off for the classic list.",
   "ng_search_models": "Search models",

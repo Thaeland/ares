@@ -5492,6 +5492,85 @@ class AppLocalizationsEn extends AppLocalizations {
       'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.';
 
   @override
+  String get ng_bubbles_title => 'Agent bubbles';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Show floating bubbles for pinned agents when Ares is minimised. Tap a bubble to open a quick chat over other apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'No agents pinned yet. Pin agents from the Agents menu to show them as bubbles.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Pinned bubbles ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'Android Bubbles are allowed for Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Allow Bubbles in Android notification settings so pinned agents can float over other apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Bubble settings';
+
+  @override
+  String get ng_bubbles_hide => 'Hide bubbles';
+
+  @override
+  String get ng_bubbles_working => 'Working…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Open in Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Collapse';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Start a quick chat with $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Message $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Send';
+
+  @override
+  String get ng_bubbles_pin => 'Pin as bubble';
+
+  @override
+  String get ng_bubbles_unpin => 'Unpin bubble';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'You can pin up to $max agent bubbles.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name pinned to agent bubbles';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name unpinned from agent bubbles';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Not connected to a Hermes gateway.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'The turn failed';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

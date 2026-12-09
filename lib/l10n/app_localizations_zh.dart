@@ -5266,6 +5266,83 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_highlight_replies_hint => '突出显示未读回复和更新。输入或批准请求以及运行指示始终可见。';
 
   @override
+  String get ng_bubbles_title => '智能体气泡';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares 最小化时，以悬浮气泡显示已固定的智能体。点按气泡即可在其他应用上方打开快速聊天。';
+
+  @override
+  String get ng_bubbles_none_pinned => '还没有固定任何智能体。在智能体菜单中固定后即可显示为气泡。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '已固定的气泡（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => '已允许 Ares 使用 Android 气泡。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '请在 Android 通知设置中允许气泡，让已固定的智能体悬浮在其他应用上方。';
+
+  @override
+  String get ng_bubbles_android_settings => '气泡设置';
+
+  @override
+  String get ng_bubbles_hide => '隐藏气泡';
+
+  @override
+  String get ng_bubbles_working => '工作中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => '在 Ares 中打开';
+
+  @override
+  String get ng_bubbles_collapse => '收起';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '与 $name 开始快速聊天';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '发消息给 $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => '发送';
+
+  @override
+  String get ng_bubbles_pin => '固定为气泡';
+
+  @override
+  String get ng_bubbles_unpin => '取消固定气泡';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '最多可以固定 $max 个智能体气泡。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '已将 $name 固定为智能体气泡';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '已将 $name 从智能体气泡中移除';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => '未连接到 Hermes 网关。';
+
+  @override
+  String get ng_bubbles_turn_failed => '这一轮失败了';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -21677,6 +21754,83 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ng_highlight_replies_hint => '突出显示未读回复和更新。输入或批准请求以及运行指示始终可见。';
 
   @override
+  String get ng_bubbles_title => '智能体气泡';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares 最小化时，以悬浮气泡显示已固定的智能体。点按气泡即可在其他应用上方打开快速聊天。';
+
+  @override
+  String get ng_bubbles_none_pinned => '还没有固定任何智能体。在智能体菜单中固定后即可显示为气泡。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '已固定的气泡（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => '已允许 Ares 使用 Android 气泡。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '请在 Android 通知设置中允许气泡，让已固定的智能体悬浮在其他应用上方。';
+
+  @override
+  String get ng_bubbles_android_settings => '气泡设置';
+
+  @override
+  String get ng_bubbles_hide => '隐藏气泡';
+
+  @override
+  String get ng_bubbles_working => '工作中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => '在 Ares 中打开';
+
+  @override
+  String get ng_bubbles_collapse => '收起';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '与 $name 开始快速聊天';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '发消息给 $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => '发送';
+
+  @override
+  String get ng_bubbles_pin => '固定为气泡';
+
+  @override
+  String get ng_bubbles_unpin => '取消固定气泡';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '最多可以固定 $max 个智能体气泡。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '已将 $name 固定为智能体气泡';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '已将 $name 从智能体气泡中移除';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => '未连接到 Hermes 网关。';
+
+  @override
+  String get ng_bubbles_turn_failed => '这一轮失败了';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -38086,6 +38240,83 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_highlight_replies_hint => '醒目顯示未讀回覆與更新。輸入或核准要求以及執行中指示會一直顯示。';
+
+  @override
+  String get ng_bubbles_title => '智慧體氣泡';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares 最小化時，以懸浮氣泡顯示已固定的智慧體。點按氣泡即可在其他 App 上方開啟快速聊天。';
+
+  @override
+  String get ng_bubbles_none_pinned => '尚未固定任何智慧體。在智慧體選單中固定後即可顯示為氣泡。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '已固定的氣泡（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => '已允許 Ares 使用 Android 氣泡。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '請在 Android 通知設定中允許氣泡，讓已固定的智慧體懸浮在其他 App 上方。';
+
+  @override
+  String get ng_bubbles_android_settings => '氣泡設定';
+
+  @override
+  String get ng_bubbles_hide => '隱藏氣泡';
+
+  @override
+  String get ng_bubbles_working => '工作中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => '在 Ares 中開啟';
+
+  @override
+  String get ng_bubbles_collapse => '收合';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '與 $name 開始快速聊天';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '傳訊息給 $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => '傳送';
+
+  @override
+  String get ng_bubbles_pin => '固定為氣泡';
+
+  @override
+  String get ng_bubbles_unpin => '取消固定氣泡';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '最多可以固定 $max 個智慧體氣泡。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '已將 $name 固定為智慧體氣泡';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '已將 $name 從智慧體氣泡中移除';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => '未連線到 Hermes 閘道。';
+
+  @override
+  String get ng_bubbles_turn_failed => '這一輪失敗了';
 
   @override
   String get ng_wheel_model_picker => 'Wheel model picker';

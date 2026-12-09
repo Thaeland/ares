@@ -5361,6 +5361,84 @@ class AppLocalizationsJa extends AppLocalizations {
       '未読の返信と更新を強調表示します。入力や承認の依頼、実行中の表示は常に見えます。';
 
   @override
+  String get ng_bubbles_title => 'エージェントバブル';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares を最小化しているとき、ピン留めしたエージェントをフローティングバブルで表示します。バブルをタップすると、他のアプリの上で簡単なチャットを開けます。';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'ピン留めしたエージェントはまだありません。エージェントメニューからピン留めするとバブルで表示されます。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'ピン留めしたバブル（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'Ares の Android バブルは許可されています。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'ピン留めしたエージェントを他のアプリの上に表示するには、Android の通知設定でバブルを許可してください。';
+
+  @override
+  String get ng_bubbles_android_settings => 'バブルの設定';
+
+  @override
+  String get ng_bubbles_hide => 'バブルを隠す';
+
+  @override
+  String get ng_bubbles_working => '作業中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Ares で開く';
+
+  @override
+  String get ng_bubbles_collapse => '折りたたむ';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '$name と簡単なチャットを始める';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '$name へのメッセージ…';
+  }
+
+  @override
+  String get ng_bubbles_send => '送信';
+
+  @override
+  String get ng_bubbles_pin => 'バブルとしてピン留め';
+
+  @override
+  String get ng_bubbles_unpin => 'バブルのピン留めを外す';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'エージェントバブルは最大 $max 個までピン留めできます。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name をエージェントバブルにピン留めしました';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name をエージェントバブルから外しました';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Hermes ゲートウェイに接続されていません。';
+
+  @override
+  String get ng_bubbles_turn_failed => 'ターンが失敗しました';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

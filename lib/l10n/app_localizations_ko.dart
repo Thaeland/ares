@@ -5364,6 +5364,84 @@ class AppLocalizationsKo extends AppLocalizations {
       '읽지 않은 답장과 업데이트를 강조합니다. 입력이나 승인 요청, 실행 중 표시는 계속 보입니다.';
 
   @override
+  String get ng_bubbles_title => '에이전트 버블';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares를 최소화하면 고정한 에이전트를 떠 있는 버블로 보여 줍니다. 버블을 탭하면 다른 앱 위에서 간단한 채팅이 열립니다.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      '아직 고정한 에이전트가 없습니다. 에이전트 메뉴에서 고정하면 버블로 표시됩니다.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '고정한 버블 ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'Ares에 Android 버블이 허용되어 있습니다.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '고정한 에이전트가 다른 앱 위에 뜨도록 Android 알림 설정에서 버블을 허용하세요.';
+
+  @override
+  String get ng_bubbles_android_settings => '버블 설정';
+
+  @override
+  String get ng_bubbles_hide => '버블 숨기기';
+
+  @override
+  String get ng_bubbles_working => '작업 중…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Ares에서 열기';
+
+  @override
+  String get ng_bubbles_collapse => '접기';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '$name와(과) 간단한 채팅 시작';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '$name에게 메시지…';
+  }
+
+  @override
+  String get ng_bubbles_send => '보내기';
+
+  @override
+  String get ng_bubbles_pin => '버블로 고정';
+
+  @override
+  String get ng_bubbles_unpin => '버블 고정 해제';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '에이전트 버블은 최대 $max개까지 고정할 수 있습니다.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name을(를) 에이전트 버블에 고정했습니다';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name을(를) 에이전트 버블에서 해제했습니다';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Hermes 게이트웨이에 연결되어 있지 않습니다.';
+
+  @override
+  String get ng_bubbles_turn_failed => '턴이 실패했습니다';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

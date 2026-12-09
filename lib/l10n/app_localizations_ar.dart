@@ -5490,6 +5490,84 @@ class AppLocalizationsAr extends AppLocalizations {
       'تمييز الردود والتحديثات غير المقروءة. تبقى طلبات الإدخال أو الموافقة ومؤشرات التشغيل ظاهرة.';
 
   @override
+  String get ng_bubbles_title => 'فقاعات الوكلاء';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'تعرض فقاعات عائمة للوكلاء المثبّتين عند تصغير Ares. اضغط على فقاعة لفتح محادثة سريعة فوق التطبيقات الأخرى.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'لا يوجد وكلاء مثبّتون بعد. ثبّت الوكلاء من قائمة الوكلاء لعرضهم كفقاعات.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'الفقاعات المثبّتة ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'فقاعات Android مسموح بها لـ Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'اسمح بالفقاعات في إعدادات إشعارات Android حتى يطفو الوكلاء المثبّتون فوق التطبيقات الأخرى.';
+
+  @override
+  String get ng_bubbles_android_settings => 'إعدادات الفقاعات';
+
+  @override
+  String get ng_bubbles_hide => 'إخفاء الفقاعات';
+
+  @override
+  String get ng_bubbles_working => 'يعمل…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'فتح في Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'طي';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'ابدأ محادثة سريعة مع $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'رسالة إلى $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'إرسال';
+
+  @override
+  String get ng_bubbles_pin => 'تثبيت كفقاعة';
+
+  @override
+  String get ng_bubbles_unpin => 'إلغاء تثبيت الفقاعة';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'يمكنك تثبيت ما يصل إلى $max من فقاعات الوكلاء.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return 'تم تثبيت $name في فقاعات الوكلاء';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return 'تم إلغاء تثبيت $name من فقاعات الوكلاء';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'غير متصل ببوابة Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'فشل الدور';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override

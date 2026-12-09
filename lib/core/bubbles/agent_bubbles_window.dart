@@ -14,6 +14,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/app_localizations.dart';
+import '../../nextgen/nextgen_l10n.dart';
 import '../../nextgen/nextgen_preferences.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
 import '../bots/agent_activity.dart';
@@ -216,6 +218,9 @@ class _AgentBubblesWindowApp extends StatelessWidget {
         );
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          // Its own window and engine: the system language, like Ares.
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           themeMode: look.themeMode,
           theme: nextGenTheme(Brightness.light, look),
           darkTheme: nextGenTheme(Brightness.dark, look),
@@ -361,7 +366,7 @@ class _AgentBubblesSurfaceState extends State<AgentBubblesSurface> {
                       const SizedBox(height: 8),
                     ],
                     Tooltip(
-                      message: 'Hide bubbles',
+                      message: _bubbleL10n(context).ng_bubbles_hide,
                       child: InkWell(
                         key: const Key('agent-bubble-dismiss'),
                         customBorder: const CircleBorder(),
@@ -503,7 +508,7 @@ class _MiniChatPopup extends StatelessWidget {
                         ),
                         if (agent.busy)
                           Text(
-                            'Working…',
+                            _bubbleL10n(context).ng_bubbles_working,
                             style: TextStyle(fontSize: 11, color: c.accent),
                           ),
                       ],
@@ -511,7 +516,7 @@ class _MiniChatPopup extends StatelessWidget {
                   ),
                   IconButton(
                     key: const Key('agent-bubble-open-main'),
-                    tooltip: 'Open in Ares',
+                    tooltip: _bubbleL10n(context).ng_bubbles_open_in_ares,
                     iconSize: 18,
                     visualDensity: VisualDensity.compact,
                     onPressed: onOpenInMain,
@@ -519,7 +524,7 @@ class _MiniChatPopup extends StatelessWidget {
                   ),
                   IconButton(
                     key: const Key('agent-bubble-collapse'),
-                    tooltip: 'Collapse',
+                    tooltip: _bubbleL10n(context).ng_bubbles_collapse,
                     iconSize: 18,
                     visualDensity: VisualDensity.compact,
                     onPressed: onCollapse,
@@ -535,7 +540,9 @@ class _MiniChatPopup extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          'Start a quick chat with ${agent.title}',
+                          _bubbleL10n(
+                            context,
+                          ).ng_bubbles_start_chat(agent.title),
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 13, color: c.text3),
                         ),
@@ -605,7 +612,9 @@ class _MiniChatPopup extends StatelessWidget {
                       onSubmitted: (_) => onSend(),
                       style: TextStyle(fontSize: 13, color: c.text),
                       decoration: InputDecoration(
-                        hintText: 'Message ${agent.title}…',
+                        hintText: _bubbleL10n(
+                          context,
+                        ).ng_bubbles_message_hint(agent.title),
                         hintStyle: TextStyle(fontSize: 13, color: c.text3),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
@@ -622,7 +631,7 @@ class _MiniChatPopup extends StatelessWidget {
                   const SizedBox(width: 6),
                   IconButton(
                     key: const Key('agent-bubble-send'),
-                    tooltip: 'Send',
+                    tooltip: _bubbleL10n(context).ng_bubbles_send,
                     onPressed: agent.busy ? null : onSend,
                     icon: Icon(
                       Icons.send_rounded,
@@ -639,3 +648,8 @@ class _MiniChatPopup extends StatelessWidget {
     );
   }
 }
+
+/// The bubble window's strings: its own Localizations when it has them,
+/// else Ares's current ones.
+AppLocalizations _bubbleL10n(BuildContext context) =>
+    Localizations.of<AppLocalizations>(context, AppLocalizations) ?? ngL;
