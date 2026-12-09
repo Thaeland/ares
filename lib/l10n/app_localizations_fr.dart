@@ -17331,6 +17331,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ng_desktop_local_update => 'Mettre à jour';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version est prêt. Redémarrez pour terminer la mise à jour ; cela prend quelques secondes.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Redémarrer pour mettre à jour';
+
+  @override
   String get ng_desktop_local_install_failed => 'Échec de l’installation';
 
   @override

@@ -8691,6 +8691,8 @@
   "ng_desktop_local_installed_unknown": "مثبّت",
   "ng_desktop_local_update_available": "يتوفر تحديث (الإصدار {version})",
   "ng_desktop_local_update": "تحديث",
+  "ng_desktop_local_restart_pending": "Hermes {version} جاهز. أعد التشغيل لإكمال التحديث؛ يستغرق ذلك بضع ثوانٍ.",
+  "ng_desktop_local_restart_update": "أعد التشغيل للتحديث",
   "ng_desktop_local_install_failed": "فشل التثبيت",
   "ng_desktop_local_install_failed_code": "فشل التثبيت (رمز الخروج {code})",
   "ng_desktop_local_retry_install": "إعادة المحاولة",

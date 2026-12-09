@@ -16211,6 +16211,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_desktop_local_update => '更新';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 已就绪。重新启动即可完成更新，只需几秒钟。';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '重新启动以更新';
+
+  @override
   String get ng_desktop_local_install_failed => '安装失败';
 
   @override
@@ -32612,6 +32620,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_desktop_local_update => '更新';
+
+  @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 已就绪。重新启动即可完成更新，只需几秒钟。';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '重新启动以更新';
 
   @override
   String get ng_desktop_local_install_failed => '安装失败';
@@ -49023,6 +49039,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_desktop_local_update => '更新';
+
+  @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 已就緒。重新啟動即可完成更新，只需幾秒鐘。';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '重新啟動以更新';
 
   @override
   String get ng_desktop_local_install_failed => '安裝失敗';

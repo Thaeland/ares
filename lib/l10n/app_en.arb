@@ -13713,6 +13713,15 @@
     }
   },
   "ng_desktop_local_update": "Update",
+  "ng_desktop_local_restart_pending": "Hermes {version} is ready. Restart to finish updating; it takes a few seconds.",
+  "@ng_desktop_local_restart_pending": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_restart_update": "Restart to update",
   "ng_desktop_local_install_failed": "Installation failed",
   "ng_desktop_local_install_failed_code": "Installation failed (exit code {code})",
   "@ng_desktop_local_install_failed_code": {

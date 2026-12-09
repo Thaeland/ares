@@ -323,6 +323,43 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
     await widget.service.cancelInstall();
   }
 
+  /// Puts the running server on the version `hermes update` just staged:
+  /// stop, start, and refresh the saved This computer account's port and
+  /// token (chats on it carry on) without switching away from the current
+  /// account.
+  Future<void> _restartToUpdate() async {
+    setState(() {
+      _busyAction = true;
+      _actionError = null;
+    });
+    try {
+      await widget.controller.stopRuntime();
+      if (!mounted) return;
+      final hasLocalAccount = widget.connManager.getConnections().any(
+        (c) => c.isLocalDevice,
+      );
+      if (hasLocalAccount) {
+        await widget.controller.ensureRunningAndBind(
+          widget.connManager,
+          label: ngL.ng_desktop_local_account_label,
+          isCurrent: () => mounted,
+        );
+      } else {
+        final res = await widget.controller.startRuntime();
+        if (mounted && !res.ok && !res.cancelled) {
+          setState(
+            () => _actionError =
+                res.errorMessage ?? ngL.ng_desktop_local_error_spawn_failed,
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) setState(() => _actionError = '$e');
+    } finally {
+      if (mounted) setState(() => _busyAction = false);
+    }
+  }
+
   Future<void> _startHermes() async {
     setState(() {
       _busyAction = true;
@@ -789,7 +826,21 @@ class _DesktopLocalRuntimeViewState extends State<DesktopLocalRuntimeView> {
             ),
           ],
           if (isInstalled && !isInstalling) ...[
-            if (snap.updateAvailable && snap.latestVersion != null) ...[
+            if (snap.restartPending && serve.running) ...[
+              const SizedBox(height: 10),
+              Text(
+                ngL.ng_desktop_local_restart_pending(snap.version ?? ''),
+                key: const ValueKey('ng-desktop-restart-pending'),
+                style: NgType.bodySmall.copyWith(color: c.text2),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const ValueKey('ng-desktop-restart-update-btn'),
+                onPressed: _busyAction ? null : _restartToUpdate,
+                icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                label: Text(ngL.ng_desktop_local_restart_update),
+              ),
+            ] else if (snap.updateAvailable && snap.latestVersion != null) ...[
               const SizedBox(height: 10),
               NgPill(
                 ngL.ng_desktop_local_update_available(snap.latestVersion!),

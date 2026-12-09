@@ -8703,6 +8703,8 @@
   "ng_desktop_local_installed_unknown": "已安裝",
   "ng_desktop_local_update_available": "有可用更新 (v{version})",
   "ng_desktop_local_update": "更新",
+  "ng_desktop_local_restart_pending": "Hermes {version} 已就緒。重新啟動即可完成更新，只需幾秒鐘。",
+  "ng_desktop_local_restart_update": "重新啟動以更新",
   "ng_desktop_local_install_failed": "安裝失敗",
   "ng_desktop_local_install_failed_code": "安裝失敗（結束碼 {code}）",
   "ng_desktop_local_retry_install": "重試",

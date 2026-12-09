@@ -7745,6 +7745,8 @@
   "ng_desktop_local_installed_unknown": "Installé",
   "ng_desktop_local_update_available": "Mise à jour disponible (v{version})",
   "ng_desktop_local_update": "Mettre à jour",
+  "ng_desktop_local_restart_pending": "Hermes {version} est prêt. Redémarrez pour terminer la mise à jour ; cela prend quelques secondes.",
+  "ng_desktop_local_restart_update": "Redémarrer pour mettre à jour",
   "ng_desktop_local_install_failed": "Échec de l’installation",
   "ng_desktop_local_install_failed_code": "Échec de l’installation (code de sortie {code})",
   "ng_desktop_local_retry_install": "Réessayer",

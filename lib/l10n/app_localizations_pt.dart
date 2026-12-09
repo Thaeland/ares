@@ -17281,6 +17281,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_desktop_local_update => 'Atualizar';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'O Hermes $version está pronto. Reinicie para concluir a atualização; demora poucos segundos.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Reiniciar para atualizar';
+
+  @override
   String get ng_desktop_local_install_failed => 'Falha na instalação';
 
   @override
@@ -34735,6 +34743,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_desktop_local_update => 'Atualizar';
+
+  @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'O Hermes $version está pronto. Reinicie para concluir a atualização; leva poucos segundos.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Reiniciar para atualizar';
 
   @override
   String get ng_desktop_local_install_failed => 'Falha na instalação';

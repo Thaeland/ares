@@ -29,18 +29,32 @@ cli:
 so Hermes's launcher publication writes `<root>/agent/.hermes/bin/hermes` without modifying `~/.local/bin` or shadowing any existing user `hermes` command. On Windows, `install.ps1` adds `<HermesHome>\bin` to the User `PATH`; Ares removes that exact private entry immediately after installation using an environment variable (never interpolating paths into a shell string). The removal reads and writes `HKCU\Environment\Path` raw so it keeps the value's registry kind (REG_EXPAND_SZ by default) and unexpanded `%VAR%` entries. Note that `install.ps1` itself writes the PATH through `[Environment]::SetEnvironmentVariable`, which already flattens it to an expanded REG_SZ; that is upstream behaviour Ares cannot avoid without patching the installer.
 
 ### 2. Official installer execution
-Install and update both download and execute the official Nous Research installer from GitHub (`stable` channel, non-interactive, without browser or computer-use extras):
+A first install (and the fallback for a failed update, below) downloads and executes the official Nous Research installer from GitHub (`stable` channel, non-interactive, without browser or computer-use extras, login service declined):
 
 - **macOS / Linux**: downloads `https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh` to a temp file and runs:
   ```text
-  /bin/bash <script> --non-interactive --skip-browser --skip-computer-use --channel stable --dir <agent> --hermes-home <home>
+  /bin/bash <script> --non-interactive --skip-browser --skip-computer-use --channel stable --dir <agent> --hermes-home <home> --no-gateway-service
   ```
 - **Windows**: downloads `https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1` to a temp file and runs (with console window hidden):
   ```text
-  powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File <script> -NonInteractive -SkipBrowser -SkipComputerUse -Channel stable -InstallDir <agent> -HermesHome <home>
+  powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File <script> -NonInteractive -SkipBrowser -SkipComputerUse -Channel stable -InstallDir <agent> -HermesHome <home> -NoGatewayService
   ```
 
-All paths are passed as separate `argv` entries—never interpolated into a shell command string. Both installers automatically skip the interactive `setup` and `gateway` stages when `--non-interactive` / `-NonInteractive` is set. Output streams live to the UI and can be cancelled (SIGTERM → SIGKILL on Unix; `taskkill /PID <pid> /T /F` on Windows).
+All paths are passed as separate `argv` entries—never interpolated into a shell command string. Both installers automatically skip the interactive `setup` and `gateway` stages when `--non-interactive` / `-NonInteractive` is set. Output streams live to the UI and can be cancelled (SIGTERM → SIGKILL on Unix; `taskkill /PID <pid> /T /F` on Windows). Hermes 1.0's installers can register a "run at login" service; `--no-gateway-service` / `-NoGatewayService` saves the opt-out, because Ares starts and stops this private copy itself.
+
+### 2a. Updates: Hermes's own in-place update
+**Update** on an existing install runs that install's own `hermes update` instead of the installer:
+
+```text
+<agent>/.hermes/bin/hermes update --yes --keep-stash --no-gateway-restart --channel stable
+```
+
+Hermes 1.0 stages the new release and its dependencies (a new dependency generation) while the old ones stay selected, swaps at one commit point, and rolls back cleanly if anything fails before it. On macOS and Linux the running `hermes serve` keeps answering throughout, so Ares then shows **Restart to update**: it stops and starts the server and refreshes the saved This computer account's port and token in place. Measured on an M-series Mac updating v0.23.6 → v1.0.0: the update took 67 s with the server answering every health check (58/58), and the restart took 4 s. The old path (installer with the server stopped) took 146 s of downtime. An "already up to date" run takes about 35 s.
+
+- `--keep-stash` leaves Ares's catalogue patch parked rather than reapplied onto the new code; Ares removes it before the update anyway and `startRuntime` reapplies it.
+- `--no-gateway-restart`: Ares restarts its own server; Hermes restarts nothing.
+- On Windows the running server holds the venv's native files open, so Ares stops it first; there is no restart prompt afterwards.
+- If `hermes update` fails (or the install predates it), Ares logs "Falling back to the full Hermes installer." and runs the installer as before, keeping the update's transcript above it in the log.
 
 ### 3. Process supervision and connection binding
 When starting Local Hermes (`HermesServeSupervisor`):

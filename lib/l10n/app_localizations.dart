@@ -27838,6 +27838,18 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get ng_desktop_local_update;
 
+  /// No description provided for @ng_desktop_local_restart_pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes {version} is ready. Restart to finish updating; it takes a few seconds.'**
+  String ng_desktop_local_restart_pending(String version);
+
+  /// No description provided for @ng_desktop_local_restart_update.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to update'**
+  String get ng_desktop_local_restart_update;
+
   /// No description provided for @ng_desktop_local_install_failed.
   ///
   /// In en, this message translates to:

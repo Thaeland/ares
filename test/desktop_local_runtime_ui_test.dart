@@ -610,6 +610,71 @@ void main() {
       expect(platform.installCalls, 1);
     });
 
+    testWidgets('an update staged under a running server offers Restart to '
+        'update, which restarts and refreshes the local account in place', (
+      tester,
+    ) async {
+      final cm = await _connManager();
+      await cm.saveLocalDeviceConnection(
+        port: 1111,
+        sessionToken: 'old-token',
+        label: 'This computer (Local Hermes)',
+      );
+      final platform = _FakeDesktopPlatform(
+        initialSnapshot: const DesktopLocalHermesSnapshot(
+          phase: DesktopHermesInstallPhase.installed,
+          version: '1.0.0',
+          latestVersion: '1.0.0',
+          restartPending: true,
+          serve: HermesServeStatus(
+            state: HermesServeState.running,
+            port: 1111,
+            generation: 1,
+          ),
+        ),
+      );
+      final ctrl = LocalRuntimeController(
+        platform: platform,
+        healthProbe: (_, _) async => true,
+      );
+      addTearDown(ctrl.dispose);
+      SavedConnection? connected;
+      await tester.pumpWidget(
+        _wrap(
+          NgLocalRuntimeScreen(
+            connManager: cm,
+            controller: ctrl,
+            onConnected: (saved) => connected = saved,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Hermes 1.0.0 is ready. Restart to finish updating; it takes a few '
+          'seconds.',
+        ),
+        findsOneWidget,
+      );
+      // The update-available pill gives way to the restart.
+      expect(find.textContaining('Update available'), findsNothing);
+      final restart = find.byKey(
+        const ValueKey('ng-desktop-restart-update-btn'),
+      );
+      await tester.ensureVisible(restart);
+      await tester.tap(restart);
+      await tester.pumpAndSettle();
+
+      expect(platform.stopCalls, 1);
+      expect(platform.startCalls, 1);
+      // The saved account follows the new port and token; the screen does
+      // not switch the user to it.
+      final local = cm.getConnections().singleWhere((c) => c.isLocalDevice);
+      expect(local.port, 43210);
+      expect(connected, isNull);
+    });
+
     testWidgets('installed shows update badge and Use this computer binds', (
       tester,
     ) async {

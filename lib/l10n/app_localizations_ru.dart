@@ -17248,6 +17248,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_desktop_local_update => 'Обновить';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version готов. Перезапустите, чтобы завершить обновление; это займёт несколько секунд.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Перезапустить для обновления';
+
+  @override
   String get ng_desktop_local_install_failed => 'Ошибка установки';
 
   @override

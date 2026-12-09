@@ -16551,6 +16551,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_desktop_local_update => '업데이트';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 준비가 끝났습니다. 다시 시작하면 업데이트가 완료됩니다. 몇 초면 됩니다.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '다시 시작하여 업데이트';
+
+  @override
   String get ng_desktop_local_install_failed => '설치 실패';
 
   @override

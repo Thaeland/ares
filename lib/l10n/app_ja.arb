@@ -7745,6 +7745,8 @@
   "ng_desktop_local_installed_unknown": "インストール済み",
   "ng_desktop_local_update_available": "アップデート利用可能 (v{version})",
   "ng_desktop_local_update": "アップデート",
+  "ng_desktop_local_restart_pending": "Hermes {version} の準備ができました。再起動すると更新が完了します（数秒で終わります）。",
+  "ng_desktop_local_restart_update": "再起動して更新",
   "ng_desktop_local_install_failed": "インストール失敗",
   "ng_desktop_local_install_failed_code": "インストール失敗（終了コード {code}）",
   "ng_desktop_local_retry_install": "再試行",

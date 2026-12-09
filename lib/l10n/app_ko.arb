@@ -7745,6 +7745,8 @@
   "ng_desktop_local_installed_unknown": "설치됨",
   "ng_desktop_local_update_available": "업데이트 가능 (v{version})",
   "ng_desktop_local_update": "업데이트",
+  "ng_desktop_local_restart_pending": "Hermes {version} 준비가 끝났습니다. 다시 시작하면 업데이트가 완료됩니다. 몇 초면 됩니다.",
+  "ng_desktop_local_restart_update": "다시 시작하여 업데이트",
   "ng_desktop_local_install_failed": "설치 실패",
   "ng_desktop_local_install_failed_code": "설치 실패 (종료 코드 {code})",
   "ng_desktop_local_retry_install": "다시 시도",

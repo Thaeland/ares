@@ -7861,6 +7861,8 @@
   "ng_desktop_local_installed_unknown": "Встановлено",
   "ng_desktop_local_update_available": "Доступне оновлення (v{version})",
   "ng_desktop_local_update": "Оновити",
+  "ng_desktop_local_restart_pending": "Hermes {version} готовий. Перезапустіть, щоб завершити оновлення; це займе кілька секунд.",
+  "ng_desktop_local_restart_update": "Перезапустити для оновлення",
   "ng_desktop_local_install_failed": "Помилка встановлення",
   "ng_desktop_local_install_failed_code": "Помилка встановлення (код виходу {code})",
   "ng_desktop_local_retry_install": "Спробувати знову",
