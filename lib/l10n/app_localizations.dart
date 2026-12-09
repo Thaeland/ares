@@ -9223,6 +9223,18 @@ abstract class AppLocalizations {
   /// **'Swipe sideways · Tap a model to select'**
   String get ng_wheel_models_hint;
 
+  /// No description provided for @ng_highlight_replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight chats with replies'**
+  String get ng_highlight_replies;
+
+  /// No description provided for @ng_highlight_replies_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.'**
+  String get ng_highlight_replies_hint;
+
   /// No description provided for @ng_wheel_model_picker.
   ///
   /// In en, this message translates to:

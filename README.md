@@ -296,6 +296,10 @@ rows and offers Retry rather than claiming the archive is empty.
   tool cards show a time for each call, and a collapsed card shows the latest
   known activity. Live events use the phone's observation time; persisted
   results use the server's recorded time. Unknown times are not guessed.
+- **Settings → Chat → Highlight chats with replies** is on by default. Turn it
+  off to hide green unread-reply and blue update highlights (and their attention
+  badges) when, for example, you read replies on another client. Input/approval
+  highlights and running indicators remain visible; unread tracking is unchanged.
 - Tap a delegated task to inspect its recorded messages, tool arguments/results
   and exposed reasoning in a read-only sheet or dialog above the parent chat.
   Missing durable references show an unavailable explanation; omitted compression
