@@ -1527,6 +1527,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     name: bot.title,
     subtitle: _agentLine(bot),
     face: _face(bot, 34, keyed: false),
+    faceAt: (size) => _face(bot, size, keyed: false),
     embedded: embedded,
     gatewayFactory: widget.chatGatewayFactory,
   );
@@ -3774,6 +3775,7 @@ class BotChatPage extends StatefulWidget {
     this.name,
     this.subtitle = '',
     this.face,
+    this.faceAt,
     this.embedded = false,
   });
 
@@ -3781,6 +3783,9 @@ class BotChatPage extends StatefulWidget {
   final String? name;
   final String subtitle;
   final Widget? face;
+
+  /// The agent's avatar at any size, for the chat's bar and its greeting.
+  final Widget Function(double size)? faceAt;
 
   /// True beside the roster on a wide screen: no page chrome, only the
   /// chat's own header.
@@ -3872,6 +3877,17 @@ class _BotChatPageState extends State<BotChatPage> {
             subtitle: widget.subtitle,
             pin: widget.title,
           );
+    final faceAt = widget.faceAt;
+    final agent = faceAt == null
+        ? null
+        : NgChatAgent(
+            name: widget.name ?? widget.profile,
+            subtitle: widget.subtitle,
+            face: faceAt,
+            showBack: !widget.embedded,
+          );
+    final ready =
+        !_loading && _failure == null && chat != null && gateway != null;
     final Widget body = _loading
         ? const Center(child: CircularProgressIndicator())
         : _failure != null || chat == null || gateway == null
@@ -3885,7 +3901,7 @@ class _BotChatPageState extends State<BotChatPage> {
             ),
           )
         : nextGen == null
-        ? NgChatView(key: ObjectKey(chat), chat: chat)
+        ? NgChatView(key: ObjectKey(chat), chat: chat, agent: agent)
         // The chat view reads its gateway from the scope: give it the
         // bot's, so nothing in it reaches the connection's own profile.
         : NgScope(
@@ -3897,8 +3913,10 @@ class _BotChatPageState extends State<BotChatPage> {
             signOut: nextGen.signOut,
             reload: nextGen.reload,
             signInAgain: nextGen.signInAgain,
-            child: NgChatView(key: ObjectKey(chat), chat: chat),
+            child: NgChatView(key: ObjectKey(chat), chat: chat, agent: agent),
           );
+    // The chat's own bar shows the agent: no second header above it.
+    if (ready && agent != null) return body;
     if (widget.embedded) {
       final c = NgColors.of(context);
       return Column(

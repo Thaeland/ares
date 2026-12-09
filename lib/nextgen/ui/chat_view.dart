@@ -118,10 +118,34 @@ import 'generation_speed_scope.dart';
 import '../../core/services/android_share_intent_service.dart';
 import '../../core/desktop/screen_capture.dart';
 
+/// The agent a chat belongs to (Agents menu): its avatar and name stand in
+/// for the chat title, and greet an empty chat.
+@immutable
+class NgChatAgent {
+  const NgChatAgent({
+    required this.name,
+    required this.face,
+    this.subtitle = '',
+    this.showBack = false,
+  });
+
+  final String name;
+
+  /// What the agent is, under its name in an empty chat.
+  final String subtitle;
+
+  /// The agent's avatar at [size] logical pixels.
+  final Widget Function(double size) face;
+
+  /// A back button in the bar (the chat is its own pushed page).
+  final bool showBack;
+}
+
 class NgChatView extends StatefulWidget {
   const NgChatView({
     super.key,
     required this.chat,
+    this.agent,
     this.onOpenSidebar,
     this.onClose,
     this.sessions,
@@ -143,6 +167,9 @@ class NgChatView extends StatefulWidget {
   final AndroidSharePayload? initialSharedPayload;
 
   final NgChatController chat;
+
+  /// Set for an agent's chat: the bar and empty chat show the agent.
+  final NgChatAgent? agent;
   final VoidCallback? onOpenSidebar;
   final VoidCallback? onClose;
 
@@ -236,7 +263,9 @@ class _NgChatViewState extends State<NgChatView>
   }
 
   Future<Map<String, dynamic>> _readGenuiBoard(String id) =>
-      _withGenuiDashboard((client, check) => client.readGenUiBoard(id, check: check));
+      _withGenuiDashboard(
+        (client, check) => client.readGenUiBoard(id, check: check),
+      );
 
   Future<String> _readGenuiMarkdown(String id) => _withGenuiDashboard(
     (client, check) => client.readGenUiBoardMarkdown(id, check: check),
@@ -2680,6 +2709,8 @@ class _NgChatViewState extends State<NgChatView>
                 automaticallyImplyLeading: false,
                 leading: widget.onClose != null
                     ? CloseButton(onPressed: widget.onClose)
+                    : widget.agent?.showBack == true
+                    ? const BackButton(key: ValueKey('ng-agent-chat-back'))
                     : widget.onOpenSidebar == null
                     ? null
                     : ListenableBuilder(
@@ -2709,28 +2740,67 @@ class _NgChatViewState extends State<NgChatView>
                         },
                       ),
                 titleSpacing: 0,
-                title: GestureDetector(
-                  onTap: chat.isNew ? null : _rename,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        chat.title.isEmpty ? ngL.ng_new_chat : chat.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: NgType.heading.copyWith(color: c.text),
-                      ),
-                      Text(
-                        _subtitle(state),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: NgType.caption.copyWith(
-                          color: state.isConnected ? c.text3 : c.warning,
+                title: widget.agent != null
+                    ? Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          start: widget.agent!.showBack ? 0 : 16,
+                        ),
+                        child: Row(
+                          key: const ValueKey('ng-agent-chat-title'),
+                          children: [
+                            widget.agent!.face(32),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    widget.agent!.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: NgType.heading.copyWith(
+                                      color: c.text,
+                                    ),
+                                  ),
+                                  Text(
+                                    _subtitle(state),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: NgType.caption.copyWith(
+                                      color: state.isConnected
+                                          ? c.text3
+                                          : c.warning,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : GestureDetector(
+                        onTap: chat.isNew ? null : _rename,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              chat.title.isEmpty ? ngL.ng_new_chat : chat.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: NgType.heading.copyWith(color: c.text),
+                            ),
+                            Text(
+                              _subtitle(state),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: NgType.caption.copyWith(
+                                color: state.isConnected ? c.text3 : c.warning,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
                 actions: [
                   PresentationChrome(
                     compact: compactTools,
@@ -3454,6 +3524,37 @@ class _NgChatViewState extends State<NgChatView>
     }
     if (chat.items.isEmpty) {
       final brand = chat.isNew && chat.historyError == null;
+      final agent = widget.agent;
+      if (agent != null && chat.historyError == null) {
+        final c = NgColors.of(context);
+        return NgGlow(
+          child: NgEmpty(
+            key: const ValueKey('ng-agent-chat-intro'),
+            header: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                agent.face(88),
+                const SizedBox(height: 14),
+                Text(
+                  agent.name,
+                  textAlign: TextAlign.center,
+                  style: NgType.display.copyWith(color: c.text),
+                ),
+                if (agent.subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    agent.subtitle,
+                    textAlign: TextAlign.center,
+                    style: NgType.bodySmall.copyWith(color: c.text3),
+                  ),
+                ],
+              ],
+            ),
+            icon: null,
+            title: ngL.ng_what_should_we_work_on,
+          ),
+        );
+      }
       return NgGlow(
         child: LayoutBuilder(
           builder: (context, box) {
