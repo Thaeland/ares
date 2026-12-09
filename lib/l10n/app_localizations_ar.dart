@@ -17195,4 +17195,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String ng_desktop_local_sideload_success(String model) {
     return 'تم استيراد $model';
   }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'سيظهر $count نموذج إضافي',
+      many: 'سيظهر $count نموذجًا إضافيًا',
+      few: 'ستظهر $count نماذج إضافية',
+      two: 'سيظهر نموذجان إضافيان',
+      one: 'سيظهر نموذج واحد إضافي',
+      zero: 'لن تظهر نماذج إضافية',
+    );
+    return '$_temp0 بعد تثبيت أحدث إصدار من Hermes ومحرك النماذج الخاص به.';
+  }
 }
