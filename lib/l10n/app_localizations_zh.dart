@@ -15525,6 +15525,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_local_already_downloading => '此模型已在下载中';
 
   @override
+  String get ng_agent_status_working => '工作中';
+
+  @override
+  String get ng_agent_status_waiting => '等待你处理';
+
+  @override
+  String get ng_agent_status_error => '上一轮失败';
+
+  @override
   String get ng_local_retry_download => '重试下载';
 
   @override
@@ -31917,6 +31926,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_local_already_downloading => '此模型已在下载中';
+
+  @override
+  String get ng_agent_status_working => '工作中';
+
+  @override
+  String get ng_agent_status_waiting => '等待你处理';
+
+  @override
+  String get ng_agent_status_error => '上一轮失败';
 
   @override
   String get ng_local_retry_download => '重试下载';
@@ -48319,6 +48337,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_local_already_downloading => '此模型已在下載中';
+
+  @override
+  String get ng_agent_status_working => '工作中';
+
+  @override
+  String get ng_agent_status_waiting => '等待你處理';
+
+  @override
+  String get ng_agent_status_error => '上一輪失敗';
 
   @override
   String get ng_local_retry_download => '重試下載';

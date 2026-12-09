@@ -16531,6 +16531,15 @@ class AppLocalizationsPt extends AppLocalizations {
       'Este modelo já está a ser transferido';
 
   @override
+  String get ng_agent_status_working => 'A trabalhar';
+
+  @override
+  String get ng_agent_status_waiting => 'À sua espera';
+
+  @override
+  String get ng_agent_status_error => 'A última vez falhou';
+
+  @override
   String get ng_local_retry_download => 'Tentar novamente';
 
   @override
@@ -33977,6 +33986,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_local_already_downloading =>
       'Este modelo já está sendo baixado';
+
+  @override
+  String get ng_agent_status_working => 'Trabalhando';
+
+  @override
+  String get ng_agent_status_waiting => 'Aguardando você';
+
+  @override
+  String get ng_agent_status_error => 'A última rodada falhou';
 
   @override
   String get ng_local_retry_download => 'Tentar novamente';

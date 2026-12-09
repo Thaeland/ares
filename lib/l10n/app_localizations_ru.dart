@@ -16489,6 +16489,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_local_already_downloading => 'Эта модель уже загружается';
 
   @override
+  String get ng_agent_status_working => 'Работает';
+
+  @override
+  String get ng_agent_status_waiting => 'Ждёт вас';
+
+  @override
+  String get ng_agent_status_error => 'Последний ход завершился ошибкой';
+
+  @override
   String get ng_local_retry_download => 'Повторить загрузку';
 
   @override

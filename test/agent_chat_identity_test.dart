@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/bots/agent_activity.dart';
 import 'package:hermes_android/core/bots/pantheon.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -121,6 +122,77 @@ void main() {
         File('$dir/agent-chat.png').writeAsBytesSync(png!.buffer.asUint8List());
       });
     }
+  });
+
+  testWidgets('the bar shows the agent\'s live status and halo', (
+    tester,
+  ) async {
+    var activity = AgentActivity.working;
+    final board = ValueNotifier(activity);
+    addTearDown(board.dispose);
+    await pump(
+      tester,
+      NgChatAgent(
+        name: 'ResearchBot',
+        showBack: true,
+        face: (size) => ValueListenableBuilder(
+          valueListenable: board,
+          builder: (_, a, _) => PantheonMedallion(
+            god: pantheonGod('athena') ?? pantheonGods.first,
+            size: size,
+            activity: a,
+          ),
+        ),
+        status: (_) => ValueListenableBuilder(
+          valueListenable: board,
+          builder: (_, a, _) => AgentActivityLabel(activity: a),
+        ),
+      ),
+    );
+    final bar = find.byKey(const ValueKey('ng-agent-chat-title'));
+    expect(
+      find.descendant(
+        of: bar,
+        matching: find.byKey(const ValueKey('agent-status-working')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: bar,
+        matching: find.byKey(const ValueKey('agent-halo-working')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: bar, matching: find.text('Working')),
+      findsOneWidget,
+    );
+    final dir = Platform.environment['ARES_AGENT_CHAT_PREVIEW'];
+    if (dir != null) {
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.runAsync(() async {
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(const ValueKey('shot')),
+        );
+        final image = await boundary.toImage();
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File(
+          '$dir/agent-chat-working.png',
+        ).writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+    for (final next in [AgentActivity.waiting, AgentActivity.error]) {
+      activity = next;
+      board.value = activity;
+      await tester.pump();
+      expect(find.byKey(ValueKey('agent-status-${next.name}')), findsOneWidget);
+    }
+    board.value = AgentActivity.idle;
+    await tester.pump();
+    expect(find.textContaining('agent-status-'), findsNothing);
+    expect(find.text('Working'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('an ordinary chat keeps its title and no agent intro', (

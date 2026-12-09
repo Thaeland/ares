@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../bots/agent_activity.dart';
 import '../bots/pantheon.dart';
 import '../bots/pantheon_picker.dart';
 import '../bubbles/agent_bubbles_controller.dart';
@@ -160,7 +161,49 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     });
     unawaited(_load());
     unawaited(_loadLocalPantheon());
+    // Live agent activity for the avatars' halos, while the screen is up.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_pollActivity());
+    });
   }
+
+  Timer? _activityTimer;
+  bool _activityPaused = false;
+  int _activityFailures = 0;
+
+  /// Reads Hermes's live sessions (`session.active_list`) for the halos:
+  /// every few seconds while this screen is up and the app is in front.
+  /// A gateway without the method is asked again only rarely.
+  Future<void> _pollActivity() async {
+    _activityTimer?.cancel();
+    if (!mounted) return;
+    var next = const Duration(seconds: 3);
+    final gateway = context.getInheritedWidgetOfExactType<NgScope>()?.gateway;
+    if (!_activityPaused &&
+        gateway != null &&
+        gateway.connection.id == widget.connection.id &&
+        gateway.state.isConnected) {
+      try {
+        final result = await gateway.call(
+          'session.active_list',
+          const {},
+          timeout: const Duration(seconds: 5),
+        );
+        _activityFailures = 0;
+        AgentActivityBoard.instance.setLiveSessions(
+          AgentActivityBoard.parseActiveList(result),
+        );
+      } catch (_) {
+        _activityFailures++;
+        if (_activityFailures >= 3) next = const Duration(seconds: 60);
+      }
+    }
+    if (!mounted) return;
+    _activityTimer = Timer(next, () => unawaited(_pollActivity()));
+  }
+
+  AgentActivity _activityOf(BotRosterProfile bot) => AgentActivityBoard.instance
+      .of(bot.name, [bot.canonicalSessionId, bot.workerSessionId]);
 
   @override
   void didUpdateWidget(covariant BotsScreen oldWidget) {
@@ -187,6 +230,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _activityTimer?.cancel();
     ConnectionMutationBarrier.removeListener(_onAccountChanged);
     _cancelThumbnail();
     _thumbnailImage?.evict();
@@ -213,6 +257,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _activityPaused = state != AppLifecycleState.resumed;
     // In the background the user can neither see nor drive the screen.
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
@@ -447,26 +492,39 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   /// The agent's face. Only the roster's own is [keyed]: the same agent is
   /// also drawn in rooms and in the overview.
+  /// It wears the agent's live activity: a green, yellow or red halo, and
+  /// moves while it works or waits.
   Widget _face(BotRosterProfile bot, double size, {bool keyed = true}) {
     final key = keyed ? Key('bots-face-${bot.name}') : null;
     final picture = _avatarOf(bot);
-    if (_showsPicture(bot, picture)) {
-      final look = botAppearance(bot.name, bot.look);
-      return BotFace(
-        key: key,
-        name: bot.name,
-        shape: 'circle',
-        color: look.color,
-        image: picture,
-        size: size,
-      );
-    }
-    final look = _pantheonOf(bot);
-    return PantheonMedallion(
-      key: key,
-      god: pantheonGod(look.god) ?? pantheonGods.first,
-      tone: look.tone,
-      size: size,
+    return ListenableBuilder(
+      listenable: AgentActivityBoard.instance,
+      builder: (context, _) {
+        final activity = _activityOf(bot);
+        if (_showsPicture(bot, picture)) {
+          final look = botAppearance(bot.name, bot.look);
+          return AgentActivityHalo(
+            activity: activity,
+            size: size,
+            child: BotFace(
+              key: key,
+              name: bot.name,
+              shape: 'circle',
+              color: look.color,
+              image: picture,
+              size: size,
+            ),
+          );
+        }
+        final look = _pantheonOf(bot);
+        return PantheonMedallion(
+          key: key,
+          god: pantheonGod(look.god) ?? pantheonGods.first,
+          tone: look.tone,
+          size: size,
+          activity: activity,
+        );
+      },
     );
   }
 
@@ -1528,6 +1586,10 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     subtitle: _agentLine(bot),
     face: _face(bot, 34, keyed: false),
     faceAt: (size) => _face(bot, size, keyed: false),
+    status: (_) => ListenableBuilder(
+      listenable: AgentActivityBoard.instance,
+      builder: (_, _) => AgentActivityLabel(activity: _activityOf(bot)),
+    ),
     embedded: embedded,
     gatewayFactory: widget.chatGatewayFactory,
   );
@@ -3776,6 +3838,7 @@ class BotChatPage extends StatefulWidget {
     this.subtitle = '',
     this.face,
     this.faceAt,
+    this.status,
     this.embedded = false,
   });
 
@@ -3786,6 +3849,9 @@ class BotChatPage extends StatefulWidget {
 
   /// The agent's avatar at any size, for the chat's bar and its greeting.
   final Widget Function(double size)? faceAt;
+
+  /// The agent's live status in words, for the chat's bar.
+  final Widget Function(BuildContext context)? status;
 
   /// True beside the roster on a wide screen: no page chrome, only the
   /// chat's own header.
@@ -3844,6 +3910,7 @@ class _BotChatPageState extends State<BotChatPage> {
         title: widget.title,
       );
       _chat = chat;
+      chat.addListener(_reportActivity);
       await chat.open();
       if (!mounted) return;
       setState(() => _loading = false);
@@ -3856,8 +3923,22 @@ class _BotChatPageState extends State<BotChatPage> {
     }
   }
 
+  /// Tells the Agents screen what this agent's chat is doing.
+  void _reportActivity() {
+    final chat = _chat;
+    if (chat == null) return;
+    AgentActivityBoard.instance.reportChat(
+      widget.profile,
+      running: chat.running,
+      waiting: chat.hasOpenRequest,
+      failed: chat.lastTurnFailed,
+    );
+  }
+
   @override
   void dispose() {
+    _chat?.removeListener(_reportActivity);
+    AgentActivityBoard.instance.chatClosed(widget.profile);
     _chat?.dispose();
     _gateway?.dispose();
     super.dispose();
@@ -3884,6 +3965,7 @@ class _BotChatPageState extends State<BotChatPage> {
             name: widget.name ?? widget.profile,
             subtitle: widget.subtitle,
             face: faceAt,
+            status: widget.status,
             showBack: !widget.embedded,
           );
     final ready =

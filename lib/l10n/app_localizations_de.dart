@@ -16513,6 +16513,15 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieses Modell wird bereits heruntergeladen';
 
   @override
+  String get ng_agent_status_working => 'Arbeitet';
+
+  @override
+  String get ng_agent_status_waiting => 'Wartet auf dich';
+
+  @override
+  String get ng_agent_status_error => 'Letzter Durchlauf fehlgeschlagen';
+
+  @override
   String get ng_local_retry_download => 'Erneut versuchen';
 
   @override

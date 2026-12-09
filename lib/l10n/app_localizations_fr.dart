@@ -16577,6 +16577,15 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce modèle est déjà en cours de téléchargement';
 
   @override
+  String get ng_agent_status_working => 'Au travail';
+
+  @override
+  String get ng_agent_status_waiting => 'Vous attend';
+
+  @override
+  String get ng_agent_status_error => 'Le dernier tour a échoué';
+
+  @override
   String get ng_local_retry_download => 'Réessayer';
 
   @override

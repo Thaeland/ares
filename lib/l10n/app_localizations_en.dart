@@ -16296,6 +16296,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'This model is already downloading';
 
   @override
+  String get ng_agent_status_working => 'Working';
+
+  @override
+  String get ng_agent_status_waiting => 'Waiting for you';
+
+  @override
+  String get ng_agent_status_error => 'Last turn failed';
+
+  @override
   String get ng_local_retry_download => 'Retry download';
 
   @override

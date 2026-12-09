@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 
 import '../../nextgen/nextgen_preferences.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
+import '../bots/agent_activity.dart';
 import '../bots/pantheon.dart';
 import '../desktop/desktop_os.dart';
 import 'agent_bubbles_protocol.dart';
@@ -422,22 +423,17 @@ class _BubbleHead extends StatelessWidget {
                   width: 2.5,
                 ),
               ),
-              child: PantheonMedallion(god: god, tone: agent.tone, size: 46),
-            ),
-            if (agent.busy)
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: 13,
-                  height: 13,
-                  decoration: BoxDecoration(
-                    color: c.success,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.surface, width: 2),
-                  ),
-                ),
+              child: PantheonMedallion(
+                god: god,
+                tone: agent.tone,
+                size: 46,
+                activity: agent.busy
+                    ? AgentActivity.working
+                    : agent.error != null
+                    ? AgentActivity.error
+                    : AgentActivity.idle,
               ),
+            ),
           ],
         ),
       ),

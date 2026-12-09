@@ -15851,6 +15851,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_local_already_downloading => '이 모델은 이미 다운로드 중입니다';
 
   @override
+  String get ng_agent_status_working => '작업 중';
+
+  @override
+  String get ng_agent_status_waiting => '응답을 기다리는 중';
+
+  @override
+  String get ng_agent_status_error => '마지막 턴이 실패했습니다';
+
+  @override
   String get ng_local_retry_download => '다시 시도';
 
   @override

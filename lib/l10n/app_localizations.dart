@@ -26650,6 +26650,24 @@ abstract class AppLocalizations {
   /// **'This model is already downloading'**
   String get ng_local_already_downloading;
 
+  /// No description provided for @ng_agent_status_working.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get ng_agent_status_working;
+
+  /// No description provided for @ng_agent_status_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get ng_agent_status_waiting;
+
+  /// No description provided for @ng_agent_status_error.
+  ///
+  /// In en, this message translates to:
+  /// **'Last turn failed'**
+  String get ng_agent_status_error;
+
   /// No description provided for @ng_local_retry_download.
   ///
   /// In en, this message translates to:

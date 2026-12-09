@@ -15842,6 +15842,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_local_already_downloading => 'このモデルはすでにダウンロード中です';
 
   @override
+  String get ng_agent_status_working => '作業中';
+
+  @override
+  String get ng_agent_status_waiting => 'あなたの対応待ち';
+
+  @override
+  String get ng_agent_status_error => '直前のターンが失敗しました';
+
+  @override
   String get ng_local_retry_download => '再試行';
 
   @override

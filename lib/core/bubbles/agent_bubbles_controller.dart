@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../nextgen/data/nextgen_gateway.dart';
 import '../../nextgen/nextgen_preferences.dart';
+import '../bots/agent_activity.dart';
 import '../bots/pantheon.dart';
 import '../bots/pantheon_picker.dart' show renderPantheonPng;
 import '../desktop/desktop_os.dart';
@@ -110,7 +111,9 @@ class AgentBubblesController {
     _dismissedWhileMinimised = true;
   }
 
-  Future<List<BubbleAgent>> _pinnedSnapshots({bool includeIcons = false}) async {
+  Future<List<BubbleAgent>> _pinnedSnapshots({
+    bool includeIcons = false,
+  }) async {
     final pinned = _prefs.pinnedAgents;
     final out = <BubbleAgent>[];
     for (final norm in pinned) {
@@ -129,9 +132,7 @@ class AgentBubblesController {
             brightness: Brightness.dark,
             accent: NextGenLook.instance.accent,
           );
-          final updated = base.copyWith(
-            iconPngBase64: base64Encode(png.bytes),
-          );
+          final updated = base.copyWith(iconPngBase64: base64Encode(png.bytes));
           _agents[norm] = updated;
           out.add(updated);
           continue;
@@ -228,8 +229,10 @@ class AgentBubblesController {
         ],
       );
       _agents[norm] = updated;
+      AgentActivityBoard.instance.reportTurn(existing.name, failed: false);
       await _platform.updateAgent(updated);
     } catch (e) {
+      AgentActivityBoard.instance.reportTurn(existing.name, failed: true);
       final failed = working.copyWith(
         busy: false,
         error: 'Could not reach ${existing.title}: $e',
@@ -265,7 +268,8 @@ class AgentBubblesController {
     sub = gateway.events.listen((event) {
       if (event.sessionId != sessionId) return;
       if (event.type == 'assistant' || event.type == 'assistant_delta') {
-        final delta = event.data['delta'] ?? event.data['text'] ?? event.data['content'];
+        final delta =
+            event.data['delta'] ?? event.data['text'] ?? event.data['content'];
         if (delta is String && delta.isNotEmpty) {
           if (event.type == 'assistant_delta') {
             buffer.write(delta);

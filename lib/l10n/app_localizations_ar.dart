@@ -16279,6 +16279,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_local_already_downloading => 'يتم تنزيل هذا النموذج بالفعل';
 
   @override
+  String get ng_agent_status_working => 'يعمل';
+
+  @override
+  String get ng_agent_status_waiting => 'بانتظارك';
+
+  @override
+  String get ng_agent_status_error => 'فشل الدور الأخير';
+
+  @override
   String get ng_local_retry_download => 'إعادة المحاولة';
 
   @override

@@ -127,9 +127,13 @@ class NgChatAgent {
     required this.face,
     this.subtitle = '',
     this.showBack = false,
+    this.status,
   });
 
   final String name;
+
+  /// The agent's live status beside its name in the bar (empty when idle).
+  final Widget Function(BuildContext context)? status;
 
   /// What the agent is, under its name in an empty chat.
   final String subtitle;
@@ -2755,13 +2759,22 @@ class _NgChatViewState extends State<NgChatView>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    widget.agent!.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: NgType.heading.copyWith(
-                                      color: c.text,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          widget.agent!.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: NgType.heading.copyWith(
+                                            color: c.text,
+                                          ),
+                                        ),
+                                      ),
+                                      if (widget.agent!.status
+                                          case final status?)
+                                        status(context),
+                                    ],
                                   ),
                                   Text(
                                     _subtitle(state),
