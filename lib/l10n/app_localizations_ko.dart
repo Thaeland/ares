@@ -17321,4 +17321,146 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       '클라이언트 도구를 지원하는 Hermes. 오래된 서버에는 휴대전화 사용 안내의 패치가 필요합니다.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '$name의 세션 보기';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '$name의 세션 숨기기';
+  }
+
+  @override
+  String get ng_room_settings => '룸 설정';
+
+  @override
+  String get ng_room_image_section => '룸 이미지';
+
+  @override
+  String get ng_room_image_choose => '이미지 선택';
+
+  @override
+  String get ng_room_image_use_faces => '멤버 얼굴 사용';
+
+  @override
+  String get ng_room_image_device_only => '이 이미지는 이 기기에만 저장됩니다.';
+
+  @override
+  String get ng_room_image_too_large => '이미지가 너무 큽니다. 15 MB 이하의 이미지를 선택하세요.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      '이미지를 읽을 수 없습니다. PNG, JPEG, WebP 또는 GIF를 선택하세요.';
+
+  @override
+  String get ng_room_image_save_failed => '룸 이미지를 저장하지 못했습니다.';
+
+  @override
+  String get ng_room_name_section => '룸 이름';
+
+  @override
+  String get ng_room_name_save => '이름 저장';
+
+  @override
+  String get ng_room_name_saved => '룸 이름이 변경되었습니다.';
+
+  @override
+  String get ng_room_context_section => '룸 컨텍스트';
+
+  @override
+  String get ng_room_context_optional => '선택 사항';
+
+  @override
+  String get ng_room_purpose_label => '목적';
+
+  @override
+  String get ng_room_purpose_hint => '이 룸의 용도';
+
+  @override
+  String get ng_room_notes_label => '공유 메모';
+
+  @override
+  String get ng_room_notes_hint => '모든 멤버가 참고해야 할 배경 정보';
+
+  @override
+  String get ng_room_who_replies => '응답 주체';
+
+  @override
+  String get ng_room_routing_everyone => '모두';
+
+  @override
+  String get ng_room_routing_lead => '리드';
+
+  @override
+  String get ng_room_routing_auto => '자동';
+
+  @override
+  String get ng_room_lead_label => '리드 멤버';
+
+  @override
+  String get ng_room_lead_required => '리드 멤버를 선택하세요.';
+
+  @override
+  String get ng_room_context_next_message => '멤버들은 다음 메시지부터 이 변경 사항을 보게 됩니다.';
+
+  @override
+  String get ng_room_context_save => '컨텍스트 저장';
+
+  @override
+  String get ng_room_context_saved => '룸 컨텍스트가 저장되었습니다.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return '룸은 만들어졌지만 컨텍스트를 저장하지 못했습니다: $error';
+  }
+
+  @override
+  String get ng_room_members_section => '멤버';
+
+  @override
+  String get ng_room_members_idle_note => '룸이 유휴 상태일 때만 멤버를 변경할 수 있습니다.';
+
+  @override
+  String get ng_room_members_peer_locked => '다른 게이트웨이의 에이전트는 이 룸에 유지됩니다.';
+
+  @override
+  String get ng_room_members_save => '멤버 저장';
+
+  @override
+  String get ng_room_members_saved => '룸 멤버가 업데이트되었습니다.';
+
+  @override
+  String get ng_room_changed_reloaded => '이 룸이 변경되었습니다. 최신 설정을 다시 불러왔습니다.';
+
+  @override
+  String get ng_room_disband_section => '위험 구역';
+
+  @override
+  String get ng_room_disband => '룸 해산';
+
+  @override
+  String get ng_room_disband_hint => '해산하면 이 룸이 영구적으로 닫히고 진행 중인 작업이 중지됩니다.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return '$name을(를) 해산할까요?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      '이 작업은 영구적이며 되돌릴 수 없습니다. 이 룸에서 실행 중인 작업은 모두 중지됩니다.';
+
+  @override
+  String get ng_room_disbanded => '룸이 해산되었습니다.';
+
+  @override
+  String ng_room_options(String name) {
+    return '$name 옵션';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      '이 Hermes 서버는 Ares에서 룸 설정 변경을 지원하지 않습니다.';
 }

@@ -29151,6 +29151,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A Hermes with client tool support. Older servers need the patch in the phone use guide.'**
   String get ng_server_plugins_phone_note;
+
+  /// No description provided for @ng_sidebar_agent_sessions_show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name}\'s sessions'**
+  String ng_sidebar_agent_sessions_show(String name);
+
+  /// No description provided for @ng_sidebar_agent_sessions_hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name}\'s sessions'**
+  String ng_sidebar_agent_sessions_hide(String name);
+
+  /// No description provided for @ng_room_settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Room settings'**
+  String get ng_room_settings;
+
+  /// No description provided for @ng_room_image_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Room image'**
+  String get ng_room_image_section;
+
+  /// No description provided for @ng_room_image_choose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose image'**
+  String get ng_room_image_choose;
+
+  /// No description provided for @ng_room_image_use_faces.
+  ///
+  /// In en, this message translates to:
+  /// **'Use member faces'**
+  String get ng_room_image_use_faces;
+
+  /// No description provided for @ng_room_image_device_only.
+  ///
+  /// In en, this message translates to:
+  /// **'This image is kept on this device.'**
+  String get ng_room_image_device_only;
+
+  /// No description provided for @ng_room_image_too_large.
+  ///
+  /// In en, this message translates to:
+  /// **'That image is too large. Choose one under 15 MB.'**
+  String get ng_room_image_too_large;
+
+  /// No description provided for @ng_room_image_unreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read that image. Choose a PNG, JPEG, WebP or GIF.'**
+  String get ng_room_image_unreadable;
+
+  /// No description provided for @ng_room_image_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save that room image.'**
+  String get ng_room_image_save_failed;
+
+  /// No description provided for @ng_room_name_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Room name'**
+  String get ng_room_name_section;
+
+  /// No description provided for @ng_room_name_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save name'**
+  String get ng_room_name_save;
+
+  /// No description provided for @ng_room_name_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Room renamed.'**
+  String get ng_room_name_saved;
+
+  /// No description provided for @ng_room_context_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Room context'**
+  String get ng_room_context_section;
+
+  /// No description provided for @ng_room_context_optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get ng_room_context_optional;
+
+  /// No description provided for @ng_room_purpose_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get ng_room_purpose_label;
+
+  /// No description provided for @ng_room_purpose_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'What this room is for'**
+  String get ng_room_purpose_hint;
+
+  /// No description provided for @ng_room_notes_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared notes'**
+  String get ng_room_notes_label;
+
+  /// No description provided for @ng_room_notes_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Background details every member should keep in mind'**
+  String get ng_room_notes_hint;
+
+  /// No description provided for @ng_room_who_replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Who replies'**
+  String get ng_room_who_replies;
+
+  /// No description provided for @ng_room_routing_everyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get ng_room_routing_everyone;
+
+  /// No description provided for @ng_room_routing_lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead'**
+  String get ng_room_routing_lead;
+
+  /// No description provided for @ng_room_routing_auto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get ng_room_routing_auto;
+
+  /// No description provided for @ng_room_lead_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead member'**
+  String get ng_room_lead_label;
+
+  /// No description provided for @ng_room_lead_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a lead member.'**
+  String get ng_room_lead_required;
+
+  /// No description provided for @ng_room_context_next_message.
+  ///
+  /// In en, this message translates to:
+  /// **'Members see these changes from the next message.'**
+  String get ng_room_context_next_message;
+
+  /// No description provided for @ng_room_context_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save context'**
+  String get ng_room_context_save;
+
+  /// No description provided for @ng_room_context_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Room context saved.'**
+  String get ng_room_context_saved;
+
+  /// No description provided for @ng_room_context_create_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Room created, but its context could not be saved: {error}'**
+  String ng_room_context_create_failed(String error);
+
+  /// No description provided for @ng_room_members_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get ng_room_members_section;
+
+  /// No description provided for @ng_room_members_idle_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can only be changed while the room is idle.'**
+  String get ng_room_members_idle_note;
+
+  /// No description provided for @ng_room_members_peer_locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents from other gateways stay in this room.'**
+  String get ng_room_members_peer_locked;
+
+  /// No description provided for @ng_room_members_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save members'**
+  String get ng_room_members_save;
+
+  /// No description provided for @ng_room_members_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Room members updated.'**
+  String get ng_room_members_saved;
+
+  /// No description provided for @ng_room_changed_reloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'This room changed. Reloaded the latest settings.'**
+  String get ng_room_changed_reloaded;
+
+  /// No description provided for @ng_room_disband_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger zone'**
+  String get ng_room_disband_section;
+
+  /// No description provided for @ng_room_disband.
+  ///
+  /// In en, this message translates to:
+  /// **'Disband room'**
+  String get ng_room_disband;
+
+  /// No description provided for @ng_room_disband_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Disbanding permanently closes this room and stops its work.'**
+  String get ng_room_disband_hint;
+
+  /// No description provided for @ng_room_disband_confirm_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Disband {name}?'**
+  String ng_room_disband_confirm_title(String name);
+
+  /// No description provided for @ng_room_disband_confirm_body.
+  ///
+  /// In en, this message translates to:
+  /// **'This is permanent and cannot be undone. Any running work in this room will be stopped.'**
+  String get ng_room_disband_confirm_body;
+
+  /// No description provided for @ng_room_disbanded.
+  ///
+  /// In en, this message translates to:
+  /// **'Room disbanded.'**
+  String get ng_room_disbanded;
+
+  /// No description provided for @ng_room_options.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {name}'**
+  String ng_room_options(String name);
+
+  /// No description provided for @ng_room_no_server_settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes server does not support changing room settings from Ares.'**
+  String get ng_room_no_server_settings;
 }
 
 class _AppLocalizationsDelegate

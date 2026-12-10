@@ -17320,4 +17320,146 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'クライアントツールに対応した Hermes。古いサーバーには、スマートフォン操作ガイドのパッチが必要です。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '$name のセッションを表示';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '$name のセッションを隠す';
+  }
+
+  @override
+  String get ng_room_settings => 'ルーム設定';
+
+  @override
+  String get ng_room_image_section => 'ルーム画像';
+
+  @override
+  String get ng_room_image_choose => '画像を選択';
+
+  @override
+  String get ng_room_image_use_faces => 'メンバーのアイコンを使う';
+
+  @override
+  String get ng_room_image_device_only => 'この画像はこの端末に保存されます。';
+
+  @override
+  String get ng_room_image_too_large => '画像が大きすぎます。15 MB 未満の画像を選んでください。';
+
+  @override
+  String get ng_room_image_unreadable =>
+      '画像を読み込めませんでした。PNG、JPEG、WebP、または GIF を選んでください。';
+
+  @override
+  String get ng_room_image_save_failed => 'ルーム画像を保存できませんでした。';
+
+  @override
+  String get ng_room_name_section => 'ルーム名';
+
+  @override
+  String get ng_room_name_save => '名前を保存';
+
+  @override
+  String get ng_room_name_saved => 'ルーム名を変更しました。';
+
+  @override
+  String get ng_room_context_section => 'ルームのコンテキスト';
+
+  @override
+  String get ng_room_context_optional => '任意';
+
+  @override
+  String get ng_room_purpose_label => '目的';
+
+  @override
+  String get ng_room_purpose_hint => 'このルームの用途';
+
+  @override
+  String get ng_room_notes_label => '共有メモ';
+
+  @override
+  String get ng_room_notes_hint => '全メンバーが意識しておくべき前提情報';
+
+  @override
+  String get ng_room_who_replies => '返信するメンバー';
+
+  @override
+  String get ng_room_routing_everyone => '全員';
+
+  @override
+  String get ng_room_routing_lead => 'リード';
+
+  @override
+  String get ng_room_routing_auto => '自動';
+
+  @override
+  String get ng_room_lead_label => 'リードメンバー';
+
+  @override
+  String get ng_room_lead_required => 'リードメンバーを選択してください。';
+
+  @override
+  String get ng_room_context_next_message => '変更は次のメッセージからメンバーに反映されます。';
+
+  @override
+  String get ng_room_context_save => 'コンテキストを保存';
+
+  @override
+  String get ng_room_context_saved => 'ルームのコンテキストを保存しました。';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'ルームは作成されましたが、コンテキストを保存できませんでした: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'メンバー';
+
+  @override
+  String get ng_room_members_idle_note => 'メンバーの変更はルームが待機中のときのみ行えます。';
+
+  @override
+  String get ng_room_members_peer_locked => '他のゲートウェイのエージェントはこのルームに残ります。';
+
+  @override
+  String get ng_room_members_save => 'メンバーを保存';
+
+  @override
+  String get ng_room_members_saved => 'ルームのメンバーを更新しました。';
+
+  @override
+  String get ng_room_changed_reloaded => 'このルームが変更されました。最新の設定を再読み込みしました。';
+
+  @override
+  String get ng_room_disband_section => '危険な操作';
+
+  @override
+  String get ng_room_disband => 'ルームを解散';
+
+  @override
+  String get ng_room_disband_hint => '解散するとこのルームは完全に閉じられ、進行中の処理が停止されます。';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return '$name を解散しますか？';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'この操作は取り消せません。このルームで実行中の処理はすべて停止されます。';
+
+  @override
+  String get ng_room_disbanded => 'ルームを解散しました。';
+
+  @override
+  String ng_room_options(String name) {
+    return '$name のオプション';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'この Hermes サーバーは Ares からのルーム設定の変更に対応していません。';
 }

@@ -17816,4 +17816,153 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Hermes يدعم أدوات العميل. الخوادم الأقدم تحتاج إلى الرقعة المذكورة في دليل استخدام الهاتف.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'إظهار جلسات $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'إخفاء جلسات $name';
+  }
+
+  @override
+  String get ng_room_settings => 'إعدادات الغرفة';
+
+  @override
+  String get ng_room_image_section => 'صورة الغرفة';
+
+  @override
+  String get ng_room_image_choose => 'اختيار صورة';
+
+  @override
+  String get ng_room_image_use_faces => 'استخدام صور الأعضاء';
+
+  @override
+  String get ng_room_image_device_only =>
+      'تُحفظ هذه الصورة على هذا الجهاز فقط.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'هذه الصورة كبيرة جدًا. اختر صورة أصغر من 15 ميجابايت.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'تعذّرت قراءة هذه الصورة. اختر ملف PNG أو JPEG أو WebP أو GIF.';
+
+  @override
+  String get ng_room_image_save_failed => 'تعذّر حفظ صورة الغرفة.';
+
+  @override
+  String get ng_room_name_section => 'اسم الغرفة';
+
+  @override
+  String get ng_room_name_save => 'حفظ الاسم';
+
+  @override
+  String get ng_room_name_saved => 'تمت إعادة تسمية الغرفة.';
+
+  @override
+  String get ng_room_context_section => 'سياق الغرفة';
+
+  @override
+  String get ng_room_context_optional => 'اختياري';
+
+  @override
+  String get ng_room_purpose_label => 'الغرض';
+
+  @override
+  String get ng_room_purpose_hint => 'الهدف من هذه الغرفة';
+
+  @override
+  String get ng_room_notes_label => 'ملاحظات مشتركة';
+
+  @override
+  String get ng_room_notes_hint => 'تفاصيل أساسية ينبغي لكل عضو تذكّرها';
+
+  @override
+  String get ng_room_who_replies => 'من يردّ';
+
+  @override
+  String get ng_room_routing_everyone => 'الجميع';
+
+  @override
+  String get ng_room_routing_lead => 'القائد';
+
+  @override
+  String get ng_room_routing_auto => 'تلقائي';
+
+  @override
+  String get ng_room_lead_label => 'العضو القائد';
+
+  @override
+  String get ng_room_lead_required => 'اختر عضوًا قائدًا.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'يرى الأعضاء هذه التغييرات بدءًا من الرسالة التالية.';
+
+  @override
+  String get ng_room_context_save => 'حفظ السياق';
+
+  @override
+  String get ng_room_context_saved => 'تم حفظ سياق الغرفة.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'تم إنشاء الغرفة، لكن تعذّر حفظ سياقها: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'الأعضاء';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'يمكن تغيير الأعضاء فقط عندما تكون الغرفة خاملة.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'يبقى الوكلاء من البوابات الأخرى في هذه الغرفة.';
+
+  @override
+  String get ng_room_members_save => 'حفظ الأعضاء';
+
+  @override
+  String get ng_room_members_saved => 'تم تحديث أعضاء الغرفة.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'تغيّرت هذه الغرفة. أُعيد تحميل أحدث الإعدادات.';
+
+  @override
+  String get ng_room_disband_section => 'منطقة الخطر';
+
+  @override
+  String get ng_room_disband => 'حلّ الغرفة';
+
+  @override
+  String get ng_room_disband_hint =>
+      'يُغلق الحلّ هذه الغرفة نهائيًا ويوقف أعمالها.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'هل تريد حلّ $name؟';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم إيقاف أي عمل جارٍ في هذه الغرفة.';
+
+  @override
+  String get ng_room_disbanded => 'تم حلّ الغرفة.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'خيارات $name';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'لا يدعم خادم Hermes هذا تغيير إعدادات الغرفة من Ares.';
 }

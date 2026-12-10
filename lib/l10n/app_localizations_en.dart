@@ -17824,4 +17824,153 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'A Hermes with client tool support. Older servers need the patch in the phone use guide.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Show $name\'s sessions';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Hide $name\'s sessions';
+  }
+
+  @override
+  String get ng_room_settings => 'Room settings';
+
+  @override
+  String get ng_room_image_section => 'Room image';
+
+  @override
+  String get ng_room_image_choose => 'Choose image';
+
+  @override
+  String get ng_room_image_use_faces => 'Use member faces';
+
+  @override
+  String get ng_room_image_device_only => 'This image is kept on this device.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'That image is too large. Choose one under 15 MB.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Could not read that image. Choose a PNG, JPEG, WebP or GIF.';
+
+  @override
+  String get ng_room_image_save_failed => 'Could not save that room image.';
+
+  @override
+  String get ng_room_name_section => 'Room name';
+
+  @override
+  String get ng_room_name_save => 'Save name';
+
+  @override
+  String get ng_room_name_saved => 'Room renamed.';
+
+  @override
+  String get ng_room_context_section => 'Room context';
+
+  @override
+  String get ng_room_context_optional => 'Optional';
+
+  @override
+  String get ng_room_purpose_label => 'Purpose';
+
+  @override
+  String get ng_room_purpose_hint => 'What this room is for';
+
+  @override
+  String get ng_room_notes_label => 'Shared notes';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Background details every member should keep in mind';
+
+  @override
+  String get ng_room_who_replies => 'Who replies';
+
+  @override
+  String get ng_room_routing_everyone => 'Everyone';
+
+  @override
+  String get ng_room_routing_lead => 'Lead';
+
+  @override
+  String get ng_room_routing_auto => 'Auto';
+
+  @override
+  String get ng_room_lead_label => 'Lead member';
+
+  @override
+  String get ng_room_lead_required => 'Choose a lead member.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Members see these changes from the next message.';
+
+  @override
+  String get ng_room_context_save => 'Save context';
+
+  @override
+  String get ng_room_context_saved => 'Room context saved.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Room created, but its context could not be saved: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Members';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Members can only be changed while the room is idle.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Agents from other gateways stay in this room.';
+
+  @override
+  String get ng_room_members_save => 'Save members';
+
+  @override
+  String get ng_room_members_saved => 'Room members updated.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'This room changed. Reloaded the latest settings.';
+
+  @override
+  String get ng_room_disband_section => 'Danger zone';
+
+  @override
+  String get ng_room_disband => 'Disband room';
+
+  @override
+  String get ng_room_disband_hint =>
+      'Disbanding permanently closes this room and stops its work.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'Disband $name?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'This is permanent and cannot be undone. Any running work in this room will be stopped.';
+
+  @override
+  String get ng_room_disbanded => 'Room disbanded.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Options for $name';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'This Hermes server does not support changing room settings from Ares.';
 }

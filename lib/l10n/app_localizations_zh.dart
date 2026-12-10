@@ -16962,6 +16962,145 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       '支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '显示 $name 的会话';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '隐藏 $name 的会话';
+  }
+
+  @override
+  String get ng_room_settings => '群聊设置';
+
+  @override
+  String get ng_room_image_section => '群聊头像';
+
+  @override
+  String get ng_room_image_choose => '选择图片';
+
+  @override
+  String get ng_room_image_use_faces => '使用成员头像';
+
+  @override
+  String get ng_room_image_device_only => '此图片仅保存在当前设备上。';
+
+  @override
+  String get ng_room_image_too_large => '图片过大，请选择小于 15 MB 的图片。';
+
+  @override
+  String get ng_room_image_unreadable => '无法读取该图片，请选择 PNG、JPEG、WebP 或 GIF。';
+
+  @override
+  String get ng_room_image_save_failed => '无法保存群聊头像。';
+
+  @override
+  String get ng_room_name_section => '群聊名称';
+
+  @override
+  String get ng_room_name_save => '保存名称';
+
+  @override
+  String get ng_room_name_saved => '群聊已重命名。';
+
+  @override
+  String get ng_room_context_section => '群聊上下文';
+
+  @override
+  String get ng_room_context_optional => '可选';
+
+  @override
+  String get ng_room_purpose_label => '用途';
+
+  @override
+  String get ng_room_purpose_hint => '这个群聊用于什么';
+
+  @override
+  String get ng_room_notes_label => '共享备注';
+
+  @override
+  String get ng_room_notes_hint => '每位成员都应了解的背景信息';
+
+  @override
+  String get ng_room_who_replies => '由谁回复';
+
+  @override
+  String get ng_room_routing_everyone => '所有人';
+
+  @override
+  String get ng_room_routing_lead => '负责人';
+
+  @override
+  String get ng_room_routing_auto => '自动';
+
+  @override
+  String get ng_room_lead_label => '负责成员';
+
+  @override
+  String get ng_room_lead_required => '请选择一位负责成员。';
+
+  @override
+  String get ng_room_context_next_message => '成员将从下一条消息开始看到这些更改。';
+
+  @override
+  String get ng_room_context_save => '保存上下文';
+
+  @override
+  String get ng_room_context_saved => '群聊上下文已保存。';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return '群聊已创建，但无法保存上下文：$error';
+  }
+
+  @override
+  String get ng_room_members_section => '成员';
+
+  @override
+  String get ng_room_members_idle_note => '仅当群聊空闲时才能更改成员。';
+
+  @override
+  String get ng_room_members_peer_locked => '来自其他网关的智能体将保留在此群聊中。';
+
+  @override
+  String get ng_room_members_save => '保存成员';
+
+  @override
+  String get ng_room_members_saved => '群聊成员已更新。';
+
+  @override
+  String get ng_room_changed_reloaded => '此群聊已发生变化，已重新加载最新设置。';
+
+  @override
+  String get ng_room_disband_section => '危险操作';
+
+  @override
+  String get ng_room_disband => '解散群聊';
+
+  @override
+  String get ng_room_disband_hint => '解散将永久关闭此群聊并停止其任务。';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return '解散“$name”？';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body => '此操作永久生效且无法撤销，群聊中所有正在运行的任务都会被停止。';
+
+  @override
+  String get ng_room_disbanded => '群聊已解散。';
+
+  @override
+  String ng_room_options(String name) {
+    return '$name 的选项';
+  }
+
+  @override
+  String get ng_room_no_server_settings => '此 Hermes 服务器不支持从 Ares 修改群聊设置。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33922,6 +34061,145 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get ng_server_plugins_phone_note =>
       '支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '显示 $name 的会话';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '隐藏 $name 的会话';
+  }
+
+  @override
+  String get ng_room_settings => '群聊设置';
+
+  @override
+  String get ng_room_image_section => '群聊头像';
+
+  @override
+  String get ng_room_image_choose => '选择图片';
+
+  @override
+  String get ng_room_image_use_faces => '使用成员头像';
+
+  @override
+  String get ng_room_image_device_only => '此图片仅保存在当前设备上。';
+
+  @override
+  String get ng_room_image_too_large => '图片过大，请选择小于 15 MB 的图片。';
+
+  @override
+  String get ng_room_image_unreadable => '无法读取该图片，请选择 PNG、JPEG、WebP 或 GIF。';
+
+  @override
+  String get ng_room_image_save_failed => '无法保存群聊头像。';
+
+  @override
+  String get ng_room_name_section => '群聊名称';
+
+  @override
+  String get ng_room_name_save => '保存名称';
+
+  @override
+  String get ng_room_name_saved => '群聊已重命名。';
+
+  @override
+  String get ng_room_context_section => '群聊上下文';
+
+  @override
+  String get ng_room_context_optional => '可选';
+
+  @override
+  String get ng_room_purpose_label => '用途';
+
+  @override
+  String get ng_room_purpose_hint => '这个群聊用于什么';
+
+  @override
+  String get ng_room_notes_label => '共享备注';
+
+  @override
+  String get ng_room_notes_hint => '每位成员都应了解的背景信息';
+
+  @override
+  String get ng_room_who_replies => '由谁回复';
+
+  @override
+  String get ng_room_routing_everyone => '所有人';
+
+  @override
+  String get ng_room_routing_lead => '负责人';
+
+  @override
+  String get ng_room_routing_auto => '自动';
+
+  @override
+  String get ng_room_lead_label => '负责成员';
+
+  @override
+  String get ng_room_lead_required => '请选择一位负责成员。';
+
+  @override
+  String get ng_room_context_next_message => '成员将从下一条消息开始看到这些更改。';
+
+  @override
+  String get ng_room_context_save => '保存上下文';
+
+  @override
+  String get ng_room_context_saved => '群聊上下文已保存。';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return '群聊已创建，但无法保存上下文：$error';
+  }
+
+  @override
+  String get ng_room_members_section => '成员';
+
+  @override
+  String get ng_room_members_idle_note => '仅当群聊空闲时才能更改成员。';
+
+  @override
+  String get ng_room_members_peer_locked => '来自其他网关的智能体将保留在此群聊中。';
+
+  @override
+  String get ng_room_members_save => '保存成员';
+
+  @override
+  String get ng_room_members_saved => '群聊成员已更新。';
+
+  @override
+  String get ng_room_changed_reloaded => '此群聊已发生变化，已重新加载最新设置。';
+
+  @override
+  String get ng_room_disband_section => '危险操作';
+
+  @override
+  String get ng_room_disband => '解散群聊';
+
+  @override
+  String get ng_room_disband_hint => '解散将永久关闭此群聊并停止其任务。';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return '解散“$name”？';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body => '此操作永久生效且无法撤销，群聊中所有正在运行的任务都会被停止。';
+
+  @override
+  String get ng_room_disbanded => '群聊已解散。';
+
+  @override
+  String ng_room_options(String name) {
+    return '$name 的选项';
+  }
+
+  @override
+  String get ng_room_no_server_settings => '此 Hermes 服务器不支持从 Ares 修改群聊设置。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -50891,4 +51169,143 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get ng_server_plugins_phone_note =>
       '支援用戶端工具的 Hermes。較舊的伺服器需要手機操作指南中的修補檔。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '顯示 $name 的工作階段';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '隱藏 $name 的工作階段';
+  }
+
+  @override
+  String get ng_room_settings => '群組設定';
+
+  @override
+  String get ng_room_image_section => '群組圖片';
+
+  @override
+  String get ng_room_image_choose => '選擇圖片';
+
+  @override
+  String get ng_room_image_use_faces => '使用成員頭像';
+
+  @override
+  String get ng_room_image_device_only => '此圖片僅保存在這部裝置上。';
+
+  @override
+  String get ng_room_image_too_large => '圖片過大，請選擇小於 15 MB 的圖片。';
+
+  @override
+  String get ng_room_image_unreadable => '無法讀取該圖片，請選擇 PNG、JPEG、WebP 或 GIF。';
+
+  @override
+  String get ng_room_image_save_failed => '無法儲存群組圖片。';
+
+  @override
+  String get ng_room_name_section => '群組名稱';
+
+  @override
+  String get ng_room_name_save => '儲存名稱';
+
+  @override
+  String get ng_room_name_saved => '已重新命名群組。';
+
+  @override
+  String get ng_room_context_section => '群組上下文';
+
+  @override
+  String get ng_room_context_optional => '選填';
+
+  @override
+  String get ng_room_purpose_label => '用途';
+
+  @override
+  String get ng_room_purpose_hint => '此群組的用途';
+
+  @override
+  String get ng_room_notes_label => '共享備註';
+
+  @override
+  String get ng_room_notes_hint => '每位成員都應留意的背景資訊';
+
+  @override
+  String get ng_room_who_replies => '由誰回覆';
+
+  @override
+  String get ng_room_routing_everyone => '所有人';
+
+  @override
+  String get ng_room_routing_lead => '負責人';
+
+  @override
+  String get ng_room_routing_auto => '自動';
+
+  @override
+  String get ng_room_lead_label => '負責成員';
+
+  @override
+  String get ng_room_lead_required => '請選擇一位負責成員。';
+
+  @override
+  String get ng_room_context_next_message => '成員將從下一則訊息開始看到這些變更。';
+
+  @override
+  String get ng_room_context_save => '儲存上下文';
+
+  @override
+  String get ng_room_context_saved => '已儲存群組上下文。';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return '已建立群組，但無法儲存上下文：$error';
+  }
+
+  @override
+  String get ng_room_members_section => '成員';
+
+  @override
+  String get ng_room_members_idle_note => '僅可在群組閒置時變更成員。';
+
+  @override
+  String get ng_room_members_peer_locked => '來自其他閘道的代理會保留在此群組中。';
+
+  @override
+  String get ng_room_members_save => '儲存成員';
+
+  @override
+  String get ng_room_members_saved => '已更新群組成員。';
+
+  @override
+  String get ng_room_changed_reloaded => '此群組已變更，已重新載入最新設定。';
+
+  @override
+  String get ng_room_disband_section => '危險操作';
+
+  @override
+  String get ng_room_disband => '解散群組';
+
+  @override
+  String get ng_room_disband_hint => '解散會永久關閉此群組並停止其工作。';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return '解散「$name」？';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body => '此操作為永久性且無法復原，群組中所有進行中的工作都會停止。';
+
+  @override
+  String get ng_room_disbanded => '群組已解散。';
+
+  @override
+  String ng_room_options(String name) {
+    return '$name 的選項';
+  }
+
+  @override
+  String get ng_room_no_server_settings => '此 Hermes 伺服器不支援從 Ares 變更群組設定。';
 }

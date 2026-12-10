@@ -18034,4 +18034,155 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Hermes із підтримкою клієнтських інструментів. Старішим серверам потрібен патч із посібника з керування телефоном.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Показати сеанси агента $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Сховати сеанси агента $name';
+  }
+
+  @override
+  String get ng_room_settings => 'Налаштування кімнати';
+
+  @override
+  String get ng_room_image_section => 'Зображення кімнати';
+
+  @override
+  String get ng_room_image_choose => 'Вибрати зображення';
+
+  @override
+  String get ng_room_image_use_faces => 'Використовувати аватари учасників';
+
+  @override
+  String get ng_room_image_device_only =>
+      'Це зображення зберігається лише на цьому пристрої.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'Зображення завелике. Виберіть файл менше 15 МБ.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Не вдалося прочитати зображення. Виберіть PNG, JPEG, WebP або GIF.';
+
+  @override
+  String get ng_room_image_save_failed =>
+      'Не вдалося зберегти зображення кімнати.';
+
+  @override
+  String get ng_room_name_section => 'Назва кімнати';
+
+  @override
+  String get ng_room_name_save => 'Зберегти назву';
+
+  @override
+  String get ng_room_name_saved => 'Кімнату перейменовано.';
+
+  @override
+  String get ng_room_context_section => 'Контекст кімнати';
+
+  @override
+  String get ng_room_context_optional => 'Необов\'язково';
+
+  @override
+  String get ng_room_purpose_label => 'Призначення';
+
+  @override
+  String get ng_room_purpose_hint => 'Для чого створено цю кімнату';
+
+  @override
+  String get ng_room_notes_label => 'Спільні нотатки';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Контекст, який має враховувати кожен учасник';
+
+  @override
+  String get ng_room_who_replies => 'Хто відповідає';
+
+  @override
+  String get ng_room_routing_everyone => 'Усі';
+
+  @override
+  String get ng_room_routing_lead => 'Ведучий';
+
+  @override
+  String get ng_room_routing_auto => 'Авто';
+
+  @override
+  String get ng_room_lead_label => 'Ведучий учасник';
+
+  @override
+  String get ng_room_lead_required => 'Виберіть ведучого учасника.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Учасники побачать ці зміни з наступного повідомлення.';
+
+  @override
+  String get ng_room_context_save => 'Зберегти контекст';
+
+  @override
+  String get ng_room_context_saved => 'Контекст кімнати збережено.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Кімнату створено, але не вдалося зберегти її контекст: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Учасники';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Змінювати учасників можна лише коли кімната вільна.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Агенти з інших шлюзів залишаються в цій кімнаті.';
+
+  @override
+  String get ng_room_members_save => 'Зберегти учасників';
+
+  @override
+  String get ng_room_members_saved => 'Склад кімнати оновлено.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'Ця кімната змінилася. Завантажено найновіші налаштування.';
+
+  @override
+  String get ng_room_disband_section => 'Небезпечна зона';
+
+  @override
+  String get ng_room_disband => 'Розпустити кімнату';
+
+  @override
+  String get ng_room_disband_hint =>
+      'Розпуск назавжди закриває цю кімнату та зупиняє її роботу.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'Розпустити «$name»?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'Цю дію неможливо скасувати. Усю поточну роботу в цій кімнаті буде зупинено.';
+
+  @override
+  String get ng_room_disbanded => 'Кімнату розпущено.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Параметри для «$name»';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'Цей сервер Hermes не підтримує зміну налаштувань кімнати з Ares.';
 }

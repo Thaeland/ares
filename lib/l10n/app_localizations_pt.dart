@@ -18081,6 +18081,157 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Um Hermes com suporte para ferramentas de cliente. Servidores mais antigos precisam do patch do guia de uso do telemóvel.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Mostrar as sessões de $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Ocultar as sessões de $name';
+  }
+
+  @override
+  String get ng_room_settings => 'Definições da sala';
+
+  @override
+  String get ng_room_image_section => 'Imagem da sala';
+
+  @override
+  String get ng_room_image_choose => 'Escolher imagem';
+
+  @override
+  String get ng_room_image_use_faces => 'Usar rostos dos membros';
+
+  @override
+  String get ng_room_image_device_only =>
+      'Esta imagem é guardada neste dispositivo.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'Essa imagem é demasiado grande. Escolha uma com menos de 15 MB.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Não foi possível ler essa imagem. Escolha um ficheiro PNG, JPEG, WebP ou GIF.';
+
+  @override
+  String get ng_room_image_save_failed =>
+      'Não foi possível guardar a imagem da sala.';
+
+  @override
+  String get ng_room_name_section => 'Nome da sala';
+
+  @override
+  String get ng_room_name_save => 'Guardar nome';
+
+  @override
+  String get ng_room_name_saved => 'Sala renomeada.';
+
+  @override
+  String get ng_room_context_section => 'Contexto da sala';
+
+  @override
+  String get ng_room_context_optional => 'Opcional';
+
+  @override
+  String get ng_room_purpose_label => 'Objetivo';
+
+  @override
+  String get ng_room_purpose_hint => 'Para que serve esta sala';
+
+  @override
+  String get ng_room_notes_label => 'Notas partilhadas';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Informação de contexto que todos os membros devem ter em conta';
+
+  @override
+  String get ng_room_who_replies => 'Quem responde';
+
+  @override
+  String get ng_room_routing_everyone => 'Todos';
+
+  @override
+  String get ng_room_routing_lead => 'Líder';
+
+  @override
+  String get ng_room_routing_auto => 'Automático';
+
+  @override
+  String get ng_room_lead_label => 'Membro líder';
+
+  @override
+  String get ng_room_lead_required => 'Escolha um membro líder.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Os membros veem estas alterações a partir da próxima mensagem.';
+
+  @override
+  String get ng_room_context_save => 'Guardar contexto';
+
+  @override
+  String get ng_room_context_saved => 'Contexto da sala guardado.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Sala criada, mas não foi possível guardar o contexto: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Membros';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Os membros só podem ser alterados enquanto a sala estiver inativa.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Os agentes de outros gateways mantêm-se nesta sala.';
+
+  @override
+  String get ng_room_members_save => 'Guardar membros';
+
+  @override
+  String get ng_room_members_saved => 'Membros da sala atualizados.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'Esta sala foi alterada. As definições mais recentes foram recarregadas.';
+
+  @override
+  String get ng_room_disband_section => 'Zona de perigo';
+
+  @override
+  String get ng_room_disband => 'Dissolver sala';
+
+  @override
+  String get ng_room_disband_hint =>
+      'Dissolver fecha permanentemente esta sala e para o seu trabalho.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'Dissolver $name?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'Esta ação é permanente e não pode ser desfeita. Qualquer trabalho em curso nesta sala será interrompido.';
+
+  @override
+  String get ng_room_disbanded => 'Sala dissolvida.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Opções para $name';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'Este servidor Hermes não suporta alterar as definições da sala a partir do Ares.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -36135,4 +36286,155 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_server_plugins_phone_note =>
       'Um Hermes com suporte a ferramentas de cliente. Servidores mais antigos precisam do patch do guia de uso do celular.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Mostrar as sessões de $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Ocultar as sessões de $name';
+  }
+
+  @override
+  String get ng_room_settings => 'Configurações da sala';
+
+  @override
+  String get ng_room_image_section => 'Imagem da sala';
+
+  @override
+  String get ng_room_image_choose => 'Escolher imagem';
+
+  @override
+  String get ng_room_image_use_faces => 'Usar rostos dos membros';
+
+  @override
+  String get ng_room_image_device_only =>
+      'Esta imagem fica salva neste dispositivo.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'Essa imagem é grande demais. Escolha uma abaixo de 15 MB.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Não foi possível ler essa imagem. Escolha um arquivo PNG, JPEG, WebP ou GIF.';
+
+  @override
+  String get ng_room_image_save_failed =>
+      'Não foi possível salvar a imagem da sala.';
+
+  @override
+  String get ng_room_name_section => 'Nome da sala';
+
+  @override
+  String get ng_room_name_save => 'Salvar nome';
+
+  @override
+  String get ng_room_name_saved => 'Sala renomeada.';
+
+  @override
+  String get ng_room_context_section => 'Contexto da sala';
+
+  @override
+  String get ng_room_context_optional => 'Opcional';
+
+  @override
+  String get ng_room_purpose_label => 'Propósito';
+
+  @override
+  String get ng_room_purpose_hint => 'Para que serve esta sala';
+
+  @override
+  String get ng_room_notes_label => 'Notas compartilhadas';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Detalhes de contexto que cada membro deve ter em mente';
+
+  @override
+  String get ng_room_who_replies => 'Quem responde';
+
+  @override
+  String get ng_room_routing_everyone => 'Todos';
+
+  @override
+  String get ng_room_routing_lead => 'Líder';
+
+  @override
+  String get ng_room_routing_auto => 'Automático';
+
+  @override
+  String get ng_room_lead_label => 'Membro líder';
+
+  @override
+  String get ng_room_lead_required => 'Escolha um membro líder.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Os membros veem essas alterações a partir da próxima mensagem.';
+
+  @override
+  String get ng_room_context_save => 'Salvar contexto';
+
+  @override
+  String get ng_room_context_saved => 'Contexto da sala salvo.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Sala criada, mas não foi possível salvar o contexto: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Membros';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Os membros só podem ser alterados enquanto a sala estiver ociosa.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Agentes de outros gateways permanecem nesta sala.';
+
+  @override
+  String get ng_room_members_save => 'Salvar membros';
+
+  @override
+  String get ng_room_members_saved => 'Membros da sala atualizados.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'Esta sala mudou. As configurações mais recentes foram recarregadas.';
+
+  @override
+  String get ng_room_disband_section => 'Zona de perigo';
+
+  @override
+  String get ng_room_disband => 'Encerrar sala';
+
+  @override
+  String get ng_room_disband_hint =>
+      'Encerrar fecha permanentemente esta sala e interrompe seu trabalho.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'Encerrar $name?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'Isso é permanente e não pode ser desfeito. Qualquer trabalho em andamento nesta sala será interrompido.';
+
+  @override
+  String get ng_room_disbanded => 'Sala encerrada.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Opções para $name';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'Este servidor Hermes não oferece suporte para alterar configurações da sala pelo Ares.';
 }
