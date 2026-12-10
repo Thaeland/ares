@@ -16363,6 +16363,22 @@ class AppLocalizationsPt extends AppLocalizations {
       'As perguntas de um agente já não desaparecem quando volta ao Ares, e as opções de resposta longas passam agora para a linha seguinte para poder ler todas as palavras.';
 
   @override
+  String get whats_new_530_agent_browser =>
+      'Navegador do agente: o Hermes pode abrir uma página web dentro do Ares e lê-la, clicar e escrever nela enquanto observa. Toque em Assumir controlo para usar a página, por exemplo para iniciar sessão. Ative-o em Definições.';
+
+  @override
+  String get whats_new_530_host_browser =>
+      'Browser do anfitrião: veja em Mais o navegador que o Hermes usa no seu próprio computador e ative Controlar para usar esse navegador a partir do Ares. O Ares pode instalar por si o plugin de que o servidor precisa.';
+
+  @override
+  String get whats_new_530_host_browser_chat =>
+      'Enquanto o Hermes usa esse navegador numa conversa, aparece uma barra «Browser do anfitrião» por cima da caixa de mensagem. Toque nela para fazer deslizar a vista para cima.';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      'A barra lateral mostra agora os seus agentes, conversas de grupo e sessões de agentes em Agentes. Toque em Agentes para abrir a página completa, ou desative a secção em Definições.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -34301,6 +34317,22 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_524_questions =>
       'As perguntas de um agente não somem mais quando você volta ao Ares, e as opções de resposta longas agora quebram a linha para você ler todas as palavras.';
+
+  @override
+  String get whats_new_530_agent_browser =>
+      'Navegador do agente: o Hermes pode abrir uma página da web dentro do Ares e ler, clicar e digitar nela enquanto você assiste. Toque em Assumir controle para usar a página você mesmo, por exemplo para entrar na sua conta. Ative em Configurações.';
+
+  @override
+  String get whats_new_530_host_browser =>
+      'Navegador do host: veja em Mais o navegador que o Hermes usa no próprio computador e ative Controlar para usar esse navegador pelo Ares. O Ares pode instalar para você o plugin de que o servidor precisa.';
+
+  @override
+  String get whats_new_530_host_browser_chat =>
+      'Enquanto o Hermes usa esse navegador em uma conversa, aparece uma barra “Navegador do host” acima da caixa de mensagem. Toque nela para deslizar a visualização para cima.';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      'A barra lateral agora mostra seus agentes, conversas em grupo e sessões de agentes em Agentes. Toque em Agentes para abrir a página completa, ou desative a seção em Configurações.';
 
   @override
   String get whats_new_512_slider =>

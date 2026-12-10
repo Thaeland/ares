@@ -15372,6 +15372,22 @@ class AppLocalizationsZh extends AppLocalizations {
       '返回 Ares 时，智能体的提问不再消失；较长的回答选项现在会自动换行，每个字都能看清。';
 
   @override
+  String get whats_new_530_agent_browser =>
+      '智能体浏览器：Hermes 可以在 Ares 内打开网页，并在你观看时阅读、点击和输入。需要自己操作（例如登录）时，轻点“接管”。可在“设置”中开启。';
+
+  @override
+  String get whats_new_530_host_browser =>
+      '主机浏览器：在“更多”中查看 Hermes 在它自己电脑上使用的浏览器，打开“控制”后还可以在 Ares 中操作该浏览器。服务器所需的插件可以由 Ares 代为安装。';
+
+  @override
+  String get whats_new_530_host_browser_chat =>
+      'Hermes 在聊天中使用该浏览器时，消息框上方会出现“主机浏览器”横条。轻点即可向上滑出画面。';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      '侧边栏现在会在“智能体”下列出你的智能体、群聊和智能体会话。轻点“智能体”可打开完整页面，也可以在“设置”中关闭这一栏。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -32226,6 +32242,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_524_questions =>
       '返回 Ares 时，智能体的提问不再消失；较长的回答选项现在会自动换行，每个字都能看清。';
+
+  @override
+  String get whats_new_530_agent_browser =>
+      '智能体浏览器：Hermes 可以在 Ares 内打开网页，并在你观看时阅读、点击和输入。需要自己操作（例如登录）时，轻点“接管”。可在“设置”中开启。';
+
+  @override
+  String get whats_new_530_host_browser =>
+      '主机浏览器：在“更多”中查看 Hermes 在它自己电脑上使用的浏览器，打开“控制”后还可以在 Ares 中操作该浏览器。服务器所需的插件可以由 Ares 代为安装。';
+
+  @override
+  String get whats_new_530_host_browser_chat =>
+      'Hermes 在聊天中使用该浏览器时，消息框上方会出现“主机浏览器”横条。轻点即可向上滑出画面。';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      '侧边栏现在会在“智能体”下列出你的智能体、群聊和智能体会话。轻点“智能体”可打开完整页面，也可以在“设置”中关闭这一栏。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -49091,6 +49123,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_524_questions =>
       '返回 Ares 時，智慧體的提問不再消失；較長的回答選項現在會自動換行，每個字都看得清楚。';
+
+  @override
+  String get whats_new_530_agent_browser =>
+      '代理瀏覽器：Hermes 可以在 Ares 內開啟網頁，並在你觀看時閱讀、點按和輸入。需要自己操作（例如登入）時，點一下「接管」。可在「設定」中開啟。';
+
+  @override
+  String get whats_new_530_host_browser =>
+      '主機瀏覽器：在「更多」中查看 Hermes 在它自己電腦上使用的瀏覽器，開啟「控制」後還可以在 Ares 中操作該瀏覽器。伺服器所需的外掛可以由 Ares 代為安裝。';
+
+  @override
+  String get whats_new_530_host_browser_chat =>
+      'Hermes 在聊天中使用該瀏覽器時，訊息框上方會出現「主機瀏覽器」橫條。點一下即可向上滑出畫面。';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      '側邊欄現在會在「智慧代理」下列出你的代理、群組聊天和代理工作階段。點一下「智慧代理」可開啟完整頁面，也可以在「設定」中關閉這一欄。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';

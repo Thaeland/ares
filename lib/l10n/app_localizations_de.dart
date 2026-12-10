@@ -16345,6 +16345,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Fragen eines Agenten verschwinden nicht mehr, wenn du zu Ares zurückkehrst, und lange Antwortoptionen werden jetzt umbrochen, sodass jedes Wort lesbar ist.';
 
   @override
+  String get whats_new_530_agent_browser =>
+      'Agenten-Browser: Hermes kann eine Webseite in Ares öffnen und sie lesen, darin klicken und tippen, während du zusiehst. Tippe auf Übernehmen, um die Seite selbst zu bedienen, zum Beispiel zum Anmelden. Du schaltest ihn unter Einstellungen ein.';
+
+  @override
+  String get whats_new_530_host_browser =>
+      'Host-Browser: Sieh dir unter Mehr den Browser an, den Hermes auf seinem eigenen Computer verwendet, und schalte Steuern ein, um diesen Browser von Ares aus zu bedienen. Ares kann das nötige Plugin für dich auf dem Server installieren.';
+
+  @override
+  String get whats_new_530_host_browser_chat =>
+      'Solange Hermes diesen Browser in einem Chat verwendet, erscheint über dem Nachrichtenfeld eine Leiste „Host-Browser“. Tippe darauf, um die Ansicht einzublenden.';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      'Die Seitenleiste zeigt jetzt unter Agenten deine Agenten, Gruppenchats und Agentensitzungen. Tippe auf Agenten, um die ganze Seite zu öffnen, oder schalte den Abschnitt unter Einstellungen aus.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 
