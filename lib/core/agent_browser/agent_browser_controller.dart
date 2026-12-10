@@ -307,11 +307,21 @@ class AgentBrowserController extends ChangeNotifier {
     });
 
     final decoded = await _runScript(script, timeout: _callTimeout);
-    if (_disposed || !isStillValid() || _pageGeneration != startGen) {
-      return null;
-    }
+    if (_disposed || !isStillValid()) return null;
 
     _firstAnswerSent = true;
+    if (_pageGeneration != startGen) {
+      // Same socket and session, but the page moved on: say so rather than
+      // leave the gateway waiting out its deadline.
+      return AgentBrowserRules.windowPageText(
+        url: _url,
+        title: _title.isNotEmpty ? _title : _label,
+        text: '',
+        start: start,
+        count: count,
+        note: 'The page navigated while it was being read — read it again.',
+      );
+    }
     if (decoded.timedOut) {
       return {
         'success': false,
@@ -478,11 +488,24 @@ class AgentBrowserController extends ChangeNotifier {
 
     final script = AgentBrowserScript.buildCall('act', payload);
     final first = await _runScript(script, timeout: _callTimeout);
-    if (_disposed || !isStillValid() || _pageGeneration != startGen) {
-      return null;
-    }
+    if (_disposed || !isStillValid()) return null;
 
     _firstAnswerSent = true;
+    if (_pageGeneration != startGen) {
+      // Same socket and session, but the page moved on mid-request. Refs from
+      // the old page are stale, so never pass its inventory through.
+      final acted = first.data?['success'] == true
+          ? first.data!['acted']?.toString()
+          : null;
+      _recordActivity(action, _activityTarget(params), acted != null);
+      return {
+        'success': acted != null,
+        'acted': ?acted,
+        if (acted == null) 'error': 'page_navigated',
+        'note':
+            'The page navigated while this ran — call elements to see where you landed.',
+      };
+    }
     if (first.timedOut) {
       _recordActivity(action, _activityTarget(params), false);
       return {

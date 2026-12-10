@@ -260,13 +260,6 @@ class NgMorePage extends StatelessWidget {
                   ),
                 ),
                 NgRow(
-                  key: const ValueKey('ng-more-host-browser'),
-                  icon: Icons.public_outlined,
-                  title: ngL.ng_host_browser_title,
-                  subtitle: ngL.ng_host_browser_more_subtitle,
-                  onTap: () => push(const NgHostBrowserPage()),
-                ),
-                NgRow(
                   icon: Icons.memory,
                   title: ngL.ng_memory,
                   subtitle: ngL.ng_what_hermes_remembers_about_you,
@@ -305,6 +298,13 @@ class NgMorePage extends StatelessWidget {
                   onTap: () => push(
                     BrowserVaultScreen(admin: _capabilityAdmin(context)),
                   ),
+                ),
+                NgRow(
+                  key: const ValueKey('ng-more-host-browser'),
+                  icon: Icons.public_outlined,
+                  title: ngL.ng_host_browser_title,
+                  subtitle: ngL.ng_host_browser_more_subtitle,
+                  onTap: () => push(const NgHostBrowserPage()),
                 ),
                 NgRow(
                   icon: Icons.admin_panel_settings_outlined,

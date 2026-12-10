@@ -461,7 +461,7 @@ void main() {
   });
 
   test(
-    'held future never answers after socket drop, session replacement, or page navigation',
+    'held future never answers after socket drop or session replacement; navigation answers page_navigated',
     () async {
       // 1. Socket drop
       var hold = Completer<Object?>();
@@ -489,7 +489,13 @@ void main() {
       );
       hold.complete(jsonEncode({'success': true, 'elements': []}));
       await settle();
-      expect(answers, isEmpty);
+      // Same socket and session: answered, but never with the old page's
+      // inventory, so the gateway is not left to time out.
+      expect(answers, hasLength(1));
+      expect(valueJson(0)['success'], isFalse);
+      expect(valueJson(0)['error'], 'page_navigated');
+      expect(valueJson(0).containsKey('elements'), isFalse);
+      answers.clear();
 
       // 3. Session replacement (runtimeId changed)
       hold = Completer<Object?>();

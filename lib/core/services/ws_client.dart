@@ -1001,8 +1001,10 @@ class WsClient {
           request.respond(answer);
           return true;
         }
-        // 3. Owning chat answers explicit disabled/unsupported JSON errors.
-        if (onAgentBrowserRequest?.call(request, fallbackOnly: true) == true) {
+        // 3. Owning chat answers explicit disabled/unsupported JSON errors,
+        //    unless a shared reader declined the operation.
+        if (!previewPeers.shares(params['session_id']) &&
+            onAgentBrowserRequest?.call(request, fallbackOnly: true) == true) {
           return true;
         }
         request.fail(-32601, 'No shared preview for this operation');

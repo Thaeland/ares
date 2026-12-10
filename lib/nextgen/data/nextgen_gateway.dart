@@ -293,7 +293,10 @@ class NextGenGateway extends ChangeNotifier {
       request.respond(readerAnswer);
       return true;
     }
-    if (acceptPreviewRequest(request, fallbackOnly: true)) return true;
+    if (readerPeers?.shares(request.params['session_id']) != true &&
+        acceptPreviewRequest(request, fallbackOnly: true)) {
+      return true;
+    }
     request.fail(-32601, 'No shared preview for this operation');
     return false;
   }
