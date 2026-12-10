@@ -13221,6 +13221,7 @@
   "whats_new_522_fallbacks": "Give each agent its own fallback models in New agent and Edit profile. They are tried in order when the agent's model is unavailable.",
   "whats_new_522_fixes": "The Rooms tab loads rooms again, and the Clone from profile label is no longer hidden in New agent.",
   "whats_new_523_mentions": "Type @ in any chat to tag an agent. Agents now come first, with their avatar and live status, and the list shows more rows while the keyboard is open.",
+  "whats_new_524_questions": "Questions from an agent no longer disappear when you come back to Ares, and long answer options now wrap so you can read every word.",
   "whats_new_512_slider": "Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.",
   "whats_new_511_links": "File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.",
   "whats_new_510_nextgen": "Ares now uses the NextGen interface everywhere. Classic mode has been removed.",

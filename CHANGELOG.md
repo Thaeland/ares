@@ -21,6 +21,18 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.2.4] - 2026-12-10
+
+Release `5.2.4+6031` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.4.md](docs/releases/5.2.4.md).
+
+### Fixed
+- **Questions and approvals no longer vanish.** A question or approval from an
+  agent is shown when it arrives while Ares is in the background, and stays on
+  screen when Ares catches up after returning to the foreground (#493).
+- **Long answer options wrap.** Each option of a question is a full-width row
+  whose wording wraps, and Skip and Answer stay in view (#493).
+
 ## [5.2.3] - 2026-12-10
 
 Release `5.2.3+6029` for Android, iOS, macOS, Windows and Linux. Details:

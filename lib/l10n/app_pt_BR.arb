@@ -7456,6 +7456,7 @@
   "whats_new_522_fallbacks": "Defina modelos alternativos para cada agente em Novo agente e Editar perfil. Eles são tentados em ordem quando o modelo do agente não está disponível.",
   "whats_new_522_fixes": "A aba Salas volta a carregar as salas, e o rótulo Clonar do perfil não fica mais escondido em Novo agente.",
   "whats_new_523_mentions": "Digite @ em qualquer conversa para marcar um agente. Os agentes agora aparecem primeiro, com avatar e status em tempo real, e a lista mostra mais linhas com o teclado aberto.",
+  "whats_new_524_questions": "As perguntas de um agente não somem mais quando você volta ao Ares, e as opções de resposta longas agora quebram a linha para você ler todas as palavras.",
   "whats_new_512_slider": "Arrastar o controle de esforço de raciocínio até uma das extremidades não substitui mais o seletor de modelos por uma caixa cinza.",
   "whats_new_511_links": "Os links de arquivos nas respostas agora abrem dentro do Ares, em vez de pedir outro aplicativo. Links de e-mail e de telefone também abrem.",
   "whats_new_510_nextgen": "O Ares agora usa a interface NextGen em todos os lugares. O modo clássico foi removido.",
