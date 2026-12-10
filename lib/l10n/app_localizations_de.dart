@@ -18041,4 +18041,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Ein Hermes mit Unterstützung für Client-Tools. Ältere Server brauchen den Patch aus der Anleitung zur Telefonsteuerung.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Sitzungen von $name anzeigen';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Sitzungen von $name ausblenden';
+  }
 }

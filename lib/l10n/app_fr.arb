@@ -7958,5 +7958,7 @@
   "ng_server_plugins_relay_for": "Remet à Ares les notifications du connecteur.",
   "ng_server_plugins_relay_note": "Le service de relais lui-même, démarré sur le serveur avec install.sh du dépôt Ares.",
   "ng_server_plugins_phone_for": "Utilisation du téléphone quand la discussion s’exécute sur ce serveur plutôt que sur le téléphone.",
-  "ng_server_plugins_phone_note": "Un Hermes prenant en charge les outils client. Les serveurs plus anciens ont besoin du correctif du guide d’utilisation du téléphone."
+  "ng_server_plugins_phone_note": "Un Hermes prenant en charge les outils client. Les serveurs plus anciens ont besoin du correctif du guide d’utilisation du téléphone.",
+  "ng_sidebar_agent_sessions_show": "Afficher les sessions de {name}",
+  "ng_sidebar_agent_sessions_hide": "Masquer les sessions de {name}"
 }

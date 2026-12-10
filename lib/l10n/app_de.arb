@@ -7958,5 +7958,7 @@
   "ng_server_plugins_relay_for": "Stellt die Benachrichtigungen des Connectors an Ares zu.",
   "ng_server_plugins_relay_note": "Der Relay-Dienst selbst, auf dem Server mit install.sh aus dem Ares-Repository gestartet.",
   "ng_server_plugins_phone_for": "Telefonsteuerung, wenn der Chat auf diesem Server statt auf dem Telefon läuft.",
-  "ng_server_plugins_phone_note": "Ein Hermes mit Unterstützung für Client-Tools. Ältere Server brauchen den Patch aus der Anleitung zur Telefonsteuerung."
+  "ng_server_plugins_phone_note": "Ein Hermes mit Unterstützung für Client-Tools. Ältere Server brauchen den Patch aus der Anleitung zur Telefonsteuerung.",
+  "ng_sidebar_agent_sessions_show": "Sitzungen von {name} anzeigen",
+  "ng_sidebar_agent_sessions_hide": "Sitzungen von {name} ausblenden"
 }

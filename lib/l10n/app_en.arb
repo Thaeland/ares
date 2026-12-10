@@ -14112,5 +14112,9 @@
   "ng_server_plugins_relay_for": "Delivers the connector's notifications to Ares.",
   "ng_server_plugins_relay_note": "The relay service itself, started on the server with install.sh from the Ares repository.",
   "ng_server_plugins_phone_for": "Phone use when the chat runs on this server instead of on the phone.",
-  "ng_server_plugins_phone_note": "A Hermes with client tool support. Older servers need the patch in the phone use guide."
+  "ng_server_plugins_phone_note": "A Hermes with client tool support. Older servers need the patch in the phone use guide.",
+  "ng_sidebar_agent_sessions_show": "Show {name}'s sessions",
+  "@ng_sidebar_agent_sessions_show": {"placeholders": {"name": {"type": "String"}}},
+  "ng_sidebar_agent_sessions_hide": "Hide {name}'s sessions",
+  "@ng_sidebar_agent_sessions_hide": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -18061,6 +18061,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Um Hermes com suporte para ferramentas de cliente. Servidores mais antigos precisam do patch do guia de uso do telemóvel.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Mostrar as sessões de $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Ocultar as sessões de $name';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -36095,4 +36105,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_server_plugins_phone_note =>
       'Um Hermes com suporte a ferramentas de cliente. Servidores mais antigos precisam do patch do guia de uso do celular.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Mostrar as sessões de $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Ocultar as sessões de $name';
+  }
 }

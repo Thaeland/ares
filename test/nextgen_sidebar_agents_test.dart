@@ -266,36 +266,67 @@ void main() {
         );
         await _settle(tester);
 
-        // Agents, group chats and agent sessions all appear.
+        // Agents and group chats appear; each agent's sessions sit under it,
+        // not in a section of their own.
         expect(
           find.byKey(const ValueKey('ng-sidebar-agents-header')),
           findsOneWidget,
         );
-        expect(find.text('WorkBot'), findsWidgets);
+        expect(find.text('WorkBot'), findsOneWidget);
         expect(find.text('ResearchBot'), findsOneWidget);
         expect(find.text('Group chats'), findsOneWidget);
         expect(find.text('Ops Room'), findsOneWidget);
-        expect(find.text('Agent sessions'), findsOneWidget);
+        expect(find.text('Agent sessions'), findsNothing);
+        final workBotY = tester.getTopLeft(find.text('WorkBot')).dy;
+        final researchBotY = tester.getTopLeft(find.text('ResearchBot')).dy;
+        final sessionY = tester.getTopLeft(find.text('Agent Session 6')).dy;
+        expect(sessionY, greaterThan(workBotY));
+        expect(sessionY, lessThan(researchBotY));
 
         // Most recent 5 sessions are shown; the oldest is behind "Show all".
         expect(find.text('Agent Session 6'), findsOneWidget);
         expect(find.text('Agent Session 2'), findsOneWidget);
         expect(find.text('Agent Session 1'), findsNothing);
-        expect(
-          find.byKey(const ValueKey('ng-sidebar-agents-show-all')),
-          findsOneWidget,
+        final showAll = find.byKey(
+          const ValueKey('ng-sidebar-agents-show-all-workbot'),
         );
+        expect(showAll, findsOneWidget);
 
         // Expanding in place reveals the remaining sessions.
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('ng-sidebar-agents-show-all')),
-        );
-        await tester.tap(
-          find.byKey(const ValueKey('ng-sidebar-agents-show-all')),
-        );
+        await tester.ensureVisible(showAll);
+        await tester.tap(showAll);
         await _settle(tester);
         expect(find.text('Agent Session 1'), findsOneWidget);
         expect(find.text('Show fewer'), findsOneWidget);
+
+        // One agent folds on its own: its sessions go, the agent, the other
+        // agents and the group chats stay, and the fold is remembered.
+        final fold = find.byKey(
+          const ValueKey('ng-sidebar-agent-fold-workbot'),
+        );
+        expect(fold, findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('ng-sidebar-agent-fold-researchbot')),
+          findsNothing,
+          reason: 'an agent with no sessions has nothing to fold',
+        );
+        await tester.ensureVisible(fold);
+        await tester.tap(fold);
+        await _settle(tester);
+        expect(find.text('Agent Session 6'), findsNothing);
+        expect(find.text('Show fewer'), findsNothing);
+        expect(find.text('WorkBot'), findsOneWidget);
+        expect(find.text('ResearchBot'), findsOneWidget);
+        expect(find.text('Ops Room'), findsOneWidget);
+        expect(
+          prefs.getStringList(
+            '${NextGenPreferences.sidebarCollapsedAgentsKeyPrefix}c-sidebar',
+          ),
+          ['workbot'],
+        );
+        await tester.tap(fold);
+        await _settle(tester);
+        expect(find.text('Agent Session 6'), findsOneWidget);
       },
     );
 

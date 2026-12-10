@@ -7958,5 +7958,7 @@
   "ng_server_plugins_relay_for": "コネクターの通知を Ares に届けます。",
   "ng_server_plugins_relay_note": "リレーサービス本体。サーバー上で Ares リポジトリの install.sh により起動します。",
   "ng_server_plugins_phone_for": "チャットがスマートフォンではなくこのサーバーで動くときのスマートフォン操作。",
-  "ng_server_plugins_phone_note": "クライアントツールに対応した Hermes。古いサーバーには、スマートフォン操作ガイドのパッチが必要です。"
+  "ng_server_plugins_phone_note": "クライアントツールに対応した Hermes。古いサーバーには、スマートフォン操作ガイドのパッチが必要です。",
+  "ng_sidebar_agent_sessions_show": "{name} のセッションを表示",
+  "ng_sidebar_agent_sessions_hide": "{name} のセッションを隠す"
 }

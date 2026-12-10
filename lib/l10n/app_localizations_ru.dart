@@ -18025,4 +18025,14 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Hermes с поддержкой клиентских инструментов. Старым серверам нужен патч из руководства по управлению телефоном.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Показать сессии агента $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Скрыть сессии агента $name';
+  }
 }

@@ -7958,5 +7958,7 @@
   "ng_server_plugins_relay_for": "커넥터의 알림을 Ares로 전달합니다.",
   "ng_server_plugins_relay_note": "릴레이 서비스 자체. 서버에서 Ares 저장소의 install.sh로 시작합니다.",
   "ng_server_plugins_phone_for": "채팅이 휴대전화가 아니라 이 서버에서 실행될 때의 휴대전화 사용.",
-  "ng_server_plugins_phone_note": "클라이언트 도구를 지원하는 Hermes. 오래된 서버에는 휴대전화 사용 안내의 패치가 필요합니다."
+  "ng_server_plugins_phone_note": "클라이언트 도구를 지원하는 Hermes. 오래된 서버에는 휴대전화 사용 안내의 패치가 필요합니다.",
+  "ng_sidebar_agent_sessions_show": "{name}의 세션 보기",
+  "ng_sidebar_agent_sessions_hide": "{name}의 세션 숨기기"
 }

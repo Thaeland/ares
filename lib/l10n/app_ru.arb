@@ -7958,5 +7958,7 @@
   "ng_server_plugins_relay_for": "Доставляет уведомления коннектора в Ares.",
   "ng_server_plugins_relay_note": "Сама служба ретранслятора, запускаемая на сервере скриптом install.sh из репозитория Ares.",
   "ng_server_plugins_phone_for": "Управление телефоном, когда чат работает на этом сервере, а не на телефоне.",
-  "ng_server_plugins_phone_note": "Hermes с поддержкой клиентских инструментов. Старым серверам нужен патч из руководства по управлению телефоном."
+  "ng_server_plugins_phone_note": "Hermes с поддержкой клиентских инструментов. Старым серверам нужен патч из руководства по управлению телефоном.",
+  "ng_sidebar_agent_sessions_show": "Показать сессии агента {name}",
+  "ng_sidebar_agent_sessions_hide": "Скрыть сессии агента {name}"
 }

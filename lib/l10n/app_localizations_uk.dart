@@ -18014,4 +18014,14 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Hermes із підтримкою клієнтських інструментів. Старішим серверам потрібен патч із посібника з керування телефоном.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Показати сеанси агента $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Сховати сеанси агента $name';
+  }
 }

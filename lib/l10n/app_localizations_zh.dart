@@ -16942,6 +16942,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       '支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '显示 $name 的会话';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '隐藏 $name 的会话';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33882,6 +33892,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get ng_server_plugins_phone_note =>
       '支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '显示 $name 的会话';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '隐藏 $name 的会话';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -50831,4 +50851,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get ng_server_plugins_phone_note =>
       '支援用戶端工具的 Hermes。較舊的伺服器需要手機操作指南中的修補檔。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '顯示 $name 的工作階段';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '隱藏 $name 的工作階段';
+  }
 }

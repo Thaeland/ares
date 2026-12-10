@@ -18064,4 +18064,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Un Hermes compatible con herramientas de cliente. Los servidores antiguos necesitan el parche de la guía de uso del teléfono.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Mostrar las sesiones de $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Ocultar las sesiones de $name';
+  }
 }

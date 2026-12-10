@@ -7958,5 +7958,7 @@
   "ng_server_plugins_relay_for": "把连接器的通知送到 Ares。",
   "ng_server_plugins_relay_note": "中继服务本身，需在服务器上用 Ares 仓库中的 install.sh 启动。",
   "ng_server_plugins_phone_for": "聊天在此服务器而非手机上运行时的手机操作。",
-  "ng_server_plugins_phone_note": "支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。"
+  "ng_server_plugins_phone_note": "支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。",
+  "ng_sidebar_agent_sessions_show": "显示 {name} 的会话",
+  "ng_sidebar_agent_sessions_hide": "隐藏 {name} 的会话"
 }

@@ -17301,4 +17301,14 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       '클라이언트 도구를 지원하는 Hermes. 오래된 서버에는 휴대전화 사용 안내의 패치가 필요합니다.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '$name의 세션 보기';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '$name의 세션 숨기기';
+  }
 }

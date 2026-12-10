@@ -635,8 +635,38 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
   final _scroll = ScrollController();
   NgSidebarFilter _filter = NgSidebarFilter.all;
   bool _agentsCollapsed = false;
-  bool _showAllAgentSessions = false;
+
+  /// Agents whose sessions are folded away (kept per connection), and agents
+  /// showing every session instead of the first few.
+  Set<String> _collapsedAgents = {};
+  final Set<String> _showAllAgentSessions = {};
   static const int _initialAgentSessionsCap = 5;
+
+  String get _collapsedAgentsKey =>
+      '${NextGenPreferences.sidebarCollapsedAgentsKeyPrefix}'
+      '${widget.model.scope.gateway.connection.id}';
+
+  void _loadCollapsedAgents() {
+    try {
+      _collapsedAgents = {
+        ...?widget.model.scope.prefs.getStringList(_collapsedAgentsKey),
+      };
+    } catch (_) {
+      _collapsedAgents = {};
+    }
+  }
+
+  void _toggleAgentCollapsed(String name) {
+    setState(() {
+      if (!_collapsedAgents.remove(name)) _collapsedAgents.add(name);
+    });
+    // The fold still holds for this visit if storage fails.
+    unawaited(
+      widget.model.scope.prefs
+          .setStringList(_collapsedAgentsKey, _collapsedAgents.toList()..sort())
+          .catchError((Object _) => false),
+    );
+  }
 
   bool get _agentsFilterAllows =>
       _filter == NgSidebarFilter.all &&
@@ -675,6 +705,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     _agentsCollapsed = NextGenPreferences.sidebarAgentsCollapsed(
       widget.model.scope.prefs,
     );
+    _loadCollapsedAgents();
     _syncAgentsVisibility();
     _scroll.addListener(() {
       if (_scroll.position.extentAfter < 400) widget.model.loadMore();
@@ -697,7 +728,8 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     _syncSearchOwner();
     if (!identical(oldWidget.agentsModel, widget.agentsModel)) {
       oldWidget.agentsModel?.setSidebarOpen(false);
-      _showAllAgentSessions = false;
+      _showAllAgentSessions.clear();
+      _loadCollapsedAgents();
       _syncAgentsVisibility();
     }
   }
@@ -1302,12 +1334,12 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final roster = agents.agents;
     final rooms = agents.rooms;
-    final sessions = agents.agentSessions;
-    final visibleSessions = _showAllAgentSessions
-        ? sessions
-        : sessions.take(_initialAgentSessionsCap).toList();
-    final hasAnyRows =
-        roster.isNotEmpty || rooms.isNotEmpty || sessions.isNotEmpty;
+    // Each agent's sessions sit under that agent, newest first as loaded.
+    final sessionsOf = <String, List<NgSidebarAgentSession>>{};
+    for (final entry in agents.agentSessions) {
+      (sessionsOf[entry.bot.name] ??= []).add(entry);
+    }
+    final hasAnyRows = roster.isNotEmpty || rooms.isNotEmpty;
 
     return [
       Padding(
@@ -1437,17 +1469,27 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
               style: NgType.caption.copyWith(color: c.text3),
             ),
           ),
-        for (final bot in roster) _agentRow(c, agents, bot),
+        for (final bot in roster) ...[
+          _agentRow(
+            c,
+            agents,
+            bot,
+            sessionCount: sessionsOf[bot.name]?.length ?? 0,
+          ),
+          if (sessionsOf[bot.name] case final own?
+              when !_collapsedAgents.contains(bot.name)) ...[
+            for (final entry
+                in _showAllAgentSessions.contains(bot.name)
+                    ? own
+                    : own.take(_initialAgentSessionsCap))
+              _agentSessionRow(c, agents, entry),
+            if (own.length > _initialAgentSessionsCap)
+              _agentsShowAllRow(c, bot.name, own.length),
+          ],
+        ],
         if (rooms.isNotEmpty) ...[
           _agentsSubLabel(c, ngL.ng_sidebar_agents_group_chats),
           for (final room in rooms) _roomRow(c, agents, room),
-        ],
-        if (sessions.isNotEmpty) ...[
-          _agentsSubLabel(c, ngL.ng_sidebar_agents_sessions),
-          for (final entry in visibleSessions)
-            _agentSessionRow(c, agents, entry),
-          if (sessions.length > _initialAgentSessionsCap)
-            _agentsShowAllRow(c, sessions.length),
         ],
       ],
       Padding(
@@ -1473,8 +1515,9 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
   Widget _agentRow(
     NgColors c,
     NgSidebarAgentsModel agents,
-    BotRosterProfile bot,
-  ) => Padding(
+    BotRosterProfile bot, {
+    int sessionCount = 0,
+  }) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 1),
     child: Material(
       color: Colors.transparent,
@@ -1545,6 +1588,26 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                     },
                   ),
                 ),
+                if (sessionCount > 0)
+                  IconButton(
+                    key: ValueKey('ng-sidebar-agent-fold-${bot.name}'),
+                    tooltip: _collapsedAgents.contains(bot.name)
+                        ? ngL.ng_sidebar_agent_sessions_show(bot.title)
+                        : ngL.ng_sidebar_agent_sessions_hide(bot.title),
+                    onPressed: () => _toggleAgentCollapsed(bot.name),
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                    padding: EdgeInsets.zero,
+                    iconSize: 18,
+                    color: c.text3,
+                    icon: Icon(
+                      _collapsedAgents.contains(bot.name)
+                          ? Icons.expand_more
+                          : Icons.expand_less,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1671,39 +1734,16 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 40),
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 8, 6),
+              // In line with the agent's name above it.
+              padding: const EdgeInsetsDirectional.fromSTEB(46, 6, 8, 6),
               child: Row(
                 children: [
-                  ExcludeSemantics(
-                    child: buildBotFace(
-                      entry.bot,
-                      22,
-                      picture: agents.avatarOf(entry.bot),
-                      localPantheon: agents.localPantheon,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          entry.session.displayTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NgType.label.copyWith(
-                            color: c.text2,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        Text(
-                          entry.bot.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NgType.caption.copyWith(color: c.text3),
-                        ),
-                      ],
+                    child: Text(
+                      entry.session.displayTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: NgType.bodySmall.copyWith(color: c.text2),
                     ),
                   ),
                   if (when.isNotEmpty) ...[
@@ -1722,31 +1762,36 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     );
   }
 
-  Widget _agentsShowAllRow(NgColors c, int total) => Padding(
+  Widget _agentsShowAllRow(NgColors c, String agent, int total) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 1),
     child: Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(NgRadii.sm),
       child: InkWell(
-        key: const ValueKey('ng-sidebar-agents-show-all'),
+        key: ValueKey('ng-sidebar-agents-show-all-$agent'),
         borderRadius: BorderRadius.circular(NgRadii.sm),
-        onTap: () =>
-            setState(() => _showAllAgentSessions = !_showAllAgentSessions),
+        onTap: () => setState(() {
+          if (!_showAllAgentSessions.remove(agent)) {
+            _showAllAgentSessions.add(agent);
+          }
+        }),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 40),
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(46, 6, 8, 6),
             child: Row(
               children: [
                 Icon(
-                  _showAllAgentSessions ? Icons.expand_less : Icons.expand_more,
+                  _showAllAgentSessions.contains(agent)
+                      ? Icons.expand_less
+                      : Icons.expand_more,
                   size: 16,
                   color: c.accentText,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    _showAllAgentSessions
+                    _showAllAgentSessions.contains(agent)
                         ? ngL.ng_sidebar_agents_show_less
                         : ngL.ng_sidebar_agents_show_all(total),
                     maxLines: 1,

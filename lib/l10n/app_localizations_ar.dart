@@ -17796,4 +17796,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Hermes يدعم أدوات العميل. الخوادم الأقدم تحتاج إلى الرقعة المذكورة في دليل استخدام الهاتف.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'إظهار جلسات $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'إخفاء جلسات $name';
+  }
 }

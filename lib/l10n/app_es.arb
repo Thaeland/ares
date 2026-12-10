@@ -7958,5 +7958,7 @@
   "ng_server_plugins_relay_for": "Entrega a Ares las notificaciones del conector.",
   "ng_server_plugins_relay_note": "El propio servicio de relay, iniciado en el servidor con install.sh del repositorio de Ares.",
   "ng_server_plugins_phone_for": "Uso del teléfono cuando el chat se ejecuta en este servidor y no en el teléfono.",
-  "ng_server_plugins_phone_note": "Un Hermes compatible con herramientas de cliente. Los servidores antiguos necesitan el parche de la guía de uso del teléfono."
+  "ng_server_plugins_phone_note": "Un Hermes compatible con herramientas de cliente. Los servidores antiguos necesitan el parche de la guía de uso del teléfono.",
+  "ng_sidebar_agent_sessions_show": "Mostrar las sesiones de {name}",
+  "ng_sidebar_agent_sessions_hide": "Ocultar las sesiones de {name}"
 }

@@ -18115,4 +18115,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'Un Hermes prenant en charge les outils client. Les serveurs plus anciens ont besoin du correctif du guide d’utilisation du téléphone.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Afficher les sessions de $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Masquer les sessions de $name';
+  }
 }

@@ -17300,4 +17300,14 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_server_plugins_phone_note =>
       'クライアントツールに対応した Hermes。古いサーバーには、スマートフォン操作ガイドのパッチが必要です。';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return '$name のセッションを表示';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return '$name のセッションを隠す';
+  }
 }

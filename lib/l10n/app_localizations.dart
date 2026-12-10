@@ -29121,6 +29121,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A Hermes with client tool support. Older servers need the patch in the phone use guide.'**
   String get ng_server_plugins_phone_note;
+
+  /// No description provided for @ng_sidebar_agent_sessions_show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name}\'s sessions'**
+  String ng_sidebar_agent_sessions_show(String name);
+
+  /// No description provided for @ng_sidebar_agent_sessions_hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {name}\'s sessions'**
+  String ng_sidebar_agent_sessions_hide(String name);
 }
 
 class _AppLocalizationsDelegate

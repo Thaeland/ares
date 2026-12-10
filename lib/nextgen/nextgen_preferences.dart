@@ -157,6 +157,8 @@ abstract final class NextGenPreferences {
   static const sidebarAgentsKey = 'nextgen_sidebar_agents';
   static const hostBrowserInChatKey = 'nextgen_host_browser_in_chat';
   static const sidebarAgentsCollapsedKey = 'nextgen_sidebar_agents_collapsed';
+  static const sidebarCollapsedAgentsKeyPrefix =
+      'nextgen_sidebar_agents_folded.';
   static const starredModelsKey = 'nextgen_starred_models';
   static const recentModelsKey = 'nextgen_recent_models';
   static const lastSessionKeyPrefix = 'nextgen_last_session.';
