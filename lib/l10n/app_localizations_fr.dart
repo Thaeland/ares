@@ -16430,6 +16430,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'La barre latérale affiche désormais vos agents, discussions de groupe et sessions d’agents sous Agents. Touchez Agents pour ouvrir la page complète, ou désactivez la section dans Paramètres.';
 
   @override
+  String get whats_new_530_rooms =>
+      'Les salons de groupe affichent désormais une image composée des visages de leurs membres, ou celle que vous choisissez (conservée sur cet appareil). Paramètres du salon permet de renommer un salon, de modifier son contexte et ses membres, ou de le dissoudre.';
+
+  @override
   String get whats_new_512_slider =>
       'Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.';
 

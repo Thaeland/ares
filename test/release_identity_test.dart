@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'Candidate 5.3.0-rc.4 has the exact identity and upgrades every published split',
+    'Candidate 5.3.0-rc.5 has the exact identity and upgrades every published split',
     () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       final match = RegExp(
@@ -12,20 +12,20 @@ void main() {
         multiLine: true,
       ).firstMatch(pubspec);
       expect(match, isNotNull);
-      expect(match!.group(1), '5.3.0-rc.4');
+      expect(match!.group(1), '5.3.0-rc.5');
       final baseCode = int.parse(match.group(2)!);
-      expect(baseCode, 6035);
-      expect(baseCode, greaterThan(6034));
+      expect(baseCode, 6036);
+      expect(baseCode, greaterThan(6035));
       // Every split must upgrade the published 5.2.4 splits (6031x) and the
-      // 5.3.0-rc.3 testing prerelease (6034x).
+      // 5.3.0-rc.4 testing prerelease (6035x).
       for (final abiCode in [1, 2, 3]) {
-        expect(baseCode * 10 + abiCode, greaterThan(60343));
+        expect(baseCode * 10 + abiCode, greaterThan(60353));
       }
       expect(
         [
           for (final abiCode in [1, 2, 3]) baseCode * 10 + abiCode,
         ],
-        [60351, 60352, 60353],
+        [60361, 60362, 60363],
       );
     },
   );
@@ -50,7 +50,7 @@ void main() {
     );
     expect(gradle, contains('variant.versionCode * 10 + abiVersionCode'));
     expect(releaseWorkflow, contains("MINIMUM_INSTALLED_VERSION_CODE: '2127'"));
-    expect(releaseWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6035'"));
+    expect(releaseWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6036'"));
     expect(releaseWorkflow, contains("ARM64_ABI_CODE: '2'"));
     expect(
       releaseWorkflow,
@@ -75,7 +75,7 @@ void main() {
     );
     expect(releaseWorkflow, contains('if certs != {expected_cert}:'));
     expect(qualityWorkflow, contains("MINIMUM_INSTALLED_VERSION_CODE: '2127'"));
-    expect(qualityWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6035'"));
+    expect(qualityWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6036'"));
     expect(qualityWorkflow, contains('scripts.test_verify_release_apks'));
     expect(releaseWorkflow, contains('scripts.test_verify_play_bundle'));
     expect(
@@ -88,10 +88,10 @@ void main() {
 
   test('Store notes cover the base and every exact ABI split code', () {
     const directory = 'fastlane/metadata/android/en-US/changelogs';
-    final notes = File('$directory/6035.txt').readAsStringSync();
+    final notes = File('$directory/6036.txt').readAsStringSync();
     expect(notes.trim(), isNotEmpty);
     expect(notes.runes.length, lessThanOrEqualTo(500));
-    for (final splitCode in [60351, 60352, 60353]) {
+    for (final splitCode in [60361, 60362, 60363]) {
       expect(File('$directory/$splitCode.txt').readAsStringSync(), notes);
     }
   });

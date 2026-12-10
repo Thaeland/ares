@@ -15392,6 +15392,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '侧边栏现在会在“智能体”下列出你的智能体、群聊和智能体会话。轻点“智能体”可打开完整页面，也可以在“设置”中关闭这一栏。';
 
   @override
+  String get whats_new_530_rooms =>
+      '群聊现在会显示由成员头像组成的图片，也可以使用你自己选择的图片（仅保存在此设备上）。在“群聊设置”中可以重命名群聊、修改上下文和成员，或解散群聊。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -32489,6 +32493,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_530_sidebar_agents =>
       '侧边栏现在会在“智能体”下列出你的智能体、群聊和智能体会话。轻点“智能体”可打开完整页面，也可以在“设置”中关闭这一栏。';
+
+  @override
+  String get whats_new_530_rooms =>
+      '群聊现在会显示由成员头像组成的图片，也可以使用你自己选择的图片（仅保存在此设备上）。在“群聊设置”中可以重命名群聊、修改上下文和成员，或解散群聊。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -49597,6 +49605,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_530_sidebar_agents =>
       '側邊欄現在會在「智慧代理」下列出你的代理、群組聊天和代理工作階段。點一下「智慧代理」可開啟完整頁面，也可以在「設定」中關閉這一欄。';
+
+  @override
+  String get whats_new_530_rooms =>
+      '群組現在會顯示由成員頭像組成的圖片，也可以使用你自己選擇的圖片（僅儲存在此裝置上）。在「群組設定」中可以重新命名群組、修改上下文和成員，或解散群組。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';

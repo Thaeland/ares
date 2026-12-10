@@ -26386,6 +26386,12 @@ abstract class AppLocalizations {
   /// **'The sidebar now lists your agents, group chats and agent sessions under Agents. Tap Agents to open the full page, or turn the section off in Settings.'**
   String get whats_new_530_sidebar_agents;
 
+  /// No description provided for @whats_new_530_rooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Group rooms now show a picture made from their members\' faces, or one you choose (kept on this device). Room settings lets you rename a room, change its context and members, or disband it.'**
+  String get whats_new_530_rooms;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:

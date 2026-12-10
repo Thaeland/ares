@@ -16365,6 +16365,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Seitenleiste zeigt jetzt unter Agenten deine Agenten, Gruppenchats und Agentensitzungen. Tippe auf Agenten, um die ganze Seite zu öffnen, oder schalte den Abschnitt unter Einstellungen aus.';
 
   @override
+  String get whats_new_530_rooms =>
+      'Gruppenräume zeigen jetzt ein Bild aus den Gesichtern ihrer Mitglieder oder eines, das du auswählst (es bleibt auf diesem Gerät). Unter Raumeinstellungen kannst du einen Raum umbenennen, seinen Kontext und seine Mitglieder ändern oder ihn auflösen.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 

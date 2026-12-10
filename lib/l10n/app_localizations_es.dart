@@ -16384,6 +16384,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La barra lateral muestra ahora tus agentes, chats de grupo y sesiones de agentes en Agentes. Toca Agentes para abrir la página completa, o desactiva la sección en Configuración.';
 
   @override
+  String get whats_new_530_rooms =>
+      'Las salas de grupo muestran ahora una imagen hecha con las caras de sus miembros, o una que elijas (se guarda en este dispositivo). En Ajustes de la sala puedes renombrar una sala, cambiar su contexto y sus miembros, o disolverla.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 

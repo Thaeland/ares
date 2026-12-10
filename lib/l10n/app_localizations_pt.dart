@@ -16383,6 +16383,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A barra lateral mostra agora os seus agentes, conversas de grupo e sessões de agentes em Agentes. Toque em Agentes para abrir a página completa, ou desative a secção em Definições.';
 
   @override
+  String get whats_new_530_rooms =>
+      'As salas de grupo mostram agora uma imagem feita com os rostos dos seus membros, ou uma à sua escolha (fica guardada neste dispositivo). Em Definições da sala pode mudar o nome de uma sala, alterar o contexto e os membros, ou dissolvê-la.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -34585,6 +34589,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_530_sidebar_agents =>
       'A barra lateral agora mostra seus agentes, conversas em grupo e sessões de agentes em Agentes. Toque em Agentes para abrir a página completa, ou desative a seção em Configurações.';
+
+  @override
+  String get whats_new_530_rooms =>
+      'As salas de grupo agora mostram uma imagem feita com os rostos dos membros, ou uma que você escolher (fica salva neste dispositivo). Em Configurações da sala você pode renomear uma sala, alterar o contexto e os membros, ou desfazê-la.';
 
   @override
   String get whats_new_512_slider =>

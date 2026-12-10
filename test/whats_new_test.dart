@@ -77,7 +77,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen500, platform: TargetPlatform.android)),
       [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -101,7 +101,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen501, platform: TargetPlatform.android)),
       [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -124,7 +124,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen502, platform: TargetPlatform.android)),
       [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -146,7 +146,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen503, platform: TargetPlatform.android)),
       [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -167,7 +167,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen504, platform: TargetPlatform.android)),
       [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -206,7 +206,7 @@ void main() {
           _versions(pending),
           platform == TargetPlatform.android
               ? [
-                  '5.3.0-rc.4',
+                  '5.3.0-rc.5',
                   '5.2.4',
                   '5.2.3',
                   '5.2.2',
@@ -218,7 +218,7 @@ void main() {
                   '5.0.6',
                 ]
               : [
-                  '5.3.0-rc.4',
+                  '5.3.0-rc.5',
                   '5.2.4',
                   '5.2.3',
                   '5.2.2',
@@ -350,7 +350,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   test(
-    '5.3.0-rc.4 browser and sidebar notes reach the right platforms',
+    '5.3.0-rc.5 browser, sidebar and room notes reach the right platforms',
     () async {
       final prefs = await _prefs({
         ..._upgraded,
@@ -359,7 +359,7 @@ void main() {
       final en = lookupAppLocalizations(const Locale('en'));
       for (final platform in TargetPlatform.values) {
         final pending = pendingReleaseNotes(prefs, platform: platform);
-        expect(_versions(pending), ['5.3.0-rc.4'], reason: '$platform');
+        expect(_versions(pending), ['5.3.0-rc.5'], reason: '$platform');
         final embedsWebView = const {
           TargetPlatform.android,
           TargetPlatform.iOS,
@@ -374,6 +374,7 @@ void main() {
             en.whats_new_530_host_browser_chat,
             en.whats_new_530_server_plugins,
             en.whats_new_530_sidebar_agents,
+            en.whats_new_530_rooms,
           ],
           reason: '$platform',
         );
@@ -385,7 +386,7 @@ void main() {
     final en = lookupAppLocalizations(const Locale('en'));
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
-      expect(_versions(pending), ['5.3.0-rc.4', '5.2.4'], reason: '$platform');
+      expect(_versions(pending), ['5.3.0-rc.5', '5.2.4'], reason: '$platform');
       expect(
         [
           for (final item
@@ -402,7 +403,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
       ], reason: '$platform');
@@ -422,7 +423,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -443,7 +444,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
-        '5.3.0-rc.4',
+        '5.3.0-rc.5',
         '5.2.4',
         '5.2.3',
         '5.2.2',

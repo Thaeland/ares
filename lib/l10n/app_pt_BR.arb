@@ -7462,6 +7462,7 @@
   "whats_new_530_host_browser_chat": "Enquanto o Hermes usa esse navegador em uma conversa, aparece uma barra “Navegador do host” acima da caixa de mensagem. Toque nela para deslizar a visualização para cima.",
   "whats_new_530_server_plugins": "Plugins do servidor, em Mais: veja de quais plugins do Hermes os recursos do Ares precisam e instale-os no seu servidor pelo Ares.",
   "whats_new_530_sidebar_agents": "A barra lateral agora mostra seus agentes, conversas em grupo e sessões de agentes em Agentes. Toque em Agentes para abrir a página completa, ou desative a seção em Configurações.",
+  "whats_new_530_rooms": "As salas de grupo agora mostram uma imagem feita com os rostos dos membros, ou uma que você escolher (fica salva neste dispositivo). Em Configurações da sala você pode renomear uma sala, alterar o contexto e os membros, ou desfazê-la.",
   "whats_new_512_slider": "Arrastar o controle de esforço de raciocínio até uma das extremidades não substitui mais o seletor de modelos por uma caixa cinza.",
   "whats_new_511_links": "Os links de arquivos nas respostas agora abrem dentro do Ares, em vez de pedir outro aplicativo. Links de e-mail e de telefone também abrem.",
   "whats_new_510_nextgen": "O Ares agora usa a interface NextGen em todos os lugares. O modo clássico foi removido.",

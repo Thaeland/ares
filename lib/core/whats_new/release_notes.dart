@@ -30,6 +30,7 @@ String _hostBrowserChat530(AppLocalizations l) =>
     l.whats_new_530_host_browser_chat;
 String _serverPlugins530(AppLocalizations l) => l.whats_new_530_server_plugins;
 String _sidebarAgents530(AppLocalizations l) => l.whats_new_530_sidebar_agents;
+String _rooms530(AppLocalizations l) => l.whats_new_530_rooms;
 String _questions524(AppLocalizations l) => l.whats_new_524_questions;
 String _mentions523(AppLocalizations l) => l.whats_new_523_mentions;
 String _fallbacks522(AppLocalizations l) => l.whats_new_522_fallbacks;
@@ -78,7 +79,7 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
-  ReleaseNote('5.3.0-rc.4', [
+  ReleaseNote('5.3.0-rc.5', [
     // No embedded web view on Linux.
     ReleaseNoteItem(
       _agentBrowser530,
@@ -93,6 +94,7 @@ const List<ReleaseNote> releaseNotes = [
     ReleaseNoteItem(_hostBrowserChat530),
     ReleaseNoteItem(_serverPlugins530),
     ReleaseNoteItem(_sidebarAgents530),
+    ReleaseNoteItem(_rooms530),
   ]),
   ReleaseNote('5.2.4', [ReleaseNoteItem(_questions524)]),
   ReleaseNote('5.2.3', [ReleaseNoteItem(_mentions523)]),

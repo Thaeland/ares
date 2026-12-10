@@ -1,0 +1,5 @@
+• Agent browser: Hermes can open a web page inside Ares and read, click and type in it while you watch. Tap Take over to use it yourself.
+• Host browser: watch the browser Hermes uses on its own computer, from More or from a chat.
+• The sidebar lists your agents, group chats and agent sessions under Agents.
+• Server plugins, in More: install the plugins Ares needs.
+• Group rooms: a picture made from the members' faces, and room settings.
