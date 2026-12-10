@@ -7925,5 +7925,14 @@
   "ng_host_browser_chat_setting_title": "チャットにホストのブラウザーを表示",
   "ng_host_browser_chat_setting_subtitle": "Hermes が自分のコンピューターのブラウザーを使っている間、メッセージ欄の上にバーを表示します。タップすると様子を見られます。",
   "ng_host_browser_dock_open": "ホストのブラウザーを見る",
-  "ng_host_browser_dock_using": "Hermes がブラウザーを使用中"
+  "ng_host_browser_dock_using": "Hermes がブラウザーを使用中",
+  "ng_host_browser_install": "このサーバーにインストール",
+  "ng_host_browser_install_confirm_title": "ホストのブラウザー用プラグインをインストールしますか？",
+  "ng_host_browser_install_confirm_body": "Ares がこの Hermes サーバーに、github.com/rusty4444/ares から ares_browser_view プラグインをダウンロードして有効にするよう依頼します。このプラグインは、Ares がブラウザーの画像を読み取るページを、ダッシュボード自身のサインインの内側に追加します。ツールは追加されず、モデルには何も変わりません。",
+  "ng_host_browser_installing": "インストール中…",
+  "ng_host_browser_install_failed": "プラグインはインストールされませんでした。",
+  "ng_host_browser_restart_title": "インストール済み。再起動で完了します",
+  "ng_host_browser_restart_body": "プラグインはサーバーに入りましたが、この Hermes は起動時にしか読み込みません。「ホスト」からゲートウェイを再起動して、ここに戻ってください。再起動すると実行中のチャットは中断されます。",
+  "ng_host_browser_open_host": "ホストを開く",
+  "ng_host_browser_setup_link": "サーバーで設定する"
 }

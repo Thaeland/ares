@@ -28923,6 +28923,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hermes is using its browser'**
   String get ng_host_browser_dock_using;
+
+  /// No description provided for @ng_host_browser_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install on this server'**
+  String get ng_host_browser_install;
+
+  /// No description provided for @ng_host_browser_install_confirm_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the Host browser plugin?'**
+  String get ng_host_browser_install_confirm_title;
+
+  /// No description provided for @ng_host_browser_install_confirm_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares will ask this Hermes server to download the ares_browser_view plugin from github.com/rusty4444/ares and switch it on. The plugin adds the pages Ares reads the browser picture from, behind the dashboard\'s own sign-in. It adds no tools and changes nothing for the model.'**
+  String get ng_host_browser_install_confirm_body;
+
+  /// No description provided for @ng_host_browser_installing.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing…'**
+  String get ng_host_browser_installing;
+
+  /// No description provided for @ng_host_browser_install_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The plugin was not installed.'**
+  String get ng_host_browser_install_failed;
+
+  /// No description provided for @ng_host_browser_restart_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed. Restart to finish'**
+  String get ng_host_browser_restart_title;
+
+  /// No description provided for @ng_host_browser_restart_body.
+  ///
+  /// In en, this message translates to:
+  /// **'The plugin is on the server, but this Hermes loads it only when it starts. Restart the gateway from Host, then come back here. A restart interrupts running chats.'**
+  String get ng_host_browser_restart_body;
+
+  /// No description provided for @ng_host_browser_open_host.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Host'**
+  String get ng_host_browser_open_host;
+
+  /// No description provided for @ng_host_browser_setup_link.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up on the server'**
+  String get ng_host_browser_setup_link;
 }
 
 class _AppLocalizationsDelegate

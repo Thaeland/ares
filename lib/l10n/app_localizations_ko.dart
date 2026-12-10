@@ -17183,4 +17183,33 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes가 브라우저를 사용 중';
+
+  @override
+  String get ng_host_browser_install => '이 서버에 설치';
+
+  @override
+  String get ng_host_browser_install_confirm_title => '호스트 브라우저 플러그인을 설치할까요?';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares가 이 Hermes 서버에 github.com/rusty4444/ares에서 ares_browser_view 플러그인을 내려받아 켜 달라고 요청합니다. 이 플러그인은 Ares가 브라우저 화면을 읽는 페이지를 대시보드 자체 로그인 뒤에 추가합니다. 도구를 추가하지 않으며 모델에는 아무것도 바뀌지 않습니다.';
+
+  @override
+  String get ng_host_browser_installing => '설치 중…';
+
+  @override
+  String get ng_host_browser_install_failed => '플러그인이 설치되지 않았습니다.';
+
+  @override
+  String get ng_host_browser_restart_title => '설치됨. 다시 시작하면 완료됩니다';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      '플러그인이 서버에 있지만 이 Hermes는 시작할 때만 불러옵니다. 호스트에서 게이트웨이를 다시 시작한 뒤 여기로 돌아오세요. 다시 시작하면 실행 중인 채팅이 중단됩니다.';
+
+  @override
+  String get ng_host_browser_open_host => '호스트 열기';
+
+  @override
+  String get ng_host_browser_setup_link => '서버에서 설정';
 }

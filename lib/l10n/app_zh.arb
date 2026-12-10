@@ -7925,5 +7925,14 @@
   "ng_host_browser_chat_setting_title": "在聊天中显示主机浏览器",
   "ng_host_browser_chat_setting_subtitle": "Hermes 使用它自己电脑上的浏览器时，在消息框上方显示一个横条。轻点即可观看。",
   "ng_host_browser_dock_open": "查看主机浏览器",
-  "ng_host_browser_dock_using": "Hermes 正在使用浏览器"
+  "ng_host_browser_dock_using": "Hermes 正在使用浏览器",
+  "ng_host_browser_install": "安装到此服务器",
+  "ng_host_browser_install_confirm_title": "安装主机浏览器插件？",
+  "ng_host_browser_install_confirm_body": "Ares 会请这台 Hermes 服务器从 github.com/rusty4444/ares 下载 ares_browser_view 插件并启用。该插件添加 Ares 读取浏览器画面的页面，位于仪表盘自身的登录之后。它不添加工具，也不会改变模型的任何行为。",
+  "ng_host_browser_installing": "正在安装…",
+  "ng_host_browser_install_failed": "插件未能安装。",
+  "ng_host_browser_restart_title": "已安装，重启后完成",
+  "ng_host_browser_restart_body": "插件已在服务器上，但这台 Hermes 只在启动时加载它。请在“主机”中重启网关，然后回到这里。重启会中断正在进行的聊天。",
+  "ng_host_browser_open_host": "打开“主机”",
+  "ng_host_browser_setup_link": "在服务器上设置"
 }

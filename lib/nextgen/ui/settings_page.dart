@@ -33,6 +33,7 @@ import '../../core/services/local_runtime_platform.dart';
 import '../../core/services/phone_use_platform.dart';
 import '../data/local_background_controller.dart';
 import 'cloud_providers_page.dart';
+import 'host_browser_page.dart';
 import 'local_runtime_screen.dart';
 import 'mobile_connector_card.dart';
 import 'agent_browser_settings.dart';
@@ -322,17 +323,36 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               builder: (_) => ValueListenableBuilder<bool>(
                 valueListenable: nextGenHostBrowserInChat,
                 builder: (context, enabled, _) => Card(
-                  child: SwitchListTile(
-                    key: const ValueKey('ng-host-browser-chat-setting'),
-                    title: Text(ngL.ng_host_browser_chat_setting_title),
-                    subtitle: Text(ngL.ng_host_browser_chat_setting_subtitle),
-                    value: enabled,
-                    onChanged: (value) async {
-                      await NextGenPreferences.setHostBrowserInChat(
-                        scope.prefs,
-                        value,
-                      );
-                    },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SwitchListTile(
+                        key: const ValueKey('ng-host-browser-chat-setting'),
+                        title: Text(ngL.ng_host_browser_chat_setting_title),
+                        subtitle: Text(
+                          ngL.ng_host_browser_chat_setting_subtitle,
+                        ),
+                        value: enabled,
+                        onChanged: (value) async {
+                          await NextGenPreferences.setHostBrowserInChat(
+                            scope.prefs,
+                            value,
+                          );
+                        },
+                      ),
+                      // The page checks the server and offers the install;
+                      // this row itself asks the server nothing.
+                      ListTile(
+                        key: const ValueKey('ng-host-browser-setup-link'),
+                        title: Text(ngL.ng_host_browser_setup_link),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const NgHostBrowserPage(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

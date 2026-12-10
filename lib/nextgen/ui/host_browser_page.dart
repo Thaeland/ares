@@ -9,7 +9,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/screens/host_operations_screen.dart';
 import '../../core/services/connection_manager.dart';
+import '../../core/services/ws_client.dart' show JsonRpcError;
+import '../data/nextgen_gateway.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 import 'nextgen_scope.dart';
@@ -18,6 +21,38 @@ import 'widgets.dart';
 /// Setup guide for a Hermes server without the plugin.
 const hostBrowserGuideUrl =
     'https://github.com/rusty4444/ares/blob/main/docs/host-browser-view.md';
+
+/// Where the server downloads the plugin from: this repository, the plugin's
+/// folder, at the one commit this build of Ares was tested with. A moving
+/// branch is never installed.
+const hostBrowserPluginSource =
+    'rusty4444/ares#hermes_plugins/ares_browser_view';
+const hostBrowserPluginRef = 'a3250b3823abcd783dec1764f8aa6d70f7ea5e9b';
+
+/// Asks the connected Hermes to install the plugin. Tests supply a fake.
+abstract class HostBrowserSetup {
+  /// Completes when the server has placed and enabled the plugin; throws
+  /// with the server's own reason otherwise.
+  Future<void> install();
+}
+
+class _GatewayHostBrowserSetup implements HostBrowserSetup {
+  _GatewayHostBrowserSetup(this._gateway);
+  final NextGenGateway _gateway;
+
+  @override
+  Future<void> install() async {
+    final result = await _gateway.call('plugins.manage', const {
+      'action': 'install',
+      'identifier': hostBrowserPluginSource,
+      'ref': hostBrowserPluginRef,
+      'enable': true,
+    }, timeout: const Duration(minutes: 3));
+    if (result['ok'] == false) {
+      throw StateError('${result['error'] ?? result['message'] ?? ''}');
+    }
+  }
+}
 
 /// Where the page reads the host browser from. Tests supply a fake.
 abstract class HostBrowserSource {
@@ -84,7 +119,16 @@ class NgHostBrowserPage extends StatefulWidget {
     this.openGuide,
     this.embedded = false,
     this.dashboard,
+    this.setup,
+    this.openHost,
   });
+
+  @visibleForTesting
+  final HostBrowserSetup? setup;
+
+  /// Opens the Host page, where the gateway is restarted. Tests supply one.
+  @visibleForTesting
+  final VoidCallback? openHost;
 
   /// Without the page chrome, for the slide-up sheet in a chat.
   final bool embedded;
@@ -135,6 +179,13 @@ class _NgHostBrowserPageState extends State<NgHostBrowserPage>
   Duration _interval = NgHostBrowserPage.fastPoll;
   int _frameWidth = 1280;
 
+  /// The server installing the plugin, what it said when it refused, and
+  /// whether it installed it during this visit.
+  HostBrowserSetup? _setup;
+  bool _installing = false;
+  bool _installed = false;
+  String? _installError;
+
   bool _control = false;
   Future<void> _inputs = Future.value();
   double _dragPixels = 0;
@@ -167,6 +218,12 @@ class _NgHostBrowserPageState extends State<NgHostBrowserPage>
         );
       }
     }
+    _setup ??=
+        widget.setup ??
+        switch (NgScope.maybeOf(context)) {
+          final scope? => _GatewayHostBrowserSetup(scope.gateway),
+          null => null,
+        };
     // Poll only while this route is the one on screen and its tickers run:
     // a covered or offstage page must not keep asking for pictures.
     final onScreen =
@@ -426,6 +483,80 @@ class _NgHostBrowserPageState extends State<NgHostBrowserPage>
     if (dy != 0) _send(HostBrowserScroll(dy));
   }
 
+  /// Installs the plugin on the connected server after the user agrees, then
+  /// looks again. Nothing is installed without that tap.
+  Future<void> _install() async {
+    final setup = _setup;
+    if (setup == null || _installing) return;
+    final agreed = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: Text(ngL.ng_host_browser_install_confirm_title),
+        content: SingleChildScrollView(
+          child: Text(ngL.ng_host_browser_install_confirm_body),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(ngL.ng_cancel),
+          ),
+          FilledButton(
+            key: const ValueKey('host-browser-install-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(ngL.ng_host_browser_install),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !mounted) return;
+    final generation = _generation;
+    setState(() {
+      _installing = true;
+      _installError = null;
+    });
+    String? failure;
+    try {
+      await setup.install();
+    } on JsonRpcError catch (e) {
+      failure = e.message.trim();
+    } catch (e) {
+      failure = '$e'
+          .replaceFirst('Bad state: ', '')
+          .replaceFirst('Exception: ', '')
+          .trim();
+    }
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _installing = false;
+      _installed = failure == null;
+      _installError = failure == null
+          ? null
+          : failure.isEmpty
+          ? ngL.ng_host_browser_install_failed
+          : '${ngL.ng_host_browser_install_failed}\n$failure';
+    });
+    if (failure == null) _retry();
+  }
+
+  void _openHost() {
+    final open = widget.openHost;
+    if (open != null) return open();
+    final scope = NgScope.maybeOf(context);
+    if (scope == null) return;
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => HostOperationsScreen(
+            owner: scope.gateway.workspace,
+            route: scope.gateway.workspace.route(),
+            connection: scope.gateway.connection,
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openGuide() async {
     final url = Uri.parse(hostBrowserGuideUrl);
     final open = widget.openGuide;
@@ -480,17 +611,51 @@ class _NgHostBrowserPageState extends State<NgHostBrowserPage>
         child: CircularProgressIndicator(),
       );
     }
-    if (!status.installed) {
+    if (!status.installed && _installed) {
+      // Placed and enabled, but this Hermes mounts plugin pages only when it
+      // starts: the restart is the user's call, from the Host page.
       return NgEmpty(
-        key: const ValueKey('host-browser-not-installed'),
-        icon: Icons.extension_off_outlined,
-        title: ngL.ng_host_browser_not_installed_title,
-        body: ngL.ng_host_browser_not_installed_body,
+        key: const ValueKey('host-browser-restart-needed'),
+        icon: Icons.restart_alt,
+        title: ngL.ng_host_browser_restart_title,
+        body: ngL.ng_host_browser_restart_body,
         action: Wrap(
           spacing: 8,
           runSpacing: 8,
           alignment: WrapAlignment.center,
           children: [
+            FilledButton(
+              key: const ValueKey('host-browser-open-host'),
+              onPressed: _openHost,
+              child: Text(ngL.ng_host_browser_open_host),
+            ),
+            TextButton(onPressed: _retry, child: Text(ngL.ng_try_again)),
+          ],
+        ),
+      );
+    }
+    if (!status.installed) {
+      return NgEmpty(
+        key: const ValueKey('host-browser-not-installed'),
+        icon: Icons.extension_off_outlined,
+        title: ngL.ng_host_browser_not_installed_title,
+        body: _installError ?? ngL.ng_host_browser_not_installed_body,
+        action: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (_setup != null)
+              FilledButton(
+                key: const ValueKey('host-browser-install'),
+                onPressed: _installing ? null : _install,
+                child: Text(
+                  _installing
+                      ? ngL.ng_host_browser_installing
+                      : ngL.ng_host_browser_install,
+                ),
+              ),
             FilledButton.tonal(
               onPressed: _openGuide,
               child: Text(ngL.ng_host_browser_open_guide),

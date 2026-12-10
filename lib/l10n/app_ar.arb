@@ -8871,5 +8871,14 @@
   "ng_host_browser_chat_setting_title": "إظهار متصفح المضيف في المحادثات",
   "ng_host_browser_chat_setting_subtitle": "شريط فوق مربع الرسالة أثناء استخدام Hermes للمتصفح على حاسوبه. اضغطه للمشاهدة.",
   "ng_host_browser_dock_open": "مشاهدة متصفح المضيف",
-  "ng_host_browser_dock_using": "Hermes يستخدم متصفحه"
+  "ng_host_browser_dock_using": "Hermes يستخدم متصفحه",
+  "ng_host_browser_install": "التثبيت على هذا الخادم",
+  "ng_host_browser_install_confirm_title": "تثبيت إضافة متصفح المضيف؟",
+  "ng_host_browser_install_confirm_body": "سيطلب Ares من خادم Hermes هذا تنزيل إضافة ares_browser_view من github.com/rusty4444/ares وتفعيلها. تضيف الإضافة الصفحات التي يقرأ منها Ares صورة المتصفح، خلف تسجيل الدخول الخاص بلوحة التحكم. لا تضيف أدوات ولا تغيّر شيئًا للنموذج.",
+  "ng_host_browser_installing": "جارٍ التثبيت…",
+  "ng_host_browser_install_failed": "لم تُثبَّت الإضافة.",
+  "ng_host_browser_restart_title": "تم التثبيت. أعد التشغيل للإكمال",
+  "ng_host_browser_restart_body": "الإضافة موجودة على الخادم، لكن Hermes هذا لا يحمّلها إلا عند بدء التشغيل. أعد تشغيل البوابة من «المضيف» ثم عُد إلى هنا. إعادة التشغيل تقطع المحادثات الجارية.",
+  "ng_host_browser_open_host": "فتح «المضيف»",
+  "ng_host_browser_setup_link": "الإعداد على الخادم"
 }

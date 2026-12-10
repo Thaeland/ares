@@ -17890,4 +17890,35 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes користується браузером';
+
+  @override
+  String get ng_host_browser_install => 'Встановити на цей сервер';
+
+  @override
+  String get ng_host_browser_install_confirm_title =>
+      'Встановити плагін браузера хоста?';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares попросить цей сервер Hermes завантажити плагін ares_browser_view з github.com/rusty4444/ares і ввімкнути його. Плагін додає сторінки, з яких Ares читає зображення браузера, за входом самої панелі керування. Він не додає інструментів і нічого не змінює для моделі.';
+
+  @override
+  String get ng_host_browser_installing => 'Встановлення…';
+
+  @override
+  String get ng_host_browser_install_failed => 'Плагін не встановлено.';
+
+  @override
+  String get ng_host_browser_restart_title =>
+      'Встановлено. Перезапустіть, щоб завершити';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      'Плагін уже на сервері, але цей Hermes завантажує його лише під час запуску. Перезапустіть шлюз у розділі «Хост» і поверніться сюди. Перезапуск перериває активні чати.';
+
+  @override
+  String get ng_host_browser_open_host => 'Відкрити «Хост»';
+
+  @override
+  String get ng_host_browser_setup_link => 'Налаштувати на сервері';
 }

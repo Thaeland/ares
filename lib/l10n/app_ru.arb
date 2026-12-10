@@ -7925,5 +7925,14 @@
   "ng_host_browser_chat_setting_title": "Показывать браузер хоста в чатах",
   "ng_host_browser_chat_setting_subtitle": "Полоса над полем сообщения, пока Hermes пользуется браузером на своём компьютере. Нажмите на неё, чтобы наблюдать.",
   "ng_host_browser_dock_open": "Смотреть браузер хоста",
-  "ng_host_browser_dock_using": "Hermes использует браузер"
+  "ng_host_browser_dock_using": "Hermes использует браузер",
+  "ng_host_browser_install": "Установить на этот сервер",
+  "ng_host_browser_install_confirm_title": "Установить плагин браузера хоста?",
+  "ng_host_browser_install_confirm_body": "Ares попросит этот сервер Hermes скачать плагин ares_browser_view с github.com/rusty4444/ares и включить его. Плагин добавляет страницы, с которых Ares читает изображение браузера, за входом самой панели управления. Он не добавляет инструментов и ничего не меняет для модели.",
+  "ng_host_browser_installing": "Установка…",
+  "ng_host_browser_install_failed": "Плагин не установлен.",
+  "ng_host_browser_restart_title": "Установлено. Перезапустите, чтобы завершить",
+  "ng_host_browser_restart_body": "Плагин уже на сервере, но этот Hermes загружает его только при запуске. Перезапустите шлюз в разделе «Хост» и вернитесь сюда. Перезапуск прерывает идущие чаты.",
+  "ng_host_browser_open_host": "Открыть «Хост»",
+  "ng_host_browser_setup_link": "Настроить на сервере"
 }

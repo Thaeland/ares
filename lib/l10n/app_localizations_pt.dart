@@ -17937,6 +17937,37 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get ng_host_browser_dock_using => 'O Hermes está a usar o navegador';
+
+  @override
+  String get ng_host_browser_install => 'Instalar neste servidor';
+
+  @override
+  String get ng_host_browser_install_confirm_title =>
+      'Instalar o plugin do navegador do anfitrião?';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'O Ares vai pedir a este servidor Hermes que transfira o plugin ares_browser_view de github.com/rusty4444/ares e o ative. O plugin acrescenta as páginas de onde o Ares lê a imagem do navegador, atrás do início de sessão do próprio painel. Não acrescenta ferramentas nem muda nada para o modelo.';
+
+  @override
+  String get ng_host_browser_installing => 'A instalar…';
+
+  @override
+  String get ng_host_browser_install_failed => 'O plugin não foi instalado.';
+
+  @override
+  String get ng_host_browser_restart_title =>
+      'Instalado. Reinicie para concluir';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      'O plugin está no servidor, mas este Hermes só o carrega ao arrancar. Reinicie o gateway em Anfitrião e volte aqui. Um reinício interrompe as conversas em curso.';
+
+  @override
+  String get ng_host_browser_open_host => 'Abrir Anfitrião';
+
+  @override
+  String get ng_host_browser_setup_link => 'Configurar no servidor';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35847,4 +35878,35 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_host_browser_dock_using => 'O Hermes está usando o navegador';
+
+  @override
+  String get ng_host_browser_install => 'Instalar neste servidor';
+
+  @override
+  String get ng_host_browser_install_confirm_title =>
+      'Instalar o plugin do navegador do host?';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'O Ares vai pedir a este servidor Hermes que baixe o plugin ares_browser_view de github.com/rusty4444/ares e o ative. O plugin adiciona as páginas de onde o Ares lê a imagem do navegador, atrás do login do próprio painel. Ele não adiciona ferramentas nem muda nada para o modelo.';
+
+  @override
+  String get ng_host_browser_installing => 'Instalando…';
+
+  @override
+  String get ng_host_browser_install_failed => 'O plugin não foi instalado.';
+
+  @override
+  String get ng_host_browser_restart_title =>
+      'Instalado. Reinicie para concluir';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      'O plugin está no servidor, mas este Hermes só o carrega ao iniciar. Reinicie o gateway em Host e volte aqui. Uma reinicialização interrompe as conversas em andamento.';
+
+  @override
+  String get ng_host_browser_open_host => 'Abrir Host';
+
+  @override
+  String get ng_host_browser_setup_link => 'Configurar no servidor';
 }

@@ -17940,4 +17940,35 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes está usando su navegador';
+
+  @override
+  String get ng_host_browser_install => 'Instalar en este servidor';
+
+  @override
+  String get ng_host_browser_install_confirm_title =>
+      '¿Instalar el plugin del navegador del host?';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares pedirá a este servidor Hermes que descargue el plugin ares_browser_view de github.com/rusty4444/ares y lo active. El plugin añade las páginas de las que Ares lee la imagen del navegador, tras el inicio de sesión del propio panel. No añade herramientas ni cambia nada para el modelo.';
+
+  @override
+  String get ng_host_browser_installing => 'Instalando…';
+
+  @override
+  String get ng_host_browser_install_failed => 'El plugin no se instaló.';
+
+  @override
+  String get ng_host_browser_restart_title =>
+      'Instalado. Reinicia para terminar';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      'El plugin está en el servidor, pero este Hermes solo lo carga al arrancar. Reinicia el gateway desde Host y vuelve aquí. Un reinicio interrumpe los chats en curso.';
+
+  @override
+  String get ng_host_browser_open_host => 'Abrir Host';
+
+  @override
+  String get ng_host_browser_setup_link => 'Configurar en el servidor';
 }

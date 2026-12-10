@@ -7925,5 +7925,14 @@
   "ng_host_browser_chat_setting_title": "Afficher le navigateur de l’hôte dans les discussions",
   "ng_host_browser_chat_setting_subtitle": "Une barre au-dessus de la zone de message pendant que Hermes utilise le navigateur de son propre ordinateur. Touchez-la pour regarder.",
   "ng_host_browser_dock_open": "Regarder le navigateur de l’hôte",
-  "ng_host_browser_dock_using": "Hermes utilise son navigateur"
+  "ng_host_browser_dock_using": "Hermes utilise son navigateur",
+  "ng_host_browser_install": "Installer sur ce serveur",
+  "ng_host_browser_install_confirm_title": "Installer le plugin du navigateur de l’hôte ?",
+  "ng_host_browser_install_confirm_body": "Ares demandera à ce serveur Hermes de télécharger le plugin ares_browser_view depuis github.com/rusty4444/ares et de l’activer. Le plugin ajoute les pages où Ares lit l’image du navigateur, derrière la connexion du tableau de bord. Il n’ajoute aucun outil et ne change rien pour le modèle.",
+  "ng_host_browser_installing": "Installation…",
+  "ng_host_browser_install_failed": "Le plugin n’a pas été installé.",
+  "ng_host_browser_restart_title": "Installé. Redémarrez pour terminer",
+  "ng_host_browser_restart_body": "Le plugin est sur le serveur, mais ce Hermes ne le charge qu’au démarrage. Redémarrez la passerelle depuis Hôte, puis revenez ici. Un redémarrage interrompt les discussions en cours.",
+  "ng_host_browser_open_host": "Ouvrir Hôte",
+  "ng_host_browser_setup_link": "Configurer sur le serveur"
 }

@@ -17674,4 +17674,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes يستخدم متصفحه';
+
+  @override
+  String get ng_host_browser_install => 'التثبيت على هذا الخادم';
+
+  @override
+  String get ng_host_browser_install_confirm_title =>
+      'تثبيت إضافة متصفح المضيف؟';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'سيطلب Ares من خادم Hermes هذا تنزيل إضافة ares_browser_view من github.com/rusty4444/ares وتفعيلها. تضيف الإضافة الصفحات التي يقرأ منها Ares صورة المتصفح، خلف تسجيل الدخول الخاص بلوحة التحكم. لا تضيف أدوات ولا تغيّر شيئًا للنموذج.';
+
+  @override
+  String get ng_host_browser_installing => 'جارٍ التثبيت…';
+
+  @override
+  String get ng_host_browser_install_failed => 'لم تُثبَّت الإضافة.';
+
+  @override
+  String get ng_host_browser_restart_title => 'تم التثبيت. أعد التشغيل للإكمال';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      'الإضافة موجودة على الخادم، لكن Hermes هذا لا يحمّلها إلا عند بدء التشغيل. أعد تشغيل البوابة من «المضيف» ثم عُد إلى هنا. إعادة التشغيل تقطع المحادثات الجارية.';
+
+  @override
+  String get ng_host_browser_open_host => 'فتح «المضيف»';
+
+  @override
+  String get ng_host_browser_setup_link => 'الإعداد على الخادم';
 }

@@ -8883,5 +8883,14 @@
   "ng_host_browser_chat_setting_title": "在聊天中顯示主機瀏覽器",
   "ng_host_browser_chat_setting_subtitle": "Hermes 使用它自己電腦上的瀏覽器時，在訊息框上方顯示一個橫條。點一下即可觀看。",
   "ng_host_browser_dock_open": "查看主機瀏覽器",
-  "ng_host_browser_dock_using": "Hermes 正在使用瀏覽器"
+  "ng_host_browser_dock_using": "Hermes 正在使用瀏覽器",
+  "ng_host_browser_install": "安裝到此伺服器",
+  "ng_host_browser_install_confirm_title": "安裝主機瀏覽器外掛？",
+  "ng_host_browser_install_confirm_body": "Ares 會請這台 Hermes 伺服器從 github.com/rusty4444/ares 下載 ares_browser_view 外掛並啟用。該外掛新增 Ares 讀取瀏覽器畫面的頁面，位於儀表板本身的登入之後。它不新增工具，也不會改變模型的任何行為。",
+  "ng_host_browser_installing": "正在安裝…",
+  "ng_host_browser_install_failed": "外掛未能安裝。",
+  "ng_host_browser_restart_title": "已安裝，重新啟動後完成",
+  "ng_host_browser_restart_body": "外掛已在伺服器上，但這台 Hermes 只在啟動時載入它。請在「主機」中重新啟動閘道，然後回到這裡。重新啟動會中斷進行中的聊天。",
+  "ng_host_browser_open_host": "開啟「主機」",
+  "ng_host_browser_setup_link": "在伺服器上設定"
 }

@@ -22,6 +22,17 @@ Hermes servers that use another browser backend (local Chromium over CDP, Browse
 
 ## Set up the server
 
+### From Ares
+
+Open **More → Host browser** (or **Settings → Chat → Set up on the server**). When the server has no plugin, tap **Install on this server** and confirm.
+
+- Ares asks the connected Hermes to run its own plugin installer (`plugins.manage` → `install`) for `rusty4444/ares#hermes_plugins/ares_browser_view`, pinned to the exact commit this build of Ares was tested with, and to enable it. Hermes clones the repository, scans the plugin and refuses it if the scan blocks it; Ares shows the reason.
+- A current Hermes mounts the plugin at once and the page shows the browser.
+- An older Hermes loads plugin pages only when it starts. Ares then says **Installed. Restart to finish** with an **Open Host** button: restart the gateway there (it asks first, and a restart interrupts running chats), then come back and tap **Try again**. If the dashboard runs as its own service, restart that service on the server.
+- A Hermes too old to have `plugins.manage` refuses the request; use the manual steps below.
+
+### By hand
+
 1. Copy the plugin into the Hermes plugins folder of the profile you use:
 
    ```sh

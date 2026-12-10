@@ -7925,5 +7925,14 @@
   "ng_host_browser_chat_setting_title": "Mostrar el navegador del host en los chats",
   "ng_host_browser_chat_setting_subtitle": "Una barra sobre el cuadro de mensaje mientras Hermes usa el navegador de su propio ordenador. Tócala para mirar.",
   "ng_host_browser_dock_open": "Ver el navegador del host",
-  "ng_host_browser_dock_using": "Hermes está usando su navegador"
+  "ng_host_browser_dock_using": "Hermes está usando su navegador",
+  "ng_host_browser_install": "Instalar en este servidor",
+  "ng_host_browser_install_confirm_title": "¿Instalar el plugin del navegador del host?",
+  "ng_host_browser_install_confirm_body": "Ares pedirá a este servidor Hermes que descargue el plugin ares_browser_view de github.com/rusty4444/ares y lo active. El plugin añade las páginas de las que Ares lee la imagen del navegador, tras el inicio de sesión del propio panel. No añade herramientas ni cambia nada para el modelo.",
+  "ng_host_browser_installing": "Instalando…",
+  "ng_host_browser_install_failed": "El plugin no se instaló.",
+  "ng_host_browser_restart_title": "Instalado. Reinicia para terminar",
+  "ng_host_browser_restart_body": "El plugin está en el servidor, pero este Hermes solo lo carga al arrancar. Reinicia el gateway desde Host y vuelve aquí. Un reinicio interrumpe los chats en curso.",
+  "ng_host_browser_open_host": "Abrir Host",
+  "ng_host_browser_setup_link": "Configurar en el servidor"
 }

@@ -17180,4 +17180,34 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes がブラウザーを使用中';
+
+  @override
+  String get ng_host_browser_install => 'このサーバーにインストール';
+
+  @override
+  String get ng_host_browser_install_confirm_title =>
+      'ホストのブラウザー用プラグインをインストールしますか？';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares がこの Hermes サーバーに、github.com/rusty4444/ares から ares_browser_view プラグインをダウンロードして有効にするよう依頼します。このプラグインは、Ares がブラウザーの画像を読み取るページを、ダッシュボード自身のサインインの内側に追加します。ツールは追加されず、モデルには何も変わりません。';
+
+  @override
+  String get ng_host_browser_installing => 'インストール中…';
+
+  @override
+  String get ng_host_browser_install_failed => 'プラグインはインストールされませんでした。';
+
+  @override
+  String get ng_host_browser_restart_title => 'インストール済み。再起動で完了します';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      'プラグインはサーバーに入りましたが、この Hermes は起動時にしか読み込みません。「ホスト」からゲートウェイを再起動して、ここに戻ってください。再起動すると実行中のチャットは中断されます。';
+
+  @override
+  String get ng_host_browser_open_host => 'ホストを開く';
+
+  @override
+  String get ng_host_browser_setup_link => 'サーバーで設定する';
 }

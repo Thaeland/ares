@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -39,6 +40,19 @@ const _tabB = HostBrowserTab(
 final Uint8List _png = Uint8List.fromList(
   img.encodePng(img.Image(width: 8, height: 4)),
 );
+
+class _FakeSetup implements HostBrowserSetup {
+  int installs = 0;
+  Object? error;
+  void Function()? onInstall;
+
+  @override
+  Future<void> install() async {
+    installs++;
+    if (error != null) throw error!;
+    onInstall?.call();
+  }
+}
 
 class _FakeHost implements HostBrowserSource {
   HostBrowserStatus current = _ready;
@@ -577,6 +591,142 @@ void main() {
     });
   }
 
+  group('install on the server', () {
+    testWidgets('the button asks first, installs, then shows the browser', (
+      tester,
+    ) async {
+      final host = _FakeHost()..current = HostBrowserStatus.notInstalled;
+      final setup = _FakeSetup()..onInstall = () => host.current = _ready;
+      await tester.pumpWidget(
+        _app(NgHostBrowserPage(source: host, setup: setup)),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(_key('host-browser-install'));
+      await tester.pumpAndSettle();
+      // Nothing is installed until the user agrees.
+      expect(setup.installs, 0);
+      expect(find.textContaining('github.com/rusty4444/ares'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(setup.installs, 0);
+
+      await tester.tap(_key('host-browser-install'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('host-browser-install-confirm'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(setup.installs, 1);
+      expect(_key('host-browser-not-installed'), findsNothing);
+      expect(_key('host-browser-frame'), findsOneWidget);
+      await _close(tester);
+    });
+
+    testWidgets(
+      'installed on a server that loads plugins only at start: restart prompt',
+      (tester) async {
+        final host = _FakeHost()..current = HostBrowserStatus.notInstalled;
+        final setup = _FakeSetup();
+        var opened = 0;
+        await tester.pumpWidget(
+          _app(
+            NgHostBrowserPage(
+              source: host,
+              setup: setup,
+              openHost: () => opened++,
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        await tester.tap(_key('host-browser-install'));
+        await tester.pumpAndSettle();
+        await tester.tap(_key('host-browser-install-confirm'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump();
+        await tester.pump();
+        expect(_key('host-browser-restart-needed'), findsOneWidget);
+        expect(find.textContaining('interrupts running chats'), findsOneWidget);
+        // The restart itself is never started from here.
+        await tester.tap(_key('host-browser-open-host'));
+        expect(opened, 1);
+        expect(setup.installs, 1);
+
+        // After the restart the same page shows the browser.
+        host.current = _ready;
+        await tester.tap(find.text('Try again'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump();
+        expect(_key('host-browser-frame'), findsOneWidget);
+        await _close(tester);
+      },
+    );
+
+    testWidgets('a refusal says why and leaves the button', (tester) async {
+      final host = _FakeHost()..current = HostBrowserStatus.notInstalled;
+      final setup = _FakeSetup()
+        ..error = StateError('blocked by the security scan');
+      await tester.pumpWidget(
+        _app(NgHostBrowserPage(source: host, setup: setup)),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(_key('host-browser-install'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('host-browser-install-confirm'));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.textContaining('The plugin was not installed.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('blocked by the security scan'),
+        findsOneWidget,
+      );
+      expect(_key('host-browser-install'), findsOneWidget);
+      expect(_key('host-browser-restart-needed'), findsNothing);
+      await _close(tester);
+    });
+
+    test('the pinned commit is the plugin this build ships', () {
+      // The server installs [hostBrowserPluginRef], not a branch. Whoever
+      // changes the plugin must commit it, point the pin at that commit and
+      // update this digest, so Ares never installs a plugin it was not
+      // tested with.
+      final root = Directory('hermes_plugins/ares_browser_view');
+      final files =
+          root
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => !f.path.contains('__pycache__'))
+              .map((f) => f.path.replaceAll('\\', '/'))
+              .toList()
+            ..sort();
+      final all = BytesBuilder();
+      for (final path in files) {
+        all.add(utf8.encode(path.substring(root.path.length + 1)));
+        all.addByte(0);
+        all.add(File(path).readAsBytesSync());
+        all.addByte(0);
+      }
+      expect(
+        sha256.convert(all.takeBytes()).toString(),
+        '553287d80bac0a18e037c4b9d0f23a15d2f735410d4ca1c24c78c4603d49e93a',
+        reason: 'plugin changed: update hostBrowserPluginRef and this digest',
+      );
+      expect(hostBrowserPluginRef, matches(RegExp(r'^[0-9a-f]{40}$')));
+      expect(
+        hostBrowserPluginSource,
+        endsWith('#hermes_plugins/ares_browser_view'),
+      );
+    });
+  });
+
   test('every host-browser string exists in every language', () {
     Map<String, dynamic> arb(String locale) =>
         jsonDecode(File('lib/l10n/app_$locale.arb').readAsStringSync())
@@ -585,7 +735,7 @@ void main() {
     final keys = english.keys
         .where((k) => k.startsWith('ng_host_browser_'))
         .toList();
-    expect(keys.length, 33);
+    expect(keys.length, 42);
     // Short, fixed words can legitimately read the same in a neighbouring
     // language; everything else must be translated.
     const maySame = {'ng_host_browser_control'};

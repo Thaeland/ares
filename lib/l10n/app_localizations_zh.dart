@@ -16829,6 +16829,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes 正在使用浏览器';
+
+  @override
+  String get ng_host_browser_install => '安装到此服务器';
+
+  @override
+  String get ng_host_browser_install_confirm_title => '安装主机浏览器插件？';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares 会请这台 Hermes 服务器从 github.com/rusty4444/ares 下载 ares_browser_view 插件并启用。该插件添加 Ares 读取浏览器画面的页面，位于仪表盘自身的登录之后。它不添加工具，也不会改变模型的任何行为。';
+
+  @override
+  String get ng_host_browser_installing => '正在安装…';
+
+  @override
+  String get ng_host_browser_install_failed => '插件未能安装。';
+
+  @override
+  String get ng_host_browser_restart_title => '已安装，重启后完成';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      '插件已在服务器上，但这台 Hermes 只在启动时加载它。请在“主机”中重启网关，然后回到这里。重启会中断正在进行的聊天。';
+
+  @override
+  String get ng_host_browser_open_host => '打开“主机”';
+
+  @override
+  String get ng_host_browser_setup_link => '在服务器上设置';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33656,6 +33685,35 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes 正在使用浏览器';
+
+  @override
+  String get ng_host_browser_install => '安装到此服务器';
+
+  @override
+  String get ng_host_browser_install_confirm_title => '安装主机浏览器插件？';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares 会请这台 Hermes 服务器从 github.com/rusty4444/ares 下载 ares_browser_view 插件并启用。该插件添加 Ares 读取浏览器画面的页面，位于仪表盘自身的登录之后。它不添加工具，也不会改变模型的任何行为。';
+
+  @override
+  String get ng_host_browser_installing => '正在安装…';
+
+  @override
+  String get ng_host_browser_install_failed => '插件未能安装。';
+
+  @override
+  String get ng_host_browser_restart_title => '已安装，重启后完成';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      '插件已在服务器上，但这台 Hermes 只在启动时加载它。请在“主机”中重启网关，然后回到这里。重启会中断正在进行的聊天。';
+
+  @override
+  String get ng_host_browser_open_host => '打开“主机”';
+
+  @override
+  String get ng_host_browser_setup_link => '在服务器上设置';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -50492,4 +50550,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_host_browser_dock_using => 'Hermes 正在使用瀏覽器';
+
+  @override
+  String get ng_host_browser_install => '安裝到此伺服器';
+
+  @override
+  String get ng_host_browser_install_confirm_title => '安裝主機瀏覽器外掛？';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares 會請這台 Hermes 伺服器從 github.com/rusty4444/ares 下載 ares_browser_view 外掛並啟用。該外掛新增 Ares 讀取瀏覽器畫面的頁面，位於儀表板本身的登入之後。它不新增工具，也不會改變模型的任何行為。';
+
+  @override
+  String get ng_host_browser_installing => '正在安裝…';
+
+  @override
+  String get ng_host_browser_install_failed => '外掛未能安裝。';
+
+  @override
+  String get ng_host_browser_restart_title => '已安裝，重新啟動後完成';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      '外掛已在伺服器上，但這台 Hermes 只在啟動時載入它。請在「主機」中重新啟動閘道，然後回到這裡。重新啟動會中斷進行中的聊天。';
+
+  @override
+  String get ng_host_browser_open_host => '開啟「主機」';
+
+  @override
+  String get ng_host_browser_setup_link => '在伺服器上設定';
 }
