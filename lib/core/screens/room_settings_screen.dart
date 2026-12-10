@@ -1439,6 +1439,11 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
     final contextValid =
         _routing != 'lead' ||
         _room.members.any((m) => m.memberId == _leadMemberId);
+    final contextDirty =
+        _purposeInput.text.trim() != _savedContext.purpose.trim() ||
+        _notesInput.text.trim() != _savedContext.notes.trim() ||
+        _routing != _savedContext.routing ||
+        (_routing == 'lead' && _leadMemberId != _savedContext.leadMemberId);
 
     return PopScope<RoomSettingsResult>(
       canPop: false,
@@ -1599,7 +1604,8 @@ class _RoomSettingsScreenState extends State<RoomSettingsScreen> {
                             alignment: AlignmentDirectional.centerEnd,
                             child: FilledButton(
                               key: const Key('room-settings-context-save'),
-                              onPressed: !_mutating && contextValid
+                              onPressed:
+                                  !_mutating && contextValid && contextDirty
                                   ? () => unawaited(_saveContext())
                                   : null,
                               child: Text(l10n.ng_room_context_save),
