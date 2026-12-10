@@ -16983,4 +16983,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_host_browser_input_refused => 'ブラウザーがその操作を受け付けませんでした。';
+
+  @override
+  String get ng_sidebar_agents_setting_title => 'サイドバーにエージェントを表示';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      '最近のチャットの上にエージェント、グループチャット、エージェントセッションを表示します';
+
+  @override
+  String get ng_sidebar_agents_expand => 'エージェントセクションを展開';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'エージェントセクションを折りたたむ';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'エージェントを開く';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'グループチャット';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'エージェントセッション';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'すべて表示（$count）';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => '表示を減らす';
+
+  @override
+  String get ng_sidebar_agents_loading => 'エージェントを読み込み中…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'エージェントはまだありません';
+
+  @override
+  String get ng_sidebar_agents_load_failed => 'エージェントを読み込めませんでした';
 }

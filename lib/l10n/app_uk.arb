@@ -7982,5 +7982,17 @@
   "ng_host_browser_press_key": "Натиснути {key}",
   "ng_host_browser_tab_closed": "Цю сторінку закрито.",
   "ng_host_browser_address_refused": "Відкривати можна лише вебадреси (http або https).",
-  "ng_host_browser_input_refused": "Браузер не прийняв цю дію."
+  "ng_host_browser_input_refused": "Браузер не прийняв цю дію.",
+  "ng_sidebar_agents_setting_title": "Показувати агентів на бічній панелі",
+  "ng_sidebar_agents_setting_subtitle": "Показувати агентів, групові чати та сеанси агентів над останніми чатами",
+  "ng_sidebar_agents_expand": "Розгорнути розділ «Агенти»",
+  "ng_sidebar_agents_collapse": "Згорнути розділ «Агенти»",
+  "ng_sidebar_agents_open_menu": "Відкрити «Агенти»",
+  "ng_sidebar_agents_group_chats": "Групові чати",
+  "ng_sidebar_agents_sessions": "Сеанси агентів",
+  "ng_sidebar_agents_show_all": "Показати всі ({count})",
+  "ng_sidebar_agents_show_less": "Показати менше",
+  "ng_sidebar_agents_loading": "Завантаження агентів…",
+  "ng_sidebar_agents_empty": "Агентів ще немає",
+  "ng_sidebar_agents_load_failed": "Не вдалося завантажити агентів"
 }

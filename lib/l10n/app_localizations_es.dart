@@ -17733,4 +17733,45 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ng_host_browser_input_refused => 'El navegador no lo aceptó.';
+
+  @override
+  String get ng_sidebar_agents_setting_title =>
+      'Mostrar agentes en la barra lateral';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'Muestra agentes, chats grupales y sesiones de agentes sobre tus chats recientes';
+
+  @override
+  String get ng_sidebar_agents_expand => 'Expandir sección de Agentes';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'Contraer sección de Agentes';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'Abrir Agentes';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'Chats grupales';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'Sesiones de agentes';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'Mostrar todas ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'Mostrar menos';
+
+  @override
+  String get ng_sidebar_agents_loading => 'Cargando agentes…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'Aún no hay agentes';
+
+  @override
+  String get ng_sidebar_agents_load_failed =>
+      'No se pudieron cargar los agentes';
 }

@@ -8812,5 +8812,17 @@
   "ng_host_browser_press_key": "اضغط {key}",
   "ng_host_browser_tab_closed": "أُغلقت تلك الصفحة.",
   "ng_host_browser_address_refused": "يمكن فتح عناوين الويب فقط (http أو https).",
-  "ng_host_browser_input_refused": "لم يقبل المتصفح ذلك."
+  "ng_host_browser_input_refused": "لم يقبل المتصفح ذلك.",
+  "ng_sidebar_agents_setting_title": "إظهار الوكلاء في الشريط الجانبي",
+  "ng_sidebar_agents_setting_subtitle": "عرض الوكلاء والمحادثات الجماعية وجلسات الوكلاء أعلى المحادثات الأخيرة",
+  "ng_sidebar_agents_expand": "توسيع قسم الوكلاء",
+  "ng_sidebar_agents_collapse": "طي قسم الوكلاء",
+  "ng_sidebar_agents_open_menu": "فتح الوكلاء",
+  "ng_sidebar_agents_group_chats": "المحادثات الجماعية",
+  "ng_sidebar_agents_sessions": "جلسات الوكلاء",
+  "ng_sidebar_agents_show_all": "إظهار الكل ({count})",
+  "ng_sidebar_agents_show_less": "إظهار أقل",
+  "ng_sidebar_agents_loading": "جارٍ تحميل الوكلاء…",
+  "ng_sidebar_agents_empty": "لا يوجد وكلاء بعد",
+  "ng_sidebar_agents_load_failed": "تعذر تحميل الوكلاء"
 }

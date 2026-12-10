@@ -312,6 +312,31 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               ),
             ),
             SettingsItem(
+              id: 'ng.chat.sidebarAgents',
+              category: SettingsCategory.chat,
+              title: (l) => l.ng_sidebar_agents_setting_title,
+              summary: (l) => l.ng_sidebar_agents_setting_subtitle,
+              terms: (l) =>
+                  '${l.ng_agents} ${l.ng_sidebar_agents_group_chats} ${l.ng_sidebar_agents_sessions} ${l.ng_sidebar_agents_setting_title}',
+              builder: (_) => ValueListenableBuilder<bool>(
+                valueListenable: nextGenSidebarAgentsEnabled,
+                builder: (context, enabled, _) => Card(
+                  child: SwitchListTile(
+                    key: const ValueKey('ng-sidebar-agents-setting'),
+                    title: Text(ngL.ng_sidebar_agents_setting_title),
+                    subtitle: Text(ngL.ng_sidebar_agents_setting_subtitle),
+                    value: enabled,
+                    onChanged: (value) async {
+                      await NextGenPreferences.setShowSidebarAgents(
+                        scope.prefs,
+                        value,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            SettingsItem(
               id: 'ng.chat.highlightReplies',
               category: SettingsCategory.chat,
               title: (l) => l.ng_highlight_replies,
@@ -359,7 +384,8 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 title: (_) => 'Agent bubbles',
                 summary: (_) =>
                     'Floating chat bubbles for pinned agents when minimised',
-                terms: (_) => 'bubble bubbles floating chat head minimised overlay',
+                terms: (_) =>
+                    'bubble bubbles floating chat head minimised overlay',
                 builder: (_) => const AgentBubblesSettingsCard(),
               ),
             SettingsItem(

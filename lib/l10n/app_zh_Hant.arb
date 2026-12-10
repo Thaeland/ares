@@ -8824,5 +8824,17 @@
   "ng_host_browser_press_key": "按下 {key}",
   "ng_host_browser_tab_closed": "該頁面已關閉。",
   "ng_host_browser_address_refused": "只能開啟網址（http 或 https）。",
-  "ng_host_browser_input_refused": "瀏覽器未接受該操作。"
+  "ng_host_browser_input_refused": "瀏覽器未接受該操作。",
+  "ng_sidebar_agents_setting_title": "在側邊欄顯示智慧代理",
+  "ng_sidebar_agents_setting_subtitle": "在最近聊天上方列出智慧代理、群組聊天和代理工作階段",
+  "ng_sidebar_agents_expand": "展開智慧代理區塊",
+  "ng_sidebar_agents_collapse": "收合智慧代理區塊",
+  "ng_sidebar_agents_open_menu": "開啟智慧代理",
+  "ng_sidebar_agents_group_chats": "群組聊天",
+  "ng_sidebar_agents_sessions": "代理工作階段",
+  "ng_sidebar_agents_show_all": "顯示全部（{count}）",
+  "ng_sidebar_agents_show_less": "顯示較少",
+  "ng_sidebar_agents_loading": "正在載入智慧代理…",
+  "ng_sidebar_agents_empty": "尚無智慧代理",
+  "ng_sidebar_agents_load_failed": "無法載入智慧代理"
 }

@@ -7866,5 +7866,17 @@
   "ng_host_browser_press_key": "Pressionar {key}",
   "ng_host_browser_tab_closed": "Essa página foi fechada.",
   "ng_host_browser_address_refused": "Só é possível abrir endereços da web (http ou https).",
-  "ng_host_browser_input_refused": "O navegador não aceitou essa ação."
+  "ng_host_browser_input_refused": "O navegador não aceitou essa ação.",
+  "ng_sidebar_agents_setting_title": "Mostrar agentes na barra lateral",
+  "ng_sidebar_agents_setting_subtitle": "Exibe agentes, chats em grupo e sessões de agentes acima dos chats recentes",
+  "ng_sidebar_agents_expand": "Expandir seção de Agentes",
+  "ng_sidebar_agents_collapse": "Recolher seção de Agentes",
+  "ng_sidebar_agents_open_menu": "Abrir Agentes",
+  "ng_sidebar_agents_group_chats": "Chats em grupo",
+  "ng_sidebar_agents_sessions": "Sessões de agentes",
+  "ng_sidebar_agents_show_all": "Mostrar todas ({count})",
+  "ng_sidebar_agents_show_less": "Mostrar menos",
+  "ng_sidebar_agents_loading": "Carregando agentes…",
+  "ng_sidebar_agents_empty": "Nenhum agente ainda",
+  "ng_sidebar_agents_load_failed": "Não foi possível carregar os agentes"
 }

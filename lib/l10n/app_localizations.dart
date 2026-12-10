@@ -28569,6 +28569,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The browser didn\'t accept that.'**
   String get ng_host_browser_input_refused;
+
+  /// No description provided for @ng_sidebar_agents_setting_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Show agents in the sidebar'**
+  String get ng_sidebar_agents_setting_title;
+
+  /// No description provided for @ng_sidebar_agents_setting_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'List agents, group chats and agent sessions above your recent chats'**
+  String get ng_sidebar_agents_setting_subtitle;
+
+  /// No description provided for @ng_sidebar_agents_expand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand Agents section'**
+  String get ng_sidebar_agents_expand;
+
+  /// No description provided for @ng_sidebar_agents_collapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse Agents section'**
+  String get ng_sidebar_agents_collapse;
+
+  /// No description provided for @ng_sidebar_agents_open_menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Agents'**
+  String get ng_sidebar_agents_open_menu;
+
+  /// No description provided for @ng_sidebar_agents_group_chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chats'**
+  String get ng_sidebar_agents_group_chats;
+
+  /// No description provided for @ng_sidebar_agents_sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent sessions'**
+  String get ng_sidebar_agents_sessions;
+
+  /// No description provided for @ng_sidebar_agents_show_all.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count})'**
+  String ng_sidebar_agents_show_all(int count);
+
+  /// No description provided for @ng_sidebar_agents_show_less.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get ng_sidebar_agents_show_less;
+
+  /// No description provided for @ng_sidebar_agents_loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading agents…'**
+  String get ng_sidebar_agents_loading;
+
+  /// No description provided for @ng_sidebar_agents_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No agents yet'**
+  String get ng_sidebar_agents_empty;
+
+  /// No description provided for @ng_sidebar_agents_load_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load agents'**
+  String get ng_sidebar_agents_load_failed;
 }
 
 class _AppLocalizationsDelegate

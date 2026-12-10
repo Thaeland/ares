@@ -7866,5 +7866,17 @@
   "ng_host_browser_press_key": "按下 {key}",
   "ng_host_browser_tab_closed": "该页面已关闭。",
   "ng_host_browser_address_refused": "只能打开网址（http 或 https）。",
-  "ng_host_browser_input_refused": "浏览器未接受该操作。"
+  "ng_host_browser_input_refused": "浏览器未接受该操作。",
+  "ng_sidebar_agents_setting_title": "在侧边栏显示智能体",
+  "ng_sidebar_agents_setting_subtitle": "在最近聊天上方列出智能体、群聊和智能体会话",
+  "ng_sidebar_agents_expand": "展开智能体分区",
+  "ng_sidebar_agents_collapse": "收起智能体分区",
+  "ng_sidebar_agents_open_menu": "打开智能体",
+  "ng_sidebar_agents_group_chats": "群聊",
+  "ng_sidebar_agents_sessions": "智能体会话",
+  "ng_sidebar_agents_show_all": "显示全部（{count}）",
+  "ng_sidebar_agents_show_less": "收起部分",
+  "ng_sidebar_agents_loading": "正在加载智能体…",
+  "ng_sidebar_agents_empty": "暂无智能体",
+  "ng_sidebar_agents_load_failed": "无法加载智能体"
 }

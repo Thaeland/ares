@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../bots/agent_activity.dart';
+import '../bots/bot_face_builder.dart';
 import '../bots/pantheon.dart';
 import '../bots/pantheon_picker.dart';
 import '../bubbles/agent_bubbles_controller.dart';
@@ -201,9 +202,6 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     _activityTimer = Timer(next, () => unawaited(_pollActivity()));
   }
-
-  AgentActivity _activityOf(BotRosterProfile bot) => AgentActivityBoard.instance
-      .of(bot.name, [bot.canonicalSessionId, bot.workerSessionId]);
 
   @override
   void didUpdateWidget(covariant BotsScreen oldWidget) {
@@ -430,31 +428,19 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   /// Picks kept on this device, for a gateway that cannot store them.
   Map<String, PantheonLook> _localPantheon = const {};
 
-  String get _pantheonPrefsKey => 'ares.pantheon.${widget.connection.id}';
+  String get _pantheonPrefsKey => botPantheonPrefsKey(widget.connection.id);
 
   Future<void> _loadLocalPantheon() async {
-    final String? raw;
+    final SharedPreferences prefs;
     try {
-      raw = (await SharedPreferences.getInstance()).getString(
-        _pantheonPrefsKey,
-      );
+      prefs = await SharedPreferences.getInstance();
     } on Exception {
       // No preference store (or it failed): only the gateway's picks show.
       return;
     }
-    if (raw == null || !mounted) return;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) return;
-      final looks = <String, PantheonLook>{};
-      for (final entry in decoded.entries) {
-        final look = PantheonLook.fromMeta(entry.value);
-        if (look != null) looks['${entry.key}'] = look;
-      }
-      setState(() => _localPantheon = looks);
-    } on FormatException {
-      // A damaged entry is the same as none.
-    }
+    if (!mounted) return;
+    final looks = readLocalPantheonLooks(prefs, widget.connection.id);
+    if (looks.isNotEmpty) setState(() => _localPantheon = looks);
   }
 
   Future<void> _keepLocalPantheon(String name, PantheonLook look) async {
@@ -476,57 +462,20 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   /// The agent's god: the one stored on its profile, else the one kept on
   /// this device, else the one its title or name gives it.
   PantheonLook _pantheonOf(BotRosterProfile bot) =>
-      PantheonLook.fromMeta(bot.aresMeta) ??
-      _localPantheon[bot.name] ??
-      PantheonLook(god: defaultPantheonGod(bot.name, title: bot.title).id);
-
-  /// A picture wins over the god unless it is the copy Ares itself
-  /// published for other apps (its hash is in the record): then someone
-  /// uploading a different picture elsewhere shows up here too.
-  bool _showsPicture(BotRosterProfile bot, Uint8List? picture) {
-    if (picture == null) return false;
-    final published = bot.aresMeta['asset_sha'];
-    if (published is! String) return true;
-    return sha256.convert(picture).toString() != published;
-  }
+      botPantheonLook(bot, _localPantheon);
 
   /// The agent's face. Only the roster's own is [keyed]: the same agent is
   /// also drawn in rooms and in the overview.
   /// It wears the agent's live activity: a green, yellow or red halo, and
   /// moves while it works or waits.
-  Widget _face(BotRosterProfile bot, double size, {bool keyed = true}) {
-    final key = keyed ? Key('bots-face-${bot.name}') : null;
-    final picture = _avatarOf(bot);
-    return ListenableBuilder(
-      listenable: AgentActivityBoard.instance,
-      builder: (context, _) {
-        final activity = _activityOf(bot);
-        if (_showsPicture(bot, picture)) {
-          final look = botAppearance(bot.name, bot.look);
-          return AgentActivityHalo(
-            activity: activity,
-            size: size,
-            child: BotFace(
-              key: key,
-              name: bot.name,
-              shape: 'circle',
-              color: look.color,
-              image: picture,
-              size: size,
-            ),
-          );
-        }
-        final look = _pantheonOf(bot);
-        return PantheonMedallion(
-          key: key,
-          god: pantheonGod(look.god) ?? pantheonGods.first,
-          tone: look.tone,
-          size: size,
-          activity: activity,
-        );
-      },
-    );
-  }
+  Widget _face(BotRosterProfile bot, double size, {bool keyed = true}) =>
+      buildBotFace(
+        bot,
+        size,
+        picture: _avatarOf(bot),
+        localPantheon: _localPantheon,
+        faceKey: keyed ? Key('bots-face-${bot.name}') : null,
+      );
 
   /// Opens the picker and stores the choice on the agent's profile, so every
   /// device draws the same god. A gateway that cannot store it keeps the
@@ -1616,60 +1565,39 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   /// What an agent is, in a line: its role when that is short, and its
   /// model.
-  String _agentLine(BotRosterProfile bot) {
-    final role = bot.description.trim();
-    return [
-      if (role.isNotEmpty && role.length <= 28) role,
-      bot.model.isNotEmpty ? bot.model : context.sharedL10n.ng_bots_no_model,
-    ].join(' · ');
-  }
+  String _agentLine(BotRosterProfile bot) =>
+      botAgentLine(bot, noModelLabel: context.sharedL10n.ng_bots_no_model);
 
   BotChatPage _chatPage(
     BotRosterProfile bot,
     CanonicalChat chat, {
     bool embedded = false,
-  }) => BotChatPage(
-    key: embedded ? ValueKey('pane-${chat.profile}-${chat.sessionId}') : null,
+  }) => buildBotChatPage(
     connection: widget.connection,
+    bot: bot,
     storedId: chat.sessionId,
     title: botCanonicalChatTitle,
-    profile: chat.profile,
-    name: bot.title,
     subtitle: _agentLine(bot),
-    face: _face(bot, 34, keyed: false),
     faceAt: (size) => _face(bot, size, keyed: false),
-    status: (_) => ListenableBuilder(
-      listenable: AgentActivityBoard.instance,
-      builder: (_, _) => AgentActivityLabel(activity: _activityOf(bot)),
-    ),
     embedded: embedded,
     gatewayFactory: widget.chatGatewayFactory,
   );
 
   void _openCanonicalChat(BotRosterProfile bot) {
     unawaited(() async {
-      try {
-        final target = await _bound();
-        final chat = await target.resolveCanonicalChat(bot.name);
-        // The connection or account changed while the chat was resolved.
-        if (!mounted || !_owns(target)) return;
-        final page = _chatPage(bot, chat);
-        final open = widget.openBotChat;
-        if (open != null) {
-          await open(context, page);
-        } else {
-          await Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => page));
-        }
-        if (mounted) setState(() {});
-      } on WorkspaceException catch (e) {
-        if (mounted) {
-          _toast(context.sharedL10n.ng_bots_chat_open_failed(e.reason.name));
-        }
-      } catch (e) {
-        if (mounted) _toast(context.sharedL10n.ng_bots_chat_open_failed('$e'));
-      }
+      final opened = await openBotCanonicalChat(
+        context: context,
+        resolveTarget: _bound,
+        stillCurrent: _owns,
+        connection: widget.connection,
+        bot: bot,
+        subtitle: _agentLine(bot),
+        faceAt: (size) => _face(bot, size, keyed: false),
+        openPage: widget.openBotChat,
+        gatewayFactory: widget.chatGatewayFactory,
+        onError: _toast,
+      );
+      if (opened && mounted) setState(() {});
     }());
   }
 
@@ -2307,7 +2235,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   /// What draws the agent's face: "Athena · Your theme"; null for a
   /// picture of its own.
   String? _avatarLine(BotRosterProfile bot) {
-    if (_showsPicture(bot, _avatarOf(bot))) return null;
+    if (botShowsPicture(bot, _avatarOf(bot))) return null;
     final look = _pantheonOf(bot);
     final l10n = context.sharedL10n;
     return [
@@ -2620,14 +2548,13 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   }
 
   void _openRoom(RoomSummary room) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => BotRoomScreen(
-          owner: widget.owner,
-          route: widget.route,
-          connection: widget.connection,
-          room: room,
-        ),
+    unawaited(
+      openBotRoom(
+        context: context,
+        owner: widget.owner,
+        route: widget.route,
+        connection: widget.connection,
+        room: room,
       ),
     );
   }
@@ -3876,6 +3803,135 @@ class _RoutineDialogState extends State<_RoutineDialog> {
     );
   }
 }
+
+/// Builds a [BotChatPage] for [bot] on its own profile for [storedId] with
+/// [title]. Shared by [BotsScreen] and the sessions sidebar so the canonical
+/// chat and arbitrary agent sessions use identical presentation and profile
+/// scoping.
+BotChatPage buildBotChatPage({
+  required SavedConnection connection,
+  required BotRosterProfile bot,
+  required String storedId,
+  required String title,
+  required String subtitle,
+  required Widget Function(double size) faceAt,
+  bool embedded = false,
+  NextGenGateway Function(SavedConnection connection)? gatewayFactory,
+}) => BotChatPage(
+  key: embedded ? ValueKey('pane-${bot.name}-$storedId') : null,
+  connection: connection,
+  storedId: storedId,
+  title: title,
+  profile: bot.name,
+  name: bot.title,
+  subtitle: subtitle,
+  face: faceAt(34),
+  faceAt: faceAt,
+  status: (_) => ListenableBuilder(
+    listenable: AgentActivityBoard.instance,
+    builder: (_, _) => AgentActivityLabel(activity: botActivityOf(bot)),
+  ),
+  embedded: embedded,
+  gatewayFactory: gatewayFactory,
+);
+
+/// Resolves [bot]'s canonical "Bot Chat" through [resolveTarget] (never
+/// minting a duplicate on probe failure) and opens its [BotChatPage].
+/// Returns true when the page was opened and closed normally.
+Future<bool> openBotCanonicalChat({
+  required BuildContext context,
+  required Future<WorkspaceTarget> Function() resolveTarget,
+  required bool Function(WorkspaceTarget target) stillCurrent,
+  required SavedConnection connection,
+  required BotRosterProfile bot,
+  required String subtitle,
+  required Widget Function(double size) faceAt,
+  Future<void> Function(BuildContext context, BotChatPage page)? openPage,
+  NextGenGateway Function(SavedConnection connection)? gatewayFactory,
+  void Function(String message)? onError,
+}) async {
+  final l10n = context.sharedL10n;
+  try {
+    final target = await resolveTarget();
+    final chat = await target.resolveCanonicalChat(bot.name);
+    if (!context.mounted || !stillCurrent(target)) return false;
+    final page = buildBotChatPage(
+      connection: connection,
+      bot: bot,
+      storedId: chat.sessionId,
+      title: botCanonicalChatTitle,
+      subtitle: subtitle,
+      faceAt: faceAt,
+      gatewayFactory: gatewayFactory,
+    );
+    if (openPage != null) {
+      await openPage(context, page);
+    } else {
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => page));
+    }
+    return true;
+  } on WorkspaceException catch (e) {
+    if (context.mounted) {
+      onError?.call(l10n.ng_bots_chat_open_failed(e.reason.name));
+    }
+    return false;
+  } catch (e) {
+    if (context.mounted) {
+      onError?.call(l10n.ng_bots_chat_open_failed('$e'));
+    }
+    return false;
+  }
+}
+
+/// Opens a specific [session] owned by [bot] in [BotChatPage] with the
+/// connection's `gatewayProfile` set to [bot.name].
+Future<void> openBotSession({
+  required BuildContext context,
+  required SavedConnection connection,
+  required BotRosterProfile bot,
+  required BotRosterSession session,
+  required String subtitle,
+  required Widget Function(double size) faceAt,
+  Future<void> Function(BuildContext context, BotChatPage page)? openPage,
+  NextGenGateway Function(SavedConnection connection)? gatewayFactory,
+}) async {
+  final page = buildBotChatPage(
+    connection: connection,
+    bot: bot,
+    storedId: session.id,
+    title: session.displayTitle,
+    subtitle: subtitle,
+    faceAt: faceAt,
+    gatewayFactory: gatewayFactory,
+  );
+  if (openPage != null) {
+    await openPage(context, page);
+  } else {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+}
+
+/// Opens a multi-bot [room] in [BotRoomScreen].
+Future<void> openBotRoom({
+  required BuildContext context,
+  required RemoteWorkspaceOwner owner,
+  required WorkspaceRoute route,
+  required SavedConnection connection,
+  required RoomSummary room,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => BotRoomScreen(
+      owner: owner,
+      route: route,
+      connection: connection,
+      room: room,
+    ),
+  ),
+);
 
 /// Pushed page hosting a bot's canonical Bot Chat, on the bot's own profile.
 class BotChatPage extends StatefulWidget {

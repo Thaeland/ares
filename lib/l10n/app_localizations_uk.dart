@@ -17686,4 +17686,44 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_host_browser_input_refused => 'Браузер не прийняв цю дію.';
+
+  @override
+  String get ng_sidebar_agents_setting_title =>
+      'Показувати агентів на бічній панелі';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'Показувати агентів, групові чати та сеанси агентів над останніми чатами';
+
+  @override
+  String get ng_sidebar_agents_expand => 'Розгорнути розділ «Агенти»';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'Згорнути розділ «Агенти»';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'Відкрити «Агенти»';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'Групові чати';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'Сеанси агентів';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'Показати всі ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'Показати менше';
+
+  @override
+  String get ng_sidebar_agents_loading => 'Завантаження агентів…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'Агентів ще немає';
+
+  @override
+  String get ng_sidebar_agents_load_failed => 'Не вдалося завантажити агентів';
 }

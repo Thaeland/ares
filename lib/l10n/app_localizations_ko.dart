@@ -16986,4 +16986,43 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_host_browser_input_refused => '브라우저가 해당 동작을 받아들이지 않았습니다.';
+
+  @override
+  String get ng_sidebar_agents_setting_title => '사이드바에 에이전트 표시';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      '최근 채팅 위에 에이전트, 그룹 채팅 및 에이전트 세션을 표시합니다';
+
+  @override
+  String get ng_sidebar_agents_expand => '에이전트 섹션 펼치기';
+
+  @override
+  String get ng_sidebar_agents_collapse => '에이전트 섹션 접기';
+
+  @override
+  String get ng_sidebar_agents_open_menu => '에이전트 열기';
+
+  @override
+  String get ng_sidebar_agents_group_chats => '그룹 채팅';
+
+  @override
+  String get ng_sidebar_agents_sessions => '에이전트 세션';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return '모두 표시 ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => '간략히 표시';
+
+  @override
+  String get ng_sidebar_agents_loading => '에이전트 불러오는 중…';
+
+  @override
+  String get ng_sidebar_agents_empty => '아직 에이전트가 없습니다';
+
+  @override
+  String get ng_sidebar_agents_load_failed => '에이전트를 불러오지 못했습니다';
 }

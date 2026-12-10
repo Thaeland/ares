@@ -7866,5 +7866,17 @@
   "ng_host_browser_press_key": "{key} 누르기",
   "ng_host_browser_tab_closed": "해당 페이지가 닫혔습니다.",
   "ng_host_browser_address_refused": "웹 주소(http 또는 https)만 열 수 있습니다.",
-  "ng_host_browser_input_refused": "브라우저가 해당 동작을 받아들이지 않았습니다."
+  "ng_host_browser_input_refused": "브라우저가 해당 동작을 받아들이지 않았습니다.",
+  "ng_sidebar_agents_setting_title": "사이드바에 에이전트 표시",
+  "ng_sidebar_agents_setting_subtitle": "최근 채팅 위에 에이전트, 그룹 채팅 및 에이전트 세션을 표시합니다",
+  "ng_sidebar_agents_expand": "에이전트 섹션 펼치기",
+  "ng_sidebar_agents_collapse": "에이전트 섹션 접기",
+  "ng_sidebar_agents_open_menu": "에이전트 열기",
+  "ng_sidebar_agents_group_chats": "그룹 채팅",
+  "ng_sidebar_agents_sessions": "에이전트 세션",
+  "ng_sidebar_agents_show_all": "모두 표시 ({count})",
+  "ng_sidebar_agents_show_less": "간략히 표시",
+  "ng_sidebar_agents_loading": "에이전트 불러오는 중…",
+  "ng_sidebar_agents_empty": "아직 에이전트가 없습니다",
+  "ng_sidebar_agents_load_failed": "에이전트를 불러오지 못했습니다"
 }

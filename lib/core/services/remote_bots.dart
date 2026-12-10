@@ -17,6 +17,57 @@ String botHandleFor(String name) => name == 'default' ? 'hermes' : name;
 String botDisplayViewerHash(String viewerId) =>
     sha256.convert(utf8.encode(viewerId)).toString().substring(0, 12);
 
+/// One session attached to a [BotRosterProfile] returned by `profiles.list`
+/// (`include_sessions: true`).
+final class BotRosterSession {
+  const BotRosterSession({
+    required this.id,
+    this.title = '',
+    this.preview = '',
+    this.lastActive = 0,
+    this.isCanonical = false,
+    this.isWorker = false,
+  });
+
+  final String id;
+  final String title;
+  final String preview;
+  final double lastActive;
+  final bool isCanonical;
+  final bool isWorker;
+
+  String get displayTitle {
+    final t = title.trim();
+    if (t.isNotEmpty) return t;
+    final p = preview.trim();
+    if (p.isNotEmpty) return p;
+    if (isCanonical) return botCanonicalChatTitle;
+    return id;
+  }
+
+  static BotRosterSession? tryFromJson(
+    Object? raw, {
+    bool isCanonical = false,
+    bool isWorker = false,
+  }) {
+    if (raw is! Map) return null;
+    final rawId = raw['id'] ?? raw['session_id'] ?? raw['resolved_id'];
+    final id = rawId is String ? rawId.trim() : '';
+    if (id.isEmpty) return null;
+    final title = (raw['title'] as String? ?? '').trim();
+    final preview = (raw['preview'] as String? ?? '').trim();
+    final lastActive = (raw['last_active'] as num?)?.toDouble() ?? 0;
+    return BotRosterSession(
+      id: id,
+      title: title,
+      preview: preview,
+      lastActive: lastActive,
+      isCanonical: isCanonical || raw['is_canonical'] == true,
+      isWorker: isWorker || raw['is_worker'] == true,
+    );
+  }
+}
+
 final class BotRosterProfile {
   const BotRosterProfile({
     required this.name,
@@ -32,6 +83,7 @@ final class BotRosterProfile {
     this.workerSessionId,
     this.lastSessionPreview,
     this.activityPreview,
+    this.sessions = const [],
     this.look = const {},
     this.lookRevision,
     this.aresMeta = const {},
@@ -55,6 +107,10 @@ final class BotRosterProfile {
   /// The preview of the bot's latest activity: the fresher of its Bot Chat
   /// and its last session (Desktop's `botActivitySession`).
   final String? activityPreview;
+
+  /// Sessions returned for this agent by `profiles.list` (`include_sessions: true`),
+  /// deduplicated by session id.
+  final List<BotRosterSession> sessions;
 
   /// Hermes Desktop's per-bot record, `ui_meta['hermes-bots']` in the
   /// profile's profile.yaml: title, avatar shape/colour, pin, section.
@@ -115,6 +171,7 @@ final class BotRosterProfile {
     workerSessionId: workerSessionId,
     lastSessionPreview: lastSessionPreview,
     activityPreview: activityPreview,
+    sessions: sessions,
     look: Map<String, dynamic>.unmodifiable(next),
     lookRevision: lookRevision,
     aresMeta: aresMeta,
@@ -138,6 +195,7 @@ final class BotRosterProfile {
     workerSessionId: workerSessionId,
     lastSessionPreview: lastSessionPreview,
     activityPreview: activityPreview,
+    sessions: sessions,
     look: look,
     lookRevision: lookRevision,
     aresMeta: Map<String, dynamic>.unmodifiable(next),
@@ -174,6 +232,36 @@ final class BotRosterProfile {
         : canonical is Map
         ? canonical
         : lastSession;
+    final sessionsById = <String, BotRosterSession>{};
+    void addSession(BotRosterSession? candidate) {
+      if (candidate == null) return;
+      final existing = sessionsById[candidate.id];
+      if (existing == null) {
+        sessionsById[candidate.id] = candidate;
+        return;
+      }
+      sessionsById[candidate.id] = BotRosterSession(
+        id: existing.id,
+        title: existing.title.isNotEmpty ? existing.title : candidate.title,
+        preview: existing.preview.isNotEmpty
+            ? existing.preview
+            : candidate.preview,
+        lastActive: existing.lastActive >= candidate.lastActive
+            ? existing.lastActive
+            : candidate.lastActive,
+        isCanonical: existing.isCanonical || candidate.isCanonical,
+        isWorker: existing.isWorker || candidate.isWorker,
+      );
+    }
+
+    if (raw['sessions'] is List) {
+      for (final item in raw['sessions'] as List) {
+        addSession(BotRosterSession.tryFromJson(item));
+      }
+    }
+    addSession(BotRosterSession.tryFromJson(lastSession));
+    addSession(BotRosterSession.tryFromJson(worker, isWorker: true));
+    addSession(BotRosterSession.tryFromJson(canonical, isCanonical: true));
     return BotRosterProfile(
       name: name,
       path: path is String ? path : '',
@@ -196,6 +284,7 @@ final class BotRosterProfile {
       activityPreview: activity is Map && activity['preview'] is String
           ? activity['preview'] as String
           : null,
+      sessions: List<BotRosterSession>.unmodifiable(sessionsById.values),
       look: bots is Map ? Map<String, dynamic>.unmodifiable(bots) : const {},
       lookRevision: revisions is Map
           ? switch (revisions['hermes-bots']) {

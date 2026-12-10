@@ -7866,5 +7866,17 @@
   "ng_host_browser_press_key": "{key} を押す",
   "ng_host_browser_tab_closed": "そのページは閉じられました。",
   "ng_host_browser_address_refused": "開けるのはウェブアドレス（http または https）のみです。",
-  "ng_host_browser_input_refused": "ブラウザーがその操作を受け付けませんでした。"
+  "ng_host_browser_input_refused": "ブラウザーがその操作を受け付けませんでした。",
+  "ng_sidebar_agents_setting_title": "サイドバーにエージェントを表示",
+  "ng_sidebar_agents_setting_subtitle": "最近のチャットの上にエージェント、グループチャット、エージェントセッションを表示します",
+  "ng_sidebar_agents_expand": "エージェントセクションを展開",
+  "ng_sidebar_agents_collapse": "エージェントセクションを折りたたむ",
+  "ng_sidebar_agents_open_menu": "エージェントを開く",
+  "ng_sidebar_agents_group_chats": "グループチャット",
+  "ng_sidebar_agents_sessions": "エージェントセッション",
+  "ng_sidebar_agents_show_all": "すべて表示（{count}）",
+  "ng_sidebar_agents_show_less": "表示を減らす",
+  "ng_sidebar_agents_loading": "エージェントを読み込み中…",
+  "ng_sidebar_agents_empty": "エージェントはまだありません",
+  "ng_sidebar_agents_load_failed": "エージェントを読み込めませんでした"
 }
