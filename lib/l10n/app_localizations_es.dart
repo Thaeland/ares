@@ -16356,6 +16356,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La pestaña Salas vuelve a cargar las salas y la etiqueta Clonar desde perfil ya no queda oculta en Nuevo agente.';
 
   @override
+  String get whats_new_523_mentions =>
+      'Escribe @ en cualquier chat para etiquetar a un agente. Los agentes aparecen ahora primero, con su avatar y su estado en directo, y la lista muestra más filas con el teclado abierto.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 

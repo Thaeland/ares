@@ -16121,6 +16121,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Rooms tab loads rooms again, and the Clone from profile label is no longer hidden in New agent.';
 
   @override
+  String get whats_new_523_mentions =>
+      'Type @ in any chat to tag an agent. Agents now come first, with their avatar and live status, and the list shows more rows while the keyboard is open.';
+
+  @override
   String get whats_new_512_slider =>
       'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
 

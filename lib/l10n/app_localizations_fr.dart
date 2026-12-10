@@ -16402,6 +16402,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'onglet Salons charge de nouveau les salons, et le libellé Cloner depuis le profil n\'est plus masqué dans Nouvel agent.';
 
   @override
+  String get whats_new_523_mentions =>
+      'Tapez @ dans n\'importe quelle conversation pour mentionner un agent. Les agents apparaissent désormais en premier, avec leur avatar et leur statut en direct, et la liste affiche plus de lignes quand le clavier est ouvert.';
+
+  @override
   String get whats_new_512_slider =>
       'Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.';
 

@@ -16355,6 +16355,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O separador Salas volta a carregar as salas e a etiqueta Clonar a partir do perfil já não fica tapada em Novo agente.';
 
   @override
+  String get whats_new_523_mentions =>
+      'Escreva @ em qualquer conversa para identificar um agente. Os agentes aparecem agora primeiro, com o avatar e o estado em tempo real, e a lista mostra mais linhas com o teclado aberto.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -33946,6 +33950,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_522_fixes =>
       'A aba Salas volta a carregar as salas, e o rótulo Clonar do perfil não fica mais escondido em Novo agente.';
+
+  @override
+  String get whats_new_523_mentions =>
+      'Digite @ em qualquer conversa para marcar um agente. Os agentes agora aparecem primeiro, com avatar e status em tempo real, e a lista mostra mais linhas com o teclado aberto.';
 
   @override
   String get whats_new_512_slider =>
