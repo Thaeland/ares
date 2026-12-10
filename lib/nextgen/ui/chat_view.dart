@@ -49,6 +49,7 @@ import '../../core/composer/os_intake.dart';
 import '../../core/services/ws_client.dart' show JsonRpcError;
 import '../../core/composer/context_status.dart';
 import '../../core/composer/reference_completion.dart';
+import '../../core/bots/mention_directory.dart';
 import '../../core/composer/failure_recovery.dart';
 import '../../core/widgets/composer_context_status.dart';
 import '../../core/widgets/composer_drop_surface.dart';
@@ -1378,8 +1379,34 @@ class _NgChatViewState extends State<NgChatView>
   /// Older pages fetched since the reader last scrolled.
   int _autoPages = 0;
 
+  /// The agents `@` can tag on this chat's gateway (one per gateway).
+  BotMentionDirectory? _mentions;
+  NextGenGateway? _mentionsGateway;
+
+  BotMentionDirectory _mentionDirectory(NgChatController owner) {
+    final gateway = owner.gateway;
+    final existing = _mentions;
+    if (existing != null && identical(_mentionsGateway, gateway)) {
+      return existing;
+    }
+    if (existing != null) {
+      // The composer may still be listening this frame: let it move first.
+      WidgetsBinding.instance.addPostFrameCallback((_) => existing.dispose());
+    }
+    _mentionsGateway = gateway;
+    final profile = gateway.connection.gatewayProfile?.trim();
+    return _mentions = BotMentionDirectory(
+      call: (method, params) =>
+          gateway.call(method, params, timeout: const Duration(seconds: 10)),
+      connectionId: gateway.connection.id,
+      // An agent's own chat does not offer the agent itself.
+      exclude: profile == null || profile.isEmpty ? null : profile,
+    );
+  }
+
   @override
   void dispose() {
+    _mentions?.dispose();
     if (identical(_wake.onWakeDetected, _onWakeDetected)) {
       _wake.onWakeDetected = null;
     }
@@ -3919,17 +3946,19 @@ class _NgChatViewState extends State<NgChatView>
                     ),
                   ),
                   ConstrainedBox(
+                    // Tall enough for about five rows with the keyboard up.
                     constraints: BoxConstraints(
                       maxHeight: ngAboveComposerMaxHeight(
                         context,
-                        fraction: 0.35,
-                        withKeyboard: 0.2,
+                        fraction: 0.45,
+                        withKeyboard: 0.55,
                       ),
                     ),
                     child: SingleChildScrollView(
                       child: ComposerReferenceAssist(
                         controller: _input,
                         cacheScope: (chat.gateway, chat.storedId),
+                        mentions: _mentionDirectory(chat),
                         completePath: (query) async {
                           final owner = chat;
                           final result = await owner.gateway.call(
