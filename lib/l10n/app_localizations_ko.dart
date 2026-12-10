@@ -15691,6 +15691,26 @@ class AppLocalizationsKo extends AppLocalizations {
       'Ares로 돌아와도 에이전트의 질문이 더 이상 사라지지 않으며, 긴 답변 선택지는 줄바꿈되어 모든 단어를 읽을 수 있습니다.';
 
   @override
+  String get whats_new_530_agent_browser =>
+      '에이전트 브라우저: Hermes가 Ares 안에서 웹 페이지를 열고, 사용자가 지켜보는 동안 읽고 클릭하고 입력할 수 있습니다. 로그인처럼 직접 조작해야 할 때는 제어 가져오기 버튼을 누르세요. 설정에서 켤 수 있습니다.';
+
+  @override
+  String get whats_new_530_host_browser =>
+      '호스트 브라우저: Hermes가 자기 컴퓨터에서 쓰는 브라우저를 더 보기에서 볼 수 있고, 제어 스위치를 켜면 Ares에서 그 브라우저를 조작할 수 있습니다. 서버에 필요한 플러그인은 Ares에서 설치할 수 있습니다.';
+
+  @override
+  String get whats_new_530_host_browser_chat =>
+      '채팅에서 Hermes가 그 브라우저를 쓰는 동안 메시지 입력란 위에 호스트 브라우저 막대가 나타납니다. 누르면 화면이 위로 올라옵니다.';
+
+  @override
+  String get whats_new_530_server_plugins =>
+      '더 보기의 서버 플러그인: Ares 기능에 필요한 Hermes 플러그인을 확인하고 Ares에서 서버에 설치할 수 있습니다.';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      '이제 사이드바의 에이전트 아래에 에이전트, 그룹 채팅, 에이전트 세션이 표시됩니다. 에이전트 제목을 누르면 전체 페이지가 열리고, 설정에서 이 섹션을 끌 수 있습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 

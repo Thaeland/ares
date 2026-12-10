@@ -26356,6 +26356,36 @@ abstract class AppLocalizations {
   /// **'Questions from an agent no longer disappear when you come back to Ares, and long answer options now wrap so you can read every word.'**
   String get whats_new_524_questions;
 
+  /// No description provided for @whats_new_530_agent_browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent browser: Hermes can open a web page inside Ares and read, click and type in it while you watch. Tap Take over to use the page yourself, for example to sign in. Turn it on in Settings.'**
+  String get whats_new_530_agent_browser;
+
+  /// No description provided for @whats_new_530_host_browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Host browser: watch the browser Hermes uses on its own computer from More, and switch Control on to use that browser from Ares. Ares can install the plugin the server needs for you.'**
+  String get whats_new_530_host_browser;
+
+  /// No description provided for @whats_new_530_host_browser_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'While Hermes uses that browser in a chat, a Host browser bar appears above the message box. Tap it to slide the view up.'**
+  String get whats_new_530_host_browser_chat;
+
+  /// No description provided for @whats_new_530_server_plugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Server plugins, in More: see which Hermes plugins Ares features need and install them on your server from Ares.'**
+  String get whats_new_530_server_plugins;
+
+  /// No description provided for @whats_new_530_sidebar_agents.
+  ///
+  /// In en, this message translates to:
+  /// **'The sidebar now lists your agents, group chats and agent sessions under Agents. Tap Agents to open the full page, or turn the section off in Settings.'**
+  String get whats_new_530_sidebar_agents;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:

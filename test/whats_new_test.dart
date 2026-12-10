@@ -77,6 +77,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen500, platform: TargetPlatform.android)),
       [
+        '5.3.0-rc.4',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -100,6 +101,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen501, platform: TargetPlatform.android)),
       [
+        '5.3.0-rc.4',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -122,6 +124,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen502, platform: TargetPlatform.android)),
       [
+        '5.3.0-rc.4',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -143,6 +146,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen503, platform: TargetPlatform.android)),
       [
+        '5.3.0-rc.4',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -163,6 +167,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen504, platform: TargetPlatform.android)),
       [
+        '5.3.0-rc.4',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -201,6 +206,7 @@ void main() {
           _versions(pending),
           platform == TargetPlatform.android
               ? [
+                  '5.3.0-rc.4',
                   '5.2.4',
                   '5.2.3',
                   '5.2.2',
@@ -212,6 +218,7 @@ void main() {
                   '5.0.6',
                 ]
               : [
+                  '5.3.0-rc.4',
                   '5.2.4',
                   '5.2.3',
                   '5.2.2',
@@ -342,14 +349,49 @@ void main() {
     expect(find.byKey(const ValueKey('whats-new-dialog')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  test(
+    '5.3.0-rc.4 browser and sidebar notes reach the right platforms',
+    () async {
+      final prefs = await _prefs({
+        ..._upgraded,
+        whatsNewSeenVersionKey: '5.2.4',
+      });
+      final en = lookupAppLocalizations(const Locale('en'));
+      for (final platform in TargetPlatform.values) {
+        final pending = pendingReleaseNotes(prefs, platform: platform);
+        expect(_versions(pending), ['5.3.0-rc.4'], reason: '$platform');
+        final embedsWebView = const {
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+        }.contains(platform);
+        expect(
+          [for (final item in pending.single.items) item.text(en)],
+          [
+            if (embedsWebView) en.whats_new_530_agent_browser,
+            en.whats_new_530_host_browser,
+            en.whats_new_530_host_browser_chat,
+            en.whats_new_530_server_plugins,
+            en.whats_new_530_sidebar_agents,
+          ],
+          reason: '$platform',
+        );
+      }
+    },
+  );
   test('5.2.4 question fixes reach every platform', () async {
     final prefs = await _prefs({..._upgraded, whatsNewSeenVersionKey: '5.2.3'});
     final en = lookupAppLocalizations(const Locale('en'));
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
-      expect(_versions(pending), ['5.2.4'], reason: '$platform');
+      expect(_versions(pending), ['5.3.0-rc.4', '5.2.4'], reason: '$platform');
       expect(
-        [for (final item in pending.single.items) item.text(en)],
+        [
+          for (final item
+              in pending.singleWhere((n) => n.version == '5.2.4').items)
+            item.text(en),
+        ],
         [en.whats_new_524_questions],
       );
     }
@@ -359,7 +401,11 @@ void main() {
     final en = lookupAppLocalizations(const Locale('en'));
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
-      expect(_versions(pending), ['5.2.4', '5.2.3'], reason: '$platform');
+      expect(_versions(pending), [
+        '5.3.0-rc.4',
+        '5.2.4',
+        '5.2.3',
+      ], reason: '$platform');
       expect(
         [
           for (final item
@@ -376,6 +422,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
+        '5.3.0-rc.4',
         '5.2.4',
         '5.2.3',
         '5.2.2',
@@ -396,6 +443,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
+        '5.3.0-rc.4',
         '5.2.4',
         '5.2.3',
         '5.2.2',
