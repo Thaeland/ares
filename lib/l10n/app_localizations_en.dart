@@ -17378,4 +17378,43 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 once the latest Hermes and its model engine are installed.';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title => 'Show agents in the sidebar';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'List agents, group chats and agent sessions above your recent chats';
+
+  @override
+  String get ng_sidebar_agents_expand => 'Expand Agents section';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'Collapse Agents section';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'Open Agents';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'Group chats';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'Agent sessions';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'Show all ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'Show fewer';
+
+  @override
+  String get ng_sidebar_agents_loading => 'Loading agents…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'No agents yet';
+
+  @override
+  String get ng_sidebar_agents_load_failed => 'Could not load agents';
 }

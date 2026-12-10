@@ -17595,4 +17595,44 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0 после установки последней версии Hermes и его движка моделей.';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title =>
+      'Показывать агентов на боковой панели';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'Показывать агентов, групповые чаты и сеансы агентов над недавними чатами';
+
+  @override
+  String get ng_sidebar_agents_expand => 'Развернуть раздел «Агенты»';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'Свернуть раздел «Агенты»';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'Открыть «Агенты»';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'Групповые чаты';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'Сеансы агентов';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'Показать все ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'Показать меньше';
+
+  @override
+  String get ng_sidebar_agents_loading => 'Загрузка агентов…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'Агентов пока нет';
+
+  @override
+  String get ng_sidebar_agents_load_failed => 'Не удалось загрузить агентов';
 }

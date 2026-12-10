@@ -7837,5 +7837,17 @@
   "ng_desktop_local_sideload_subtitle": "Enregistrer un fichier .gguf déjà présent sur cet ordinateur sans le copier si possible.",
   "ng_desktop_local_sideload_button": "Importer un GGUF",
   "ng_desktop_local_sideload_success": "{model} importé",
-  "ng_desktop_local_catalog_engine_hint": "{count, plural, =1{1 modèle supplémentaire apparaîtra} other{{count} modèles supplémentaires apparaîtront}} une fois la dernière version de Hermes et son moteur de modèles installés."
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, =1{1 modèle supplémentaire apparaîtra} other{{count} modèles supplémentaires apparaîtront}} une fois la dernière version de Hermes et son moteur de modèles installés.",
+  "ng_sidebar_agents_setting_title": "Afficher les agents dans la barre latérale",
+  "ng_sidebar_agents_setting_subtitle": "Affiche les agents, les discussions de groupe et les sessions d’agents au-dessus de vos chats récents",
+  "ng_sidebar_agents_expand": "Développer la section Agents",
+  "ng_sidebar_agents_collapse": "Réduire la section Agents",
+  "ng_sidebar_agents_open_menu": "Ouvrir Agents",
+  "ng_sidebar_agents_group_chats": "Discussions de groupe",
+  "ng_sidebar_agents_sessions": "Sessions d’agents",
+  "ng_sidebar_agents_show_all": "Tout afficher ({count})",
+  "ng_sidebar_agents_show_less": "Afficher moins",
+  "ng_sidebar_agents_loading": "Chargement des agents…",
+  "ng_sidebar_agents_empty": "Aucun agent pour l’instant",
+  "ng_sidebar_agents_load_failed": "Impossible de charger les agents"
 }

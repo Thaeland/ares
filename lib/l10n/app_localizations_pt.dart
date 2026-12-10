@@ -17629,6 +17629,47 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0 quando a versão mais recente do Hermes e o respetivo motor de modelos estiverem instalados.';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title =>
+      'Mostrar agentes na barra lateral';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'Mostra agentes, conversas de grupo e sessões de agentes acima das conversas recentes';
+
+  @override
+  String get ng_sidebar_agents_expand => 'Expandir secção de Agentes';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'Recolher secção de Agentes';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'Abrir Agentes';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'Conversas de grupo';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'Sessões de agentes';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'Mostrar todas ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'Mostrar menos';
+
+  @override
+  String get ng_sidebar_agents_loading => 'A carregar agentes…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'Ainda não há agentes';
+
+  @override
+  String get ng_sidebar_agents_load_failed =>
+      'Não foi possível carregar os agentes';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35229,4 +35270,45 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
     );
     return '$_temp0 quando a versão mais recente do Hermes e seu mecanismo de modelos estiverem instalados.';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title =>
+      'Mostrar agentes na barra lateral';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'Exibe agentes, chats em grupo e sessões de agentes acima dos chats recentes';
+
+  @override
+  String get ng_sidebar_agents_expand => 'Expandir seção de Agentes';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'Recolher seção de Agentes';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'Abrir Agentes';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'Chats em grupo';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'Sessões de agentes';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'Mostrar todas ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'Mostrar menos';
+
+  @override
+  String get ng_sidebar_agents_loading => 'Carregando agentes…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'Nenhum agente ainda';
+
+  @override
+  String get ng_sidebar_agents_load_failed =>
+      'Não foi possível carregar os agentes';
 }

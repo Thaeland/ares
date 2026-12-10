@@ -7837,5 +7837,17 @@
   "ng_desktop_local_sideload_subtitle": "Зарегистрировать уже имеющийся на этом компьютере файл .gguf по возможности без копирования.",
   "ng_desktop_local_sideload_button": "Импортировать GGUF",
   "ng_desktop_local_sideload_success": "Импортировано: {model}",
-  "ng_desktop_local_catalog_engine_hint": "{count, plural, one{Ещё {count} модель появится} few{Ещё {count} модели появятся} many{Ещё {count} моделей появятся} other{Ещё {count} модели появятся}} после установки последней версии Hermes и его движка моделей."
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, one{Ещё {count} модель появится} few{Ещё {count} модели появятся} many{Ещё {count} моделей появятся} other{Ещё {count} модели появятся}} после установки последней версии Hermes и его движка моделей.",
+  "ng_sidebar_agents_setting_title": "Показывать агентов на боковой панели",
+  "ng_sidebar_agents_setting_subtitle": "Показывать агентов, групповые чаты и сеансы агентов над недавними чатами",
+  "ng_sidebar_agents_expand": "Развернуть раздел «Агенты»",
+  "ng_sidebar_agents_collapse": "Свернуть раздел «Агенты»",
+  "ng_sidebar_agents_open_menu": "Открыть «Агенты»",
+  "ng_sidebar_agents_group_chats": "Групповые чаты",
+  "ng_sidebar_agents_sessions": "Сеансы агентов",
+  "ng_sidebar_agents_show_all": "Показать все ({count})",
+  "ng_sidebar_agents_show_less": "Показать меньше",
+  "ng_sidebar_agents_loading": "Загрузка агентов…",
+  "ng_sidebar_agents_empty": "Агентов пока нет",
+  "ng_sidebar_agents_load_failed": "Не удалось загрузить агентов"
 }

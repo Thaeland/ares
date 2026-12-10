@@ -7837,5 +7837,17 @@
   "ng_desktop_local_sideload_subtitle": "注册此电脑上已有的 .gguf 文件，尽可能不进行复制。",
   "ng_desktop_local_sideload_button": "导入 GGUF",
   "ng_desktop_local_sideload_success": "已导入 {model}",
-  "ng_desktop_local_catalog_engine_hint": "{count, plural, other{安装最新版 Hermes 及其模型引擎后，将再显示 {count} 个模型。}}"
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, other{安装最新版 Hermes 及其模型引擎后，将再显示 {count} 个模型。}}",
+  "ng_sidebar_agents_setting_title": "在侧边栏显示智能体",
+  "ng_sidebar_agents_setting_subtitle": "在最近聊天上方列出智能体、群聊和智能体会话",
+  "ng_sidebar_agents_expand": "展开智能体分区",
+  "ng_sidebar_agents_collapse": "收起智能体分区",
+  "ng_sidebar_agents_open_menu": "打开智能体",
+  "ng_sidebar_agents_group_chats": "群聊",
+  "ng_sidebar_agents_sessions": "智能体会话",
+  "ng_sidebar_agents_show_all": "显示全部（{count}）",
+  "ng_sidebar_agents_show_less": "收起部分",
+  "ng_sidebar_agents_loading": "正在加载智能体…",
+  "ng_sidebar_agents_empty": "暂无智能体",
+  "ng_sidebar_agents_load_failed": "无法加载智能体"
 }

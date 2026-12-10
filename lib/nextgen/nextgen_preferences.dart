@@ -111,6 +111,10 @@ bool routeNotificationAnswerToNextGen({
 /// ChatService does.
 final ValueNotifier<bool> nextGenTurnActive = ValueNotifier(false);
 
+/// Whether the collapsible Agents section is shown in the NextGen sessions
+/// sidebar. Default ON; loaded at startup by [NextGenPreferences.load].
+final ValueNotifier<bool> nextGenSidebarAgentsEnabled = ValueNotifier(true);
+
 /// The accents NextGen offers (Kyllene's palette: one blue, five others).
 enum NgAccent { blue, violet, green, orange, pink, teal }
 
@@ -145,6 +149,8 @@ abstract final class NextGenPreferences {
   static const pureBlackKey = 'nextgen_pure_black';
   static const glowKey = 'nextgen_glow';
   static const wheelModelPickerKey = 'nextgen_wheel_model_picker';
+  static const sidebarAgentsKey = 'nextgen_sidebar_agents';
+  static const sidebarAgentsCollapsedKey = 'nextgen_sidebar_agents_collapsed';
   static const starredModelsKey = 'nextgen_starred_models';
   static const recentModelsKey = 'nextgen_recent_models';
   static const lastSessionKeyPrefix = 'nextgen_last_session.';
@@ -227,6 +233,7 @@ abstract final class NextGenPreferences {
     }
     look.pureBlack = prefs.getBool(pureBlackKey) ?? false;
     look.glow = prefs.getBool(glowKey) ?? true;
+    nextGenSidebarAgentsEnabled.value = showSidebarAgents(prefs);
   }
 
   static String? currentConnectionId(SharedPreferences prefs) =>
@@ -269,6 +276,41 @@ abstract final class NextGenPreferences {
     SharedPreferences prefs,
     bool value,
   ) => prefs.setBool(wheelModelPickerKey, value);
+
+  static bool showSidebarAgents(SharedPreferences prefs) {
+    try {
+      return prefs.getBool(sidebarAgentsKey) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> setShowSidebarAgents(
+    SharedPreferences prefs,
+    bool value,
+  ) async {
+    nextGenSidebarAgentsEnabled.value = value;
+    await prefs.setBool(sidebarAgentsKey, value);
+  }
+
+  static bool sidebarAgentsCollapsed(SharedPreferences prefs) {
+    try {
+      return prefs.getBool(sidebarAgentsCollapsedKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setSidebarAgentsCollapsed(
+    SharedPreferences prefs,
+    bool collapsed,
+  ) async {
+    try {
+      await prefs.setBool(sidebarAgentsCollapsedKey, collapsed);
+    } catch (_) {
+      // Collapse state still holds for this visit if storage fails.
+    }
+  }
 
   static List<String> starredModels(SharedPreferences prefs) =>
       prefs.getStringList(starredModelsKey) ?? const [];

@@ -8783,5 +8783,17 @@
   "ng_desktop_local_sideload_subtitle": "تسجيل ملف .gguf موجود بالفعل على هذا الكمبيوتر دون نسخه إن أمكن.",
   "ng_desktop_local_sideload_button": "استيراد GGUF",
   "ng_desktop_local_sideload_success": "تم استيراد {model}",
-  "ng_desktop_local_catalog_engine_hint": "{count, plural, zero{لن تظهر نماذج إضافية} one{سيظهر نموذج واحد إضافي} two{سيظهر نموذجان إضافيان} few{ستظهر {count} نماذج إضافية} many{سيظهر {count} نموذجًا إضافيًا} other{سيظهر {count} نموذج إضافي}} بعد تثبيت أحدث إصدار من Hermes ومحرك النماذج الخاص به."
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, zero{لن تظهر نماذج إضافية} one{سيظهر نموذج واحد إضافي} two{سيظهر نموذجان إضافيان} few{ستظهر {count} نماذج إضافية} many{سيظهر {count} نموذجًا إضافيًا} other{سيظهر {count} نموذج إضافي}} بعد تثبيت أحدث إصدار من Hermes ومحرك النماذج الخاص به.",
+  "ng_sidebar_agents_setting_title": "إظهار الوكلاء في الشريط الجانبي",
+  "ng_sidebar_agents_setting_subtitle": "عرض الوكلاء والمحادثات الجماعية وجلسات الوكلاء أعلى المحادثات الأخيرة",
+  "ng_sidebar_agents_expand": "توسيع قسم الوكلاء",
+  "ng_sidebar_agents_collapse": "طي قسم الوكلاء",
+  "ng_sidebar_agents_open_menu": "فتح الوكلاء",
+  "ng_sidebar_agents_group_chats": "المحادثات الجماعية",
+  "ng_sidebar_agents_sessions": "جلسات الوكلاء",
+  "ng_sidebar_agents_show_all": "إظهار الكل ({count})",
+  "ng_sidebar_agents_show_less": "إظهار أقل",
+  "ng_sidebar_agents_loading": "جارٍ تحميل الوكلاء…",
+  "ng_sidebar_agents_empty": "لا يوجد وكلاء بعد",
+  "ng_sidebar_agents_load_failed": "تعذر تحميل الوكلاء"
 }

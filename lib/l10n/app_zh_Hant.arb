@@ -8795,5 +8795,17 @@
   "ng_desktop_local_sideload_subtitle": "註冊此電腦上既有的 .gguf 檔案，盡可能不進行複製。",
   "ng_desktop_local_sideload_button": "匯入 GGUF",
   "ng_desktop_local_sideload_success": "已匯入 {model}",
-  "ng_desktop_local_catalog_engine_hint": "{count, plural, other{安裝最新版 Hermes 及其模型引擎後，將再顯示 {count} 個模型。}}"
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, other{安裝最新版 Hermes 及其模型引擎後，將再顯示 {count} 個模型。}}",
+  "ng_sidebar_agents_setting_title": "在側邊欄顯示智慧代理",
+  "ng_sidebar_agents_setting_subtitle": "在最近聊天上方列出智慧代理、群組聊天和代理工作階段",
+  "ng_sidebar_agents_expand": "展開智慧代理區塊",
+  "ng_sidebar_agents_collapse": "收合智慧代理區塊",
+  "ng_sidebar_agents_open_menu": "開啟智慧代理",
+  "ng_sidebar_agents_group_chats": "群組聊天",
+  "ng_sidebar_agents_sessions": "代理工作階段",
+  "ng_sidebar_agents_show_all": "顯示全部（{count}）",
+  "ng_sidebar_agents_show_less": "顯示較少",
+  "ng_sidebar_agents_loading": "正在載入智慧代理…",
+  "ng_sidebar_agents_empty": "尚無智慧代理",
+  "ng_sidebar_agents_load_failed": "無法載入智慧代理"
 }

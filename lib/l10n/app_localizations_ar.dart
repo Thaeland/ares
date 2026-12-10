@@ -17372,4 +17372,44 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0 بعد تثبيت أحدث إصدار من Hermes ومحرك النماذج الخاص به.';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title =>
+      'إظهار الوكلاء في الشريط الجانبي';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'عرض الوكلاء والمحادثات الجماعية وجلسات الوكلاء أعلى المحادثات الأخيرة';
+
+  @override
+  String get ng_sidebar_agents_expand => 'توسيع قسم الوكلاء';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'طي قسم الوكلاء';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'فتح الوكلاء';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'المحادثات الجماعية';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'جلسات الوكلاء';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'إظهار الكل ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'إظهار أقل';
+
+  @override
+  String get ng_sidebar_agents_loading => 'جارٍ تحميل الوكلاء…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'لا يوجد وكلاء بعد';
+
+  @override
+  String get ng_sidebar_agents_load_failed => 'تعذر تحميل الوكلاء';
 }

@@ -16541,6 +16541,44 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title => '在侧边栏显示智能体';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle => '在最近聊天上方列出智能体、群聊和智能体会话';
+
+  @override
+  String get ng_sidebar_agents_expand => '展开智能体分区';
+
+  @override
+  String get ng_sidebar_agents_collapse => '收起智能体分区';
+
+  @override
+  String get ng_sidebar_agents_open_menu => '打开智能体';
+
+  @override
+  String get ng_sidebar_agents_group_chats => '群聊';
+
+  @override
+  String get ng_sidebar_agents_sessions => '智能体会话';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return '显示全部（$count）';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => '收起部分';
+
+  @override
+  String get ng_sidebar_agents_loading => '正在加载智能体…';
+
+  @override
+  String get ng_sidebar_agents_empty => '暂无智能体';
+
+  @override
+  String get ng_sidebar_agents_load_failed => '无法加载智能体';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33080,6 +33118,44 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title => '在侧边栏显示智能体';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle => '在最近聊天上方列出智能体、群聊和智能体会话';
+
+  @override
+  String get ng_sidebar_agents_expand => '展开智能体分区';
+
+  @override
+  String get ng_sidebar_agents_collapse => '收起智能体分区';
+
+  @override
+  String get ng_sidebar_agents_open_menu => '打开智能体';
+
+  @override
+  String get ng_sidebar_agents_group_chats => '群聊';
+
+  @override
+  String get ng_sidebar_agents_sessions => '智能体会话';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return '显示全部（$count）';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => '收起部分';
+
+  @override
+  String get ng_sidebar_agents_loading => '正在加载智能体…';
+
+  @override
+  String get ng_sidebar_agents_empty => '暂无智能体';
+
+  @override
+  String get ng_sidebar_agents_load_failed => '无法加载智能体';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -49628,4 +49704,42 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_sidebar_agents_setting_title => '在側邊欄顯示智慧代理';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle => '在最近聊天上方列出智慧代理、群組聊天和代理工作階段';
+
+  @override
+  String get ng_sidebar_agents_expand => '展開智慧代理區塊';
+
+  @override
+  String get ng_sidebar_agents_collapse => '收合智慧代理區塊';
+
+  @override
+  String get ng_sidebar_agents_open_menu => '開啟智慧代理';
+
+  @override
+  String get ng_sidebar_agents_group_chats => '群組聊天';
+
+  @override
+  String get ng_sidebar_agents_sessions => '代理工作階段';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return '顯示全部（$count）';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => '顯示較少';
+
+  @override
+  String get ng_sidebar_agents_loading => '正在載入智慧代理…';
+
+  @override
+  String get ng_sidebar_agents_empty => '尚無智慧代理';
+
+  @override
+  String get ng_sidebar_agents_load_failed => '無法載入智慧代理';
 }

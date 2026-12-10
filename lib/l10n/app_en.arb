@@ -13937,5 +13937,24 @@
         "type": "int"
       }
     }
-  }
+  },
+  "ng_sidebar_agents_setting_title": "Show agents in the sidebar",
+  "ng_sidebar_agents_setting_subtitle": "List agents, group chats and agent sessions above your recent chats",
+  "ng_sidebar_agents_expand": "Expand Agents section",
+  "ng_sidebar_agents_collapse": "Collapse Agents section",
+  "ng_sidebar_agents_open_menu": "Open Agents",
+  "ng_sidebar_agents_group_chats": "Group chats",
+  "ng_sidebar_agents_sessions": "Agent sessions",
+  "ng_sidebar_agents_show_all": "Show all ({count})",
+  "@ng_sidebar_agents_show_all": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_sidebar_agents_show_less": "Show fewer",
+  "ng_sidebar_agents_loading": "Loading agents…",
+  "ng_sidebar_agents_empty": "No agents yet",
+  "ng_sidebar_agents_load_failed": "Could not load agents"
 }
