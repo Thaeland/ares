@@ -16341,6 +16341,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tippe @ in einem beliebigen Chat, um einen Agenten zu markieren. Agenten stehen jetzt ganz oben, mit Avatar und aktuellem Status, und die Liste zeigt bei geöffneter Tastatur mehr Zeilen.';
 
   @override
+  String get whats_new_524_questions =>
+      'Fragen eines Agenten verschwinden nicht mehr, wenn du zu Ares zurückkehrst, und lange Antwortoptionen werden jetzt umbrochen, sodass jedes Wort lesbar ist.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 

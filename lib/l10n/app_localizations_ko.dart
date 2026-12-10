@@ -15687,6 +15687,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '아무 채팅에서나 @를 입력해 에이전트를 태그하세요. 이제 에이전트가 아바타와 실시간 상태와 함께 맨 위에 표시되고, 키보드가 열려 있어도 목록에 더 많은 행이 보입니다.';
 
   @override
+  String get whats_new_524_questions =>
+      'Ares로 돌아와도 에이전트의 질문이 더 이상 사라지지 않으며, 긴 답변 선택지는 줄바꿈되어 모든 단어를 읽을 수 있습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 

@@ -16406,6 +16406,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tapez @ dans n\'importe quelle conversation pour mentionner un agent. Les agents apparaissent désormais en premier, avec leur avatar et leur statut en direct, et la liste affiche plus de lignes quand le clavier est ouvert.';
 
   @override
+  String get whats_new_524_questions =>
+      'Les questions d\'un agent ne disparaissent plus quand vous revenez dans Ares, et les longues options de réponse passent désormais à la ligne pour que chaque mot soit lisible.';
+
+  @override
   String get whats_new_512_slider =>
       'Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.';
 

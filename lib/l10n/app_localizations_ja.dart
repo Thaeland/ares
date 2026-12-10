@@ -15679,6 +15679,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'どのチャットでも @ を入力するとエージェントをタグ付けできます。エージェントがアバターと現在の状態付きで先頭に表示され、キーボード表示中もより多くの行が表示されます。';
 
   @override
+  String get whats_new_524_questions =>
+      'Ares に戻ってもエージェントからの質問が消えなくなりました。長い回答の選択肢も折り返して表示され、すべて読めます。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 

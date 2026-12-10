@@ -15368,6 +15368,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '在任意聊天中输入 @ 即可标记智能体。智能体现在排在最前，显示头像和实时状态；键盘打开时列表也能显示更多行。';
 
   @override
+  String get whats_new_524_questions =>
+      '返回 Ares 时，智能体的提问不再消失；较长的回答选项现在会自动换行，每个字都能看清。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31901,6 +31905,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_523_mentions =>
       '在任意聊天中输入 @ 即可标记智能体。智能体现在排在最前，显示头像和实时状态；键盘打开时列表也能显示更多行。';
+
+  @override
+  String get whats_new_524_questions =>
+      '返回 Ares 时，智能体的提问不再消失；较长的回答选项现在会自动换行，每个字都能看清。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -48445,6 +48453,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_523_mentions =>
       '在任何聊天中輸入 @ 即可標記智慧體。智慧體現在排在最前面，並顯示頭像和即時狀態；鍵盤開啟時清單也能顯示更多列。';
+
+  @override
+  String get whats_new_524_questions =>
+      '返回 Ares 時，智慧體的提問不再消失；較長的回答選項現在會自動換行，每個字都看得清楚。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';
