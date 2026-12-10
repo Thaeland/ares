@@ -16360,6 +16360,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Escribe @ en cualquier chat para etiquetar a un agente. Los agentes aparecen ahora primero, con su avatar y su estado en directo, y la lista muestra más filas con el teclado abierto.';
 
   @override
+  String get whats_new_524_questions =>
+      'Las preguntas de un agente ya no desaparecen al volver a Ares, y las opciones de respuesta largas ahora se ajustan para que puedas leer cada palabra.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 

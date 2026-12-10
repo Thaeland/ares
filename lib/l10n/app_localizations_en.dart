@@ -16125,6 +16125,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Type @ in any chat to tag an agent. Agents now come first, with their avatar and live status, and the list shows more rows while the keyboard is open.';
 
   @override
+  String get whats_new_524_questions =>
+      'Questions from an agent no longer disappear when you come back to Ares, and long answer options now wrap so you can read every word.';
+
+  @override
   String get whats_new_512_slider =>
       'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.';
 

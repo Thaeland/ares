@@ -26350,6 +26350,12 @@ abstract class AppLocalizations {
   /// **'Type @ in any chat to tag an agent. Agents now come first, with their avatar and live status, and the list shows more rows while the keyboard is open.'**
   String get whats_new_523_mentions;
 
+  /// No description provided for @whats_new_524_questions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions from an agent no longer disappear when you come back to Ares, and long answer options now wrap so you can read every word.'**
+  String get whats_new_524_questions;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:

@@ -7456,6 +7456,7 @@
   "whats_new_522_fallbacks": "Donnez à chaque agent ses propres modèles de secours dans Nouvel agent et Modifier le profil. Ils sont essayés dans l'ordre quand le modèle de l'agent est indisponible.",
   "whats_new_522_fixes": "L'onglet Salons charge de nouveau les salons, et le libellé Cloner depuis le profil n'est plus masqué dans Nouvel agent.",
   "whats_new_523_mentions": "Tapez @ dans n'importe quelle conversation pour mentionner un agent. Les agents apparaissent désormais en premier, avec leur avatar et leur statut en direct, et la liste affiche plus de lignes quand le clavier est ouvert.",
+  "whats_new_524_questions": "Les questions d'un agent ne disparaissent plus quand vous revenez dans Ares, et les longues options de réponse passent désormais à la ligne pour que chaque mot soit lisible.",
   "whats_new_512_slider": "Faire glisser le curseur d’effort de réflexion jusqu’à une extrémité ne remplace plus le sélecteur de modèles par un cadre gris.",
   "whats_new_511_links": "Les liens vers des fichiers dans les réponses s'ouvrent désormais dans Ares au lieu de demander une autre application. Les liens e-mail et téléphone s'ouvrent aussi.",
   "whats_new_510_nextgen": "Ares utilise désormais partout l’interface NextGen. Le mode classique a été supprimé.",

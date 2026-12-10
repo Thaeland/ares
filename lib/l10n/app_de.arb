@@ -7456,6 +7456,7 @@
   "whats_new_522_fallbacks": "Gib jedem Agenten unter Neuer Agent und Profil bearbeiten eigene Ausweichmodelle. Sie werden der Reihe nach versucht, wenn das Modell des Agenten nicht verfügbar ist.",
   "whats_new_522_fixes": "Der Tab Räume lädt wieder Räume, und die Beschriftung Von Profil klonen ist unter Neuer Agent nicht mehr verdeckt.",
   "whats_new_523_mentions": "Tippe @ in einem beliebigen Chat, um einen Agenten zu markieren. Agenten stehen jetzt ganz oben, mit Avatar und aktuellem Status, und die Liste zeigt bei geöffneter Tastatur mehr Zeilen.",
+  "whats_new_524_questions": "Fragen eines Agenten verschwinden nicht mehr, wenn du zu Ares zurückkehrst, und lange Antwortoptionen werden jetzt umbrochen, sodass jedes Wort lesbar ist.",
   "whats_new_512_slider": "Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.",
   "whats_new_511_links": "Dateilinks in Antworten öffnen sich jetzt in Ares, statt nach einer anderen App zu fragen. E-Mail- und Telefonlinks funktionieren ebenfalls.",
   "whats_new_510_nextgen": "Ares verwendet jetzt überall die NextGen-Oberfläche. Der klassische Modus wurde entfernt.",

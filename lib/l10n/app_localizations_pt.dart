@@ -16359,6 +16359,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Escreva @ em qualquer conversa para identificar um agente. Os agentes aparecem agora primeiro, com o avatar e o estado em tempo real, e a lista mostra mais linhas com o teclado aberto.';
 
   @override
+  String get whats_new_524_questions =>
+      'As perguntas de um agente já não desaparecem quando volta ao Ares, e as opções de resposta longas passam agora para a linha seguinte para poder ler todas as palavras.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -33954,6 +33958,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_523_mentions =>
       'Digite @ em qualquer conversa para marcar um agente. Os agentes agora aparecem primeiro, com avatar e status em tempo real, e a lista mostra mais linhas com o teclado aberto.';
+
+  @override
+  String get whats_new_524_questions =>
+      'As perguntas de um agente não somem mais quando você volta ao Ares, e as opções de resposta longas agora quebram a linha para você ler todas as palavras.';
 
   @override
   String get whats_new_512_slider =>

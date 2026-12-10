@@ -77,6 +77,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen500, platform: TargetPlatform.android)),
       [
+        '5.2.4',
         '5.2.3',
         '5.2.2',
         '5.2.1',
@@ -99,6 +100,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen501, platform: TargetPlatform.android)),
       [
+        '5.2.4',
         '5.2.3',
         '5.2.2',
         '5.2.1',
@@ -120,6 +122,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen502, platform: TargetPlatform.android)),
       [
+        '5.2.4',
         '5.2.3',
         '5.2.2',
         '5.2.1',
@@ -140,6 +143,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen503, platform: TargetPlatform.android)),
       [
+        '5.2.4',
         '5.2.3',
         '5.2.2',
         '5.2.1',
@@ -159,6 +163,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen504, platform: TargetPlatform.android)),
       [
+        '5.2.4',
         '5.2.3',
         '5.2.2',
         '5.2.1',
@@ -196,6 +201,7 @@ void main() {
           _versions(pending),
           platform == TargetPlatform.android
               ? [
+                  '5.2.4',
                   '5.2.3',
                   '5.2.2',
                   '5.2.1',
@@ -205,7 +211,16 @@ void main() {
                   '5.1.0',
                   '5.0.6',
                 ]
-              : ['5.2.3', '5.2.2', '5.2.1', '5.2.0', '5.1.2', '5.1.1', '5.1.0'],
+              : [
+                  '5.2.4',
+                  '5.2.3',
+                  '5.2.2',
+                  '5.2.1',
+                  '5.2.0',
+                  '5.1.2',
+                  '5.1.1',
+                  '5.1.0',
+                ],
         );
         final note510 = pending.singleWhere((n) => n.version == '5.1.0');
         final texts = [for (final item in note510.items) item.text(en)];
@@ -327,14 +342,30 @@ void main() {
     expect(find.byKey(const ValueKey('whats-new-dialog')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  test('5.2.4 question fixes reach every platform', () async {
+    final prefs = await _prefs({..._upgraded, whatsNewSeenVersionKey: '5.2.3'});
+    final en = lookupAppLocalizations(const Locale('en'));
+    for (final platform in TargetPlatform.values) {
+      final pending = pendingReleaseNotes(prefs, platform: platform);
+      expect(_versions(pending), ['5.2.4'], reason: '$platform');
+      expect(
+        [for (final item in pending.single.items) item.text(en)],
+        [en.whats_new_524_questions],
+      );
+    }
+  });
   test('5.2.3 @ mention notes reach every platform', () async {
     final prefs = await _prefs({..._upgraded, whatsNewSeenVersionKey: '5.2.2'});
     final en = lookupAppLocalizations(const Locale('en'));
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
-      expect(_versions(pending), ['5.2.3'], reason: '$platform');
+      expect(_versions(pending), ['5.2.4', '5.2.3'], reason: '$platform');
       expect(
-        [for (final item in pending.single.items) item.text(en)],
+        [
+          for (final item
+              in pending.singleWhere((n) => n.version == '5.2.3').items)
+            item.text(en),
+        ],
         [en.whats_new_523_mentions],
       );
     }
@@ -344,7 +375,11 @@ void main() {
     final en = lookupAppLocalizations(const Locale('en'));
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
-      expect(_versions(pending), ['5.2.3', '5.2.2'], reason: '$platform');
+      expect(_versions(pending), [
+        '5.2.4',
+        '5.2.3',
+        '5.2.2',
+      ], reason: '$platform');
       expect(
         [
           for (final item
@@ -361,6 +396,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
+        '5.2.4',
         '5.2.3',
         '5.2.2',
         '5.2.1',

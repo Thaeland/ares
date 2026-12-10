@@ -393,6 +393,16 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.2.4
+
+- **Questions stay on screen.** A question or approval from an agent now shows
+  when it arrives while Ares is in the background, and no longer disappears
+  when you come back to the app.
+- **Readable options.** Long answer options wrap onto several lines, and Skip
+  and Answer stay in view.
+
+See [5.2.4 release notes](docs/releases/5.2.4.md).
+
 ## What's new in v5.2.3
 
 - **Tag an agent with @.** Typing `@` in any chat lists your agents first, with
@@ -412,22 +422,6 @@ See [5.2.3 release notes](docs/releases/5.2.3.md).
   is no longer hidden in New agent.
 
 See [5.2.2 release notes](docs/releases/5.2.2.md).
-
-## What's new in v5.2.1
-
-- **Agents show what they are doing.** Avatars glow green and move while an
-  agent works, yellow while it waits for you and red after a failed turn; an
-  agent's chat shows its avatar, name and status at the top.
-- **Agent Bubbles** on Android, macOS, Windows and Linux: pinned agents float
-  as chat bubbles while Ares is minimised, with a quick-chat window.
-- **Local models.** Cancel downloads, Gemma 4 E2B uses tools, the speed
-  counter works, and Local Hermes updates in place with a restart of a few
-  seconds.
-- **Chat.** Hermes GenUI boards and collapsible sections in replies, a
-  setting for unread-reply highlights, and Return inserts a new line on phones
-  again.
-
-See [5.2.1 release notes](docs/releases/5.2.1.md).
 
 ## Features
 
