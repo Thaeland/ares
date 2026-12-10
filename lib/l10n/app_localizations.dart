@@ -26344,6 +26344,12 @@ abstract class AppLocalizations {
   /// **'The Rooms tab loads rooms again, and the Clone from profile label is no longer hidden in New agent.'**
   String get whats_new_522_fixes;
 
+  /// No description provided for @whats_new_523_mentions.
+  ///
+  /// In en, this message translates to:
+  /// **'Type @ in any chat to tag an agent. Agents now come first, with their avatar and live status, and the list shows more rows while the keyboard is open.'**
+  String get whats_new_523_mentions;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:

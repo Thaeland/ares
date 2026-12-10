@@ -16337,6 +16337,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Tab Räume lädt wieder Räume, und die Beschriftung Von Profil klonen ist unter Neuer Agent nicht mehr verdeckt.';
 
   @override
+  String get whats_new_523_mentions =>
+      'Tippe @ in einem beliebigen Chat, um einen Agenten zu markieren. Agenten stehen jetzt ganz oben, mit Avatar und aktuellem Status, und die Liste zeigt bei geöffneter Tastatur mehr Zeilen.';
+
+  @override
   String get whats_new_512_slider =>
       'Wenn du den Regler für den Denkaufwand an eines der Enden ziehst, wird die Modellauswahl nicht mehr durch ein graues Feld ersetzt.';
 

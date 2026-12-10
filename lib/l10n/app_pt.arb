@@ -7455,6 +7455,7 @@
   "whats_new_521_skate": "O Skate fica mais rápido à medida que avança, com intervalos mais variados, e todos os saltos continuam possíveis.",
   "whats_new_522_fallbacks": "Dê a cada agente os seus próprios modelos alternativos em Novo agente e Editar perfil. São experimentados por ordem quando o modelo do agente não está disponível.",
   "whats_new_522_fixes": "O separador Salas volta a carregar as salas e a etiqueta Clonar a partir do perfil já não fica tapada em Novo agente.",
+  "whats_new_523_mentions": "Escreva @ em qualquer conversa para identificar um agente. Os agentes aparecem agora primeiro, com o avatar e o estado em tempo real, e a lista mostra mais linhas com o teclado aberto.",
   "whats_new_512_slider": "Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.",
   "whats_new_511_links": "As ligações para ficheiros nas respostas abrem agora dentro do Ares, em vez de pedirem outra aplicação. As ligações de e-mail e de telefone também abrem.",
   "whats_new_510_nextgen": "O Ares passa a usar a interface NextGen em todo o lado. O modo clássico foi removido.",

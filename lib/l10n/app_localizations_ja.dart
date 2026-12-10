@@ -15675,6 +15675,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'ルームタブが再びルームを読み込むようになり、新しいエージェントの「プロフィールから複製」ラベルが隠れなくなりました。';
 
   @override
+  String get whats_new_523_mentions =>
+      'どのチャットでも @ を入力するとエージェントをタグ付けできます。エージェントがアバターと現在の状態付きで先頭に表示され、キーボード表示中もより多くの行が表示されます。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 
