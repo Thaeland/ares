@@ -8,12 +8,11 @@ import 'package:flutter/services.dart';
 
 import '../../core/bots/agent_activity.dart';
 import '../../core/bots/bot_face_builder.dart';
-import '../../core/bots/pantheon.dart';
+import '../../core/bots/room_medallion.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/models/hermes_project.dart';
 import '../../core/models/session.dart';
 import '../../core/models/session_search_hit.dart';
-import '../../core/screens/bots_roster_widgets.dart' show AgentFacePair;
 import '../../core/services/remote_workspace.dart'
     show BotRosterProfile, BotRosterSession, RoomSummary;
 import '../../core/services/session_search_projection.dart';
@@ -1618,33 +1617,6 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
 
   Widget _roomRow(NgColors c, NgSidebarAgentsModel agents, RoomSummary room) {
     const faceBox = 26.0;
-    final each = AgentFacePair.faceSize(faceBox);
-    final faces = <Widget>[];
-    for (final member in room.members) {
-      if (faces.length == 2) break;
-      BotRosterProfile? bot;
-      for (final b in agents.agents) {
-        if (b.name == member.profile) {
-          bot = b;
-          break;
-        }
-      }
-      faces.add(
-        ExcludeSemantics(
-          child: bot != null
-              ? buildBotFace(
-                  bot,
-                  each,
-                  picture: agents.avatarOf(bot),
-                  localPantheon: agents.localPantheon,
-                )
-              : PantheonMedallion(
-                  god: defaultPantheonGod(member.profile),
-                  size: each,
-                ),
-        ),
-      );
-    }
     final updated = room.updatedAt;
     final when = updated != null && updated > 0
         ? ngAgo(DateTime.fromMillisecondsSinceEpoch((updated * 1000).round()))
@@ -1666,18 +1638,16 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
               padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 8, 6),
               child: Row(
                 children: [
-                  if (faces.isNotEmpty)
-                    AgentFacePair(faces: faces, size: faceBox)
-                  else
-                    SizedBox(
-                      width: faceBox,
-                      height: faceBox,
-                      child: Icon(
-                        Icons.groups_outlined,
-                        size: 18,
-                        color: c.text3,
-                      ),
-                    ),
+                  RoomMedallion(
+                    key: ValueKey('ng-sidebar-room-medallion-${room.roomId}'),
+                    members: room.members,
+                    roster: agents.agents,
+                    avatarOf: agents.avatarOf,
+                    localPantheon: agents.localPantheon,
+                    customImage: agents.roomImageOf(room.roomId),
+                    size: faceBox,
+                    semanticLabel: room.name,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

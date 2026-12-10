@@ -1282,7 +1282,11 @@ class _NgMainPageState extends State<_NgMainContent>
         route: agents.workspaceRoute,
         connection: scope.connection,
         room: room,
-      ),
+        roster: agents.agents,
+        localPantheon: agents.localPantheon,
+      ).then((_) {
+        if (mounted) unawaited(agents.refresh());
+      }),
     );
   }
 

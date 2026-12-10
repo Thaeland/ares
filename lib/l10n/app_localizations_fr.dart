@@ -18125,4 +18125,145 @@ class AppLocalizationsFr extends AppLocalizations {
   String ng_sidebar_agent_sessions_hide(String name) {
     return 'Masquer les sessions de $name';
   }
+
+  @override
+  String get ng_room_settings => 'Paramètres du salon';
+
+  @override
+  String get ng_room_image_section => 'Image du salon';
+
+  @override
+  String get ng_room_image_choose => 'Choisir une image';
+
+  @override
+  String get ng_room_image_use_faces => 'Utiliser les visages des membres';
+
+  @override
+  String get ng_room_image_device_only =>
+      'Cette image est conservée sur cet appareil.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'Cette image est trop volumineuse. Choisissez-en une de moins de 15 Mo.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Impossible de lire cette image. Choisissez un fichier PNG, JPEG, WebP ou GIF.';
+
+  @override
+  String get ng_room_image_save_failed =>
+      'Impossible d\'enregistrer l\'image du salon.';
+
+  @override
+  String get ng_room_name_section => 'Nom du salon';
+
+  @override
+  String get ng_room_name_save => 'Enregistrer le nom';
+
+  @override
+  String get ng_room_name_saved => 'Salon renommé.';
+
+  @override
+  String get ng_room_context_section => 'Contexte du salon';
+
+  @override
+  String get ng_room_context_optional => 'Facultatif';
+
+  @override
+  String get ng_room_purpose_label => 'Objectif';
+
+  @override
+  String get ng_room_purpose_hint => 'À quoi sert ce salon';
+
+  @override
+  String get ng_room_notes_label => 'Notes partagées';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Informations de contexte à garder à l\'esprit pour chaque membre';
+
+  @override
+  String get ng_room_who_replies => 'Qui répond';
+
+  @override
+  String get ng_room_routing_everyone => 'Tout le monde';
+
+  @override
+  String get ng_room_routing_lead => 'Responsable';
+
+  @override
+  String get ng_room_routing_auto => 'Automatique';
+
+  @override
+  String get ng_room_lead_label => 'Membre responsable';
+
+  @override
+  String get ng_room_lead_required => 'Choisissez un membre responsable.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Les membres verront ces modifications dès le prochain message.';
+
+  @override
+  String get ng_room_context_save => 'Enregistrer le contexte';
+
+  @override
+  String get ng_room_context_saved => 'Contexte du salon enregistré.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Salon créé, mais son contexte n\'a pas pu être enregistré : $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Membres';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Les membres ne peuvent être modifiés que lorsque le salon est inactif.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Les agents d\'autres passerelles restent dans ce salon.';
+
+  @override
+  String get ng_room_members_save => 'Enregistrer les membres';
+
+  @override
+  String get ng_room_members_saved => 'Membres du salon mis à jour.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'Ce salon a changé. Les derniers paramètres ont été rechargés.';
+
+  @override
+  String get ng_room_disband_section => 'Zone dangereuse';
+
+  @override
+  String get ng_room_disband => 'Dissoudre le salon';
+
+  @override
+  String get ng_room_disband_hint =>
+      'La dissolution ferme définitivement ce salon et arrête son activité.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'Dissoudre $name ?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'Cette action est définitive et irréversible. Tout travail en cours dans ce salon sera arrêté.';
+
+  @override
+  String get ng_room_disbanded => 'Salon dissous.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Options pour $name';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'Ce serveur Hermes ne prend pas en charge la modification des paramètres du salon depuis Ares.';
 }

@@ -18051,4 +18051,145 @@ class AppLocalizationsDe extends AppLocalizations {
   String ng_sidebar_agent_sessions_hide(String name) {
     return 'Sitzungen von $name ausblenden';
   }
+
+  @override
+  String get ng_room_settings => 'Raumeinstellungen';
+
+  @override
+  String get ng_room_image_section => 'Raumbild';
+
+  @override
+  String get ng_room_image_choose => 'Bild auswählen';
+
+  @override
+  String get ng_room_image_use_faces => 'Mitglieder-Avatare verwenden';
+
+  @override
+  String get ng_room_image_device_only =>
+      'Dieses Bild wird auf diesem Gerät gespeichert.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'Dieses Bild ist zu groß. Wähle eines unter 15 MB.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Das Bild konnte nicht gelesen werden. Wähle ein PNG, JPEG, WebP oder GIF.';
+
+  @override
+  String get ng_room_image_save_failed =>
+      'Das Raumbild konnte nicht gespeichert werden.';
+
+  @override
+  String get ng_room_name_section => 'Raumname';
+
+  @override
+  String get ng_room_name_save => 'Namen speichern';
+
+  @override
+  String get ng_room_name_saved => 'Raum umbenannt.';
+
+  @override
+  String get ng_room_context_section => 'Raumkontext';
+
+  @override
+  String get ng_room_context_optional => 'Optional';
+
+  @override
+  String get ng_room_purpose_label => 'Zweck';
+
+  @override
+  String get ng_room_purpose_hint => 'Wofür dieser Raum gedacht ist';
+
+  @override
+  String get ng_room_notes_label => 'Gemeinsame Notizen';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Hintergrunddetails, die alle Mitglieder beachten sollen';
+
+  @override
+  String get ng_room_who_replies => 'Wer antwortet';
+
+  @override
+  String get ng_room_routing_everyone => 'Alle';
+
+  @override
+  String get ng_room_routing_lead => 'Leitung';
+
+  @override
+  String get ng_room_routing_auto => 'Automatisch';
+
+  @override
+  String get ng_room_lead_label => 'Leitendes Mitglied';
+
+  @override
+  String get ng_room_lead_required => 'Wähle ein leitendes Mitglied aus.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Mitglieder sehen diese Änderungen ab der nächsten Nachricht.';
+
+  @override
+  String get ng_room_context_save => 'Kontext speichern';
+
+  @override
+  String get ng_room_context_saved => 'Raumkontext gespeichert.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Raum erstellt, aber der Kontext konnte nicht gespeichert werden: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Mitglieder';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Mitglieder können nur geändert werden, solange der Raum im Leerlauf ist.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Agenten anderer Gateways bleiben in diesem Raum.';
+
+  @override
+  String get ng_room_members_save => 'Mitglieder speichern';
+
+  @override
+  String get ng_room_members_saved => 'Raummitglieder aktualisiert.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'Dieser Raum wurde geändert. Die neuesten Einstellungen wurden neu geladen.';
+
+  @override
+  String get ng_room_disband_section => 'Gefahrenbereich';
+
+  @override
+  String get ng_room_disband => 'Raum auflösen';
+
+  @override
+  String get ng_room_disband_hint =>
+      'Das Auflösen schließt diesen Raum dauerhaft und stoppt laufende Arbeit.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return '$name auflösen?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'Dies ist dauerhaft und kann nicht rückgängig gemacht werden. Alle laufenden Aufgaben in diesem Raum werden gestoppt.';
+
+  @override
+  String get ng_room_disbanded => 'Raum aufgelöst.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Optionen für $name';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'Dieser Hermes-Server unterstützt das Ändern von Raumeinstellungen aus Ares nicht.';
 }

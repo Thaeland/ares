@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/bots/bot_face_builder.dart';
 import '../../core/bots/pantheon.dart';
+import '../../core/bots/room_image_store.dart';
 import '../../core/services/bot_sections.dart';
 import '../../core/services/remote_workspace.dart';
 import '../nextgen_l10n.dart';
@@ -36,6 +37,8 @@ class NgSidebarAgentsModel extends ChangeNotifier {
       _ownerOverride = owner {
     _sectionExpanded = !NextGenPreferences.sidebarAgentsCollapsed(scope.prefs);
     _localPantheon = readLocalPantheonLooks(scope.prefs, scope.connection.id);
+    _roomImages = RoomImageStore.readAll(scope.prefs, scope.connection.id);
+    RoomImageStore.revision.addListener(_onRoomImagesChanged);
     nextGenSidebarAgentsEnabled.addListener(_onSettingChanged);
     _listenGateway();
   }
@@ -71,6 +74,7 @@ class NgSidebarAgentsModel extends ChangeNotifier {
     _agentSessions = const [];
     _avatars = const {};
     _localPantheon = readLocalPantheonLooks(value.prefs, value.connection.id);
+    _roomImages = RoomImageStore.readAll(value.prefs, value.connection.id);
     _hasLoaded = false;
     _loading = false;
     _unsupported = false;
@@ -104,6 +108,7 @@ class NgSidebarAgentsModel extends ChangeNotifier {
   List<NgSidebarAgentSession> _agentSessions = const [];
   Map<String, String> _avatars = const {};
   Map<String, PantheonLook> _localPantheon = const {};
+  Map<String, Uint8List> _roomImages = const {};
 
   bool _hasLoaded = false;
   bool _loading = false;
@@ -125,6 +130,15 @@ class NgSidebarAgentsModel extends ChangeNotifier {
   /// Decoded custom avatar bytes for [bot], or null when not loaded / absent.
   Uint8List? avatarOf(BotRosterProfile bot) =>
       bot.hasAvatar ? DisplayThumbnail.decode(_avatars[bot.name]) : null;
+
+  /// On-device custom image bytes for group room [roomId], or null when unset.
+  Uint8List? roomImageOf(String roomId) => _roomImages[roomId];
+
+  void _onRoomImagesChanged() {
+    if (_disposed) return;
+    _roomImages = RoomImageStore.readAll(_scope.prefs, _scope.connection.id);
+    notifyListeners();
+  }
 
   bool get _settingEnabled => nextGenSidebarAgentsEnabled.value;
 
@@ -389,6 +403,7 @@ class NgSidebarAgentsModel extends ChangeNotifier {
     _disposed = true;
     _generation++;
     _refreshing = null;
+    RoomImageStore.revision.removeListener(_onRoomImagesChanged);
     nextGenSidebarAgentsEnabled.removeListener(_onSettingChanged);
     _scope.gateway.removeListener(_onGatewayChanged);
     _pane?.close();

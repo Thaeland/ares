@@ -18035,4 +18035,145 @@ class AppLocalizationsRu extends AppLocalizations {
   String ng_sidebar_agent_sessions_hide(String name) {
     return 'Скрыть сессии агента $name';
   }
+
+  @override
+  String get ng_room_settings => 'Настройки комнаты';
+
+  @override
+  String get ng_room_image_section => 'Изображение комнаты';
+
+  @override
+  String get ng_room_image_choose => 'Выбрать изображение';
+
+  @override
+  String get ng_room_image_use_faces => 'Использовать аватары участников';
+
+  @override
+  String get ng_room_image_device_only =>
+      'Это изображение хранится только на этом устройстве.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'Изображение слишком большое. Выберите файл меньше 15 МБ.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Не удалось прочитать изображение. Выберите PNG, JPEG, WebP или GIF.';
+
+  @override
+  String get ng_room_image_save_failed =>
+      'Не удалось сохранить изображение комнаты.';
+
+  @override
+  String get ng_room_name_section => 'Название комнаты';
+
+  @override
+  String get ng_room_name_save => 'Сохранить название';
+
+  @override
+  String get ng_room_name_saved => 'Комната переименована.';
+
+  @override
+  String get ng_room_context_section => 'Контекст комнаты';
+
+  @override
+  String get ng_room_context_optional => 'Необязательно';
+
+  @override
+  String get ng_room_purpose_label => 'Назначение';
+
+  @override
+  String get ng_room_purpose_hint => 'Для чего нужна эта комната';
+
+  @override
+  String get ng_room_notes_label => 'Общие заметки';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Контекст, который должен учитывать каждый участник';
+
+  @override
+  String get ng_room_who_replies => 'Кто отвечает';
+
+  @override
+  String get ng_room_routing_everyone => 'Все';
+
+  @override
+  String get ng_room_routing_lead => 'Ведущий';
+
+  @override
+  String get ng_room_routing_auto => 'Авто';
+
+  @override
+  String get ng_room_lead_label => 'Ведущий участник';
+
+  @override
+  String get ng_room_lead_required => 'Выберите ведущего участника.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Участники увидят эти изменения со следующего сообщения.';
+
+  @override
+  String get ng_room_context_save => 'Сохранить контекст';
+
+  @override
+  String get ng_room_context_saved => 'Контекст комнаты сохранён.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Комната создана, но не удалось сохранить её контекст: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Участники';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Менять участников можно только пока комната не занята.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Агенты с других шлюзов остаются в этой комнате.';
+
+  @override
+  String get ng_room_members_save => 'Сохранить участников';
+
+  @override
+  String get ng_room_members_saved => 'Состав комнаты обновлён.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'Эта комната изменилась. Загружены актуальные настройки.';
+
+  @override
+  String get ng_room_disband_section => 'Опасная зона';
+
+  @override
+  String get ng_room_disband => 'Распустить комнату';
+
+  @override
+  String get ng_room_disband_hint =>
+      'Роспуск навсегда закрывает эту комнату и останавливает её работу.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'Распустить «$name»?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'Это действие необратимо. Вся текущая работа в этой комнате будет остановлена.';
+
+  @override
+  String get ng_room_disbanded => 'Комната распущена.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Параметры для «$name»';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'Этот сервер Hermes не поддерживает изменение настроек комнаты из Ares.';
 }
