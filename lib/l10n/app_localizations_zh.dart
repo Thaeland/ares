@@ -15364,6 +15364,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whats_new_522_fixes => '“房间”标签页可以再次加载房间，“新建智能体”中的“从资料克隆”标签也不再被遮挡。';
 
   @override
+  String get whats_new_523_mentions =>
+      '在任意聊天中输入 @ 即可标记智能体。智能体现在排在最前，显示头像和实时状态；键盘打开时列表也能显示更多行。';
+
+  @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
 
   @override
@@ -31893,6 +31897,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get whats_new_522_fixes => '“房间”标签页可以再次加载房间，“新建智能体”中的“从资料克隆”标签也不再被遮挡。';
+
+  @override
+  String get whats_new_523_mentions =>
+      '在任意聊天中输入 @ 即可标记智能体。智能体现在排在最前，显示头像和实时状态；键盘打开时列表也能显示更多行。';
 
   @override
   String get whats_new_512_slider => '将思考强度滑块拖到任一端时，模型选择器不再被灰色方框取代。';
@@ -48433,6 +48441,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_522_fixes =>
       '「房間」分頁可以再次載入房間，「新增智慧體」中的「從個人資料複製」標籤也不再被遮住。';
+
+  @override
+  String get whats_new_523_mentions =>
+      '在任何聊天中輸入 @ 即可標記智慧體。智慧體現在排在最前面，並顯示頭像和即時狀態；鍵盤開啟時清單也能顯示更多列。';
 
   @override
   String get whats_new_512_slider => '將思考強度滑桿拖到任一端時，模型選擇器不再被灰色方框取代。';

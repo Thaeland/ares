@@ -393,6 +393,16 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.2.3
+
+- **Tag an agent with @.** Typing `@` in any chat lists your agents first, with
+  their avatar and live status (working, waiting for you or idle). Tap one to
+  hand it the message.
+- **A taller list.** With the keyboard open, the `@` list shows about five rows
+  instead of two.
+
+See [5.2.3 release notes](docs/releases/5.2.3.md).
+
 ## What's new in v5.2.2
 
 - **Fallback models per agent.** New agent and Edit profile list each agent's
@@ -418,26 +428,6 @@ See [5.2.2 release notes](docs/releases/5.2.2.md).
   again.
 
 See [5.2.1 release notes](docs/releases/5.2.1.md).
-
-## What's new in v5.2.0
-
-- **Agents.** A new Agents entry in the sidebar lists rooms and agents; a tap
-  opens an agent's chat. Each agent wears the medallion of a Greek god, picked
-  when you create it or from Change avatar. Archived chats moved to More.
-- **Skate.** A one-button skateboard game under More.
-- **Model picker wheel.** Raised keys that slide into a slot at each end of
-  the fan, five models at a time, and a search across every provider's models.
-- **Live widgets.** Widgets in replies run inside the chat on Android, iOS,
-  macOS and Windows, with working scripts, styles and send buttons. On Linux
-  the card opens the widget in your browser.
-- **Context meter.** A thicker starfield bar with its label and percentage
-  inside.
-- **Local Hermes on Windows and Linux.** Ares can install and run Hermes on
-  this computer, with local models, a percentage on every install bar and a
-  small skateboard game for the wait. macOS can connect to a Hermes already
-  running on the Mac.
-
-See [5.2.0 release notes](docs/releases/5.2.0.md).
 
 ## Features
 

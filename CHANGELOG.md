@@ -21,6 +21,22 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.2.3] - 2026-12-10
+
+Release `5.2.3+6029` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.3.md](docs/releases/5.2.3.md).
+
+### Added
+- **Agents first in the @ list.** Typing `@` in any chat lists your agents
+  above the `@file:`, `@diff` and `@git` hints, each with its avatar, handle,
+  description and live status (Idle, Working, Waiting for you, Last turn
+  failed). Tapping one inserts `@handle` so the gateway hands the message to
+  that agent (#491).
+
+### Changed
+- The `@` and argument completion list shows about five rows with the keyboard
+  open, instead of two (#491).
+
 ## [5.2.2] - 2026-12-10
 
 Release `5.2.2+6027` for Android, iOS, macOS, Windows and Linux. Details:
