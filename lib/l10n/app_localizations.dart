@@ -28641,6 +28641,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load agents'**
   String get ng_sidebar_agents_load_failed;
+
+  /// No description provided for @ng_agent_browser_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent browser'**
+  String get ng_agent_browser_title;
+
+  /// No description provided for @ng_agent_browser_settings_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Hermes open and drive web pages inside Ares while you watch'**
+  String get ng_agent_browser_settings_subtitle;
+
+  /// No description provided for @ng_agent_browser_search_terms.
+  ///
+  /// In en, this message translates to:
+  /// **'agent browser webview preview click type automate'**
+  String get ng_agent_browser_search_terms;
+
+  /// No description provided for @ng_agent_browser_settings_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes can open web pages inside Ares, read them and click or type in them while you watch. Pages run in Ares’s own browser storage on this device. Hermes never sees passwords or card fields, and you can take over at any time.'**
+  String get ng_agent_browser_settings_desc;
+
+  /// No description provided for @ng_agent_browser_not_available_linux.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on Linux'**
+  String get ng_agent_browser_not_available_linux;
+
+  /// No description provided for @ng_agent_browser_clear_data.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear browsing data'**
+  String get ng_agent_browser_clear_data;
+
+  /// No description provided for @ng_agent_browser_clear_data_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove cookies and site storage kept by the Agent browser on this device'**
+  String get ng_agent_browser_clear_data_subtitle;
+
+  /// No description provided for @ng_agent_browser_clear_data_confirm_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Agent browser data?'**
+  String get ng_agent_browser_clear_data_confirm_title;
+
+  /// No description provided for @ng_agent_browser_clear_data_confirm_body.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs you out of websites open in the Agent browser and removes their cookies and local storage on this device.'**
+  String get ng_agent_browser_clear_data_confirm_body;
+
+  /// No description provided for @ng_agent_browser_clear_data_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent browser data cleared'**
+  String get ng_agent_browser_clear_data_done;
+
+  /// No description provided for @ng_agent_browser_hermes_driving.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes is driving'**
+  String get ng_agent_browser_hermes_driving;
+
+  /// No description provided for @ng_agent_browser_user_control.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re in control'**
+  String get ng_agent_browser_user_control;
+
+  /// No description provided for @ng_agent_browser_take_over.
+  ///
+  /// In en, this message translates to:
+  /// **'Take over'**
+  String get ng_agent_browser_take_over;
+
+  /// No description provided for @ng_agent_browser_hand_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand back'**
+  String get ng_agent_browser_hand_back;
+
+  /// No description provided for @ng_agent_browser_take_over_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take over to interact'**
+  String get ng_agent_browser_take_over_hint;
+
+  /// No description provided for @ng_agent_browser_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ng_agent_browser_back;
+
+  /// No description provided for @ng_agent_browser_forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get ng_agent_browser_forward;
+
+  /// No description provided for @ng_agent_browser_reload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get ng_agent_browser_reload;
+
+  /// No description provided for @ng_agent_browser_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop loading'**
+  String get ng_agent_browser_stop;
+
+  /// No description provided for @ng_agent_browser_open_external.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in system browser'**
+  String get ng_agent_browser_open_external;
+
+  /// No description provided for @ng_agent_browser_close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Agent browser'**
+  String get ng_agent_browser_close;
+
+  /// No description provided for @ng_agent_browser_collapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimise Agent browser'**
+  String get ng_agent_browser_collapse;
+
+  /// No description provided for @ng_agent_browser_expand.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Agent browser'**
+  String get ng_agent_browser_expand;
+
+  /// No description provided for @ng_agent_browser_url_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a web address'**
+  String get ng_agent_browser_url_hint;
+
+  /// No description provided for @ng_agent_browser_edit_url.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit address'**
+  String get ng_agent_browser_edit_url;
+
+  /// No description provided for @ng_agent_browser_activity_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent activity'**
+  String get ng_agent_browser_activity_title;
+
+  /// No description provided for @ng_agent_browser_activity_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No agent actions yet on this page.'**
+  String get ng_agent_browser_activity_empty;
+
+  /// No description provided for @ng_agent_browser_consent_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes wants to open a page in Ares'**
+  String get ng_agent_browser_consent_title;
+
+  /// No description provided for @ng_agent_browser_consent_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the Agent browser so Hermes can open and drive web pages beside the chat. Passwords and card fields stay hidden, and you can take over any time.'**
+  String get ng_agent_browser_consent_body;
+
+  /// No description provided for @ng_agent_browser_consent_turn_on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Agent browser'**
+  String get ng_agent_browser_consent_turn_on;
+
+  /// No description provided for @ng_agent_browser_consent_not_now.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get ng_agent_browser_consent_not_now;
+
+  /// No description provided for @ng_agent_browser_linux_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent browser is not available on Linux.'**
+  String get ng_agent_browser_linux_notice;
+
+  /// No description provided for @ng_agent_browser_empty_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a web address above to sign in or browse, then hand back to Hermes when ready.'**
+  String get ng_agent_browser_empty_hint;
+
+  /// No description provided for @ng_agent_browser_open_menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Agent browser'**
+  String get ng_agent_browser_open_menu;
+
+  /// No description provided for @ng_agent_browser_enable_prompt_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Agent browser?'**
+  String get ng_agent_browser_enable_prompt_title;
+
+  /// No description provided for @ng_agent_browser_enable_and_open.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on & open'**
+  String get ng_agent_browser_enable_and_open;
+
+  /// No description provided for @ng_agent_browser_dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get ng_agent_browser_dismiss;
+
+  /// No description provided for @ng_agent_browser_act_clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Clicked ‘{target}’'**
+  String ng_agent_browser_act_clicked(String target);
+
+  /// No description provided for @ng_agent_browser_act_typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed into ‘{target}’'**
+  String ng_agent_browser_act_typed(String target);
+
+  /// No description provided for @ng_agent_browser_act_hovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Hovered ‘{target}’'**
+  String ng_agent_browser_act_hovered(String target);
+
+  /// No description provided for @ng_agent_browser_act_pressed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressed ‘{target}’'**
+  String ng_agent_browser_act_pressed(String target);
+
+  /// No description provided for @ng_agent_browser_act_scrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrolled page'**
+  String get ng_agent_browser_act_scrolled;
+
+  /// No description provided for @ng_agent_browser_act_read.
+  ///
+  /// In en, this message translates to:
+  /// **'Read page'**
+  String get ng_agent_browser_act_read;
 }
 
 class _AppLocalizationsDelegate

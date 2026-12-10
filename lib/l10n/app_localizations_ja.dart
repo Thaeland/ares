@@ -17022,4 +17022,149 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_sidebar_agents_load_failed => 'エージェントを読み込めませんでした';
+
+  @override
+  String get ng_agent_browser_title => 'エージェントブラウザー';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      '見守りながら Hermes が Ares 内で Web ページを開いて操作できるようにします';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      'エージェント ブラウザー webview プレビュー クリック 入力 自動操作';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes は Ares 内で Web ページを開き、見守りながら閲覧・クリック・入力できます。ページはこの端末上の Ares 独自のブラウザー領域で動作します。パスワードやカード欄は Hermes に決して見えず、いつでも操作を引き継げます。';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Linux では利用できません';
+
+  @override
+  String get ng_agent_browser_clear_data => '閲覧データを消去';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      'この端末のエージェントブラウザーが保持する Cookie とサイトストレージを削除します';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      'エージェントブラウザーのデータを消去しますか？';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      'エージェントブラウザーで開いた Web サイトからサインアウトされ、この端末上の Cookie とローカルストレージが削除されます。';
+
+  @override
+  String get ng_agent_browser_clear_data_done => 'エージェントブラウザーのデータを消去しました';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes が操作中';
+
+  @override
+  String get ng_agent_browser_user_control => 'あなたが操作中';
+
+  @override
+  String get ng_agent_browser_take_over => '操作を引き継ぐ';
+
+  @override
+  String get ng_agent_browser_hand_back => '操作を戻す';
+
+  @override
+  String get ng_agent_browser_take_over_hint => '操作するには引き継いでください';
+
+  @override
+  String get ng_agent_browser_back => '戻る';
+
+  @override
+  String get ng_agent_browser_forward => '進む';
+
+  @override
+  String get ng_agent_browser_reload => '再読み込み';
+
+  @override
+  String get ng_agent_browser_stop => '読み込みを中止';
+
+  @override
+  String get ng_agent_browser_open_external => 'システムのブラウザーで開く';
+
+  @override
+  String get ng_agent_browser_close => 'エージェントブラウザーを閉じる';
+
+  @override
+  String get ng_agent_browser_collapse => 'エージェントブラウザーを最小化';
+
+  @override
+  String get ng_agent_browser_expand => 'エージェントブラウザーを開く';
+
+  @override
+  String get ng_agent_browser_url_hint => 'Web アドレスを入力';
+
+  @override
+  String get ng_agent_browser_edit_url => 'アドレスを編集';
+
+  @override
+  String get ng_agent_browser_activity_title => 'エージェントの操作履歴';
+
+  @override
+  String get ng_agent_browser_activity_empty => 'このページでのエージェント操作はまだありません。';
+
+  @override
+  String get ng_agent_browser_consent_title => 'Hermes が Ares 内でページを開こうとしています';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      'エージェントブラウザーをオンにすると、Hermes がチャットの横で Web ページを開いて操作できます。パスワードやカード欄は保護され、いつでも操作を引き継げます。';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => 'エージェントブラウザーをオンにする';
+
+  @override
+  String get ng_agent_browser_consent_not_now => '今はしない';
+
+  @override
+  String get ng_agent_browser_linux_notice => 'エージェントブラウザーは Linux では利用できません。';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      '上に Web アドレスを入力してサインインや閲覧を行い、準備ができたら Hermes に戻してください。';
+
+  @override
+  String get ng_agent_browser_open_menu => 'エージェントブラウザーを開く';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title => 'エージェントブラウザーをオンにしますか？';
+
+  @override
+  String get ng_agent_browser_enable_and_open => 'オンにして開く';
+
+  @override
+  String get ng_agent_browser_dismiss => '閉じる';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return '「$target」をクリック';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return '「$target」に入力';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return '「$target」にカーソル移動';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return '「$target」を押下';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => 'ページをスクロール';
+
+  @override
+  String get ng_agent_browser_act_read => 'ページを読み取り';
 }

@@ -17726,4 +17726,154 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_sidebar_agents_load_failed => 'Не вдалося завантажити агентів';
+
+  @override
+  String get ng_agent_browser_title => 'Браузер агента';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      'Дозволити Hermes відкривати вебсторінки в Ares і керувати ними на ваших очах';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      'браузер агента webview перегляд клік введення автоматизація';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes може відкривати вебсторінки в Ares, читати їх, натискати на елементи та вводити текст, поки ви спостерігаєте. Сторінки працюють у власному сховищі браузера Ares на цьому пристрої. Hermes ніколи не бачить паролів чи полів карток, а ви можете перебрати керування будь-коли.';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Недоступно на Linux';
+
+  @override
+  String get ng_agent_browser_clear_data => 'Очистити дані перегляду';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      'Видалити файли cookie та сховище сайтів браузера агента на цьому пристрої';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      'Очистити дані браузера агента?';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      'Це вийде із сайтів, відкритих у браузері агента, та видалить їхні cookie й локальне сховище на цьому пристрої.';
+
+  @override
+  String get ng_agent_browser_clear_data_done => 'Дані браузера агента очищено';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Керує Hermes';
+
+  @override
+  String get ng_agent_browser_user_control => 'Керуєте ви';
+
+  @override
+  String get ng_agent_browser_take_over => 'Перебрати керування';
+
+  @override
+  String get ng_agent_browser_hand_back => 'Повернути агенту';
+
+  @override
+  String get ng_agent_browser_take_over_hint =>
+      'Переберіть керування, щоб взаємодіяти';
+
+  @override
+  String get ng_agent_browser_back => 'Назад';
+
+  @override
+  String get ng_agent_browser_forward => 'Уперед';
+
+  @override
+  String get ng_agent_browser_reload => 'Оновити';
+
+  @override
+  String get ng_agent_browser_stop => 'Зупинити завантаження';
+
+  @override
+  String get ng_agent_browser_open_external => 'Відкрити в системному браузері';
+
+  @override
+  String get ng_agent_browser_close => 'Закрити браузер агента';
+
+  @override
+  String get ng_agent_browser_collapse => 'Згорнути браузер агента';
+
+  @override
+  String get ng_agent_browser_expand => 'Відкрити браузер агента';
+
+  @override
+  String get ng_agent_browser_url_hint => 'Введіть вебадресу';
+
+  @override
+  String get ng_agent_browser_edit_url => 'Редагувати адресу';
+
+  @override
+  String get ng_agent_browser_activity_title => 'Дії агента';
+
+  @override
+  String get ng_agent_browser_activity_empty =>
+      'На цій сторінці ще немає дій агента.';
+
+  @override
+  String get ng_agent_browser_consent_title =>
+      'Hermes хоче відкрити сторінку в Ares';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      'Увімкніть браузер агента, щоб Hermes міг відкривати вебсторінки та керувати ними поруч із чатом. Паролі й поля карток залишаються прихованими, а ви можете перебрати керування будь-коли.';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => 'Увімкнути браузер агента';
+
+  @override
+  String get ng_agent_browser_consent_not_now => 'Не зараз';
+
+  @override
+  String get ng_agent_browser_linux_notice =>
+      'Браузер агента недоступний на Linux.';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      'Введіть вебадресу вище, щоб увійти або переглядати, а потім поверніть керування Hermes.';
+
+  @override
+  String get ng_agent_browser_open_menu => 'Відкрити браузер агента';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title =>
+      'Увімкнути браузер агента?';
+
+  @override
+  String get ng_agent_browser_enable_and_open => 'Увімкнути й відкрити';
+
+  @override
+  String get ng_agent_browser_dismiss => 'Закрити';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return 'Натиснуто «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return 'Введено в «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return 'Наведено на «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return 'Натиснуто «$target»';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => 'Прокручено сторінку';
+
+  @override
+  String get ng_agent_browser_act_read => 'Прочитано сторінку';
 }

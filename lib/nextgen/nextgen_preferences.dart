@@ -4,6 +4,7 @@
 // notification routing signals, and idempotent one-time Classic preference
 // migration.
 import 'package:flutter/material.dart';
+import '../core/agent_browser/agent_browser_platform.dart';
 import '../core/services/notification_approval_authority.dart';
 import '../core/services/server_profile_switcher.dart';
 import '../core/services/theme_preference.dart';
@@ -234,6 +235,7 @@ abstract final class NextGenPreferences {
     look.pureBlack = prefs.getBool(pureBlackKey) ?? false;
     look.glow = prefs.getBool(glowKey) ?? true;
     nextGenSidebarAgentsEnabled.value = showSidebarAgents(prefs);
+    AgentBrowserPlatform.enabledNotifier.value = agentBrowserEnabled(prefs);
   }
 
   static String? currentConnectionId(SharedPreferences prefs) =>
@@ -334,6 +336,13 @@ abstract final class NextGenPreferences {
   static const highlightRepliesKey = 'nextgen_highlight_replies';
   static bool highlightReplies(SharedPreferences prefs) =>
       prefs.getBool(highlightRepliesKey) ?? true;
+  static const agentBrowserEnabledKey = AgentBrowserPlatform.enabledPrefKey;
+  static bool agentBrowserEnabled(SharedPreferences prefs) =>
+      prefs.getBool(agentBrowserEnabledKey) ?? false;
+  static Future<void> setAgentBrowserEnabled(
+    SharedPreferences prefs,
+    bool value,
+  ) => AgentBrowserPlatform.instance.setEnabled(value, prefs);
   static const _lastSessionOwnerPrefix = 'nextgen_last_session_owner.';
   static const _defaultProfileMarker = '__default__';
 

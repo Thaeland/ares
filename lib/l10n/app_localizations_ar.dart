@@ -17513,4 +17513,151 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_sidebar_agents_load_failed => 'تعذر تحميل الوكلاء';
+
+  @override
+  String get ng_agent_browser_title => 'متصفح الوكيل';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      'السماح لـ Hermes بفتح صفحات الويب والتفاعل معها داخل Ares أثناء المشاهدة';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      'متصفح الوكيل webview معاينة نقر كتابة أتمتة';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'يمكن لـ Hermes فتح صفحات الويب داخل Ares وقراءتها والنقر أو الكتابة فيها أثناء مشاهدتك. تعمل الصفحات في مساحة تخزين المتصفح الخاصة بـ Ares على هذا الجهاز. لا يرى Hermes كلمات المرور أو حقول البطاقات أبدًا، ويمكنك تولي التحكم في أي وقت.';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'غير متاح على Linux';
+
+  @override
+  String get ng_agent_browser_clear_data => 'مسح بيانات التصفح';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      'إزالة ملفات تعريف الارتباط وتخزين المواقع المحفوظة في متصفح الوكيل على هذا الجهاز';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      'مسح بيانات متصفح الوكيل؟';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      'سيؤدي هذا إلى تسجيل خروجك من المواقع المفتوحة في متصفح الوكيل وإزالة ملفات تعريف الارتباط والتخزين المحلي الخاص بها على هذا الجهاز.';
+
+  @override
+  String get ng_agent_browser_clear_data_done => 'تم مسح بيانات متصفح الوكيل';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes يتحكم بالصفحة';
+
+  @override
+  String get ng_agent_browser_user_control => 'أنت تتحكم بالصفحة';
+
+  @override
+  String get ng_agent_browser_take_over => 'تولي التحكم';
+
+  @override
+  String get ng_agent_browser_hand_back => 'إعادة التحكم';
+
+  @override
+  String get ng_agent_browser_take_over_hint => 'تولَّ التحكم للتفاعل';
+
+  @override
+  String get ng_agent_browser_back => 'رجوع';
+
+  @override
+  String get ng_agent_browser_forward => 'تقدم';
+
+  @override
+  String get ng_agent_browser_reload => 'إعادة تحميل';
+
+  @override
+  String get ng_agent_browser_stop => 'إيقاف التحميل';
+
+  @override
+  String get ng_agent_browser_open_external => 'فتح في متصفح النظام';
+
+  @override
+  String get ng_agent_browser_close => 'إغلاق متصفح الوكيل';
+
+  @override
+  String get ng_agent_browser_collapse => 'تصغير متصفح الوكيل';
+
+  @override
+  String get ng_agent_browser_expand => 'فتح متصفح الوكيل';
+
+  @override
+  String get ng_agent_browser_url_hint => 'أدخل عنوان ويب';
+
+  @override
+  String get ng_agent_browser_edit_url => 'تعديل العنوان';
+
+  @override
+  String get ng_agent_browser_activity_title => 'نشاط الوكيل';
+
+  @override
+  String get ng_agent_browser_activity_empty =>
+      'لا توجد إجراءات للوكيل في هذه الصفحة بعد.';
+
+  @override
+  String get ng_agent_browser_consent_title => 'يريد Hermes فتح صفحة في Ares';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      'فعّل متصفح الوكيل ليتمكن Hermes من فتح صفحات الويب والتفاعل معها بجانب المحادثة. تبقى كلمات المرور وحقول البطاقات مخفية، ويمكنك تولي التحكم في أي وقت.';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => 'تفعيل متصفح الوكيل';
+
+  @override
+  String get ng_agent_browser_consent_not_now => 'ليس الآن';
+
+  @override
+  String get ng_agent_browser_linux_notice =>
+      'متصفح الوكيل غير متاح على Linux.';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      'أدخل عنوان ويب أعلاه لتسجيل الدخول أو التصفح، ثم أعد التحكم إلى Hermes عندما تكون جاهزًا.';
+
+  @override
+  String get ng_agent_browser_open_menu => 'فتح متصفح الوكيل';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title => 'تفعيل متصفح الوكيل؟';
+
+  @override
+  String get ng_agent_browser_enable_and_open => 'تفعيل وفتح';
+
+  @override
+  String get ng_agent_browser_dismiss => 'إغلاق';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return 'نقر على «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return 'كتب في «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return 'مرّر المؤشر فوق «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return 'ضغط على «$target»';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => 'مرّر الصفحة';
+
+  @override
+  String get ng_agent_browser_act_read => 'قرأ الصفحة';
 }
