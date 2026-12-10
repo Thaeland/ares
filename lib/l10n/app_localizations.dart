@@ -28977,6 +28977,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set up on the server'**
   String get ng_host_browser_setup_link;
+
+  /// No description provided for @ng_server_plugins_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Server plugins'**
+  String get ng_server_plugins_title;
+
+  /// No description provided for @ng_server_plugins_more_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install what Ares features need on your Hermes'**
+  String get ng_server_plugins_more_subtitle;
+
+  /// No description provided for @ng_server_plugins_intro.
+  ///
+  /// In en, this message translates to:
+  /// **'These plugins run on your Hermes server. Ares asks Hermes to download one and switch it on; nothing is installed until you confirm.'**
+  String get ng_server_plugins_intro;
+
+  /// No description provided for @ng_server_plugins_restart_note.
+  ///
+  /// In en, this message translates to:
+  /// **'If a plugin does not work after installing, restart the gateway from Host. A restart interrupts running chats.'**
+  String get ng_server_plugins_restart_note;
+
+  /// No description provided for @ng_server_plugins_state_on.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get ng_server_plugins_state_on;
+
+  /// No description provided for @ng_server_plugins_state_off.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed, switched off'**
+  String get ng_server_plugins_state_off;
+
+  /// No description provided for @ng_server_plugins_state_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get ng_server_plugins_state_missing;
+
+  /// No description provided for @ng_server_plugins_enable.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on'**
+  String get ng_server_plugins_enable;
+
+  /// No description provided for @ng_server_plugins_confirm_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Install {name}?'**
+  String ng_server_plugins_confirm_title(String name);
+
+  /// No description provided for @ng_server_plugins_confirm_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares will ask this Hermes server to download {name} from {source} and switch it on.'**
+  String ng_server_plugins_confirm_body(String name, String source);
+
+  /// No description provided for @ng_server_plugins_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is installed.'**
+  String ng_server_plugins_installed(String name);
+
+  /// No description provided for @ng_server_plugins_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes cannot list or install plugins from Ares.'**
+  String get ng_server_plugins_unavailable;
+
+  /// No description provided for @ng_server_plugins_also_needed.
+  ///
+  /// In en, this message translates to:
+  /// **'Also needed'**
+  String get ng_server_plugins_also_needed;
+
+  /// No description provided for @ng_server_plugins_host_browser_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Host browser: shows the browser Hermes uses on its own computer.'**
+  String get ng_server_plugins_host_browser_for;
+
+  /// No description provided for @ng_server_plugins_camofox_for.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser Hermes drives, which Host browser shows.'**
+  String get ng_server_plugins_camofox_for;
+
+  /// No description provided for @ng_server_plugins_camofox_note.
+  ///
+  /// In en, this message translates to:
+  /// **'A Camofox browser server, with CAMOFOX_URL set on the Hermes server.'**
+  String get ng_server_plugins_camofox_note;
+
+  /// No description provided for @ng_server_plugins_mobile_push_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Background notifications over UnifiedPush.'**
+  String get ng_server_plugins_mobile_push_for;
+
+  /// No description provided for @ng_server_plugins_mobile_push_note.
+  ///
+  /// In en, this message translates to:
+  /// **'A signing key and settings on the server. See the push setup guide.'**
+  String get ng_server_plugins_mobile_push_note;
+
+  /// No description provided for @ng_server_plugins_connector_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairs this device for push notifications.'**
+  String get ng_server_plugins_connector_for;
+
+  /// No description provided for @ng_server_plugins_connector_note.
+  ///
+  /// In en, this message translates to:
+  /// **'A push relay the connector can reach, such as the Ares push relay.'**
+  String get ng_server_plugins_connector_note;
+
+  /// No description provided for @ng_server_plugins_relay_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivers the connector\'s notifications to Ares.'**
+  String get ng_server_plugins_relay_for;
+
+  /// No description provided for @ng_server_plugins_relay_note.
+  ///
+  /// In en, this message translates to:
+  /// **'The relay service itself, started on the server with install.sh from the Ares repository.'**
+  String get ng_server_plugins_relay_note;
+
+  /// No description provided for @ng_server_plugins_phone_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use when the chat runs on this server instead of on the phone.'**
+  String get ng_server_plugins_phone_for;
+
+  /// No description provided for @ng_server_plugins_phone_note.
+  ///
+  /// In en, this message translates to:
+  /// **'A Hermes with client tool support. Older servers need the patch in the phone use guide.'**
+  String get ng_server_plugins_phone_note;
 }
 
 class _AppLocalizationsDelegate

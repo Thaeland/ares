@@ -31,6 +31,8 @@ Open **More → Host browser** (or **Settings → Chat → Set up on the server*
 - An older Hermes loads plugin pages only when it starts. Ares then says **Installed. Restart to finish** with an **Open Host** button: restart the gateway there (it asks first, and a restart interrupts running chats), then come back and tap **Try again**. If the dashboard runs as its own service, restart that service on the server.
 - A Hermes too old to have `plugins.manage` refuses the request; use the manual steps below.
 
+The same install, and the Camofox plugin, are also on **More → Server plugins** ([details](server-plugins.md)).
+
 ### By hand
 
 1. Copy the plugin into the Hermes plugins folder of the profile you use:

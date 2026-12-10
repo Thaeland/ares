@@ -13,6 +13,7 @@ import '../../core/screens/host_operations_screen.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/ws_client.dart' show JsonRpcError;
 import '../data/nextgen_gateway.dart';
+import '../data/server_plugins.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 import 'nextgen_scope.dart';
@@ -27,7 +28,7 @@ const hostBrowserGuideUrl =
 /// branch is never installed.
 const hostBrowserPluginSource =
     'rusty4444/ares#hermes_plugins/ares_browser_view';
-const hostBrowserPluginRef = 'a3250b3823abcd783dec1764f8aa6d70f7ea5e9b';
+const hostBrowserPluginRef = aresHostBrowserPluginRef;
 
 /// Asks the connected Hermes to install the plugin. Tests supply a fake.
 abstract class HostBrowserSetup {

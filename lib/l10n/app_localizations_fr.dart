@@ -18022,4 +18022,97 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get ng_host_browser_setup_link => 'Configurer sur le serveur';
+
+  @override
+  String get ng_server_plugins_title => 'Plugins du serveur';
+
+  @override
+  String get ng_server_plugins_more_subtitle =>
+      'Installez ce dont les fonctions d’Ares ont besoin sur votre Hermes';
+
+  @override
+  String get ng_server_plugins_intro =>
+      'Ces plugins s’exécutent sur votre serveur Hermes. Ares demande à Hermes d’en télécharger un et de l’activer ; rien n’est installé sans votre confirmation.';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      'Si un plugin ne fonctionne pas après l’installation, redémarrez la passerelle depuis Hôte. Un redémarrage interrompt les discussions en cours.';
+
+  @override
+  String get ng_server_plugins_state_on => 'Installé';
+
+  @override
+  String get ng_server_plugins_state_off => 'Installé, désactivé';
+
+  @override
+  String get ng_server_plugins_state_missing => 'Non installé';
+
+  @override
+  String get ng_server_plugins_enable => 'Activer';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return 'Installer $name ?';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares demandera à ce serveur Hermes de télécharger $name depuis $source et de l’activer.';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name est installé.';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable =>
+      'Ce Hermes ne peut pas lister ni installer de plugins depuis Ares.';
+
+  @override
+  String get ng_server_plugins_also_needed => 'Également nécessaire';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      'Navigateur de l’hôte : affiche le navigateur que Hermes utilise sur son propre ordinateur.';
+
+  @override
+  String get ng_server_plugins_camofox_for =>
+      'Le navigateur que pilote Hermes et qu’affiche le navigateur de l’hôte.';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      'Un serveur de navigateur Camofox, avec CAMOFOX_URL défini sur le serveur Hermes.';
+
+  @override
+  String get ng_server_plugins_mobile_push_for =>
+      'Notifications en arrière-plan via UnifiedPush.';
+
+  @override
+  String get ng_server_plugins_mobile_push_note =>
+      'Une clé de signature et des réglages sur le serveur. Voir le guide de configuration du push.';
+
+  @override
+  String get ng_server_plugins_connector_for =>
+      'Associe cet appareil pour les notifications push.';
+
+  @override
+  String get ng_server_plugins_connector_note =>
+      'Un relais push que le connecteur peut joindre, comme le relais push d’Ares.';
+
+  @override
+  String get ng_server_plugins_relay_for =>
+      'Remet à Ares les notifications du connecteur.';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      'Le service de relais lui-même, démarré sur le serveur avec install.sh du dépôt Ares.';
+
+  @override
+  String get ng_server_plugins_phone_for =>
+      'Utilisation du téléphone quand la discussion s’exécute sur ce serveur plutôt que sur le téléphone.';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      'Un Hermes prenant en charge les outils client. Les serveurs plus anciens ont besoin du correctif du guide d’utilisation du téléphone.';
 }

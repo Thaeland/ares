@@ -17711,4 +17711,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ng_host_browser_setup_link => 'Set up on the server';
+
+  @override
+  String get ng_server_plugins_title => 'Server plugins';
+
+  @override
+  String get ng_server_plugins_more_subtitle =>
+      'Install what Ares features need on your Hermes';
+
+  @override
+  String get ng_server_plugins_intro =>
+      'These plugins run on your Hermes server. Ares asks Hermes to download one and switch it on; nothing is installed until you confirm.';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      'If a plugin does not work after installing, restart the gateway from Host. A restart interrupts running chats.';
+
+  @override
+  String get ng_server_plugins_state_on => 'Installed';
+
+  @override
+  String get ng_server_plugins_state_off => 'Installed, switched off';
+
+  @override
+  String get ng_server_plugins_state_missing => 'Not installed';
+
+  @override
+  String get ng_server_plugins_enable => 'Switch on';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return 'Install $name?';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares will ask this Hermes server to download $name from $source and switch it on.';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name is installed.';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable =>
+      'This Hermes cannot list or install plugins from Ares.';
+
+  @override
+  String get ng_server_plugins_also_needed => 'Also needed';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      'Host browser: shows the browser Hermes uses on its own computer.';
+
+  @override
+  String get ng_server_plugins_camofox_for =>
+      'The browser Hermes drives, which Host browser shows.';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      'A Camofox browser server, with CAMOFOX_URL set on the Hermes server.';
+
+  @override
+  String get ng_server_plugins_mobile_push_for =>
+      'Background notifications over UnifiedPush.';
+
+  @override
+  String get ng_server_plugins_mobile_push_note =>
+      'A signing key and settings on the server. See the push setup guide.';
+
+  @override
+  String get ng_server_plugins_connector_for =>
+      'Pairs this device for push notifications.';
+
+  @override
+  String get ng_server_plugins_connector_note =>
+      'A push relay the connector can reach, such as the Ares push relay.';
+
+  @override
+  String get ng_server_plugins_relay_for =>
+      'Delivers the connector\'s notifications to Ares.';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      'The relay service itself, started on the server with install.sh from the Ares repository.';
+
+  @override
+  String get ng_server_plugins_phone_for =>
+      'Phone use when the chat runs on this server instead of on the phone.';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      'A Hermes with client tool support. Older servers need the patch in the phone use guide.';
 }

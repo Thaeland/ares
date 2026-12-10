@@ -17704,4 +17704,96 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_host_browser_setup_link => 'الإعداد على الخادم';
+
+  @override
+  String get ng_server_plugins_title => 'إضافات الخادم';
+
+  @override
+  String get ng_server_plugins_more_subtitle =>
+      'ثبّت ما تحتاجه ميزات Ares على Hermes';
+
+  @override
+  String get ng_server_plugins_intro =>
+      'تعمل هذه الإضافات على خادم Hermes لديك. يطلب Ares من Hermes تنزيل إحداها وتفعيلها، ولا يُثبَّت شيء قبل أن تؤكّد.';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      'إذا لم تعمل إضافة بعد تثبيتها، أعد تشغيل البوابة من «المضيف». إعادة التشغيل تقطع المحادثات الجارية.';
+
+  @override
+  String get ng_server_plugins_state_on => 'مثبّتة';
+
+  @override
+  String get ng_server_plugins_state_off => 'مثبّتة ومعطّلة';
+
+  @override
+  String get ng_server_plugins_state_missing => 'غير مثبّتة';
+
+  @override
+  String get ng_server_plugins_enable => 'تفعيل';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return 'تثبيت $name؟';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'سيطلب Ares من خادم Hermes هذا تنزيل $name من $source وتفعيلها.';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return 'تم تثبيت $name.';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable =>
+      'لا يستطيع Hermes هذا عرض الإضافات أو تثبيتها من Ares.';
+
+  @override
+  String get ng_server_plugins_also_needed => 'مطلوب أيضًا';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      'متصفح المضيف: يعرض المتصفح الذي يستخدمه Hermes على حاسوبه.';
+
+  @override
+  String get ng_server_plugins_camofox_for =>
+      'المتصفح الذي يتحكم به Hermes ويعرضه متصفح المضيف.';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      'خادم متصفح Camofox مع ضبط CAMOFOX_URL على خادم Hermes.';
+
+  @override
+  String get ng_server_plugins_mobile_push_for =>
+      'إشعارات في الخلفية عبر UnifiedPush.';
+
+  @override
+  String get ng_server_plugins_mobile_push_note =>
+      'مفتاح توقيع وإعدادات على الخادم. راجع دليل إعداد الإشعارات.';
+
+  @override
+  String get ng_server_plugins_connector_for =>
+      'يقرن هذا الجهاز لإشعارات الدفع.';
+
+  @override
+  String get ng_server_plugins_connector_note =>
+      'مرحّل إشعارات يستطيع الموصّل الوصول إليه، مثل مرحّل إشعارات Ares.';
+
+  @override
+  String get ng_server_plugins_relay_for => 'يوصل إشعارات الموصّل إلى Ares.';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      'خدمة المرحّل نفسها، وتُشغَّل على الخادم عبر install.sh من مستودع Ares.';
+
+  @override
+  String get ng_server_plugins_phone_for =>
+      'استخدام الهاتف عندما تعمل المحادثة على هذا الخادم لا على الهاتف.';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      'Hermes يدعم أدوات العميل. الخوادم الأقدم تحتاج إلى الرقعة المذكورة في دليل استخدام الهاتف.';
 }

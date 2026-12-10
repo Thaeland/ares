@@ -40,6 +40,7 @@ import '../data/model_capabilities.dart';
 import '../theme/nextgen_theme.dart';
 import 'cli_page.dart';
 import 'host_browser_page.dart';
+import 'server_plugins_page.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
 import 'parallel_workspace_page.dart';
@@ -305,6 +306,13 @@ class NgMorePage extends StatelessWidget {
                   title: ngL.ng_host_browser_title,
                   subtitle: ngL.ng_host_browser_more_subtitle,
                   onTap: () => push(const NgHostBrowserPage()),
+                ),
+                NgRow(
+                  key: const ValueKey('ng-more-server-plugins'),
+                  icon: Icons.extension_outlined,
+                  title: ngL.ng_server_plugins_title,
+                  subtitle: ngL.ng_server_plugins_more_subtitle,
+                  onTap: () => push(const NgServerPluginsPage()),
                 ),
                 NgRow(
                   icon: Icons.admin_panel_settings_outlined,

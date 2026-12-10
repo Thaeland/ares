@@ -17932,4 +17932,97 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ng_host_browser_setup_link => 'Настроить на сервере';
+
+  @override
+  String get ng_server_plugins_title => 'Плагины сервера';
+
+  @override
+  String get ng_server_plugins_more_subtitle =>
+      'Установите на Hermes то, что нужно функциям Ares';
+
+  @override
+  String get ng_server_plugins_intro =>
+      'Эти плагины работают на вашем сервере Hermes. Ares просит Hermes скачать плагин и включить его; без вашего подтверждения ничего не устанавливается.';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      'Если плагин не работает после установки, перезапустите шлюз в разделе «Хост». Перезапуск прерывает идущие чаты.';
+
+  @override
+  String get ng_server_plugins_state_on => 'Установлен';
+
+  @override
+  String get ng_server_plugins_state_off => 'Установлен, выключен';
+
+  @override
+  String get ng_server_plugins_state_missing => 'Не установлен';
+
+  @override
+  String get ng_server_plugins_enable => 'Включить';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return 'Установить $name?';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares попросит этот сервер Hermes скачать $name с $source и включить его.';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name установлен.';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable =>
+      'Этот Hermes не позволяет просматривать и устанавливать плагины из Ares.';
+
+  @override
+  String get ng_server_plugins_also_needed => 'Также нужно';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      'Браузер хоста: показывает браузер, которым Hermes пользуется на своём компьютере.';
+
+  @override
+  String get ng_server_plugins_camofox_for =>
+      'Браузер, которым управляет Hermes и который показывает браузер хоста.';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      'Сервер браузера Camofox и переменная CAMOFOX_URL на сервере Hermes.';
+
+  @override
+  String get ng_server_plugins_mobile_push_for =>
+      'Фоновые уведомления через UnifiedPush.';
+
+  @override
+  String get ng_server_plugins_mobile_push_note =>
+      'Ключ подписи и настройки на сервере. См. руководство по настройке push.';
+
+  @override
+  String get ng_server_plugins_connector_for =>
+      'Связывает это устройство для push-уведомлений.';
+
+  @override
+  String get ng_server_plugins_connector_note =>
+      'Push-ретранслятор, доступный коннектору, например push-ретранслятор Ares.';
+
+  @override
+  String get ng_server_plugins_relay_for =>
+      'Доставляет уведомления коннектора в Ares.';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      'Сама служба ретранслятора, запускаемая на сервере скриптом install.sh из репозитория Ares.';
+
+  @override
+  String get ng_server_plugins_phone_for =>
+      'Управление телефоном, когда чат работает на этом сервере, а не на телефоне.';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      'Hermes с поддержкой клиентских инструментов. Старым серверам нужен патч из руководства по управлению телефоном.';
 }

@@ -17210,4 +17210,94 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_host_browser_setup_link => 'サーバーで設定する';
+
+  @override
+  String get ng_server_plugins_title => 'サーバープラグイン';
+
+  @override
+  String get ng_server_plugins_more_subtitle =>
+      'Ares の機能に必要なものを Hermes にインストール';
+
+  @override
+  String get ng_server_plugins_intro =>
+      'これらのプラグインは Hermes サーバー上で動作します。Ares が Hermes にダウンロードと有効化を依頼します。確認するまで何もインストールされません。';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      'インストール後にプラグインが動かない場合は、「ホスト」からゲートウェイを再起動してください。再起動すると実行中のチャットは中断されます。';
+
+  @override
+  String get ng_server_plugins_state_on => 'インストール済み';
+
+  @override
+  String get ng_server_plugins_state_off => 'インストール済み（オフ）';
+
+  @override
+  String get ng_server_plugins_state_missing => '未インストール';
+
+  @override
+  String get ng_server_plugins_enable => 'オンにする';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return '$name をインストールしますか？';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares がこの Hermes サーバーに、$source から $name をダウンロードして有効にするよう依頼します。';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name をインストールしました。';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable =>
+      'この Hermes では、Ares からプラグインの一覧表示やインストールができません。';
+
+  @override
+  String get ng_server_plugins_also_needed => 'ほかに必要なもの';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      'ホストのブラウザー：Hermes が自分のコンピューターで使うブラウザーを表示します。';
+
+  @override
+  String get ng_server_plugins_camofox_for =>
+      'Hermes が操作するブラウザーで、ホストのブラウザーに表示されます。';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      'Camofox ブラウザーサーバーと、Hermes サーバーでの CAMOFOX_URL の設定。';
+
+  @override
+  String get ng_server_plugins_mobile_push_for => 'UnifiedPush によるバックグラウンド通知。';
+
+  @override
+  String get ng_server_plugins_mobile_push_note =>
+      'サーバー上の署名鍵と設定。プッシュ設定ガイドをご覧ください。';
+
+  @override
+  String get ng_server_plugins_connector_for => 'プッシュ通知のためにこのデバイスをペアリングします。';
+
+  @override
+  String get ng_server_plugins_connector_note =>
+      'コネクターが到達できるプッシュリレー（Ares プッシュリレーなど）。';
+
+  @override
+  String get ng_server_plugins_relay_for => 'コネクターの通知を Ares に届けます。';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      'リレーサービス本体。サーバー上で Ares リポジトリの install.sh により起動します。';
+
+  @override
+  String get ng_server_plugins_phone_for =>
+      'チャットがスマートフォンではなくこのサーバーで動くときのスマートフォン操作。';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      'クライアントツールに対応した Hermes。古いサーバーには、スマートフォン操作ガイドのパッチが必要です。';
 }

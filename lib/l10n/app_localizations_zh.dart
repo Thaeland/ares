@@ -16858,6 +16858,90 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_host_browser_setup_link => '在服务器上设置';
+
+  @override
+  String get ng_server_plugins_title => '服务器插件';
+
+  @override
+  String get ng_server_plugins_more_subtitle => '在你的 Hermes 上安装 Ares 功能所需的插件';
+
+  @override
+  String get ng_server_plugins_intro =>
+      '这些插件运行在你的 Hermes 服务器上。Ares 会请 Hermes 下载并启用插件；在你确认之前不会安装任何内容。';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      '如果插件安装后无法使用，请在“主机”中重启网关。重启会中断正在进行的聊天。';
+
+  @override
+  String get ng_server_plugins_state_on => '已安装';
+
+  @override
+  String get ng_server_plugins_state_off => '已安装，未启用';
+
+  @override
+  String get ng_server_plugins_state_missing => '未安装';
+
+  @override
+  String get ng_server_plugins_enable => '启用';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return '安装 $name？';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares 会请这台 Hermes 服务器从 $source 下载 $name 并启用。';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name 已安装。';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable => '这台 Hermes 不支持从 Ares 列出或安装插件。';
+
+  @override
+  String get ng_server_plugins_also_needed => '还需要';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      '主机浏览器：显示 Hermes 在它自己电脑上使用的浏览器。';
+
+  @override
+  String get ng_server_plugins_camofox_for => 'Hermes 操控的浏览器，主机浏览器显示的就是它。';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      '一台 Camofox 浏览器服务器，并在 Hermes 服务器上设置 CAMOFOX_URL。';
+
+  @override
+  String get ng_server_plugins_mobile_push_for => '通过 UnifiedPush 发送后台通知。';
+
+  @override
+  String get ng_server_plugins_mobile_push_note => '服务器上的签名密钥和设置。请参阅推送设置指南。';
+
+  @override
+  String get ng_server_plugins_connector_for => '为推送通知配对此设备。';
+
+  @override
+  String get ng_server_plugins_connector_note => '连接器可以访问的推送中继，例如 Ares 推送中继。';
+
+  @override
+  String get ng_server_plugins_relay_for => '把连接器的通知送到 Ares。';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      '中继服务本身，需在服务器上用 Ares 仓库中的 install.sh 启动。';
+
+  @override
+  String get ng_server_plugins_phone_for => '聊天在此服务器而非手机上运行时的手机操作。';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      '支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33714,6 +33798,90 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_host_browser_setup_link => '在服务器上设置';
+
+  @override
+  String get ng_server_plugins_title => '服务器插件';
+
+  @override
+  String get ng_server_plugins_more_subtitle => '在你的 Hermes 上安装 Ares 功能所需的插件';
+
+  @override
+  String get ng_server_plugins_intro =>
+      '这些插件运行在你的 Hermes 服务器上。Ares 会请 Hermes 下载并启用插件；在你确认之前不会安装任何内容。';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      '如果插件安装后无法使用，请在“主机”中重启网关。重启会中断正在进行的聊天。';
+
+  @override
+  String get ng_server_plugins_state_on => '已安装';
+
+  @override
+  String get ng_server_plugins_state_off => '已安装，未启用';
+
+  @override
+  String get ng_server_plugins_state_missing => '未安装';
+
+  @override
+  String get ng_server_plugins_enable => '启用';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return '安装 $name？';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares 会请这台 Hermes 服务器从 $source 下载 $name 并启用。';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name 已安装。';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable => '这台 Hermes 不支持从 Ares 列出或安装插件。';
+
+  @override
+  String get ng_server_plugins_also_needed => '还需要';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      '主机浏览器：显示 Hermes 在它自己电脑上使用的浏览器。';
+
+  @override
+  String get ng_server_plugins_camofox_for => 'Hermes 操控的浏览器，主机浏览器显示的就是它。';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      '一台 Camofox 浏览器服务器，并在 Hermes 服务器上设置 CAMOFOX_URL。';
+
+  @override
+  String get ng_server_plugins_mobile_push_for => '通过 UnifiedPush 发送后台通知。';
+
+  @override
+  String get ng_server_plugins_mobile_push_note => '服务器上的签名密钥和设置。请参阅推送设置指南。';
+
+  @override
+  String get ng_server_plugins_connector_for => '为推送通知配对此设备。';
+
+  @override
+  String get ng_server_plugins_connector_note => '连接器可以访问的推送中继，例如 Ares 推送中继。';
+
+  @override
+  String get ng_server_plugins_relay_for => '把连接器的通知送到 Ares。';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      '中继服务本身，需在服务器上用 Ares 仓库中的 install.sh 启动。';
+
+  @override
+  String get ng_server_plugins_phone_for => '聊天在此服务器而非手机上运行时的手机操作。';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      '支持客户端工具的 Hermes。较旧的服务器需要手机操作指南中的补丁。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -50579,4 +50747,88 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_host_browser_setup_link => '在伺服器上設定';
+
+  @override
+  String get ng_server_plugins_title => '伺服器外掛';
+
+  @override
+  String get ng_server_plugins_more_subtitle => '在你的 Hermes 上安裝 Ares 功能所需的外掛';
+
+  @override
+  String get ng_server_plugins_intro =>
+      '這些外掛在你的 Hermes 伺服器上執行。Ares 會請 Hermes 下載並啟用外掛；在你確認之前不會安裝任何內容。';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      '如果外掛安裝後無法使用，請在「主機」中重新啟動閘道。重新啟動會中斷進行中的聊天。';
+
+  @override
+  String get ng_server_plugins_state_on => '已安裝';
+
+  @override
+  String get ng_server_plugins_state_off => '已安裝，未啟用';
+
+  @override
+  String get ng_server_plugins_state_missing => '未安裝';
+
+  @override
+  String get ng_server_plugins_enable => '啟用';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return '安裝 $name？';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares 會請這台 Hermes 伺服器從 $source 下載 $name 並啟用。';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name 已安裝。';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable => '這台 Hermes 不支援從 Ares 列出或安裝外掛。';
+
+  @override
+  String get ng_server_plugins_also_needed => '還需要';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      '主機瀏覽器：顯示 Hermes 在它自己電腦上使用的瀏覽器。';
+
+  @override
+  String get ng_server_plugins_camofox_for => 'Hermes 操控的瀏覽器，主機瀏覽器顯示的就是它。';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      '一台 Camofox 瀏覽器伺服器，並在 Hermes 伺服器上設定 CAMOFOX_URL。';
+
+  @override
+  String get ng_server_plugins_mobile_push_for => '透過 UnifiedPush 傳送背景通知。';
+
+  @override
+  String get ng_server_plugins_mobile_push_note => '伺服器上的簽署金鑰和設定。請參閱推播設定指南。';
+
+  @override
+  String get ng_server_plugins_connector_for => '為推播通知配對此裝置。';
+
+  @override
+  String get ng_server_plugins_connector_note => '連接器可以連上的推播中繼，例如 Ares 推播中繼。';
+
+  @override
+  String get ng_server_plugins_relay_for => '把連接器的通知送到 Ares。';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      '中繼服務本身，需在伺服器上用 Ares 儲存庫中的 install.sh 啟動。';
+
+  @override
+  String get ng_server_plugins_phone_for => '聊天在此伺服器而非手機上執行時的手機操作。';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      '支援用戶端工具的 Hermes。較舊的伺服器需要手機操作指南中的修補檔。';
 }
