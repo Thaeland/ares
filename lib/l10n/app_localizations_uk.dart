@@ -17584,4 +17584,106 @@ class AppLocalizationsUk extends AppLocalizations {
     );
     return '$_temp0 після встановлення останньої версії Hermes і його рушія моделей.';
   }
+
+  @override
+  String get ng_host_browser_title => 'Браузер хоста';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'Дивіться браузер, яким Hermes користується на власному комп\'ютері';
+
+  @override
+  String get ng_host_browser_not_installed_title =>
+      'Не налаштовано на цьому Hermes';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'Цьому серверу Hermes потрібен плагін ares_browser_view. Скопіюйте його до папки плагінів сервера, увімкніть і перезапустіть панель.';
+
+  @override
+  String get ng_host_browser_open_guide => 'Відкрити посібник із налаштування';
+
+  @override
+  String get ng_host_browser_not_configured_title =>
+      'На цьому Hermes немає браузера';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'Для цього профілю Hermes не налаштовано браузер Camofox (CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title => 'Браузер не відповідає';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes не може зв\'язатися зі своїм браузером Camofox. Перевірте, чи він запущений на комп\'ютері Hermes.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => 'Нічого не відкрито';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'Коли Hermes відкриє сторінку своїми інструментами браузера, вона з\'явиться тут.';
+
+  @override
+  String get ng_host_browser_error_title =>
+      'Не вдалося завантажити браузер хоста';
+
+  @override
+  String get ng_host_browser_untitled => 'Сторінка без назви';
+
+  @override
+  String get ng_host_browser_pages => 'Відкриті сторінки';
+
+  @override
+  String get ng_host_browser_control => 'Керування';
+
+  @override
+  String get ng_host_browser_control_off =>
+      'Лише перегляд. Увімкніть, щоб натискати, прокручувати й вводити текст на сторінці.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'Ваші натискання та введення надсилаються до браузера на комп\'ютері Hermes. Hermes може користуватися ним одночасно.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return 'Живе зображення: $title';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'Вебадреса';
+
+  @override
+  String get ng_host_browser_go => 'Перейти';
+
+  @override
+  String get ng_host_browser_type_hint => 'Ввести текст на сторінці';
+
+  @override
+  String get ng_host_browser_send_text => 'Надіслати текст';
+
+  @override
+  String get ng_host_browser_back => 'Назад';
+
+  @override
+  String get ng_host_browser_forward => 'Вперед';
+
+  @override
+  String get ng_host_browser_reload => 'Оновити';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return 'Натиснути $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'Цю сторінку закрито.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      'Відкривати можна лише вебадреси (http або https).';
+
+  @override
+  String get ng_host_browser_input_refused => 'Браузер не прийняв цю дію.';
 }

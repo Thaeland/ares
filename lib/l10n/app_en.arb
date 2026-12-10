@@ -13937,5 +13937,50 @@
         "type": "int"
       }
     }
-  }
+  },
+  "ng_host_browser_title": "Host browser",
+  "ng_host_browser_more_subtitle": "Watch the browser Hermes uses on its own computer",
+  "ng_host_browser_not_installed_title": "Not set up on this Hermes",
+  "ng_host_browser_not_installed_body": "This Hermes server needs the ares_browser_view plugin. Copy it into the server's plugins folder, enable it and restart the dashboard.",
+  "ng_host_browser_open_guide": "Open the setup guide",
+  "ng_host_browser_not_configured_title": "No browser on this Hermes",
+  "ng_host_browser_not_configured_body": "This Hermes profile has no Camofox browser configured (CAMOFOX_URL).",
+  "ng_host_browser_unreachable_title": "The browser isn't answering",
+  "ng_host_browser_unreachable_body": "Hermes can't reach its Camofox browser. Check that it is running on the Hermes computer.",
+  "ng_host_browser_no_tabs_title": "Nothing open",
+  "ng_host_browser_no_tabs_body": "When Hermes opens a page with its browser tools, it appears here.",
+  "ng_host_browser_error_title": "Couldn't load the host browser",
+  "ng_host_browser_untitled": "Untitled page",
+  "ng_host_browser_pages": "Open pages",
+  "ng_host_browser_control": "Control",
+  "ng_host_browser_control_off": "Watching only. Switch on to tap, scroll and type in the page.",
+  "ng_host_browser_control_on": "Your taps and typing go to the browser on the Hermes computer. Hermes may be using it at the same time.",
+  "ng_host_browser_picture_of": "Live picture of {title}",
+  "@ng_host_browser_picture_of": {
+    "description": "Accessibility label of the live picture of a web page; {title} is the page's title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_host_browser_address_hint": "Web address",
+  "ng_host_browser_go": "Go",
+  "ng_host_browser_type_hint": "Type into the page",
+  "ng_host_browser_send_text": "Send text",
+  "ng_host_browser_back": "Back",
+  "ng_host_browser_forward": "Forward",
+  "ng_host_browser_reload": "Reload",
+  "ng_host_browser_press_key": "Press {key}",
+  "@ng_host_browser_press_key": {
+    "description": "Tooltip of a button that presses one keyboard key in the host's browser; {key} is the key's name, e.g. Enter.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_host_browser_tab_closed": "That page was closed.",
+  "ng_host_browser_address_refused": "Only web addresses (http or https) can be opened.",
+  "ng_host_browser_input_refused": "The browser didn't accept that."
 }

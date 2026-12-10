@@ -16888,4 +16888,102 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_host_browser_title => '호스트 브라우저';
+
+  @override
+  String get ng_host_browser_more_subtitle => 'Hermes가 자기 컴퓨터에서 쓰는 브라우저 보기';
+
+  @override
+  String get ng_host_browser_not_installed_title => '이 Hermes에는 설정되어 있지 않습니다';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      '이 Hermes 서버에는 ares_browser_view 플러그인이 필요합니다. 서버의 플러그인 폴더에 복사하고 활성화한 뒤 대시보드를 다시 시작하세요.';
+
+  @override
+  String get ng_host_browser_open_guide => '설정 안내 열기';
+
+  @override
+  String get ng_host_browser_not_configured_title => '이 Hermes에는 브라우저가 없습니다';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      '이 Hermes 프로필에는 Camofox 브라우저가 설정되어 있지 않습니다(CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title => '브라우저가 응답하지 않습니다';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes가 Camofox 브라우저에 연결할 수 없습니다. Hermes 컴퓨터에서 실행 중인지 확인하세요.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => '열린 페이지 없음';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'Hermes가 브라우저 도구로 페이지를 열면 여기에 표시됩니다.';
+
+  @override
+  String get ng_host_browser_error_title => '호스트 브라우저를 불러오지 못했습니다';
+
+  @override
+  String get ng_host_browser_untitled => '제목 없는 페이지';
+
+  @override
+  String get ng_host_browser_pages => '열린 페이지';
+
+  @override
+  String get ng_host_browser_control => '제어';
+
+  @override
+  String get ng_host_browser_control_off =>
+      '보기 전용입니다. 켜면 페이지를 탭하고 스크롤하고 입력할 수 있습니다.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      '탭과 입력은 Hermes 컴퓨터의 브라우저로 전송됩니다. Hermes가 동시에 사용 중일 수 있습니다.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return '$title의 실시간 화면';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => '웹 주소';
+
+  @override
+  String get ng_host_browser_go => '이동';
+
+  @override
+  String get ng_host_browser_type_hint => '페이지에 입력';
+
+  @override
+  String get ng_host_browser_send_text => '텍스트 보내기';
+
+  @override
+  String get ng_host_browser_back => '뒤로';
+
+  @override
+  String get ng_host_browser_forward => '앞으로';
+
+  @override
+  String get ng_host_browser_reload => '새로 고침';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return '$key 누르기';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => '해당 페이지가 닫혔습니다.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      '웹 주소(http 또는 https)만 열 수 있습니다.';
+
+  @override
+  String get ng_host_browser_input_refused => '브라우저가 해당 동작을 받아들이지 않았습니다.';
 }

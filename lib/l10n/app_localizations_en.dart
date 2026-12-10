@@ -17378,4 +17378,106 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 once the latest Hermes and its model engine are installed.';
   }
+
+  @override
+  String get ng_host_browser_title => 'Host browser';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'Watch the browser Hermes uses on its own computer';
+
+  @override
+  String get ng_host_browser_not_installed_title => 'Not set up on this Hermes';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'This Hermes server needs the ares_browser_view plugin. Copy it into the server\'s plugins folder, enable it and restart the dashboard.';
+
+  @override
+  String get ng_host_browser_open_guide => 'Open the setup guide';
+
+  @override
+  String get ng_host_browser_not_configured_title =>
+      'No browser on this Hermes';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'This Hermes profile has no Camofox browser configured (CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title =>
+      'The browser isn\'t answering';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes can\'t reach its Camofox browser. Check that it is running on the Hermes computer.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => 'Nothing open';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'When Hermes opens a page with its browser tools, it appears here.';
+
+  @override
+  String get ng_host_browser_error_title => 'Couldn\'t load the host browser';
+
+  @override
+  String get ng_host_browser_untitled => 'Untitled page';
+
+  @override
+  String get ng_host_browser_pages => 'Open pages';
+
+  @override
+  String get ng_host_browser_control => 'Control';
+
+  @override
+  String get ng_host_browser_control_off =>
+      'Watching only. Switch on to tap, scroll and type in the page.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'Your taps and typing go to the browser on the Hermes computer. Hermes may be using it at the same time.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return 'Live picture of $title';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'Web address';
+
+  @override
+  String get ng_host_browser_go => 'Go';
+
+  @override
+  String get ng_host_browser_type_hint => 'Type into the page';
+
+  @override
+  String get ng_host_browser_send_text => 'Send text';
+
+  @override
+  String get ng_host_browser_back => 'Back';
+
+  @override
+  String get ng_host_browser_forward => 'Forward';
+
+  @override
+  String get ng_host_browser_reload => 'Reload';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return 'Press $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'That page was closed.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      'Only web addresses (http or https) can be opened.';
+
+  @override
+  String get ng_host_browser_input_refused =>
+      'The browser didn\'t accept that.';
 }

@@ -28395,6 +28395,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 more model appears} other{{count} more models appear}} once the latest Hermes and its model engine are installed.'**
   String ng_desktop_local_catalog_engine_hint(int count);
+
+  /// No description provided for @ng_host_browser_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Host browser'**
+  String get ng_host_browser_title;
+
+  /// No description provided for @ng_host_browser_more_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the browser Hermes uses on its own computer'**
+  String get ng_host_browser_more_subtitle;
+
+  /// No description provided for @ng_host_browser_not_installed_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up on this Hermes'**
+  String get ng_host_browser_not_installed_title;
+
+  /// No description provided for @ng_host_browser_not_installed_body.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes server needs the ares_browser_view plugin. Copy it into the server\'s plugins folder, enable it and restart the dashboard.'**
+  String get ng_host_browser_not_installed_body;
+
+  /// No description provided for @ng_host_browser_open_guide.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the setup guide'**
+  String get ng_host_browser_open_guide;
+
+  /// No description provided for @ng_host_browser_not_configured_title.
+  ///
+  /// In en, this message translates to:
+  /// **'No browser on this Hermes'**
+  String get ng_host_browser_not_configured_title;
+
+  /// No description provided for @ng_host_browser_not_configured_body.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes profile has no Camofox browser configured (CAMOFOX_URL).'**
+  String get ng_host_browser_not_configured_body;
+
+  /// No description provided for @ng_host_browser_unreachable_title.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser isn\'t answering'**
+  String get ng_host_browser_unreachable_title;
+
+  /// No description provided for @ng_host_browser_unreachable_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes can\'t reach its Camofox browser. Check that it is running on the Hermes computer.'**
+  String get ng_host_browser_unreachable_body;
+
+  /// No description provided for @ng_host_browser_no_tabs_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing open'**
+  String get ng_host_browser_no_tabs_title;
+
+  /// No description provided for @ng_host_browser_no_tabs_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When Hermes opens a page with its browser tools, it appears here.'**
+  String get ng_host_browser_no_tabs_body;
+
+  /// No description provided for @ng_host_browser_error_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the host browser'**
+  String get ng_host_browser_error_title;
+
+  /// No description provided for @ng_host_browser_untitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled page'**
+  String get ng_host_browser_untitled;
+
+  /// No description provided for @ng_host_browser_pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Open pages'**
+  String get ng_host_browser_pages;
+
+  /// No description provided for @ng_host_browser_control.
+  ///
+  /// In en, this message translates to:
+  /// **'Control'**
+  String get ng_host_browser_control;
+
+  /// No description provided for @ng_host_browser_control_off.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching only. Switch on to tap, scroll and type in the page.'**
+  String get ng_host_browser_control_off;
+
+  /// No description provided for @ng_host_browser_control_on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your taps and typing go to the browser on the Hermes computer. Hermes may be using it at the same time.'**
+  String get ng_host_browser_control_on;
+
+  /// Accessibility label of the live picture of a web page; {title} is the page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Live picture of {title}'**
+  String ng_host_browser_picture_of(String title);
+
+  /// No description provided for @ng_host_browser_address_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Web address'**
+  String get ng_host_browser_address_hint;
+
+  /// No description provided for @ng_host_browser_go.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get ng_host_browser_go;
+
+  /// No description provided for @ng_host_browser_type_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type into the page'**
+  String get ng_host_browser_type_hint;
+
+  /// No description provided for @ng_host_browser_send_text.
+  ///
+  /// In en, this message translates to:
+  /// **'Send text'**
+  String get ng_host_browser_send_text;
+
+  /// No description provided for @ng_host_browser_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ng_host_browser_back;
+
+  /// No description provided for @ng_host_browser_forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get ng_host_browser_forward;
+
+  /// No description provided for @ng_host_browser_reload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get ng_host_browser_reload;
+
+  /// Tooltip of a button that presses one keyboard key in the host's browser; {key} is the key's name, e.g. Enter.
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key}'**
+  String ng_host_browser_press_key(String key);
+
+  /// No description provided for @ng_host_browser_tab_closed.
+  ///
+  /// In en, this message translates to:
+  /// **'That page was closed.'**
+  String get ng_host_browser_tab_closed;
+
+  /// No description provided for @ng_host_browser_address_refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Only web addresses (http or https) can be opened.'**
+  String get ng_host_browser_address_refused;
+
+  /// No description provided for @ng_host_browser_input_refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser didn\'t accept that.'**
+  String get ng_host_browser_input_refused;
 }
 
 class _AppLocalizationsDelegate

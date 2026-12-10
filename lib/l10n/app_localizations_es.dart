@@ -17631,4 +17631,106 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0 cuando estén instalados el Hermes más reciente y su motor de modelos.';
   }
+
+  @override
+  String get ng_host_browser_title => 'Navegador del host';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'Mira el navegador que Hermes usa en su propio ordenador';
+
+  @override
+  String get ng_host_browser_not_installed_title =>
+      'No está configurado en este Hermes';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'Este servidor de Hermes necesita el plugin ares_browser_view. Cópialo en la carpeta de plugins del servidor, actívalo y reinicia el panel.';
+
+  @override
+  String get ng_host_browser_open_guide => 'Abrir la guía de configuración';
+
+  @override
+  String get ng_host_browser_not_configured_title =>
+      'No hay navegador en este Hermes';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'Este perfil de Hermes no tiene configurado un navegador Camofox (CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title => 'El navegador no responde';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes no puede conectar con su navegador Camofox. Comprueba que esté en marcha en el ordenador de Hermes.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => 'No hay nada abierto';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'Cuando Hermes abra una página con sus herramientas de navegador, aparecerá aquí.';
+
+  @override
+  String get ng_host_browser_error_title =>
+      'No se pudo cargar el navegador del host';
+
+  @override
+  String get ng_host_browser_untitled => 'Página sin título';
+
+  @override
+  String get ng_host_browser_pages => 'Páginas abiertas';
+
+  @override
+  String get ng_host_browser_control => 'Controlar';
+
+  @override
+  String get ng_host_browser_control_off =>
+      'Solo mirando. Actívalo para tocar, desplazarte y escribir en la página.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'Tus toques y lo que escribes se envían al navegador del ordenador de Hermes. Puede que Hermes lo esté usando al mismo tiempo.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return 'Imagen en directo de $title';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'Dirección web';
+
+  @override
+  String get ng_host_browser_go => 'Ir';
+
+  @override
+  String get ng_host_browser_type_hint => 'Escribir en la página';
+
+  @override
+  String get ng_host_browser_send_text => 'Enviar texto';
+
+  @override
+  String get ng_host_browser_back => 'Atrás';
+
+  @override
+  String get ng_host_browser_forward => 'Adelante';
+
+  @override
+  String get ng_host_browser_reload => 'Recargar';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return 'Pulsar $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'Esa página se cerró.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      'Solo se pueden abrir direcciones web (http o https).';
+
+  @override
+  String get ng_host_browser_input_refused => 'El navegador no lo aceptó.';
 }

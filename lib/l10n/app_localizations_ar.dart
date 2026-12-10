@@ -17372,4 +17372,105 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0 بعد تثبيت أحدث إصدار من Hermes ومحرك النماذج الخاص به.';
   }
+
+  @override
+  String get ng_host_browser_title => 'متصفح المضيف';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'شاهد المتصفح الذي يستخدمه Hermes على حاسوبه';
+
+  @override
+  String get ng_host_browser_not_installed_title =>
+      'غير مُعدّ على خادم Hermes هذا';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'يحتاج خادم Hermes هذا إلى إضافة ares_browser_view. انسخها إلى مجلد الإضافات في الخادم، ثم فعّلها وأعد تشغيل لوحة التحكم.';
+
+  @override
+  String get ng_host_browser_open_guide => 'فتح دليل الإعداد';
+
+  @override
+  String get ng_host_browser_not_configured_title =>
+      'لا يوجد متصفح على خادم Hermes هذا';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'لم يُضبط متصفح Camofox لملف Hermes الشخصي هذا (CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title => 'المتصفح لا يستجيب';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'تعذّر على Hermes الوصول إلى متصفح Camofox. تحقق من أنه يعمل على حاسوب Hermes.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => 'لا توجد صفحات مفتوحة';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'عندما يفتح Hermes صفحة بأدوات المتصفح، ستظهر هنا.';
+
+  @override
+  String get ng_host_browser_error_title => 'تعذّر تحميل متصفح المضيف';
+
+  @override
+  String get ng_host_browser_untitled => 'صفحة بلا عنوان';
+
+  @override
+  String get ng_host_browser_pages => 'الصفحات المفتوحة';
+
+  @override
+  String get ng_host_browser_control => 'التحكم';
+
+  @override
+  String get ng_host_browser_control_off =>
+      'مشاهدة فقط. فعّل الخيار للنقر والتمرير والكتابة في الصفحة.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'تُرسَل نقراتك وكتابتك إلى المتصفح على حاسوب Hermes. قد يكون Hermes يستخدمه في الوقت نفسه.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return 'صورة مباشرة لـ $title';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'عنوان الويب';
+
+  @override
+  String get ng_host_browser_go => 'انتقال';
+
+  @override
+  String get ng_host_browser_type_hint => 'اكتب في الصفحة';
+
+  @override
+  String get ng_host_browser_send_text => 'إرسال النص';
+
+  @override
+  String get ng_host_browser_back => 'رجوع';
+
+  @override
+  String get ng_host_browser_forward => 'تقدّم';
+
+  @override
+  String get ng_host_browser_reload => 'إعادة التحميل';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return 'اضغط $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'أُغلقت تلك الصفحة.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      'يمكن فتح عناوين الويب فقط (http أو https).';
+
+  @override
+  String get ng_host_browser_input_refused => 'لم يقبل المتصفح ذلك.';
 }

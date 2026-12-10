@@ -17595,4 +17595,106 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0 после установки последней версии Hermes и его движка моделей.';
   }
+
+  @override
+  String get ng_host_browser_title => 'Браузер хоста';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'Смотрите браузер, которым Hermes пользуется на своём компьютере';
+
+  @override
+  String get ng_host_browser_not_installed_title =>
+      'Не настроено на этом Hermes';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'Этому серверу Hermes нужен плагин ares_browser_view. Скопируйте его в папку плагинов сервера, включите и перезапустите панель.';
+
+  @override
+  String get ng_host_browser_open_guide => 'Открыть руководство по настройке';
+
+  @override
+  String get ng_host_browser_not_configured_title =>
+      'На этом Hermes нет браузера';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'Для этого профиля Hermes не настроен браузер Camofox (CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title => 'Браузер не отвечает';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes не может связаться со своим браузером Camofox. Проверьте, что он запущен на компьютере Hermes.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => 'Ничего не открыто';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'Когда Hermes откроет страницу своими инструментами браузера, она появится здесь.';
+
+  @override
+  String get ng_host_browser_error_title =>
+      'Не удалось загрузить браузер хоста';
+
+  @override
+  String get ng_host_browser_untitled => 'Страница без названия';
+
+  @override
+  String get ng_host_browser_pages => 'Открытые страницы';
+
+  @override
+  String get ng_host_browser_control => 'Управление';
+
+  @override
+  String get ng_host_browser_control_off =>
+      'Только просмотр. Включите, чтобы нажимать, прокручивать и вводить текст на странице.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'Ваши нажатия и ввод отправляются в браузер на компьютере Hermes. Hermes может пользоваться им одновременно.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return 'Живое изображение: $title';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'Веб-адрес';
+
+  @override
+  String get ng_host_browser_go => 'Перейти';
+
+  @override
+  String get ng_host_browser_type_hint => 'Ввести текст на странице';
+
+  @override
+  String get ng_host_browser_send_text => 'Отправить текст';
+
+  @override
+  String get ng_host_browser_back => 'Назад';
+
+  @override
+  String get ng_host_browser_forward => 'Вперёд';
+
+  @override
+  String get ng_host_browser_reload => 'Обновить';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return 'Нажать $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'Эта страница была закрыта.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      'Открывать можно только веб-адреса (http или https).';
+
+  @override
+  String get ng_host_browser_input_refused => 'Браузер не принял это действие.';
 }

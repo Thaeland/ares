@@ -16884,4 +16884,103 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_host_browser_title => 'ホストのブラウザー';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'Hermes が自分のコンピューターで使っているブラウザーを見る';
+
+  @override
+  String get ng_host_browser_not_installed_title => 'この Hermes では設定されていません';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'この Hermes サーバーには ares_browser_view プラグインが必要です。サーバーのプラグインフォルダーにコピーして有効にし、ダッシュボードを再起動してください。';
+
+  @override
+  String get ng_host_browser_open_guide => '設定ガイドを開く';
+
+  @override
+  String get ng_host_browser_not_configured_title => 'この Hermes にはブラウザーがありません';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'この Hermes プロファイルには Camofox ブラウザーが設定されていません（CAMOFOX_URL）。';
+
+  @override
+  String get ng_host_browser_unreachable_title => 'ブラウザーが応答しません';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes が Camofox ブラウザーに接続できません。Hermes のコンピューターで動作しているか確認してください。';
+
+  @override
+  String get ng_host_browser_no_tabs_title => '開いているページはありません';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'Hermes がブラウザーツールでページを開くと、ここに表示されます。';
+
+  @override
+  String get ng_host_browser_error_title => 'ホストのブラウザーを読み込めませんでした';
+
+  @override
+  String get ng_host_browser_untitled => '無題のページ';
+
+  @override
+  String get ng_host_browser_pages => '開いているページ';
+
+  @override
+  String get ng_host_browser_control => '操作する';
+
+  @override
+  String get ng_host_browser_control_off =>
+      '表示のみです。オンにすると、ページをタップ、スクロール、入力できます。';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'タップや入力は Hermes のコンピューター上のブラウザーに送られます。Hermes が同時に使っていることがあります。';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return '$title のライブ画像';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'ウェブアドレス';
+
+  @override
+  String get ng_host_browser_go => '移動';
+
+  @override
+  String get ng_host_browser_type_hint => 'ページに入力';
+
+  @override
+  String get ng_host_browser_send_text => 'テキストを送信';
+
+  @override
+  String get ng_host_browser_back => '戻る';
+
+  @override
+  String get ng_host_browser_forward => '進む';
+
+  @override
+  String get ng_host_browser_reload => '再読み込み';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return '$key を押す';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'そのページは閉じられました。';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      '開けるのはウェブアドレス（http または https）のみです。';
+
+  @override
+  String get ng_host_browser_input_refused => 'ブラウザーがその操作を受け付けませんでした。';
 }

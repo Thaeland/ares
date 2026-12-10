@@ -17680,4 +17680,107 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0 une fois la dernière version de Hermes et son moteur de modèles installés.';
   }
+
+  @override
+  String get ng_host_browser_title => 'Navigateur de l\'hôte';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'Regardez le navigateur que Hermes utilise sur son propre ordinateur';
+
+  @override
+  String get ng_host_browser_not_installed_title =>
+      'Non configuré sur ce Hermes';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'Ce serveur Hermes a besoin du plugin ares_browser_view. Copiez-le dans le dossier des plugins du serveur, activez-le et redémarrez le tableau de bord.';
+
+  @override
+  String get ng_host_browser_open_guide => 'Ouvrir le guide d\'installation';
+
+  @override
+  String get ng_host_browser_not_configured_title =>
+      'Aucun navigateur sur ce Hermes';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'Aucun navigateur Camofox n\'est configuré pour ce profil Hermes (CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title => 'Le navigateur ne répond pas';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes ne parvient pas à joindre son navigateur Camofox. Vérifiez qu\'il fonctionne sur l\'ordinateur de Hermes.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => 'Rien d\'ouvert';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'Quand Hermes ouvre une page avec ses outils de navigation, elle apparaît ici.';
+
+  @override
+  String get ng_host_browser_error_title =>
+      'Impossible de charger le navigateur de l\'hôte';
+
+  @override
+  String get ng_host_browser_untitled => 'Page sans titre';
+
+  @override
+  String get ng_host_browser_pages => 'Pages ouvertes';
+
+  @override
+  String get ng_host_browser_control => 'Contrôler';
+
+  @override
+  String get ng_host_browser_control_off =>
+      'Observation seule. Activez pour toucher, faire défiler et saisir dans la page.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'Vos gestes et votre saisie sont envoyés au navigateur de l\'ordinateur de Hermes. Hermes peut l\'utiliser en même temps.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return 'Image en direct de $title';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'Adresse web';
+
+  @override
+  String get ng_host_browser_go => 'Ouvrir';
+
+  @override
+  String get ng_host_browser_type_hint => 'Saisir dans la page';
+
+  @override
+  String get ng_host_browser_send_text => 'Envoyer le texte';
+
+  @override
+  String get ng_host_browser_back => 'Précédent';
+
+  @override
+  String get ng_host_browser_forward => 'Suivant';
+
+  @override
+  String get ng_host_browser_reload => 'Recharger';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return 'Appuyer sur $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'Cette page a été fermée.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      'Seules les adresses web (http ou https) peuvent être ouvertes.';
+
+  @override
+  String get ng_host_browser_input_refused =>
+      'Le navigateur n\'a pas accepté cette action.';
 }

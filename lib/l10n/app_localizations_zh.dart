@@ -16541,6 +16541,101 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_host_browser_title => '主机浏览器';
+
+  @override
+  String get ng_host_browser_more_subtitle => '查看 Hermes 在自己电脑上使用的浏览器';
+
+  @override
+  String get ng_host_browser_not_installed_title => '此 Hermes 尚未设置';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      '此 Hermes 服务器需要 ares_browser_view 插件。请将它复制到服务器的插件文件夹，启用后重启控制面板。';
+
+  @override
+  String get ng_host_browser_open_guide => '打开设置指南';
+
+  @override
+  String get ng_host_browser_not_configured_title => '此 Hermes 上没有浏览器';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      '此 Hermes 配置文件未配置 Camofox 浏览器（CAMOFOX_URL）。';
+
+  @override
+  String get ng_host_browser_unreachable_title => '浏览器没有响应';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes 无法连接其 Camofox 浏览器。请确认它正在 Hermes 的电脑上运行。';
+
+  @override
+  String get ng_host_browser_no_tabs_title => '没有打开的页面';
+
+  @override
+  String get ng_host_browser_no_tabs_body => 'Hermes 用浏览器工具打开页面后，会显示在这里。';
+
+  @override
+  String get ng_host_browser_error_title => '无法加载主机浏览器';
+
+  @override
+  String get ng_host_browser_untitled => '无标题页面';
+
+  @override
+  String get ng_host_browser_pages => '打开的页面';
+
+  @override
+  String get ng_host_browser_control => '控制';
+
+  @override
+  String get ng_host_browser_control_off => '仅观看。开启后可在页面中点按、滚动和输入。';
+
+  @override
+  String get ng_host_browser_control_on =>
+      '你的点按和输入会发送到 Hermes 电脑上的浏览器。Hermes 可能同时在使用它。';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return '$title 的实时画面';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => '网址';
+
+  @override
+  String get ng_host_browser_go => '前往';
+
+  @override
+  String get ng_host_browser_type_hint => '在页面中输入';
+
+  @override
+  String get ng_host_browser_send_text => '发送文字';
+
+  @override
+  String get ng_host_browser_back => '后退';
+
+  @override
+  String get ng_host_browser_forward => '前进';
+
+  @override
+  String get ng_host_browser_reload => '重新加载';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return '按下 $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => '该页面已关闭。';
+
+  @override
+  String get ng_host_browser_address_refused => '只能打开网址（http 或 https）。';
+
+  @override
+  String get ng_host_browser_input_refused => '浏览器未接受该操作。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33080,6 +33175,101 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_host_browser_title => '主机浏览器';
+
+  @override
+  String get ng_host_browser_more_subtitle => '查看 Hermes 在自己电脑上使用的浏览器';
+
+  @override
+  String get ng_host_browser_not_installed_title => '此 Hermes 尚未设置';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      '此 Hermes 服务器需要 ares_browser_view 插件。请将它复制到服务器的插件文件夹，启用后重启控制面板。';
+
+  @override
+  String get ng_host_browser_open_guide => '打开设置指南';
+
+  @override
+  String get ng_host_browser_not_configured_title => '此 Hermes 上没有浏览器';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      '此 Hermes 配置文件未配置 Camofox 浏览器（CAMOFOX_URL）。';
+
+  @override
+  String get ng_host_browser_unreachable_title => '浏览器没有响应';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes 无法连接其 Camofox 浏览器。请确认它正在 Hermes 的电脑上运行。';
+
+  @override
+  String get ng_host_browser_no_tabs_title => '没有打开的页面';
+
+  @override
+  String get ng_host_browser_no_tabs_body => 'Hermes 用浏览器工具打开页面后，会显示在这里。';
+
+  @override
+  String get ng_host_browser_error_title => '无法加载主机浏览器';
+
+  @override
+  String get ng_host_browser_untitled => '无标题页面';
+
+  @override
+  String get ng_host_browser_pages => '打开的页面';
+
+  @override
+  String get ng_host_browser_control => '控制';
+
+  @override
+  String get ng_host_browser_control_off => '仅观看。开启后可在页面中点按、滚动和输入。';
+
+  @override
+  String get ng_host_browser_control_on =>
+      '你的点按和输入会发送到 Hermes 电脑上的浏览器。Hermes 可能同时在使用它。';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return '$title 的实时画面';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => '网址';
+
+  @override
+  String get ng_host_browser_go => '前往';
+
+  @override
+  String get ng_host_browser_type_hint => '在页面中输入';
+
+  @override
+  String get ng_host_browser_send_text => '发送文字';
+
+  @override
+  String get ng_host_browser_back => '后退';
+
+  @override
+  String get ng_host_browser_forward => '前进';
+
+  @override
+  String get ng_host_browser_reload => '重新加载';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return '按下 $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => '该页面已关闭。';
+
+  @override
+  String get ng_host_browser_address_refused => '只能打开网址（http 或 https）。';
+
+  @override
+  String get ng_host_browser_input_refused => '浏览器未接受该操作。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -49628,4 +49818,99 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_host_browser_title => '主機瀏覽器';
+
+  @override
+  String get ng_host_browser_more_subtitle => '查看 Hermes 在自己電腦上使用的瀏覽器';
+
+  @override
+  String get ng_host_browser_not_installed_title => '此 Hermes 尚未設定';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      '此 Hermes 伺服器需要 ares_browser_view 外掛程式。請將它複製到伺服器的外掛程式資料夾，啟用後重新啟動儀表板。';
+
+  @override
+  String get ng_host_browser_open_guide => '開啟設定指南';
+
+  @override
+  String get ng_host_browser_not_configured_title => '此 Hermes 上沒有瀏覽器';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      '此 Hermes 設定檔未設定 Camofox 瀏覽器（CAMOFOX_URL）。';
+
+  @override
+  String get ng_host_browser_unreachable_title => '瀏覽器沒有回應';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes 無法連線到其 Camofox 瀏覽器。請確認它正在 Hermes 的電腦上執行。';
+
+  @override
+  String get ng_host_browser_no_tabs_title => '沒有開啟的頁面';
+
+  @override
+  String get ng_host_browser_no_tabs_body => 'Hermes 用瀏覽器工具開啟頁面後，會顯示在這裡。';
+
+  @override
+  String get ng_host_browser_error_title => '無法載入主機瀏覽器';
+
+  @override
+  String get ng_host_browser_untitled => '無標題頁面';
+
+  @override
+  String get ng_host_browser_pages => '開啟的頁面';
+
+  @override
+  String get ng_host_browser_control => '控制';
+
+  @override
+  String get ng_host_browser_control_off => '僅觀看。開啟後可在頁面中點按、捲動和輸入。';
+
+  @override
+  String get ng_host_browser_control_on =>
+      '你的點按和輸入會傳送到 Hermes 電腦上的瀏覽器。Hermes 可能同時在使用它。';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return '$title 的即時畫面';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => '網址';
+
+  @override
+  String get ng_host_browser_go => '前往';
+
+  @override
+  String get ng_host_browser_type_hint => '在頁面中輸入';
+
+  @override
+  String get ng_host_browser_send_text => '傳送文字';
+
+  @override
+  String get ng_host_browser_back => '上一頁';
+
+  @override
+  String get ng_host_browser_forward => '下一頁';
+
+  @override
+  String get ng_host_browser_reload => '重新載入';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return '按下 $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => '該頁面已關閉。';
+
+  @override
+  String get ng_host_browser_address_refused => '只能開啟網址（http 或 https）。';
+
+  @override
+  String get ng_host_browser_input_refused => '瀏覽器未接受該操作。';
 }
