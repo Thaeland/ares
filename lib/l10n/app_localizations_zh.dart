@@ -16541,6 +16541,148 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_agent_browser_title => '智能体浏览器';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      '允许 Hermes 在你观看的同时于 Ares 内打开并操作网页';
+
+  @override
+  String get ng_agent_browser_search_terms => '智能体 浏览器 webview 预览 点击 输入 自动化';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes 可在你观看的同时于 Ares 内打开网页、读取内容并进行点击或输入。网页运行在此设备上 Ares 独立的浏览器存储中。Hermes 永远不会看到密码或银行卡字段，且你可随时接管。';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Linux 上不可用';
+
+  @override
+  String get ng_agent_browser_clear_data => '清除浏览数据';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      '移除此设备上智能体浏览器保存的 Cookie 与站点存储';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title => '清除智能体浏览器数据？';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      '这会退出你在智能体浏览器中登录的网站，并移除此设备上的 Cookie 和本地存储。';
+
+  @override
+  String get ng_agent_browser_clear_data_done => '已清除智能体浏览器数据';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes 正在操作';
+
+  @override
+  String get ng_agent_browser_user_control => '由你控制';
+
+  @override
+  String get ng_agent_browser_take_over => '接管';
+
+  @override
+  String get ng_agent_browser_hand_back => '交回控制';
+
+  @override
+  String get ng_agent_browser_take_over_hint => '接管后即可交互';
+
+  @override
+  String get ng_agent_browser_back => '后退';
+
+  @override
+  String get ng_agent_browser_forward => '前进';
+
+  @override
+  String get ng_agent_browser_reload => '重新加载';
+
+  @override
+  String get ng_agent_browser_stop => '停止加载';
+
+  @override
+  String get ng_agent_browser_open_external => '在系统浏览器中打开';
+
+  @override
+  String get ng_agent_browser_close => '关闭智能体浏览器';
+
+  @override
+  String get ng_agent_browser_collapse => '最小化智能体浏览器';
+
+  @override
+  String get ng_agent_browser_expand => '打开智能体浏览器';
+
+  @override
+  String get ng_agent_browser_url_hint => '输入网址';
+
+  @override
+  String get ng_agent_browser_edit_url => '编辑地址';
+
+  @override
+  String get ng_agent_browser_activity_title => '智能体活动';
+
+  @override
+  String get ng_agent_browser_activity_empty => '此页面尚无智能体操作。';
+
+  @override
+  String get ng_agent_browser_consent_title => 'Hermes 想在 Ares 中打开页面';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      '开启智能体浏览器，让 Hermes 可以在聊天旁打开并操作网页。密码与银行卡字段保持隐藏，你可随时接管。';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => '开启智能体浏览器';
+
+  @override
+  String get ng_agent_browser_consent_not_now => '暂不';
+
+  @override
+  String get ng_agent_browser_linux_notice => '智能体浏览器在 Linux 上不可用。';
+
+  @override
+  String get ng_agent_browser_empty_hint => '在上方输入网址以登录或浏览，准备好后再交回给 Hermes。';
+
+  @override
+  String get ng_agent_browser_open_menu => '打开智能体浏览器';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title => '开启智能体浏览器？';
+
+  @override
+  String get ng_agent_browser_enable_and_open => '开启并打开';
+
+  @override
+  String get ng_agent_browser_dismiss => '关闭';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return '点击了“$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return '输入到“$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return '悬停在“$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return '按下了“$target”';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => '滚动了页面';
+
+  @override
+  String get ng_agent_browser_act_read => '读取了页面';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33080,6 +33222,148 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_agent_browser_title => '智能体浏览器';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      '允许 Hermes 在你观看的同时于 Ares 内打开并操作网页';
+
+  @override
+  String get ng_agent_browser_search_terms => '智能体 浏览器 webview 预览 点击 输入 自动化';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes 可在你观看的同时于 Ares 内打开网页、读取内容并进行点击或输入。网页运行在此设备上 Ares 独立的浏览器存储中。Hermes 永远不会看到密码或银行卡字段，且你可随时接管。';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Linux 上不可用';
+
+  @override
+  String get ng_agent_browser_clear_data => '清除浏览数据';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      '移除此设备上智能体浏览器保存的 Cookie 与站点存储';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title => '清除智能体浏览器数据？';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      '这会退出你在智能体浏览器中登录的网站，并移除此设备上的 Cookie 和本地存储。';
+
+  @override
+  String get ng_agent_browser_clear_data_done => '已清除智能体浏览器数据';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes 正在操作';
+
+  @override
+  String get ng_agent_browser_user_control => '由你控制';
+
+  @override
+  String get ng_agent_browser_take_over => '接管';
+
+  @override
+  String get ng_agent_browser_hand_back => '交回控制';
+
+  @override
+  String get ng_agent_browser_take_over_hint => '接管后即可交互';
+
+  @override
+  String get ng_agent_browser_back => '后退';
+
+  @override
+  String get ng_agent_browser_forward => '前进';
+
+  @override
+  String get ng_agent_browser_reload => '重新加载';
+
+  @override
+  String get ng_agent_browser_stop => '停止加载';
+
+  @override
+  String get ng_agent_browser_open_external => '在系统浏览器中打开';
+
+  @override
+  String get ng_agent_browser_close => '关闭智能体浏览器';
+
+  @override
+  String get ng_agent_browser_collapse => '最小化智能体浏览器';
+
+  @override
+  String get ng_agent_browser_expand => '打开智能体浏览器';
+
+  @override
+  String get ng_agent_browser_url_hint => '输入网址';
+
+  @override
+  String get ng_agent_browser_edit_url => '编辑地址';
+
+  @override
+  String get ng_agent_browser_activity_title => '智能体活动';
+
+  @override
+  String get ng_agent_browser_activity_empty => '此页面尚无智能体操作。';
+
+  @override
+  String get ng_agent_browser_consent_title => 'Hermes 想在 Ares 中打开页面';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      '开启智能体浏览器，让 Hermes 可以在聊天旁打开并操作网页。密码与银行卡字段保持隐藏，你可随时接管。';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => '开启智能体浏览器';
+
+  @override
+  String get ng_agent_browser_consent_not_now => '暂不';
+
+  @override
+  String get ng_agent_browser_linux_notice => '智能体浏览器在 Linux 上不可用。';
+
+  @override
+  String get ng_agent_browser_empty_hint => '在上方输入网址以登录或浏览，准备好后再交回给 Hermes。';
+
+  @override
+  String get ng_agent_browser_open_menu => '打开智能体浏览器';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title => '开启智能体浏览器？';
+
+  @override
+  String get ng_agent_browser_enable_and_open => '开启并打开';
+
+  @override
+  String get ng_agent_browser_dismiss => '关闭';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return '点击了“$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return '输入到“$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return '悬停在“$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return '按下了“$target”';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => '滚动了页面';
+
+  @override
+  String get ng_agent_browser_act_read => '读取了页面';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -49628,4 +49912,146 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_agent_browser_title => '代理瀏覽器';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      '允許 Hermes 在你觀看的同時於 Ares 內開啟並操作網頁';
+
+  @override
+  String get ng_agent_browser_search_terms => '代理 瀏覽器 webview 預覽 點擊 輸入 自動化';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes 可在你觀看的同時於 Ares 內開啟網頁、讀取內容並點擊或輸入。網頁會執行於此裝置上 Ares 專屬的瀏覽器儲存空間。Hermes 永遠無法看到密碼或信用卡欄位，且你隨時都能接管。';
+
+  @override
+  String get ng_agent_browser_not_available_linux => '不支援 Linux';
+
+  @override
+  String get ng_agent_browser_clear_data => '清除瀏覽資料';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      '移除此裝置上代理瀏覽器保存的 Cookie 與網站儲存資料';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title => '清除代理瀏覽器資料？';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      '這會登出你在代理瀏覽器中開啟的網站，並移除此裝置上的 Cookie 與本機儲存資料。';
+
+  @override
+  String get ng_agent_browser_clear_data_done => '已清除代理瀏覽器資料';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes 正在操作';
+
+  @override
+  String get ng_agent_browser_user_control => '由你控制';
+
+  @override
+  String get ng_agent_browser_take_over => '接管';
+
+  @override
+  String get ng_agent_browser_hand_back => '交回控制';
+
+  @override
+  String get ng_agent_browser_take_over_hint => '接管後即可互動';
+
+  @override
+  String get ng_agent_browser_back => '上一頁';
+
+  @override
+  String get ng_agent_browser_forward => '下一頁';
+
+  @override
+  String get ng_agent_browser_reload => '重新載入';
+
+  @override
+  String get ng_agent_browser_stop => '停止載入';
+
+  @override
+  String get ng_agent_browser_open_external => '在系統瀏覽器中開啟';
+
+  @override
+  String get ng_agent_browser_close => '關閉代理瀏覽器';
+
+  @override
+  String get ng_agent_browser_collapse => '最小化代理瀏覽器';
+
+  @override
+  String get ng_agent_browser_expand => '開啟代理瀏覽器';
+
+  @override
+  String get ng_agent_browser_url_hint => '輸入網址';
+
+  @override
+  String get ng_agent_browser_edit_url => '編輯網址';
+
+  @override
+  String get ng_agent_browser_activity_title => '代理活動';
+
+  @override
+  String get ng_agent_browser_activity_empty => '此頁面尚無代理操作。';
+
+  @override
+  String get ng_agent_browser_consent_title => 'Hermes 想在 Ares 中開啟頁面';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      '開啟代理瀏覽器，讓 Hermes 可以在聊天旁開啟並操作網頁。密碼與信用卡欄位會保持隱藏，你隨時都能接管。';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => '開啟代理瀏覽器';
+
+  @override
+  String get ng_agent_browser_consent_not_now => '暫時不要';
+
+  @override
+  String get ng_agent_browser_linux_notice => '代理瀏覽器在 Linux 上無法使用。';
+
+  @override
+  String get ng_agent_browser_empty_hint => '在上方輸入網址以登入或瀏覽，準備好後再交回給 Hermes。';
+
+  @override
+  String get ng_agent_browser_open_menu => '開啟代理瀏覽器';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title => '開啟代理瀏覽器？';
+
+  @override
+  String get ng_agent_browser_enable_and_open => '開啟並瀏覽';
+
+  @override
+  String get ng_agent_browser_dismiss => '關閉';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return '點擊了「$target」';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return '輸入到「$target」';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return '停留在「$target」';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return '按下了「$target」';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => '捲動了頁面';
+
+  @override
+  String get ng_agent_browser_act_read => '讀取了頁面';
 }

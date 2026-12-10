@@ -17629,6 +17629,157 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0 quando a versão mais recente do Hermes e o respetivo motor de modelos estiverem instalados.';
   }
+
+  @override
+  String get ng_agent_browser_title => 'Navegador do agente';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      'Permitir que o Hermes abra e controle páginas web no Ares enquanto observa';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      'navegador agente webview pré-visualização clicar escrever automatizar';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'O Hermes pode abrir páginas web no Ares, lê-las e clicar ou escrever nelas enquanto observa. As páginas correm no armazenamento de navegador próprio do Ares neste dispositivo. O Hermes nunca vê palavras-passe nem campos de cartão, e pode assumir o controlo a qualquer momento.';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Indisponível em Linux';
+
+  @override
+  String get ng_agent_browser_clear_data => 'Limpar dados de navegação';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      'Remover cookies e armazenamento de sites guardados pelo navegador do agente neste dispositivo';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      'Limpar dados do navegador do agente?';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      'Isto termina sessão nos sites abertos no navegador do agente e remove os respetivos cookies e armazenamento local neste dispositivo.';
+
+  @override
+  String get ng_agent_browser_clear_data_done =>
+      'Dados do navegador do agente limpos';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'O Hermes está a controlar';
+
+  @override
+  String get ng_agent_browser_user_control => 'Tem o controlo';
+
+  @override
+  String get ng_agent_browser_take_over => 'Assumir controlo';
+
+  @override
+  String get ng_agent_browser_hand_back => 'Devolver controlo';
+
+  @override
+  String get ng_agent_browser_take_over_hint =>
+      'Assuma o controlo para interagir';
+
+  @override
+  String get ng_agent_browser_back => 'Retroceder';
+
+  @override
+  String get ng_agent_browser_forward => 'Avançar';
+
+  @override
+  String get ng_agent_browser_reload => 'Recarregar';
+
+  @override
+  String get ng_agent_browser_stop => 'Parar carregamento';
+
+  @override
+  String get ng_agent_browser_open_external => 'Abrir no navegador do sistema';
+
+  @override
+  String get ng_agent_browser_close => 'Fechar navegador do agente';
+
+  @override
+  String get ng_agent_browser_collapse => 'Minimizar navegador do agente';
+
+  @override
+  String get ng_agent_browser_expand => 'Abrir navegador do agente';
+
+  @override
+  String get ng_agent_browser_url_hint => 'Introduza um endereço web';
+
+  @override
+  String get ng_agent_browser_edit_url => 'Editar endereço';
+
+  @override
+  String get ng_agent_browser_activity_title => 'Atividade do agente';
+
+  @override
+  String get ng_agent_browser_activity_empty =>
+      'Ainda sem ações do agente nesta página.';
+
+  @override
+  String get ng_agent_browser_consent_title =>
+      'O Hermes quer abrir uma página no Ares';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      'Ative o navegador do agente para que o Hermes possa abrir e controlar páginas web ao lado do chat. Palavras-passe e campos de cartão ficam ocultos e pode assumir o controlo a qualquer momento.';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => 'Ativar navegador do agente';
+
+  @override
+  String get ng_agent_browser_consent_not_now => 'Agora não';
+
+  @override
+  String get ng_agent_browser_linux_notice =>
+      'O navegador do agente não está disponível em Linux.';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      'Introduza um endereço web acima para iniciar sessão ou navegar e devolva ao Hermes quando estiver pronto.';
+
+  @override
+  String get ng_agent_browser_open_menu => 'Abrir navegador do agente';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title =>
+      'Ativar o navegador do agente?';
+
+  @override
+  String get ng_agent_browser_enable_and_open => 'Ativar e abrir';
+
+  @override
+  String get ng_agent_browser_dismiss => 'Dispensar';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return 'Clicou em «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return 'Escreveu em «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return 'Passou sobre «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return 'Premiu «$target»';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => 'Deslocou a página';
+
+  @override
+  String get ng_agent_browser_act_read => 'Leu a página';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35229,4 +35380,155 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
     );
     return '$_temp0 quando a versão mais recente do Hermes e seu mecanismo de modelos estiverem instalados.';
   }
+
+  @override
+  String get ng_agent_browser_title => 'Navegador do agente';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      'Permitir que o Hermes abra e controle páginas da web dentro do Ares enquanto você acompanha';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      'navegador agente webview visualização clicar digitar automatizar';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'O Hermes pode abrir páginas da web dentro do Ares, lê-las e clicar ou digitar nelas enquanto você acompanha. As páginas rodam no armazenamento próprio do navegador do Ares neste dispositivo. O Hermes nunca vê senhas nem campos de cartão, e você pode assumir o controle a qualquer momento.';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Indisponível no Linux';
+
+  @override
+  String get ng_agent_browser_clear_data => 'Limpar dados de navegação';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      'Remover cookies e armazenamento de sites mantidos pelo navegador do agente neste dispositivo';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      'Limpar dados do navegador do agente?';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      'Isso desconecta você dos sites abertos no navegador do agente e remove seus cookies e armazenamento local neste dispositivo.';
+
+  @override
+  String get ng_agent_browser_clear_data_done =>
+      'Dados do navegador do agente limpos';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes está no controle';
+
+  @override
+  String get ng_agent_browser_user_control => 'Você está no controle';
+
+  @override
+  String get ng_agent_browser_take_over => 'Assumir controle';
+
+  @override
+  String get ng_agent_browser_hand_back => 'Devolver controle';
+
+  @override
+  String get ng_agent_browser_take_over_hint =>
+      'Assuma o controle para interagir';
+
+  @override
+  String get ng_agent_browser_back => 'Voltar';
+
+  @override
+  String get ng_agent_browser_forward => 'Avançar';
+
+  @override
+  String get ng_agent_browser_reload => 'Recarregar';
+
+  @override
+  String get ng_agent_browser_stop => 'Parar carregamento';
+
+  @override
+  String get ng_agent_browser_open_external => 'Abrir no navegador do sistema';
+
+  @override
+  String get ng_agent_browser_close => 'Fechar navegador do agente';
+
+  @override
+  String get ng_agent_browser_collapse => 'Minimizar navegador do agente';
+
+  @override
+  String get ng_agent_browser_expand => 'Abrir navegador do agente';
+
+  @override
+  String get ng_agent_browser_url_hint => 'Digite um endereço da web';
+
+  @override
+  String get ng_agent_browser_edit_url => 'Editar endereço';
+
+  @override
+  String get ng_agent_browser_activity_title => 'Atividade do agente';
+
+  @override
+  String get ng_agent_browser_activity_empty =>
+      'Ainda não há ações do agente nesta página.';
+
+  @override
+  String get ng_agent_browser_consent_title =>
+      'O Hermes quer abrir uma página no Ares';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      'Ative o navegador do agente para que o Hermes possa abrir e controlar páginas da web ao lado do chat. Senhas e campos de cartão permanecem ocultos, e você pode assumir o controle a qualquer momento.';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => 'Ativar navegador do agente';
+
+  @override
+  String get ng_agent_browser_consent_not_now => 'Agora não';
+
+  @override
+  String get ng_agent_browser_linux_notice =>
+      'O navegador do agente não está disponível no Linux.';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      'Digite um endereço da web acima para entrar ou navegar e devolva ao Hermes quando estiver pronto.';
+
+  @override
+  String get ng_agent_browser_open_menu => 'Abrir navegador do agente';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title =>
+      'Ativar navegador do agente?';
+
+  @override
+  String get ng_agent_browser_enable_and_open => 'Ativar e abrir';
+
+  @override
+  String get ng_agent_browser_dismiss => 'Dispensar';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return 'Clicou em “$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return 'Digitou em “$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return 'Passou o cursor sobre “$target”';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return 'Pressionou “$target”';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => 'Rolou a página';
+
+  @override
+  String get ng_agent_browser_act_read => 'Leu a página';
 }

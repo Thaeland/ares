@@ -8,8 +8,12 @@ import 'dart:math' show Random, max;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/agent_browser/agent_browser_controller.dart';
+import '../../core/agent_browser/agent_browser_platform.dart';
+import '../../core/agent_browser/agent_browser_url.dart';
 import '../../core/models/attachment_draft.dart';
 import '../../core/models/background_report.dart';
 import '../../core/models/legacy_lcm_summary.dart';
@@ -761,6 +765,107 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     _subs.add(gateway.withdrawnRequests.listen(forgetRequest));
     SystemSleepGate.instance.addListener(_onSleepGate);
     gateway.registerChat(this);
+    _unregisterPreviewHandler = gateway.registerPreviewRequestHandler(
+      _handlePreviewRequest,
+    );
+  }
+
+  /// Per-chat live Agent Browser controller (one page per chat).
+  late final AgentBrowserController agentBrowser = AgentBrowserController();
+  void Function()? _unregisterPreviewHandler;
+
+  /// One-time per-chat consent prompt when Hermes calls `preview.open` while
+  /// the Agent Browser setting is switched OFF.
+  ({String url, String label})? agentBrowserConsentPrompt;
+  bool _agentBrowserConsentDeclined = false;
+
+  /// Small in-chat notice when Hermes calls `preview.open` on Linux (no
+  /// embedded WebView engine), offering "Open in system browser".
+  ({String url, String label})? agentBrowserUnsupportedNotice;
+
+  /// User tapped "Turn on Agent browser" on the one-time consent card: enables
+  /// the device setting and opens the requested URL.
+  Future<void> acceptAgentBrowserConsent([SharedPreferences? prefs]) async {
+    final pending = agentBrowserConsentPrompt;
+    agentBrowserConsentPrompt = null;
+    await AgentBrowserPlatform.instance.setEnabled(true, prefs);
+    if (_disposed) return;
+    if (pending != null) {
+      unawaited(agentBrowser.openUrl(pending.url, label: pending.label));
+    }
+    _changedNow();
+  }
+
+  /// User tapped "Not now" on the one-time consent card.
+  void declineAgentBrowserConsent() {
+    _agentBrowserConsentDeclined = true;
+    agentBrowserConsentPrompt = null;
+    _changedNow();
+  }
+
+  void dismissAgentBrowserUnsupportedNotice() {
+    if (agentBrowserUnsupportedNotice == null) return;
+    agentBrowserUnsupportedNotice = null;
+    _changedNow();
+  }
+
+  bool _handlePreviewRequest(
+    GatewayServerRequest req, {
+    required bool fallbackOnly,
+  }) {
+    if (_disposed || !draftOwnerCurrent) return false;
+    final sid = req.params['session_id']?.toString();
+    final rt = runtimeId;
+    if (sid == null || sid.isEmpty || rt == null || sid != rt) return false;
+
+    if (!fallbackOnly) {
+      if (!agentBrowser.isOpen) return false;
+      unawaited(_executeAgentBrowserRequest(req, expectedRuntimeId: rt));
+      return true;
+    }
+
+    final platform = AgentBrowserPlatform.instance;
+    if (!platform.isSupportedPlatform) {
+      final err = AgentBrowserController.unsupportedError(
+        isLinux: platform.isLinux,
+      );
+      if (req.respond({'value': jsonEncode(err)})) {
+        gateway.forgetPreviewRequest(req.id);
+      }
+      return true;
+    }
+    if (!AgentBrowserPlatform.enabledNotifier.value) {
+      final err = AgentBrowserController.disabledError();
+      if (req.respond({'value': jsonEncode(err)})) {
+        gateway.forgetPreviewRequest(req.id);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _executeAgentBrowserRequest(
+    GatewayServerRequest req, {
+    required String expectedRuntimeId,
+  }) async {
+    bool isStillValid() =>
+        !_disposed &&
+        draftOwnerCurrent &&
+        runtimeId == expectedRuntimeId &&
+        gateway.isPreviewRequestOpen(req);
+
+    if (!isStillValid()) return;
+    final result = req.method == 'preview.read'
+        ? await agentBrowser.handleRead(req.params, isStillValid: isStillValid)
+        : await agentBrowser.handleAct(
+            req.params,
+            replayed: req.replayed,
+            isStillValid: isStillValid,
+          );
+    if (result == null || !isStillValid()) return;
+    if (req.respond({'value': jsonEncode(result)})) {
+      gateway.forgetPreviewRequest(req.id);
+    }
   }
 
   /// The computer slept or the session locked with this turn running: the
@@ -2273,6 +2378,48 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
         );
         if (identical(next, catalog)) return;
         catalog = next;
+      case 'preview.open':
+        final platform = AgentBrowserPlatform.instance;
+        if (platform.isParkedBuild) return;
+        final rawUrl = s('url') ?? '';
+        final label = (s('label') ?? '').trim();
+        final validated = AgentBrowserUrl.validate(rawUrl);
+        if (validated.uri == null) {
+          final msg = validated.error ?? 'Ares can only open web pages.';
+          _addNotice(msg);
+          break;
+        }
+        final targetUrl = validated.uri!.toString();
+        if (!platform.isSupportedPlatform) {
+          agentBrowserUnsupportedNotice = (url: targetUrl, label: label);
+          break;
+        }
+        if (!AgentBrowserPlatform.enabledNotifier.value) {
+          if (!_agentBrowserConsentDeclined) {
+            agentBrowserConsentPrompt = (url: targetUrl, label: label);
+          }
+          break;
+        }
+        agentBrowserConsentPrompt = null;
+        agentBrowserUnsupportedNotice = null;
+        unawaited(agentBrowser.openUrl(targetUrl, label: label));
+      case 'preview.close':
+        final closeUrl = s('url') ?? '';
+        if (agentBrowserConsentPrompt != null &&
+            AgentBrowserUrl.matchesCloseTarget(
+              closeUrl,
+              agentBrowserConsentPrompt!.url,
+            )) {
+          agentBrowserConsentPrompt = null;
+        }
+        if (agentBrowserUnsupportedNotice != null &&
+            AgentBrowserUrl.matchesCloseTarget(
+              closeUrl,
+              agentBrowserUnsupportedNotice!.url,
+            )) {
+          agentBrowserUnsupportedNotice = null;
+        }
+        agentBrowser.close(url: closeUrl);
       default:
         return;
     }
@@ -2285,6 +2432,8 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
           'request.cancel' ||
           'connection.request' ||
           'connection.update' ||
+          'preview.open' ||
+          'preview.close' ||
           'message.start' ||
           'session.updated' ||
           'session.info' ||
@@ -4254,6 +4403,9 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
   @override
   void dispose() {
     _disposed = true;
+    _unregisterPreviewHandler?.call();
+    _unregisterPreviewHandler = null;
+    agentBrowser.dispose();
     gateway.unregisterChat(this);
     SystemSleepGate.instance.removeListener(_onSleepGate);
     SystemSleepGate.instance.releaseReconcile(this);

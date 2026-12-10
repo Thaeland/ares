@@ -17378,4 +17378,152 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 once the latest Hermes and its model engine are installed.';
   }
+
+  @override
+  String get ng_agent_browser_title => 'Agent browser';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      'Let Hermes open and drive web pages inside Ares while you watch';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      'agent browser webview preview click type automate';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes can open web pages inside Ares, read them and click or type in them while you watch. Pages run in Ares’s own browser storage on this device. Hermes never sees passwords or card fields, and you can take over at any time.';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Not available on Linux';
+
+  @override
+  String get ng_agent_browser_clear_data => 'Clear browsing data';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      'Remove cookies and site storage kept by the Agent browser on this device';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      'Clear Agent browser data?';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      'This signs you out of websites open in the Agent browser and removes their cookies and local storage on this device.';
+
+  @override
+  String get ng_agent_browser_clear_data_done => 'Agent browser data cleared';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes is driving';
+
+  @override
+  String get ng_agent_browser_user_control => 'You’re in control';
+
+  @override
+  String get ng_agent_browser_take_over => 'Take over';
+
+  @override
+  String get ng_agent_browser_hand_back => 'Hand back';
+
+  @override
+  String get ng_agent_browser_take_over_hint => 'Take over to interact';
+
+  @override
+  String get ng_agent_browser_back => 'Back';
+
+  @override
+  String get ng_agent_browser_forward => 'Forward';
+
+  @override
+  String get ng_agent_browser_reload => 'Reload';
+
+  @override
+  String get ng_agent_browser_stop => 'Stop loading';
+
+  @override
+  String get ng_agent_browser_open_external => 'Open in system browser';
+
+  @override
+  String get ng_agent_browser_close => 'Close Agent browser';
+
+  @override
+  String get ng_agent_browser_collapse => 'Minimise Agent browser';
+
+  @override
+  String get ng_agent_browser_expand => 'Open Agent browser';
+
+  @override
+  String get ng_agent_browser_url_hint => 'Enter a web address';
+
+  @override
+  String get ng_agent_browser_edit_url => 'Edit address';
+
+  @override
+  String get ng_agent_browser_activity_title => 'Agent activity';
+
+  @override
+  String get ng_agent_browser_activity_empty =>
+      'No agent actions yet on this page.';
+
+  @override
+  String get ng_agent_browser_consent_title =>
+      'Hermes wants to open a page in Ares';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      'Turn on the Agent browser so Hermes can open and drive web pages beside the chat. Passwords and card fields stay hidden, and you can take over any time.';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => 'Turn on Agent browser';
+
+  @override
+  String get ng_agent_browser_consent_not_now => 'Not now';
+
+  @override
+  String get ng_agent_browser_linux_notice =>
+      'Agent browser is not available on Linux.';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      'Enter a web address above to sign in or browse, then hand back to Hermes when ready.';
+
+  @override
+  String get ng_agent_browser_open_menu => 'Open Agent browser';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title => 'Turn on Agent browser?';
+
+  @override
+  String get ng_agent_browser_enable_and_open => 'Turn on & open';
+
+  @override
+  String get ng_agent_browser_dismiss => 'Dismiss';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return 'Clicked ‘$target’';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return 'Typed into ‘$target’';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return 'Hovered ‘$target’';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return 'Pressed ‘$target’';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => 'Scrolled page';
+
+  @override
+  String get ng_agent_browser_act_read => 'Read page';
 }

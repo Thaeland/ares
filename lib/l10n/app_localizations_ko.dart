@@ -16888,4 +16888,149 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get ng_agent_browser_title => '에이전트 브라우저';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      '지켜보는 가운데 Hermes가 Ares 안에서 웹 페이지를 열고 조작하도록 허용';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      '에이전트 브라우저 webview 미리보기 클릭 입력 자동화';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes가 지켜보는 가운데 Ares 안에서 웹 페이지를 열고 읽으며 클릭하거나 입력할 수 있습니다. 페이지는 이 기기의 Ares 전용 브라우저 저장소에서 실행됩니다. 비밀번호와 카드 필드는 Hermes에게 절대 노출되지 않으며 언제든 제어권을 가져올 수 있습니다.';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Linux에서는 사용할 수 없음';
+
+  @override
+  String get ng_agent_browser_clear_data => '브라우징 데이터 지우기';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      '이 기기의 에이전트 브라우저에 저장된 쿠키 및 사이트 저장소 삭제';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      '에이전트 브라우저 데이터를 지울까요?';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      '에이전트 브라우저에서 로그인한 웹사이트에서 로그아웃되며 이 기기의 쿠키와 로컬 저장소가 삭제됩니다.';
+
+  @override
+  String get ng_agent_browser_clear_data_done => '에이전트 브라우저 데이터를 지웠습니다';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Hermes가 조작 중';
+
+  @override
+  String get ng_agent_browser_user_control => '직접 제어 중';
+
+  @override
+  String get ng_agent_browser_take_over => '제어 가져오기';
+
+  @override
+  String get ng_agent_browser_hand_back => '제어 넘기기';
+
+  @override
+  String get ng_agent_browser_take_over_hint => '상호작용하려면 제어를 가져오세요';
+
+  @override
+  String get ng_agent_browser_back => '뒤로';
+
+  @override
+  String get ng_agent_browser_forward => '앞으로';
+
+  @override
+  String get ng_agent_browser_reload => '새로고침';
+
+  @override
+  String get ng_agent_browser_stop => '불러오기 중지';
+
+  @override
+  String get ng_agent_browser_open_external => '시스템 브라우저에서 열기';
+
+  @override
+  String get ng_agent_browser_close => '에이전트 브라우저 닫기';
+
+  @override
+  String get ng_agent_browser_collapse => '에이전트 브라우저 접기';
+
+  @override
+  String get ng_agent_browser_expand => '에이전트 브라우저 열기';
+
+  @override
+  String get ng_agent_browser_url_hint => '웹 주소 입력';
+
+  @override
+  String get ng_agent_browser_edit_url => '주소 편집';
+
+  @override
+  String get ng_agent_browser_activity_title => '에이전트 활동';
+
+  @override
+  String get ng_agent_browser_activity_empty => '이 페이지에서 아직 에이전트 작업이 없습니다.';
+
+  @override
+  String get ng_agent_browser_consent_title => 'Hermes가 Ares에서 페이지를 열려고 합니다';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      '에이전트 브라우저를 켜면 Hermes가 채팅 옆에서 웹 페이지를 열고 조작할 수 있습니다. 비밀번호와 카드 필드는 숨겨지며 언제든 제어권을 가져올 수 있습니다.';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => '에이전트 브라우저 켜기';
+
+  @override
+  String get ng_agent_browser_consent_not_now => '나중에';
+
+  @override
+  String get ng_agent_browser_linux_notice => '에이전트 브라우저는 Linux에서 사용할 수 없습니다.';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      '위에 웹 주소를 입력해 로그인하거나 탐색한 뒤 준비되면 Hermes에게 제어를 넘기세요.';
+
+  @override
+  String get ng_agent_browser_open_menu => '에이전트 브라우저 열기';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title => '에이전트 브라우저를 켤까요?';
+
+  @override
+  String get ng_agent_browser_enable_and_open => '켜고 열기';
+
+  @override
+  String get ng_agent_browser_dismiss => '닫기';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return '‘$target’ 클릭';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return '‘$target’에 입력';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return '‘$target’ 위에 올림';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return '‘$target’ 누름';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => '페이지 스크롤';
+
+  @override
+  String get ng_agent_browser_act_read => '페이지 읽기';
 }

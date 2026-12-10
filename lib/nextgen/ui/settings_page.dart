@@ -35,6 +35,7 @@ import '../data/local_background_controller.dart';
 import 'cloud_providers_page.dart';
 import 'local_runtime_screen.dart';
 import 'mobile_connector_card.dart';
+import 'agent_browser_settings.dart';
 import 'phone_use_settings.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
@@ -359,7 +360,8 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 title: (_) => 'Agent bubbles',
                 summary: (_) =>
                     'Floating chat bubbles for pinned agents when minimised',
-                terms: (_) => 'bubble bubbles floating chat head minimised overlay',
+                terms: (_) =>
+                    'bubble bubbles floating chat head minimised overlay',
                 builder: (_) => const AgentBubblesSettingsCard(),
               ),
             SettingsItem(
@@ -393,6 +395,15 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                     ],
                   ),
                 ),
+              ),
+            if (!isParkedAutomotive)
+              SettingsItem(
+                id: 'ng.agent_browser',
+                category: SettingsCategory.device,
+                title: (l) => l.ng_agent_browser_title,
+                summary: (l) => l.ng_agent_browser_settings_subtitle,
+                terms: (l) => l.ng_agent_browser_search_terms,
+                builder: (_) => const AgentBrowserSettingsCard(),
               ),
             if (!isParkedAutomotive &&
                 PhoneUsePlatform.instance.isSupportedPlatform)
