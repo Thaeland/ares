@@ -42,8 +42,10 @@ Ares implements the stock Hermes gateway events and server-to-client requests:
 1. If the owning chat has an open Agent browser, it takes first refusal and
    answers asynchronously.
 2. Otherwise, the existing synchronous `PreviewPeers` HTML reader answers if
-   the user explicitly shared a reader page.
-3. Otherwise, if the owning chat has Agent browser switched off or runs on an
+   the user explicitly shared a reader page. An operation that reader does not
+   support (for example `click` or `vault`) stays a `-32601` error.
+3. Otherwise, with no reader shared, if the owning chat has Agent browser
+   switched off or runs on an
    unsupported platform (such as Linux), Ares answers a clear JSON error
    (`agent_browser_disabled` or `agent_browser_unsupported`) so Hermes stops
    retrying rather than waiting out the bridge timeout.
@@ -101,9 +103,11 @@ the current route and Ares is in the foreground**:
 - **Wire fences:** only the chat whose active `runtimeId` matches `session_id`
   answers; replayed state-changing requests are refused
   (`replayed_not_executed`); every `await` re-checks that the request is still
-  open on the same socket generation, same runtime session and same page
-  navigation generation so a late future can never answer onto a replacement
-  socket or page.
+  open on the same socket generation and the same runtime session, so a late
+  future can never answer onto a replacement socket or session.
+- **A page that navigates mid-request is answered, not dropped:** the old
+  page's inventory is never passed on; Hermes gets `page_navigated` (or the
+  completed action with a note) and is told to call `elements` again.
 
 ## Platform matrix
 
