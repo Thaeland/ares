@@ -585,7 +585,7 @@ void main() {
     final keys = english.keys
         .where((k) => k.startsWith('ng_host_browser_'))
         .toList();
-    expect(keys.length, 29);
+    expect(keys.length, 33);
     // Short, fixed words can legitimately read the same in a neighbouring
     // language; everything else must be translated.
     const maySame = {'ng_host_browser_control'};
