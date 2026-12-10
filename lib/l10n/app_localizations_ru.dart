@@ -17887,4 +17887,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => 'Страница прочитана';
+
+  @override
+  String get ng_host_browser_chat_setting_title =>
+      'Показывать браузер хоста в чатах';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Полоса над полем сообщения, пока Hermes пользуется браузером на своём компьютере. Нажмите на неё, чтобы наблюдать.';
+
+  @override
+  String get ng_host_browser_dock_open => 'Смотреть браузер хоста';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes использует браузер';
 }

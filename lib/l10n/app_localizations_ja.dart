@@ -17167,4 +17167,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => 'ページを読み取り';
+
+  @override
+  String get ng_host_browser_chat_setting_title => 'チャットにホストのブラウザーを表示';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Hermes が自分のコンピューターのブラウザーを使っている間、メッセージ欄の上にバーを表示します。タップすると様子を見られます。';
+
+  @override
+  String get ng_host_browser_dock_open => 'ホストのブラウザーを見る';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes がブラウザーを使用中';
 }

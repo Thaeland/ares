@@ -28899,6 +28899,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read page'**
   String get ng_agent_browser_act_read;
+
+  /// No description provided for @ng_host_browser_chat_setting_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the host browser in chats'**
+  String get ng_host_browser_chat_setting_title;
+
+  /// No description provided for @ng_host_browser_chat_setting_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A bar above the message box while Hermes uses the browser on its own computer. Tap it to watch.'**
+  String get ng_host_browser_chat_setting_subtitle;
+
+  /// No description provided for @ng_host_browser_dock_open.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the host browser'**
+  String get ng_host_browser_dock_open;
+
+  /// No description provided for @ng_host_browser_dock_using.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes is using its browser'**
+  String get ng_host_browser_dock_using;
 }
 
 class _AppLocalizationsDelegate

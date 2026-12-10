@@ -17667,4 +17667,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => 'Read page';
+
+  @override
+  String get ng_host_browser_chat_setting_title =>
+      'Show the host browser in chats';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'A bar above the message box while Hermes uses the browser on its own computer. Tap it to watch.';
+
+  @override
+  String get ng_host_browser_dock_open => 'Watch the host browser';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes is using its browser';
 }

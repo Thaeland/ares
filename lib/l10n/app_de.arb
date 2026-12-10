@@ -7921,5 +7921,9 @@
   "ng_agent_browser_act_hovered": "Über „{target}“ gefahren",
   "ng_agent_browser_act_pressed": "„{target}“ gedrückt",
   "ng_agent_browser_act_scrolled": "Seite gescrollt",
-  "ng_agent_browser_act_read": "Seite gelesen"
+  "ng_agent_browser_act_read": "Seite gelesen",
+  "ng_host_browser_chat_setting_title": "Host-Browser in Chats anzeigen",
+  "ng_host_browser_chat_setting_subtitle": "Eine Leiste über dem Nachrichtenfeld, solange Hermes den Browser auf seinem eigenen Computer verwendet. Tippe darauf, um zuzusehen.",
+  "ng_host_browser_dock_open": "Host-Browser ansehen",
+  "ng_host_browser_dock_using": "Hermes verwendet seinen Browser"
 }

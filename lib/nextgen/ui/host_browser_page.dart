@@ -58,8 +58,39 @@ class _Stale implements Exception {
   const _Stale();
 }
 
+/// Slides the host browser view up over the chat. [dashboard] names the
+/// gateway to read when the sheet has no [NgScope] above it.
+Future<void> showNgHostBrowserSheet(
+  BuildContext context, {
+  DashboardClient? dashboard,
+  @visibleForTesting HostBrowserSource? source,
+}) => showNgSheet<void>(
+  context,
+  builder: (context) => SizedBox(
+    key: const ValueKey('host-browser-sheet'),
+    height: MediaQuery.sizeOf(context).height * 0.7,
+    child: NgHostBrowserPage(
+      embedded: true,
+      dashboard: dashboard,
+      source: source,
+    ),
+  ),
+);
+
 class NgHostBrowserPage extends StatefulWidget {
-  const NgHostBrowserPage({super.key, this.source, this.openGuide});
+  const NgHostBrowserPage({
+    super.key,
+    this.source,
+    this.openGuide,
+    this.embedded = false,
+    this.dashboard,
+  });
+
+  /// Without the page chrome, for the slide-up sheet in a chat.
+  final bool embedded;
+
+  /// The gateway to read; the surrounding [NgScope]'s when null.
+  final DashboardClient? dashboard;
 
   @visibleForTesting
   final HostBrowserSource? source;
@@ -129,7 +160,7 @@ class _NgHostBrowserPageState extends State<NgHostBrowserPage>
       } else {
         final generation = _generation;
         _source = _DashboardHostBrowser(
-          NgScope.of(context).gateway.dashboard,
+          widget.dashboard ?? NgScope.of(context).gateway.dashboard,
           () {
             if (!mounted || generation != _generation) throw const _Stale();
           },
@@ -405,6 +436,21 @@ class _NgHostBrowserPageState extends State<NgHostBrowserPage>
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+            child: Text(
+              ngL.ng_host_browser_title,
+              style: NgType.title.copyWith(color: c.text),
+            ),
+          ),
+          Expanded(child: _body(c)),
+        ],
+      );
+    }
     return NgPage(
       title: ngL.ng_host_browser_title,
       body: SafeArea(top: false, child: _body(c)),

@@ -8879,5 +8879,9 @@
   "ng_agent_browser_act_hovered": "停留在「{target}」",
   "ng_agent_browser_act_pressed": "按下了「{target}」",
   "ng_agent_browser_act_scrolled": "捲動了頁面",
-  "ng_agent_browser_act_read": "讀取了頁面"
+  "ng_agent_browser_act_read": "讀取了頁面",
+  "ng_host_browser_chat_setting_title": "在聊天中顯示主機瀏覽器",
+  "ng_host_browser_chat_setting_subtitle": "Hermes 使用它自己電腦上的瀏覽器時，在訊息框上方顯示一個橫條。點一下即可觀看。",
+  "ng_host_browser_dock_open": "查看主機瀏覽器",
+  "ng_host_browser_dock_using": "Hermes 正在使用瀏覽器"
 }

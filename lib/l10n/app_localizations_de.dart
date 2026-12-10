@@ -17902,4 +17902,18 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => 'Seite gelesen';
+
+  @override
+  String get ng_host_browser_chat_setting_title =>
+      'Host-Browser in Chats anzeigen';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Eine Leiste über dem Nachrichtenfeld, solange Hermes den Browser auf seinem eigenen Computer verwendet. Tippe darauf, um zuzusehen.';
+
+  @override
+  String get ng_host_browser_dock_open => 'Host-Browser ansehen';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes verwendet seinen Browser';
 }

@@ -7921,5 +7921,9 @@
   "ng_agent_browser_act_hovered": "「{target}」にカーソル移動",
   "ng_agent_browser_act_pressed": "「{target}」を押下",
   "ng_agent_browser_act_scrolled": "ページをスクロール",
-  "ng_agent_browser_act_read": "ページを読み取り"
+  "ng_agent_browser_act_read": "ページを読み取り",
+  "ng_host_browser_chat_setting_title": "チャットにホストのブラウザーを表示",
+  "ng_host_browser_chat_setting_subtitle": "Hermes が自分のコンピューターのブラウザーを使っている間、メッセージ欄の上にバーを表示します。タップすると様子を見られます。",
+  "ng_host_browser_dock_open": "ホストのブラウザーを見る",
+  "ng_host_browser_dock_using": "Hermes がブラウザーを使用中"
 }

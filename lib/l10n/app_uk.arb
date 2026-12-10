@@ -8037,5 +8037,9 @@
   "ng_agent_browser_act_hovered": "Наведено на «{target}»",
   "ng_agent_browser_act_pressed": "Натиснуто «{target}»",
   "ng_agent_browser_act_scrolled": "Прокручено сторінку",
-  "ng_agent_browser_act_read": "Прочитано сторінку"
+  "ng_agent_browser_act_read": "Прочитано сторінку",
+  "ng_host_browser_chat_setting_title": "Показувати браузер хоста в чатах",
+  "ng_host_browser_chat_setting_subtitle": "Смуга над полем повідомлення, поки Hermes користується браузером на своєму комп’ютері. Натисніть її, щоб спостерігати.",
+  "ng_host_browser_dock_open": "Дивитися браузер хоста",
+  "ng_host_browser_dock_using": "Hermes користується браузером"
 }

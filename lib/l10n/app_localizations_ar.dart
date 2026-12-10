@@ -17660,4 +17660,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => 'قرأ الصفحة';
+
+  @override
+  String get ng_host_browser_chat_setting_title =>
+      'إظهار متصفح المضيف في المحادثات';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'شريط فوق مربع الرسالة أثناء استخدام Hermes للمتصفح على حاسوبه. اضغطه للمشاهدة.';
+
+  @override
+  String get ng_host_browser_dock_open => 'مشاهدة متصفح المضيف';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes يستخدم متصفحه';
 }

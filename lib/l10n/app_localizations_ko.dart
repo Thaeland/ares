@@ -17170,4 +17170,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => '페이지 읽기';
+
+  @override
+  String get ng_host_browser_chat_setting_title => '채팅에 호스트 브라우저 표시';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Hermes가 자기 컴퓨터의 브라우저를 쓰는 동안 메시지 입력란 위에 막대를 표시합니다. 누르면 지켜볼 수 있습니다.';
+
+  @override
+  String get ng_host_browser_dock_open => '호스트 브라우저 보기';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes가 브라우저를 사용 중';
 }

@@ -48,6 +48,7 @@ import 'session_control.dart';
 import 'slash_exec.dart';
 import 'phone_tool_requests.dart';
 import '../nextgen_l10n.dart';
+import '../nextgen_preferences.dart';
 
 /// The gateway outcome for a per-chat model pick.
 sealed class NgModelSwitchResult {
@@ -767,6 +768,36 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
     gateway.registerChat(this);
     _unregisterPreviewHandler = gateway.registerPreviewRequestHandler(
       _handlePreviewRequest,
+    );
+  }
+
+  /// What Hermes last did with the browser on its own computer during this
+  /// turn; null when it has not used it. Drives the Host browser bar.
+  String? hostBrowserUse;
+
+  /// Whether the Host browser bar belongs above the composer: Hermes used
+  /// its browser this turn, the setting is on and the server can show it.
+  bool get showsHostBrowserBar =>
+      hostBrowserUse != null &&
+      nextGenHostBrowserInChat.value &&
+      gateway.hostBrowserAvailable == true;
+
+  /// The Hermes tools that drive the host's own browser. `browser_exec` and
+  /// `browser_vault` belong to a different browser.
+  static bool isHostBrowserTool(String name) =>
+      name.startsWith('browser_') &&
+      name != 'browser_exec' &&
+      name != 'browser_vault';
+
+  void _noteHostBrowserUse(String name, String detail) {
+    if (!isHostBrowserTool(name)) return;
+    hostBrowserUse = detail.trim();
+    if (!nextGenHostBrowserInChat.value) return;
+    if (gateway.hostBrowserAvailable == true) return;
+    unawaited(
+      gateway.probeHostBrowser().then((ok) {
+        if (ok && !_disposed) _changedNow();
+      }),
     );
   }
 
@@ -2150,6 +2181,7 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
       case 'message.start':
         // A new turn hasn't planned yet; the last plan is from before.
         final starting = !running;
+        if (starting) hostBrowserUse = null;
         todosLive = todosLive && running;
         running = true;
         _replyGap = false;
@@ -2196,6 +2228,10 @@ class NgChatController extends ChangeNotifier implements NgTrackedChat {
             input: ngCapStored(ngBoundedToolJson(s('args_text'), p['args'])),
             startedAt: DateTime.now(),
           ),
+        );
+        _noteHostBrowserUse(
+          reply.tools.last.name,
+          reply.tools.last.detail ?? '',
         );
         running = true;
         thinkingFrame = null;

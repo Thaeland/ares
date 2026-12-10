@@ -313,6 +313,31 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               ),
             ),
             SettingsItem(
+              id: 'ng.chat.hostBrowser',
+              category: SettingsCategory.chat,
+              title: (l) => l.ng_host_browser_chat_setting_title,
+              summary: (l) => l.ng_host_browser_chat_setting_subtitle,
+              terms: (l) =>
+                  '${l.ng_host_browser_title} ${l.ng_host_browser_chat_setting_title} camofox',
+              builder: (_) => ValueListenableBuilder<bool>(
+                valueListenable: nextGenHostBrowserInChat,
+                builder: (context, enabled, _) => Card(
+                  child: SwitchListTile(
+                    key: const ValueKey('ng-host-browser-chat-setting'),
+                    title: Text(ngL.ng_host_browser_chat_setting_title),
+                    subtitle: Text(ngL.ng_host_browser_chat_setting_subtitle),
+                    value: enabled,
+                    onChanged: (value) async {
+                      await NextGenPreferences.setHostBrowserInChat(
+                        scope.prefs,
+                        value,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            SettingsItem(
               id: 'ng.chat.sidebarAgents',
               category: SettingsCategory.chat,
               title: (l) => l.ng_sidebar_agents_setting_title,

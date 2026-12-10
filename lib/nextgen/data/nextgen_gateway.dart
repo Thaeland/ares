@@ -236,6 +236,53 @@ class NextGenGateway extends ChangeNotifier {
   >
   _previewHandlers = [];
 
+  /// Whether this Hermes can show its browser (the `ares_browser_view`
+  /// plugin over a reachable browser). Null until asked.
+  bool? hostBrowserAvailable;
+  Future<bool>? _hostBrowserProbe;
+  DateTime? _hostBrowserProbedAt;
+
+  /// How long a "no" stands before the server is asked again.
+  static const hostBrowserRetry = Duration(seconds: 60);
+
+  @visibleForTesting
+  Future<bool> Function()? debugHostBrowserProbe;
+
+  /// Asks once whether the host browser can be shown; a "no" is asked again
+  /// only after [hostBrowserRetry]. Never throws.
+  Future<bool> probeHostBrowser() {
+    if (hostBrowserAvailable == true) return Future.value(true);
+    final running = _hostBrowserProbe;
+    if (running != null) return running;
+    final last = _hostBrowserProbedAt;
+    if (hostBrowserAvailable == false &&
+        last != null &&
+        DateTime.now().difference(last) < hostBrowserRetry) {
+      return Future.value(false);
+    }
+    Future<bool> ask() async {
+      try {
+        final probe = debugHostBrowserProbe;
+        if (probe != null) return await probe();
+        final status = await dashboard.hostBrowserStatus(
+          check: () {
+            if (_disposed) throw StateError('closed');
+          },
+        );
+        return status.ready;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    return _hostBrowserProbe = ask().then((ok) {
+      _hostBrowserProbe = null;
+      _hostBrowserProbedAt = DateTime.now();
+      if (!_disposed) hostBrowserAvailable = ok;
+      return ok;
+    });
+  }
+
   /// Registers a chat's handler for `preview.read` / `preview.act` requests.
   /// Returns an idempotent unregister function.
   void Function() registerPreviewRequestHandler(

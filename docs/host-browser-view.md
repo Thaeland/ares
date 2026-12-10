@@ -63,6 +63,15 @@ curl -s http://127.0.0.1:9119/api/plugins/ares_browser_view/status
 - **Control** on: a tap clicks, a vertical drag (or the mouse wheel) scrolls, and the panel under the picture has an address bar, a text box that types into whatever has focus in the page, Back / Forward / Reload and a few keys (Enter, Tab, Escape, Backspace, arrows).
 - Ares stops asking for pictures when the page is covered, the app is in the background or you leave the page. An unchanged page costs a few bytes per check.
 
+## In a chat
+
+While Hermes uses its browser in a chat you have open, a **Host browser** row appears in the bar above the message box, beside the goal and subagent rows, with the last thing Hermes did. Tap it and the live view slides up over the chat; swipe it down to go back.
+
+- The row shows after a `browser_*` tool starts in that chat (not `browser_exec` or `browser_vault`, which drive a different browser), and only when the server has the plugin and its browser is reachable. Ares asks the server once per connection; a "no" is asked again after a minute.
+- It stays until your next message, so you can look at where Hermes ended up.
+- **Settings → Chat → Show the host browser in chats** turns it off (on by default). Off, Ares asks the server nothing.
+- Opening a chat that was already mid-turn does not show the row until the next browser step.
+
 ## How it works
 
 ```

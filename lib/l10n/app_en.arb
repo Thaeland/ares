@@ -14072,5 +14072,9 @@
     }
   },
   "ng_agent_browser_act_scrolled": "Scrolled page",
-  "ng_agent_browser_act_read": "Read page"
+  "ng_agent_browser_act_read": "Read page",
+  "ng_host_browser_chat_setting_title": "Show the host browser in chats",
+  "ng_host_browser_chat_setting_subtitle": "A bar above the message box while Hermes uses the browser on its own computer. Tap it to watch.",
+  "ng_host_browser_dock_open": "Watch the host browser",
+  "ng_host_browser_dock_using": "Hermes is using its browser"
 }

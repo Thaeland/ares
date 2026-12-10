@@ -7921,5 +7921,9 @@
   "ng_agent_browser_act_hovered": "Pasó el cursor por «{target}»",
   "ng_agent_browser_act_pressed": "Pulsó «{target}»",
   "ng_agent_browser_act_scrolled": "Desplazó la página",
-  "ng_agent_browser_act_read": "Leyó la página"
+  "ng_agent_browser_act_read": "Leyó la página",
+  "ng_host_browser_chat_setting_title": "Mostrar el navegador del host en los chats",
+  "ng_host_browser_chat_setting_subtitle": "Una barra sobre el cuadro de mensaje mientras Hermes usa el navegador de su propio ordenador. Tócala para mirar.",
+  "ng_host_browser_dock_open": "Ver el navegador del host",
+  "ng_host_browser_dock_using": "Hermes está usando su navegador"
 }

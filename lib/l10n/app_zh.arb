@@ -7921,5 +7921,9 @@
   "ng_agent_browser_act_hovered": "悬停在“{target}”",
   "ng_agent_browser_act_pressed": "按下了“{target}”",
   "ng_agent_browser_act_scrolled": "滚动了页面",
-  "ng_agent_browser_act_read": "读取了页面"
+  "ng_agent_browser_act_read": "读取了页面",
+  "ng_host_browser_chat_setting_title": "在聊天中显示主机浏览器",
+  "ng_host_browser_chat_setting_subtitle": "Hermes 使用它自己电脑上的浏览器时，在消息框上方显示一个横条。轻点即可观看。",
+  "ng_host_browser_dock_open": "查看主机浏览器",
+  "ng_host_browser_dock_using": "Hermes 正在使用浏览器"
 }

@@ -17923,6 +17923,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => 'Leu a página';
+
+  @override
+  String get ng_host_browser_chat_setting_title =>
+      'Mostrar o navegador do anfitrião nas conversas';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Uma barra por cima da caixa de mensagem enquanto o Hermes usa o navegador do seu próprio computador. Toque nela para ver.';
+
+  @override
+  String get ng_host_browser_dock_open => 'Ver o navegador do anfitrião';
+
+  @override
+  String get ng_host_browser_dock_using => 'O Hermes está a usar o navegador';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35819,4 +35833,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_agent_browser_act_read => 'Leu a página';
+
+  @override
+  String get ng_host_browser_chat_setting_title =>
+      'Mostrar o navegador do host nas conversas';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Uma barra acima da caixa de mensagem enquanto o Hermes usa o navegador do próprio computador. Toque nela para assistir.';
+
+  @override
+  String get ng_host_browser_dock_open => 'Ver o navegador do host';
+
+  @override
+  String get ng_host_browser_dock_using => 'O Hermes está usando o navegador';
 }

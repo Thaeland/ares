@@ -116,6 +116,10 @@ final ValueNotifier<bool> nextGenTurnActive = ValueNotifier(false);
 /// sidebar. Default ON; loaded at startup by [NextGenPreferences.load].
 final ValueNotifier<bool> nextGenSidebarAgentsEnabled = ValueNotifier(true);
 
+/// Whether a chat shows the Host browser bar above the composer while Hermes
+/// uses the browser on its own computer. Default ON.
+final ValueNotifier<bool> nextGenHostBrowserInChat = ValueNotifier(true);
+
 /// The accents NextGen offers (Kyllene's palette: one blue, five others).
 enum NgAccent { blue, violet, green, orange, pink, teal }
 
@@ -151,6 +155,7 @@ abstract final class NextGenPreferences {
   static const glowKey = 'nextgen_glow';
   static const wheelModelPickerKey = 'nextgen_wheel_model_picker';
   static const sidebarAgentsKey = 'nextgen_sidebar_agents';
+  static const hostBrowserInChatKey = 'nextgen_host_browser_in_chat';
   static const sidebarAgentsCollapsedKey = 'nextgen_sidebar_agents_collapsed';
   static const starredModelsKey = 'nextgen_starred_models';
   static const recentModelsKey = 'nextgen_recent_models';
@@ -235,6 +240,7 @@ abstract final class NextGenPreferences {
     look.pureBlack = prefs.getBool(pureBlackKey) ?? false;
     look.glow = prefs.getBool(glowKey) ?? true;
     nextGenSidebarAgentsEnabled.value = showSidebarAgents(prefs);
+    nextGenHostBrowserInChat.value = hostBrowserInChat(prefs);
     AgentBrowserPlatform.enabledNotifier.value = agentBrowserEnabled(prefs);
   }
 
@@ -293,6 +299,22 @@ abstract final class NextGenPreferences {
   ) async {
     nextGenSidebarAgentsEnabled.value = value;
     await prefs.setBool(sidebarAgentsKey, value);
+  }
+
+  static bool hostBrowserInChat(SharedPreferences prefs) {
+    try {
+      return prefs.getBool(hostBrowserInChatKey) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> setHostBrowserInChat(
+    SharedPreferences prefs,
+    bool value,
+  ) async {
+    nextGenHostBrowserInChat.value = value;
+    await prefs.setBool(hostBrowserInChatKey, value);
   }
 
   static bool sidebarAgentsCollapsed(SharedPreferences prefs) {

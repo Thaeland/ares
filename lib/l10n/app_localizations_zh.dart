@@ -16816,6 +16816,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ng_agent_browser_act_read => '读取了页面';
+
+  @override
+  String get ng_host_browser_chat_setting_title => '在聊天中显示主机浏览器';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Hermes 使用它自己电脑上的浏览器时，在消息框上方显示一个横条。轻点即可观看。';
+
+  @override
+  String get ng_host_browser_dock_open => '查看主机浏览器';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes 正在使用浏览器';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -33630,6 +33643,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_agent_browser_act_read => '读取了页面';
+
+  @override
+  String get ng_host_browser_chat_setting_title => '在聊天中显示主机浏览器';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Hermes 使用它自己电脑上的浏览器时，在消息框上方显示一个横条。轻点即可观看。';
+
+  @override
+  String get ng_host_browser_dock_open => '查看主机浏览器';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes 正在使用浏览器';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -50453,4 +50479,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_agent_browser_act_read => '讀取了頁面';
+
+  @override
+  String get ng_host_browser_chat_setting_title => '在聊天中顯示主機瀏覽器';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Hermes 使用它自己電腦上的瀏覽器時，在訊息框上方顯示一個橫條。點一下即可觀看。';
+
+  @override
+  String get ng_host_browser_dock_open => '查看主機瀏覽器';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes 正在使用瀏覽器';
 }
