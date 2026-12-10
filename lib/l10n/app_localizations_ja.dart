@@ -15683,6 +15683,18 @@ class AppLocalizationsJa extends AppLocalizations {
       'Ares に戻ってもエージェントからの質問が消えなくなりました。長い回答の選択肢も折り返して表示され、すべて読めます。';
 
   @override
+  String get whats_new_530_agent_browser =>
+      'エージェントブラウザー：Hermes が Ares の中でウェブページを開き、あなたが見ている間に読み取り、クリック、入力を行えます。サインインなど自分で操作したいときは「操作を引き継ぐ」をタップします。「設定」でオンにできます。';
+
+  @override
+  String get whats_new_530_host_browser =>
+      'ホストのブラウザー：Hermes が自分のコンピューターで使っているブラウザーを「もっと見る」から見られます。「操作する」をオンにすると、Ares からそのブラウザーを操作できます。サーバーに ares_browser_view プラグインが必要です。';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      'サイドバーの「エージェント」に、エージェント、グループチャット、エージェントのセッションが表示されるようになりました。「エージェント」をタップすると全体のページが開きます。「設定」でこの欄をオフにできます。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 

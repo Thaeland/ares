@@ -16364,6 +16364,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las preguntas de un agente ya no desaparecen al volver a Ares, y las opciones de respuesta largas ahora se ajustan para que puedas leer cada palabra.';
 
   @override
+  String get whats_new_530_agent_browser =>
+      'Navegador del agente: Hermes puede abrir una página web dentro de Ares y leerla, pulsar y escribir en ella mientras miras. Toca Tomar control para usar la página tú mismo, por ejemplo para iniciar sesión. Actívalo en Configuración.';
+
+  @override
+  String get whats_new_530_host_browser =>
+      'Navegador del host: mira desde Más el navegador que Hermes usa en su propio ordenador y activa Controlar para manejar ese navegador desde Ares. El servidor necesita el plugin ares_browser_view.';
+
+  @override
+  String get whats_new_530_sidebar_agents =>
+      'La barra lateral muestra ahora tus agentes, chats de grupo y sesiones de agentes en Agentes. Toca Agentes para abrir la página completa, o desactiva la sección en Configuración.';
+
+  @override
   String get whats_new_512_slider =>
       'Al arrastrar el control de esfuerzo de razonamiento hasta uno de los extremos, el selector de modelos ya no se sustituye por un recuadro gris.';
 

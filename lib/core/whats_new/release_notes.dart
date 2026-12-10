@@ -24,6 +24,9 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
+String _agentBrowser530(AppLocalizations l) => l.whats_new_530_agent_browser;
+String _hostBrowser530(AppLocalizations l) => l.whats_new_530_host_browser;
+String _sidebarAgents530(AppLocalizations l) => l.whats_new_530_sidebar_agents;
 String _questions524(AppLocalizations l) => l.whats_new_524_questions;
 String _mentions523(AppLocalizations l) => l.whats_new_523_mentions;
 String _fallbacks522(AppLocalizations l) => l.whats_new_522_fallbacks;
@@ -72,6 +75,20 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.3.0-rc.1', [
+    // No embedded web view on Linux.
+    ReleaseNoteItem(
+      _agentBrowser530,
+      platforms: {
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      },
+    ),
+    ReleaseNoteItem(_hostBrowser530),
+    ReleaseNoteItem(_sidebarAgents530),
+  ]),
   ReleaseNote('5.2.4', [ReleaseNoteItem(_questions524)]),
   ReleaseNote('5.2.3', [ReleaseNoteItem(_mentions523)]),
   ReleaseNote('5.2.2', [
