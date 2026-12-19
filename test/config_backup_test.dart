@@ -211,22 +211,20 @@ void main() {
       );
     });
 
-    test('rejects a v2 file below the Argon2 cost floor', () async {
+    // The memory and iteration floors guard one condition together, so each
+    // gets its own file: weakening only one guard must go red on its own
+    // test, not hide behind the sibling. And each pins the floor's distinct
+    // 'damaged' message — a deleted floor check must not survive by falling
+    // through to the generic MAC error (different derived key).
+    Future<void> expectFloorRejection(Map<String, Object?> weaken) async {
       final armored = await ConfigBackupCodec.encrypt(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
       final cheap = _retampered(armored, (envelope) {
-        final kdf = envelope['kdf'] as Map<String, dynamic>;
-        kdf['memory_kib'] = 64;
-        kdf['iterations'] = 1;
+        (envelope['kdf'] as Map<String, dynamic>).addAll(weaken);
         return envelope;
       });
-
-      // Pin the floor's own rejection, not just any failure: a weakened file
-      // would also fail the GCM tag (different derived key), and a floor
-      // check that was deleted must go red here rather than hide behind the
-      // MAC error.
       await expectLater(
         ConfigBackupCodec.decrypt(
           cheap,
@@ -240,6 +238,14 @@ void main() {
           ),
         ),
       );
+    }
+
+    test('rejects a v2 file below the Argon2 memory floor', () async {
+      await expectFloorRejection({'memory_kib': 64});
+    });
+
+    test('rejects a v2 file below the Argon2 iteration floor', () async {
+      await expectFloorRejection({'iterations': 1});
     });
 
     test('rejects an unknown KDF algorithm', () async {
