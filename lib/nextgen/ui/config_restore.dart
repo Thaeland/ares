@@ -57,9 +57,12 @@ Future<void> ngRestoreConfigurationBackup(
   try {
     final importer = importBackup ?? backupIo.importEncrypted;
     final result = await importer(contents, choice.passphrase, choice.mode);
+    // The parent reload is a data-layer duty and needs no BuildContext:
+    // fire it even if the host screen unmounted while the import ran (e.g.
+    // the user completed a connection underneath the running import).
+    onRestored?.call();
     if (!context.mounted) return;
     ngToast(context, result.summary);
-    onRestored?.call();
   } catch (error) {
     if (!context.mounted) return;
     ngToast(

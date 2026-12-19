@@ -131,6 +131,61 @@ void main() {
 
   // Review round 1 pins.
 
+  testWidgets('restore reload fires even if the screen unmounts mid-import', (
+    tester,
+  ) async {
+    // The parent reload is a data-layer duty: if the user completes a
+    // connection while the (slow) import is still running and the connect
+    // screen unmounts underneath it, onRestored must still fire.
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    var restored = false;
+    final importGate = Completer<ConfigImportResult>();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgConnectScreen(
+          connManager: manager,
+          onConnected: (_) {},
+          onRestored: () => restored = true,
+          pickBackupFile: () async => 'blob',
+          importBackup: (_, __, ___) => importGate.future,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('connect-restore-config-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('import_passphrase_field')),
+      'passphrase123',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await tester.pump(); // sheet closes; import still in flight
+
+    // Host screen goes away while the import runs.
+    await tester.pumpWidget(const SizedBox());
+    importGate.complete(
+      const ConfigImportResult(
+        connectionsAdded: 1,
+        connectionsUpdated: 0,
+        connectionsRemoved: 0,
+        preferencesApplied: 0,
+        preferencesSkipped: 0,
+      ),
+    );
+    await tester.pump();
+
+    expect(restored, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('restore entry is absent once past first run', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final manager = ConnectionManager(
