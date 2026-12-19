@@ -194,8 +194,9 @@ void main() {
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
-      // Cost-lowering the KDF after the fact must not silently verify: the
-      // header is bound into the GCM tag as additional authenticated data.
+      // Cost-lowering the KDF after the fact must not silently verify. The
+      // read floor rejects this file first; the header being bound into the
+      // GCM tag as AAD is the second, independent line of defence.
       final weakened = _retampered(armored, (envelope) {
         (envelope['kdf'] as Map<String, dynamic>)['memory_kib'] = 1024;
         return envelope;
@@ -222,12 +223,22 @@ void main() {
         return envelope;
       });
 
-      expect(
-        () => ConfigBackupCodec.decrypt(
+      // Pin the floor's own rejection, not just any failure: a weakened file
+      // would also fail the GCM tag (different derived key), and a floor
+      // check that was deleted must go red here rather than hide behind the
+      // MAC error.
+      await expectLater(
+        ConfigBackupCodec.decrypt(
           cheap,
           passphrase: 'correct horse battery staple',
         ),
-        throwsA(isA<ConfigBackupException>()),
+        throwsA(
+          isA<ConfigBackupException>().having(
+            (e) => e.message,
+            'message',
+            contains('damaged'),
+          ),
+        ),
       );
     });
 

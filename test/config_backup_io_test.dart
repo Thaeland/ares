@@ -19,4 +19,39 @@ void main() {
   test('zeroAndDelete is best-effort and never throws', () {
     zeroAndDelete(File('/nonexistent/hermes-config-none.json'));
   });
+
+  // The zeroing is invisible once the file is gone, so make the delete fail
+  // (read-only parent directory) and inspect the bytes that remain. Linux
+  // only: POSIX unlink permission lives on the directory; on Windows the
+  // read-only attribute blocks the open instead and the test would measure
+  // the wrong mechanism.
+  test(
+    'zeroAndDelete overwrites the bytes in place before unlinking',
+    () {
+      final dir = Directory.systemTemp.createTempSync('zero-content-test');
+      try {
+        final file = File('${dir.path}/hermes-config-secret.json');
+        file.writeAsStringSync('super secret contents ' * 100);
+        dirchmod(dir.path, '755'); // writable dir so setup works
+        dirchmod(dir.path, '555'); // unlink inside now fails
+        zeroAndDelete(file); // best-effort: the failed delete is swallowed
+        expect(file.existsSync(), isTrue);
+        final bytes = file.readAsBytesSync();
+        expect(bytes.length, 'super secret contents '.length * 100);
+        expect(bytes.every((b) => b == 0), isTrue);
+      } finally {
+        dirchmod(dir.path, '755');
+        dir.deleteSync(recursive: true);
+      }
+    },
+    skip: !Platform.isLinux,
+  );
+}
+
+/// chmod for the test above; keeps the mode in the shell's native octal form.
+void dirchmod(String path, String mode) {
+  final result = Process.runSync('chmod', [mode, path]);
+  if (result.exitCode != 0) {
+    throw StateError('chmod failed: ${result.stderr}');
+  }
 }
