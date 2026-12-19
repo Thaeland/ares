@@ -15357,7 +15357,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      'このファイルは Hermes の設定バックアップではありません。';
+      'このファイルは Ares の設定バックアップではありません。';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -15391,7 +15391,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'パスフレーズが間違っているか、このバックアップファイルが変更されています。';
 
   @override
-  String get rel_svc_backup_share_subject => 'Hermes 設定バックアップ';
+  String get rel_svc_backup_share_subject => 'Ares 設定バックアップ';
 
   @override
   String get rel_svc_backup_selected_file_unreadable => 'そのファイルを読み取れませんでした。';

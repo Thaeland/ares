@@ -15979,7 +15979,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      'Цей файл не є резервною копією конфігурації Hermes.';
+      'Цей файл не є резервною копією конфігурації Ares.';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -16014,8 +16014,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Неправильна парольна фраза або файл резервної копії було змінено.';
 
   @override
-  String get rel_svc_backup_share_subject =>
-      'Резервна копія конфігурації Hermes';
+  String get rel_svc_backup_share_subject => 'Резервна копія конфігурації Ares';
 
   @override
   String get rel_svc_backup_selected_file_unreadable =>

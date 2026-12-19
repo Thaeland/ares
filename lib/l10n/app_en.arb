@@ -12695,7 +12695,7 @@
   "@rel_svc_push_diag_windows_setting_unknown": {
     "description": "Recent-notification diagnostic when Windows accepts a toast but its setting is unreadable."
   },
-  "rel_svc_backup_not_hermes_configuration_backup": "This file is not a Hermes configuration backup.",
+  "rel_svc_backup_not_hermes_configuration_backup": "This file is not an Ares configuration backup.",
   "@rel_svc_backup_not_hermes_configuration_backup": {
     "description": "Backup validation failure for a file with the wrong format."
   },
@@ -12731,7 +12731,7 @@
   "@rel_svc_backup_wrong_passphrase_or_altered": {
     "description": "Authenticated decryption failed without distinguishing password from tampering."
   },
-  "rel_svc_backup_share_subject": "Hermes configuration backup",
+  "rel_svc_backup_share_subject": "Ares configuration backup",
   "@rel_svc_backup_share_subject": {
     "description": "Operating-system share sheet subject for an exported backup."
   },

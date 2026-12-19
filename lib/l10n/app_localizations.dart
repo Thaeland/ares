@@ -25830,7 +25830,7 @@ abstract class AppLocalizations {
   /// Backup validation failure for a file with the wrong format.
   ///
   /// In en, this message translates to:
-  /// **'This file is not a Hermes configuration backup.'**
+  /// **'This file is not an Ares configuration backup.'**
   String get rel_svc_backup_not_hermes_configuration_backup;
 
   /// Backup version is newer than this app supports.
@@ -25884,7 +25884,7 @@ abstract class AppLocalizations {
   /// Operating-system share sheet subject for an exported backup.
   ///
   /// In en, this message translates to:
-  /// **'Hermes configuration backup'**
+  /// **'Ares configuration backup'**
   String get rel_svc_backup_share_subject;
 
   /// Selected backup file could not be read.

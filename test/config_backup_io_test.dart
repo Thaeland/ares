@@ -23,9 +23,13 @@ void main() {
   test('purgeStaleExports clears the cache dir and share_plus subdir', () {
     // share_plus copies the file into a share_plus/ subdir of the same
     // cache dir, so a top-level-only purge leaves the shared copy behind.
+    // Both the current ares-config- prefix and the legacy hermes-config-
+    // prefix must be purged so pre-rename exports do not linger forever.
     final dir = Directory.systemTemp.createTempSync('purge-test');
     try {
       final stale = File('${dir.path}/hermes-config-old.json')
+        ..writeAsStringSync('x');
+      final current = File('${dir.path}/ares-config-old.json')
         ..writeAsStringSync('x');
       final shareDir = Directory('${dir.path}/share_plus')..createSync();
       final shared = File('${shareDir.path}/hermes-config-old.json')
@@ -37,6 +41,7 @@ void main() {
       purgeStaleExports(dir);
 
       expect(stale.existsSync(), isFalse);
+      expect(current.existsSync(), isFalse);
       expect(shared.existsSync(), isFalse);
       expect(foreign.existsSync(), isTrue);
       expect(keep.existsSync(), isTrue);

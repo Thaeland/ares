@@ -15368,7 +15368,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      '이 파일은 Hermes 구성 백업이 아닙니다.';
+      '이 파일은 Ares 구성 백업이 아닙니다.';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -15401,7 +15401,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '암호가 잘못되었거나 이 백업 파일이 변경되었습니다.';
 
   @override
-  String get rel_svc_backup_share_subject => 'Hermes 구성 백업';
+  String get rel_svc_backup_share_subject => 'Ares 구성 백업';
 
   @override
   String get rel_svc_backup_selected_file_unreadable => '해당 파일을 읽을 수 없습니다.';

@@ -16020,7 +16020,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      'Este archivo no es una copia de seguridad de la configuración de Hermes.';
+      'Este archivo no es una copia de seguridad de la configuración de Ares.';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -16056,7 +16056,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rel_svc_backup_share_subject =>
-      'Copia de seguridad de la configuración de Hermes';
+      'Copia de seguridad de la configuración de Ares';
 
   @override
   String get rel_svc_backup_selected_file_unreadable =>

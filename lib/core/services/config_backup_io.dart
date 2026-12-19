@@ -62,7 +62,12 @@ void purgeStaleExports(Directory directory) {
       for (final stale in Directory(path).listSync()) {
         if (stale is! File) continue;
         final name = stale.uri.pathSegments.last;
-        if (name.startsWith('hermes-config-') && name.endsWith('.json')) {
+        // The export was renamed from hermes-config-* to ares-config-*;
+        // legacy files must keep being purged or pre-rename exports would
+        // linger in the cache forever.
+        if ((name.startsWith('ares-config-') ||
+                name.startsWith('hermes-config-')) &&
+            name.endsWith('.json')) {
           zeroAndDelete(stale);
         }
       }
@@ -115,7 +120,7 @@ class ConfigBackupIo {
     // left an encrypted copy of all secrets in the cache forever — in the
     // cache dir proper and in share_plus's copy under share_plus/.
     purgeStaleExports(directory);
-    final file = File('${directory.path}/hermes-config-$stamp.json');
+    final file = File('${directory.path}/ares-config-$stamp.json');
     await file.writeAsString(contents, flush: true);
 
     try {

@@ -15971,7 +15971,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      'Ten plik nie jest kopią zapasową konfiguracji Hermes.';
+      'Ten plik nie jest kopią zapasową konfiguracji Ares.';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -16006,8 +16006,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nieprawidłowa fraza hasłowa lub plik kopii zapasowej został zmieniony.';
 
   @override
-  String get rel_svc_backup_share_subject =>
-      'Kopia zapasowa konfiguracji Hermes';
+  String get rel_svc_backup_share_subject => 'Kopia zapasowa konfiguracji Ares';
 
   @override
   String get rel_svc_backup_selected_file_unreadable =>

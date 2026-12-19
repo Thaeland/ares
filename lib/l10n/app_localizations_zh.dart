@@ -15063,7 +15063,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      '此文件不是 Hermes 配置备份。';
+      '此文件不是 Ares 配置备份。';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -15094,7 +15094,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rel_svc_backup_wrong_passphrase_or_altered => '密码短语错误，或此备份文件已被篡改。';
 
   @override
-  String get rel_svc_backup_share_subject => 'Hermes 配置备份';
+  String get rel_svc_backup_share_subject => 'Ares 配置备份';
 
   @override
   String get rel_svc_backup_selected_file_unreadable => '无法读取该文件。';
@@ -37362,7 +37362,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      '此文件不是 Hermes 配置备份。';
+      '此文件不是 Ares 配置备份。';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -37393,7 +37393,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get rel_svc_backup_wrong_passphrase_or_altered => '密码短语错误，或此备份文件已被篡改。';
 
   @override
-  String get rel_svc_backup_share_subject => 'Hermes 配置备份';
+  String get rel_svc_backup_share_subject => 'Ares 配置备份';
 
   @override
   String get rel_svc_backup_selected_file_unreadable => '无法读取该文件。';
@@ -59669,7 +59669,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rel_svc_backup_not_hermes_configuration_backup =>
-      '此檔案不是 Hermes 設定備份。';
+      '此檔案不是 Ares 設定備份。';
 
   @override
   String get rel_svc_backup_newer_version_cannot_import =>
@@ -59700,7 +59700,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get rel_svc_backup_wrong_passphrase_or_altered => '複雜密碼錯誤，或此備份檔案已遭修改。';
 
   @override
-  String get rel_svc_backup_share_subject => 'Hermes 設定備份';
+  String get rel_svc_backup_share_subject => 'Ares 設定備份';
 
   @override
   String get rel_svc_backup_selected_file_unreadable => '無法讀取該檔案。';
