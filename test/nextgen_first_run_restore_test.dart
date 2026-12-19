@@ -511,6 +511,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('unexpected pick failure shows the generic message only', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgFirstRunFlow(
+          connManager: manager,
+          onConnected: (_) {},
+          pickBackupFile: () async {
+            throw StateError('raw /home/user/.hermes/secrets leaked');
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('The backup could not be restored.'), findsOneWidget);
+    expect(find.textContaining('secrets leaked'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('NextGenHome wires the restore reload on both first-run mounts', (
     tester,
   ) async {
