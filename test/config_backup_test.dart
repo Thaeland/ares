@@ -147,9 +147,20 @@ void main() {
       );
     });
 
-    test('rejects a payload from a newer, unknown backup version', () {
+    test('accepts a payload from a newer backup version', () {
+      // A newer version number alone must not refuse the restore: unknown
+      // entries are skipped, so an older build still restores what it knows.
       final json = sampleBackup().toJson();
       json['version'] = ConfigBackup.currentVersion + 1;
+
+      final backup = ConfigBackup.fromJson(json);
+
+      expect(backup.connections.length, sampleBackup().connections.length);
+    });
+
+    test('rejects a payload with an unusable version marker', () {
+      final json = sampleBackup().toJson();
+      json['version'] = 0;
 
       expect(
         () => ConfigBackup.fromJson(json),
