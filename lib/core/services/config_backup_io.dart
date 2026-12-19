@@ -81,7 +81,7 @@ void purgeStaleExports(Directory directory) {
 /// export, and handing it to the share sheet.
 ///
 /// Kept apart from [ConfigBackupService] so the pure logic stays testable, and
-/// shared by both entry points — the connection list (needed on a fresh
+/// shared by both entry points — the first-run screens (needed on a fresh
 /// install, where Settings is unreachable) and the Settings screen.
 class ConfigBackupIo {
   final ConnectionManager connectionManager;

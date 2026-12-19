@@ -1,0 +1,72 @@
+// Shared restore flow for the pre-connection screens.
+//
+// On a fresh install Settings is unreachable, so every screen shown before
+// the first connection (the guided first run and the plain connect form)
+// needs to restore an encrypted configuration backup itself. This is that
+// flow: pick the file, ask for the passphrase and mode, import, report.
+import 'package:flutter/material.dart';
+
+import '../../core/l10n/l10n.dart';
+import '../../core/services/config_backup.dart';
+import '../../core/services/config_backup_io.dart';
+import '../../core/services/config_backup_service.dart';
+import '../../core/services/connection_manager.dart';
+import '../../core/widgets/config_backup_card.dart';
+import 'widgets.dart';
+
+/// Runs the full backup restore flow anchored at [context].
+///
+/// [pickBackupFile] and [importBackup] are test seams; production uses
+/// [ConfigBackupIo]. [onRestored] fires after a successful import so the
+/// caller can reload with the restored connections.
+Future<void> ngRestoreConfigurationBackup(
+  BuildContext context, {
+  required ConnectionManager connManager,
+  Future<String?> Function()? pickBackupFile,
+  Future<ConfigImportResult> Function(
+    String contents,
+    String passphrase,
+    ConfigImportMode mode,
+  )?
+  importBackup,
+  VoidCallback? onRestored,
+}) async {
+  final backupIo = ConfigBackupIo(connectionManager: connManager);
+  String? contents;
+  try {
+    contents = await (pickBackupFile?.call() ?? backupIo.pickBackupFile());
+  } catch (error) {
+    if (!context.mounted) return;
+    ngToast(
+      context,
+      error is ConfigBackupException
+          ? error.message
+          : context.l10n.the_backup_could_not_be_restored,
+    );
+    return;
+  }
+  if (contents == null || !context.mounted) return;
+
+  final choice = await showModalBottomSheet<ImportChoice>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => const ImportOptionsSheet(),
+  );
+  if (choice == null || !context.mounted) return;
+
+  try {
+    final importer = importBackup ?? backupIo.importEncrypted;
+    final result = await importer(contents, choice.passphrase, choice.mode);
+    if (!context.mounted) return;
+    ngToast(context, result.summary);
+    onRestored?.call();
+  } catch (error) {
+    if (!context.mounted) return;
+    ngToast(
+      context,
+      error is ConfigBackupException
+          ? error.message
+          : context.l10n.the_backup_could_not_be_restored,
+    );
+  }
+}
