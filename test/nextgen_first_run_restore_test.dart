@@ -129,6 +129,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('confirmed import survives the host screen swapping out', (
+    tester,
+  ) async {
+    // The sheet lives on the root Navigator, so an auto-connect underneath
+    // can swap the host screen while the passphrase sheet is still open.
+    // The confirmed import is a data-layer duty and must still run.
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    var restored = false;
+    var imported = false;
+    Widget app({required bool host}) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+      home: host
+          ? NgConnectScreen(
+              connManager: manager,
+              onConnected: (_) {},
+              onRestored: () => restored = true,
+              pickBackupFile: () async => 'blob',
+              importBackup: (_, __, ___) async {
+                imported = true;
+                return const ConfigImportResult(
+                  connectionsAdded: 1,
+                  connectionsUpdated: 0,
+                  connectionsRemoved: 0,
+                  preferencesApplied: 0,
+                  preferencesSkipped: 0,
+                );
+              },
+            )
+          : const SizedBox(),
+    );
+    await tester.pumpWidget(app(host: true));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('connect-restore-config-button')));
+    await tester.pumpAndSettle();
+
+    // Host screen goes away underneath the still-open sheet.
+    await tester.pumpWidget(app(host: false));
+    await tester.pump();
+
+    await tester.enterText(
+      find.byKey(const Key('import_passphrase_field')),
+      'passphrase123',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await tester.pumpAndSettle();
+
+    expect(imported, isTrue);
+    expect(restored, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   // Review round 1 pins.
 
   testWidgets('restore reload fires even if the screen unmounts mid-import', (

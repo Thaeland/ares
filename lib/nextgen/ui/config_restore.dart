@@ -85,7 +85,11 @@ Future<void> _runRestore(
     isScrollControlled: true,
     builder: (_) => const ImportOptionsSheet(),
   );
-  if (choice == null || !context.mounted) return;
+  if (choice == null) return;
+  // No context.mounted gate here: the sheet lives on the root Navigator, so
+  // the host screen can swap out underneath it (e.g. an auto-connect
+  // completing). The import itself is a data-layer duty; only the toast
+  // needs a live context.
 
   try {
     final importer = importBackup ?? backupIo.importEncrypted;
