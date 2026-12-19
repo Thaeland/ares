@@ -4,8 +4,11 @@
 // so restoring a configuration backup must be possible from this screen.
 // The entry point existed (9348a99d) and was lost in the Classic-UI removal
 // refactor; this test pins it back in place.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/services/config_backup.dart';
 import 'package:hermes_android/core/services/config_backup_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -121,6 +124,158 @@ void main() {
 
     expect(pickedContents, 'encrypted-blob');
     expect(restored, isTrue);
+    // The import summary is the flow's only success feedback.
+    expect(find.textContaining('settings restored'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // Review round 1 pins.
+
+  testWidgets('restore entry is absent once past first run', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgConnectScreen(
+          connManager: manager,
+          firstRun: false,
+          onConnected: (_) {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const Key('connect-restore-config-button')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('import failure shows only the sanitized message', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    var restored = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgFirstRunFlow(
+          connManager: manager,
+          onConnected: (_) {},
+          onRestored: () => restored = true,
+          pickBackupFile: () async => 'blob',
+          importBackup: (_, __, ___) async {
+            throw const ConfigBackupException('sanitized boom');
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('import_passphrase_field')),
+      'passphrase123',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('sanitized boom'), findsOneWidget);
+    expect(restored, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unexpected import error shows the generic message only', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgFirstRunFlow(
+          connManager: manager,
+          onConnected: (_) {},
+          pickBackupFile: () async => 'blob',
+          importBackup: (_, __, ___) async {
+            throw StateError('raw /home/user/.hermes/secrets leaked');
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('import_passphrase_field')),
+      'passphrase123',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('The backup could not be restored.'), findsOneWidget);
+    expect(find.textContaining('secrets leaked'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dismissing the passphrase sheet cancels without importing', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    var imported = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgFirstRunFlow(
+          connManager: manager,
+          onConnected: (_) {},
+          pickBackupFile: () async => 'blob',
+          importBackup: (_, __, ___) async {
+            imported = true;
+            return const ConfigImportResult(
+              connectionsAdded: 0,
+              connectionsUpdated: 0,
+              connectionsRemoved: 0,
+              preferencesApplied: 0,
+              preferencesSkipped: 0,
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.pumpAndSettle();
+    // Tap the modal barrier to dismiss the sheet.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(imported, isFalse);
     expect(tester.takeException(), isNull);
   });
 }
