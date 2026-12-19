@@ -1091,9 +1091,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updates_existing_tag => 'Updates existing';
 
   @override
-  String get carries_secrets_tag => 'Carries secrets';
-
-  @override
   String will_remove_connections(Object labels) {
     return 'Will remove: $labels';
   }

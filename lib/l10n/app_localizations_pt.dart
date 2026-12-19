@@ -1089,24 +1089,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return 'Criada em $created · da versão $version da aplicação';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title =>
+      'Revise esta cópia de segurança antes de restaurar';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => 'Nova';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => 'Atualiza uma existente';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return 'Será removida: $labels';
   }
 
   @override
@@ -1114,8 +1112,8 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '$count definições',
+      one: '$count definição',
     );
     return '$_temp0';
   }
@@ -1125,19 +1123,19 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '$count certificados',
+      one: '$count certificado',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      'Essa senha é fácil demais de adivinhar. Escolha uma mais longa e menos comum.';
 
   @override
   String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+      'Essa senha é apenas o mesmo caractere repetido.';
 
   @override
   String get base_url => 'URL base';
@@ -24895,6 +24893,55 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String backup_exported(Object destination) {
     return 'Backup exportado — $destination';
   }
+
+  @override
+  String backup_created_on_by(Object created, Object version) {
+    return 'Criado em $created · da versão $version do app';
+  }
+
+  @override
+  String get review_backup_title => 'Revise este backup antes de restaurar';
+
+  @override
+  String get new_connection_tag => 'Nova';
+
+  @override
+  String get updates_existing_tag => 'Atualiza uma existente';
+
+  @override
+  String will_remove_connections(Object labels) {
+    return 'Será removido: $labels';
+  }
+
+  @override
+  String settings_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count configurações',
+      one: '$count configuração',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String certificates_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count certificados',
+      one: '$count certificado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphrase_too_common =>
+      'Essa senha é fácil demais de adivinhar. Escolha uma mais longa e menos comum.';
+
+  @override
+  String get passphrase_repeated_characters =>
+      'Essa senha é apenas o mesmo caractere repetido.';
 
   @override
   String get base_url => 'URL base';

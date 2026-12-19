@@ -1054,24 +1054,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return '作成日 $created · アプリバージョン $version';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title => '復元前にこのバックアップを確認してください';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => '新規';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => '既存を更新';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return '削除されます: $labels';
   }
 
   @override
@@ -1079,8 +1076,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '設定 $count 件',
     );
     return '$_temp0';
   }
@@ -1090,19 +1086,17 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '証明書 $count 件',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      'そのパスフレーズは推測されやすすぎます。もっと長く、一般的でないものを選んでください。';
 
   @override
-  String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+  String get passphrase_repeated_characters => 'そのパスフレーズは同じ文字の繰り返しだけです。';
 
   @override
   String get base_url => 'ベースURL';

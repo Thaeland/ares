@@ -1014,24 +1014,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return '创建于 $created · 来自应用版本 $version';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title => '恢复前请检查此备份';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => '新增';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => '更新现有';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return '将移除：$labels';
   }
 
   @override
@@ -1039,8 +1036,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '$count 项设置',
     );
     return '$_temp0';
   }
@@ -1050,19 +1046,16 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '$count 张证书',
     );
     return '$_temp0';
   }
 
   @override
-  String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+  String get passphrase_too_common => '该口令太容易被猜到。请选一个更长、更不常见的。';
 
   @override
-  String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+  String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
 
   @override
   String get base_url => '基础 URL';
@@ -23319,6 +23312,51 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String backup_created_on_by(Object created, Object version) {
+    return '创建于 $created · 来自应用版本 $version';
+  }
+
+  @override
+  String get review_backup_title => '恢复前请检查此备份';
+
+  @override
+  String get new_connection_tag => '新增';
+
+  @override
+  String get updates_existing_tag => '更新现有';
+
+  @override
+  String will_remove_connections(Object labels) {
+    return '将移除：$labels';
+  }
+
+  @override
+  String settings_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项设置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String certificates_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 张证书',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphrase_too_common => '该口令太容易被猜到。请选一个更长、更不常见的。';
+
+  @override
+  String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
+
+  @override
   String get base_url => '基础 URL';
 
   @override
@@ -45571,6 +45609,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String backup_exported(Object destination) {
     return '備份已匯出 — $destination';
   }
+
+  @override
+  String backup_created_on_by(Object created, Object version) {
+    return '建立於 $created · 來自應用程式版本 $version';
+  }
+
+  @override
+  String get review_backup_title => '還原前請檢查此備份';
+
+  @override
+  String get new_connection_tag => '新增';
+
+  @override
+  String get updates_existing_tag => '更新現有';
+
+  @override
+  String will_remove_connections(Object labels) {
+    return '將移除：$labels';
+  }
+
+  @override
+  String settings_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個設定',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String certificates_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 張憑證',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphrase_too_common => '該密碼短語太容易被猜到。請選一個更長、更不常見的。';
+
+  @override
+  String get passphrase_repeated_characters => '該密碼短語只是同一個字元的重複。';
 
   @override
   String get base_url => '基礎 URL';

@@ -1082,24 +1082,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return 'تم الإنشاء في $created · من إصدار التطبيق $version';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title => 'راجع هذه النسخة الاحتياطية قبل الاستعادة';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => 'جديد';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => 'يحدّث الموجود';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return 'ستُزال: $labels';
   }
 
   @override
@@ -1107,8 +1104,12 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '$count إعداد',
+      many: '$count إعدادًا',
+      few: '$count إعدادات',
+      two: 'إعدادان',
+      one: 'إعداد واحد',
+      zero: 'لا إعدادات',
     );
     return '$_temp0';
   }
@@ -1118,19 +1119,23 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '$count شهادة',
+      many: '$count شهادةً',
+      few: '$count شهادات',
+      two: 'شهادتان',
+      one: 'شهادة واحدة',
+      zero: 'لا شهادات',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      'عبارة المرور هذه سهلة التخمين جدًا. اختر أطول وأقل شيوعًا.';
 
   @override
   String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+      'عبارة المرور هذه مجرد تكرار لنفس الحرف.';
 
   @override
   String get base_url => 'عنوان URL الأساسي';

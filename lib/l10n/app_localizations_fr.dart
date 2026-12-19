@@ -1094,24 +1094,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return 'Créé le $created · depuis la version $version de l\'application';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title =>
+      'Vérifiez cette sauvegarde avant de la restaurer';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => 'Nouvelle';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => 'Met à jour l\'existant';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return 'Sera supprimé : $labels';
   }
 
   @override
@@ -1119,8 +1117,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '$count paramètres',
+      one: '$count paramètre',
     );
     return '$_temp0';
   }
@@ -1130,19 +1128,19 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '$count certificats',
+      one: '$count certificat',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      'Ce mot de passe est trop facile à deviner. Choisissez-en un plus long et moins courant.';
 
   @override
   String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+      'Ce mot de passe n\'est que le même caractère répété.';
 
   @override
   String get base_url => 'URL de base';

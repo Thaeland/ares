@@ -298,9 +298,17 @@ class ConfigBackupService {
     final backupIds = backup.connections
         .map((connection) => connection.id)
         .toSet();
+    // importConnections preserves the native local-device row across a
+    // replace, and export never includes it — so the preview must not list
+    // it as a deletion or the dialog would advertise a removal that never
+    // happens (and erodes trust in a safe restore).
     final removedConnectionLabels = mode == ConfigImportMode.replace
         ? existing.entries
-              .where((entry) => !backupIds.contains(entry.key))
+              .where(
+                (entry) =>
+                    !backupIds.contains(entry.key) &&
+                    !entry.value.isLocalDevice,
+              )
               .map((entry) => entry.value.label)
               .toList()
         : const <String>[];
@@ -311,7 +319,14 @@ class ConfigBackupService {
       entries: entries,
       removedConnectionLabels: removedConnectionLabels,
       preferencesCount: backup.preferences.length,
-      certificatesCount: backup.clientCertificates.length,
+      // Apply materializes only certificates a connection references, so
+      // orphan entries in a crafted file must not inflate the preview.
+      certificatesCount: backup.connections
+          .where(
+            (connection) =>
+                backup.clientCertificates.containsKey(connection.id),
+          )
+          .length,
     );
   }
 
@@ -321,6 +336,7 @@ class ConfigBackupService {
   }) async {
     final existingIds = _connectionManager
         .getConnections()
+        .where((connection) => !connection.isLocalDevice)
         .map((connection) => connection.id)
         .toSet();
 

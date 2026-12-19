@@ -1088,24 +1088,22 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return 'Utworzono $created · z wersji aplikacji $version';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title =>
+      'Sprawdź tę kopię zapasową przed przywróceniem';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => 'Nowe';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => 'Aktualizuje istniejące';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return 'Zostanie usunięte: $labels';
   }
 
   @override
@@ -1113,8 +1111,10 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '$count ustawienia',
+      many: '$count ustawień',
+      few: '$count ustawienia',
+      one: '$count ustawienie',
     );
     return '$_temp0';
   }
@@ -1124,19 +1124,21 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '$count certyfikaty',
+      many: '$count certyfikatów',
+      few: '$count certyfikaty',
+      one: '$count certyfikat',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      'To hasło jest zbyt łatwe do odgadnięcia. Wybierz dłuższe i mniej popularne.';
 
   @override
   String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+      'To hasło to tylko powtórzony ten sam znak.';
 
   @override
   String get base_url => 'Bazowy URL';

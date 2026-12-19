@@ -508,7 +508,6 @@
   "review_backup_title": "Review this backup before restoring",
   "new_connection_tag": "New",
   "updates_existing_tag": "Updates existing",
-  "carries_secrets_tag": "Carries secrets",
   "will_remove_connections": "Will remove: {labels}",
   "settings_count": "{count, plural, one{{count} setting} other{{count} settings}}",
   "certificates_count": "{count, plural, one{{count} certificate} other{{count} certificates}}",

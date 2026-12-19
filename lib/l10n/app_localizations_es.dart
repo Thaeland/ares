@@ -1094,24 +1094,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return 'Creado el $created · de la versión $version de la aplicación';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title =>
+      'Revisa esta copia de seguridad antes de restaurarla';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => 'Nueva';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => 'Actualiza una existente';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return 'Se eliminará: $labels';
   }
 
   @override
@@ -1119,8 +1117,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '$count ajustes',
+      one: '$count ajuste',
     );
     return '$_temp0';
   }
@@ -1130,19 +1128,19 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '$count certificados',
+      one: '$count certificado',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      'Esa contraseña es demasiado fácil de adivinar. Elige una más larga y menos común.';
 
   @override
   String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+      'Esa contraseña es solo el mismo carácter repetido.';
 
   @override
   String get base_url => 'URL base';

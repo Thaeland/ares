@@ -248,6 +248,29 @@ void main() {
       await expectFloorRejection({'iterations': 1});
     });
 
+    test('rejects a v2 file with a too-short salt as a backup error', () async {
+      // serverpod_argon2 requires salt >= 8 bytes and throws RangeError
+      // natively; the codec contract is that every failure surfaces as
+      // ConfigBackupException, so the derive must sit inside the guard.
+      final armored = await ConfigBackupCodec.encrypt(
+        buildBackup(),
+        passphrase: 'correct horse battery staple',
+      );
+      final shortSalt = _retampered(armored, (envelope) {
+        (envelope['kdf'] as Map<String, dynamic>)['salt'] = base64Encode(
+          const <int>[1, 2, 3, 4],
+        );
+        return envelope;
+      });
+      await expectLater(
+        ConfigBackupCodec.decrypt(
+          shortSalt,
+          passphrase: 'correct horse battery staple',
+        ),
+        throwsA(isA<ConfigBackupException>()),
+      );
+    });
+
     test('rejects an unknown KDF algorithm', () async {
       final armored = await ConfigBackupCodec.encrypt(
         buildBackup(),

@@ -1966,12 +1966,6 @@ abstract class AppLocalizations {
   /// **'Updates existing'**
   String get updates_existing_tag;
 
-  /// No description provided for @carries_secrets_tag.
-  ///
-  /// In en, this message translates to:
-  /// **'Carries secrets'**
-  String get carries_secrets_tag;
-
   /// No description provided for @will_remove_connections.
   ///
   /// In en, this message translates to:

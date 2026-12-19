@@ -1083,24 +1083,22 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return 'Створено $created · з версії застосунку $version';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title =>
+      'Перевірте цю резервну копію перед відновленням';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => 'Нове';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => 'Оновлює наявне';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return 'Буде видалено: $labels';
   }
 
   @override
@@ -1108,8 +1106,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '$count налаштування',
+      many: '$count налаштувань',
+      few: '$count налаштування',
+      one: '$count налаштування',
     );
     return '$_temp0';
   }
@@ -1119,19 +1119,21 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '$count сертифіката',
+      many: '$count сертифікатів',
+      few: '$count сертифікати',
+      one: '$count сертифікат',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      'Ця кодлова фраза залегко вгадується. Оберіть довшу й рідкіснішу.';
 
   @override
   String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+      'Ця кодлова фраза — просто повторення одного й того самого символу.';
 
   @override
   String get base_url => 'Базова адреса';

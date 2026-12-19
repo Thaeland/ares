@@ -20,6 +20,31 @@ void main() {
     zeroAndDelete(File('/nonexistent/hermes-config-none.json'));
   });
 
+  test('purgeStaleExports clears the cache dir and share_plus subdir', () {
+    // share_plus copies the file into a share_plus/ subdir of the same
+    // cache dir, so a top-level-only purge leaves the shared copy behind.
+    final dir = Directory.systemTemp.createTempSync('purge-test');
+    try {
+      final stale = File('${dir.path}/hermes-config-old.json')
+        ..writeAsStringSync('x');
+      final shareDir = Directory('${dir.path}/share_plus')..createSync();
+      final shared = File('${shareDir.path}/hermes-config-old.json')
+        ..writeAsStringSync('y');
+      final foreign = File('${shareDir.path}/other-app.png')
+        ..writeAsStringSync('z');
+      final keep = File('${dir.path}/notes.txt')..writeAsStringSync('k');
+
+      purgeStaleExports(dir);
+
+      expect(stale.existsSync(), isFalse);
+      expect(shared.existsSync(), isFalse);
+      expect(foreign.existsSync(), isTrue);
+      expect(keep.existsSync(), isTrue);
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
+
   // The zeroing is invisible once the file is gone, so make the delete fail
   // (read-only parent directory) and inspect the bytes that remain. Linux
   // only: POSIX unlink permission lives on the directory; on Windows the

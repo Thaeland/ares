@@ -814,5 +814,64 @@ void main() {
         isEmpty,
       );
     });
+
+    test(
+      'replace keeps the local-device connection and does not list it',
+      () async {
+        // importConnections preserves the native local-device row, so the
+        // preview and the removed count must not claim it will be deleted —
+        // otherwise a safe restore is presented as destroying the device's
+        // own connection.
+        final (service, manager, _) = await buildService(<String, Object>{});
+        await service.import(
+          backupWith([connection('keep'), connection('drop')]),
+          mode: ConfigImportMode.merge,
+        );
+        await manager.saveLocalDeviceConnection(
+          port: 41234,
+          sessionToken: 'device-session-token',
+        );
+
+        final preview = service.planImport(
+          backupWith([connection('keep')]),
+          mode: ConfigImportMode.replace,
+        );
+        expect(preview.removedConnectionLabels, <String>['Host drop']);
+
+        final result = await service.import(
+          backupWith([connection('keep')]),
+          mode: ConfigImportMode.replace,
+        );
+        expect(result.connectionsRemoved, 1);
+      },
+    );
+
+    test(
+      'certificates count only covers identities a connection references',
+      () async {
+        // Apply materializes only certificates a connection points at, so a
+        // crafted file with orphan entries must not inflate the preview.
+        final (service, _, _) = await buildService(<String, Object>{});
+        final backup = ConfigBackup(
+          createdAt: DateTime.utc(2026, 12, 1),
+          appVersion: '9.9.9',
+          connections: <SavedConnection>[connection('keep')],
+          preferences: const <String, Object>{},
+          clientCertificates: const <String, ClientCertificateBackup>{
+            'ghost': ClientCertificateBackup(
+              label: 'orphan',
+              certificatePem: 'pem',
+              privateKeyPem: 'key',
+            ),
+          },
+        );
+        expect(
+          service
+              .planImport(backup, mode: ConfigImportMode.merge)
+              .certificatesCount,
+          0,
+        );
+      },
+    );
   });
 }

@@ -579,7 +579,6 @@ class ConfigBackupCodec {
     int minimumIterations,
   ) async {
     final int iterations;
-    final List<int> salt;
     try {
       if (kdf['algorithm'] != 'pbkdf2-hmac-sha256') {
         throw ConfigBackupException(
@@ -587,7 +586,10 @@ class ConfigBackupCodec {
         );
       }
       iterations = kdf['iterations'] as int;
-      salt = base64Decode(kdf['salt'] as String);
+      // Decode purely to validate: the worker re-reads the salt from the
+      // kdf map, and a salt that is not valid base64 is a damaged file
+      // rather than a crash deeper in the derive.
+      base64Decode(kdf['salt'] as String);
     } on ConfigBackupException {
       rethrow;
     } catch (_) {
@@ -693,8 +695,12 @@ class ConfigBackupCodec {
     }
   });
 
-  /// Derives the key and decrypts in a worker isolate. Null when the GCM
-  /// tag does not verify (wrong passphrase, altered file or altered header).
+  /// Derives the key and decrypts in a worker isolate. Null when the key
+  /// cannot be derived (malformed KDF parameters — the native Argon2 throws
+  /// on a short salt or impossible cost) or when the GCM tag does not verify
+  /// (wrong passphrase, altered file or altered header). Either way the
+  /// worker returns null and the caller raises a single ConfigBackupException
+  /// instead of leaking a raw native error across the isolate boundary.
   static Future<List<int>?> _openInWorker(
     String passphrase,
     Map<String, dynamic> kdf,
@@ -703,8 +709,8 @@ class ConfigBackupCodec {
     List<int> mac,
     List<int> aad,
   ) => Isolate.run(() async {
-    final key = await _deriveKey(passphrase, kdf);
     try {
+      final key = await _deriveKey(passphrase, kdf);
       return await AesGcm.with256bits().decrypt(
         SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
         secretKey: key,

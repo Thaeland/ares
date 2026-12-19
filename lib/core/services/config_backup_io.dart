@@ -19,12 +19,19 @@ import 'connection_manager.dart';
 /// the cache directory, not a secure erase (flash wear-levelling can keep old
 /// copies). It is still worth doing: an unlinked file's contents otherwise
 /// linger until the block is reused.
+///
+/// The file is opened in append mode and rewound, never in write mode:
+/// `FileMode.write` truncates first, which frees the original data blocks and
+/// writes the zeros into freshly allocated ones — on a log-structured file
+/// system (f2fs, the Android default) the original blocks would then be
+/// untouched, defeating the whole point.
 @visibleForTesting
 void zeroAndDelete(File file) {
   try {
     final length = file.lengthSync();
-    final raf = file.openSync(mode: FileMode.write);
+    final raf = file.openSync(mode: FileMode.append);
     try {
+      raf.setPositionSync(0);
       final zeros = Uint8List(64 * 1024);
       var written = 0;
       while (written < length) {
@@ -41,6 +48,27 @@ void zeroAndDelete(File file) {
     file.deleteSync();
   } catch (_) {
     // Cleanup is best-effort; the caller's flow must not fail on it.
+  }
+}
+
+/// Deletes this app's stale export files from the cache: the top-level temp
+/// dir and the `share_plus/` subdir that share_plus copies files into before
+/// handing them to the share sheet. Matching is on the file name (not a path
+/// substring with a hardcoded separator) so it holds on Windows too.
+@visibleForTesting
+void purgeStaleExports(Directory directory) {
+  for (final path in <String>[directory.path, '${directory.path}/share_plus']) {
+    try {
+      for (final stale in Directory(path).listSync()) {
+        if (stale is! File) continue;
+        final name = stale.uri.pathSegments.last;
+        if (name.startsWith('hermes-config-') && name.endsWith('.json')) {
+          zeroAndDelete(stale);
+        }
+      }
+    } catch (_) {
+      // Cleanup is best-effort; the export itself must not fail on it.
+    }
   }
 }
 
@@ -84,18 +112,9 @@ class ConfigBackupIo {
     // Purge previous export files before writing a new one: the share
     // sheet gives no completion signal we can trust for deletion, so the
     // next export is the second cleanup point. Without this, every export
-    // left an encrypted copy of all secrets in the cache forever.
-    try {
-      for (final stale in directory.listSync()) {
-        if (stale is File &&
-            stale.path.contains('/hermes-config-') &&
-            stale.path.endsWith('.json')) {
-          zeroAndDelete(stale);
-        }
-      }
-    } catch (_) {
-      // Cleanup is best-effort; the export itself must not fail on it.
-    }
+    // left an encrypted copy of all secrets in the cache forever — in the
+    // cache dir proper and in share_plus's copy under share_plus/.
+    purgeStaleExports(directory);
     final file = File('${directory.path}/hermes-config-$stamp.json');
     await file.writeAsString(contents, flush: true);
 

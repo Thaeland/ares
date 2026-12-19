@@ -1054,24 +1054,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String backup_created_on_by(Object created, Object version) {
-    return 'Created $created · from app version $version';
+    return '$created 생성 · 앱 버전 $version';
   }
 
   @override
-  String get review_backup_title => 'Review this backup before restoring';
+  String get review_backup_title => '복원하기 전에 이 백업을 확인하세요';
 
   @override
-  String get new_connection_tag => 'New';
+  String get new_connection_tag => '새로';
 
   @override
-  String get updates_existing_tag => 'Updates existing';
-
-  @override
-  String get carries_secrets_tag => 'Carries secrets';
+  String get updates_existing_tag => '기존 항목 업데이트';
 
   @override
   String will_remove_connections(Object labels) {
-    return 'Will remove: $labels';
+    return '제거됨: $labels';
   }
 
   @override
@@ -1079,8 +1076,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count settings',
-      one: '$count setting',
+      other: '설정 $count개',
     );
     return '$_temp0';
   }
@@ -1090,19 +1086,17 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count certificates',
-      one: '$count certificate',
+      other: '인증서 $count개',
     );
     return '$_temp0';
   }
 
   @override
   String get passphrase_too_common =>
-      'That passphrase is too easy to guess. Pick a longer, less common one.';
+      '그 암호는 너무 추측하기 쉽습니다. 더 길고 흔하지 않은 암호를 선택하세요.';
 
   @override
-  String get passphrase_repeated_characters =>
-      'That passphrase is just the same character repeated.';
+  String get passphrase_repeated_characters => '그 암호는 같은 문자를 반복한 것뿐입니다.';
 
   @override
   String get base_url => '기본 URL';
