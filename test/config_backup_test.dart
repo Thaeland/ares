@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/l10n/service_strings.dart';
 import 'package:hermes_android/core/models/connection.dart';
 import 'package:hermes_android/core/services/config_backup.dart';
 
@@ -159,13 +160,25 @@ void main() {
     });
 
     test('rejects a payload with an unusable version marker', () {
-      final json = sampleBackup().toJson();
-      json['version'] = 0;
+      // A missing or non-positive marker is damage, not a newer build:
+      // the wording must not blame a newer version for an unreadable file.
+      final zero = sampleBackup().toJson();
+      zero['version'] = 0;
+      final missing = sampleBackup().toJson();
+      missing.remove('version');
 
-      expect(
-        () => ConfigBackup.fromJson(json),
-        throwsA(isA<ConfigBackupException>()),
-      );
+      for (final json in [zero, missing]) {
+        expect(
+          () => ConfigBackup.fromJson(json),
+          throwsA(
+            isA<ConfigBackupException>().having(
+              (e) => e.message,
+              'message',
+              serviceStrings.rel_svc_backup_damaged_unreadable,
+            ),
+          ),
+        );
+      }
     });
 
     test(

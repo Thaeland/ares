@@ -112,10 +112,11 @@ class ConfigBackup {
     final version = json['version'];
     // A newer version number alone must not refuse the restore: unknown
     // entries are skipped during parsing, so an older build restores
-    // everything it understands from a newer file.
+    // everything it understands from a newer file. A missing or non-positive
+    // marker is damage, not a newer build, so it reads as an unreadable file.
     if (version is! int || version < 1) {
       throw ConfigBackupException(
-        serviceStrings.rel_svc_backup_newer_version_cannot_import,
+        serviceStrings.rel_svc_backup_damaged_unreadable,
       );
     }
 
