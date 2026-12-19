@@ -154,7 +154,7 @@ void main() {
           onConnected: (_) {},
           onRestored: () => restored = true,
           pickBackupFile: () async => 'blob',
-          importBackup: (_, __, ___) => importGate.future,
+          importBackup: (_, _, _) => importGate.future,
         ),
       ),
     );
@@ -266,7 +266,7 @@ void main() {
           onConnected: (_) {},
           onRestored: () => restored = true,
           pickBackupFile: () async => 'blob',
-          importBackup: (_, __, ___) async {
+          importBackup: (_, _, _) async {
             throw const ConfigBackupException('sanitized boom');
           },
         ),
@@ -305,7 +305,7 @@ void main() {
           connManager: manager,
           onConnected: (_) {},
           pickBackupFile: () async => 'blob',
-          importBackup: (_, __, ___) async {
+          importBackup: (_, _, _) async {
             throw StateError('raw /home/user/.hermes/secrets leaked');
           },
         ),
@@ -345,7 +345,7 @@ void main() {
           connManager: manager,
           onConnected: (_) {},
           pickBackupFile: () async => 'blob',
-          importBackup: (_, __, ___) async {
+          importBackup: (_, _, _) async {
             imported = true;
             return const ConfigImportResult(
               connectionsAdded: 0,
@@ -365,6 +365,8 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
+    // Prove the dismiss actually happened, else this test is vacuous.
+    expect(find.byKey(const Key('import_passphrase_field')), findsNothing);
     expect(imported, isFalse);
     expect(tester.takeException(), isNull);
   });
