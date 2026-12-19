@@ -745,4 +745,74 @@ void main() {
       },
     );
   });
+
+  group('ConfigBackupService.planImport', () {
+    SavedConnection connection(String id, {String? apiKey}) => SavedConnection(
+      id: id,
+      label: 'Host $id',
+      host: '$id.example',
+      port: 8642,
+      apiKey: apiKey ?? '',
+    );
+
+    ConfigBackup backupWith(List<SavedConnection> connections) => ConfigBackup(
+      createdAt: DateTime.utc(2026, 12, 1),
+      appVersion: '9.9.9',
+      connections: connections,
+      preferences: const {'theme_mode': 'dark', 'verbose_mode': false},
+    );
+
+    test(
+      'marks which connections are new and which replace existing',
+      () async {
+        final (service, manager, _) = await buildService(<String, Object>{});
+        await service.import(
+          backupWith([connection('a', apiKey: 'k')]),
+          mode: ConfigImportMode.merge,
+        );
+
+        final preview = service.planImport(
+          backupWith([connection('a', apiKey: 'k'), connection('b')]),
+          mode: ConfigImportMode.merge,
+        );
+
+        expect(preview.entries, hasLength(2));
+        final existing = preview.entries.firstWhere((e) => e.label == 'Host a');
+        final fresh = preview.entries.firstWhere((e) => e.label == 'Host b');
+        expect(existing.isNew, isFalse);
+        expect(fresh.isNew, isTrue);
+        expect(existing.hasSecrets, isTrue);
+        expect(fresh.hasSecrets, isFalse);
+        expect(existing.host, 'a.example');
+        expect(existing.port, 8642);
+        expect(preview.removedConnectionLabels, isEmpty);
+        expect(preview.preferencesCount, 2);
+        expect(preview.appVersion, '9.9.9');
+      },
+    );
+
+    test('replace mode lists the connections that will be removed', () async {
+      final (service, _, _) = await buildService(<String, Object>{});
+      await service.import(
+        backupWith([connection('keep'), connection('drop')]),
+        mode: ConfigImportMode.merge,
+      );
+
+      final preview = service.planImport(
+        backupWith([connection('keep')]),
+        mode: ConfigImportMode.replace,
+      );
+
+      expect(preview.removedConnectionLabels, contains('Host drop'));
+      expect(
+        service
+            .planImport(
+              backupWith([connection('keep')]),
+              mode: ConfigImportMode.merge,
+            )
+            .removedConnectionLabels,
+        isEmpty,
+      );
+    });
+  });
 }

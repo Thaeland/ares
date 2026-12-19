@@ -71,6 +71,72 @@ class ConfigImportResult {
   }
 }
 
+/// One connection row in an import preview.
+class ConfigImportPreviewEntry {
+  final String label;
+  final String host;
+  final int port;
+
+  /// False when a connection with the same id already exists on this device
+  /// and will be updated in its place.
+  final bool isNew;
+
+  /// True when the entry carries an API key, dashboard password, deployment
+  /// token or mTLS identity.
+  final bool hasSecrets;
+
+  final bool hasClientCertificate;
+
+  const ConfigImportPreviewEntry({
+    required this.label,
+    required this.host,
+    required this.port,
+    required this.isNew,
+    required this.hasSecrets,
+    required this.hasClientCertificate,
+  });
+}
+
+/// What applying a decrypted backup would do, computed before anything is
+/// written. An imported file is untrusted input: the user must see which hosts
+/// get added or repointed, and (in replace mode) which existing connections get
+/// deleted, before the file can touch the device.
+class ConfigImportPreview {
+  final DateTime createdAt;
+  final String appVersion;
+  final List<ConfigImportPreviewEntry> entries;
+
+  /// Labels of existing connections that replace mode would delete. Empty in
+  /// merge mode.
+  final List<String> removedConnectionLabels;
+  final int preferencesCount;
+  final int certificatesCount;
+
+  const ConfigImportPreview({
+    required this.createdAt,
+    required this.appVersion,
+    required this.entries,
+    required this.removedConnectionLabels,
+    required this.preferencesCount,
+    required this.certificatesCount,
+  });
+}
+
+/// A decrypted backup plus the mode it was previewed under, handed from the
+/// preview sheet back to the apply step so what was confirmed is exactly what
+/// gets applied.
+class ConfigImportPlan {
+  final ConfigBackup backup;
+  final ConfigImportMode mode;
+  final ConfigImportPreview preview;
+
+  const ConfigImportPlan({
+    required this.backup,
+    required this.mode,
+    required this.preview,
+  });
+}
+
 /// Builds and applies configuration backups.
 ///
 /// Only keys this app actually owns are exported and imported. Everything else
@@ -200,6 +266,52 @@ class ConfigBackupService {
       connections: connections,
       clientCertificates: certificates,
       preferences: preferences,
+    );
+  }
+
+  /// Computes what [import] would do, without writing anything.
+  ConfigImportPreview planImport(
+    ConfigBackup backup, {
+    required ConfigImportMode mode,
+  }) {
+    final existing = <String, SavedConnection>{
+      for (final connection in _connectionManager.getConnections())
+        connection.id: connection,
+    };
+
+    final entries = backup.connections.map((connection) {
+      final hasSecrets =
+          connection.apiKey.isNotEmpty ||
+          (connection.dashboardPassword?.isNotEmpty ?? false) ||
+          (connection.deploymentToken?.isNotEmpty ?? false) ||
+          connection.clientCertificate != null;
+      return ConfigImportPreviewEntry(
+        label: connection.label,
+        host: connection.host,
+        port: connection.port,
+        isNew: !existing.containsKey(connection.id),
+        hasSecrets: hasSecrets,
+        hasClientCertificate: connection.clientCertificate != null,
+      );
+    }).toList();
+
+    final backupIds = backup.connections
+        .map((connection) => connection.id)
+        .toSet();
+    final removedConnectionLabels = mode == ConfigImportMode.replace
+        ? existing.entries
+              .where((entry) => !backupIds.contains(entry.key))
+              .map((entry) => entry.value.label)
+              .toList()
+        : const <String>[];
+
+    return ConfigImportPreview(
+      createdAt: backup.createdAt,
+      appVersion: backup.appVersion,
+      entries: entries,
+      removedConnectionLabels: removedConnectionLabels,
+      preferencesCount: backup.preferences.length,
+      certificatesCount: backup.clientCertificates.length,
     );
   }
 

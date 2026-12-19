@@ -1087,6 +1087,58 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String backup_created_on_by(Object created, Object version) {
+    return 'Created $created · from app version $version';
+  }
+
+  @override
+  String get review_backup_title => 'Review this backup before restoring';
+
+  @override
+  String get new_connection_tag => 'New';
+
+  @override
+  String get updates_existing_tag => 'Updates existing';
+
+  @override
+  String get carries_secrets_tag => 'Carries secrets';
+
+  @override
+  String will_remove_connections(Object labels) {
+    return 'Will remove: $labels';
+  }
+
+  @override
+  String settings_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings',
+      one: '$count setting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String certificates_count(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count certificates',
+      one: '$count certificate',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphrase_too_common =>
+      'That passphrase is too easy to guess. Pick a longer, less common one.';
+
+  @override
+  String get passphrase_repeated_characters =>
+      'That passphrase is just the same character repeated.';
+
+  @override
   String get base_url => 'Базовый URL';
 
   @override

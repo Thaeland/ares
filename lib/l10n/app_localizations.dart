@@ -1942,6 +1942,66 @@ abstract class AppLocalizations {
   /// **'Backup exported — {destination}'**
   String backup_exported(Object destination);
 
+  /// No description provided for @backup_created_on_by.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {created} · from app version {version}'**
+  String backup_created_on_by(Object created, Object version);
+
+  /// No description provided for @review_backup_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Review this backup before restoring'**
+  String get review_backup_title;
+
+  /// No description provided for @new_connection_tag.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get new_connection_tag;
+
+  /// No description provided for @updates_existing_tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates existing'**
+  String get updates_existing_tag;
+
+  /// No description provided for @carries_secrets_tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Carries secrets'**
+  String get carries_secrets_tag;
+
+  /// No description provided for @will_remove_connections.
+  ///
+  /// In en, this message translates to:
+  /// **'Will remove: {labels}'**
+  String will_remove_connections(Object labels);
+
+  /// No description provided for @settings_count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} setting} other{{count} settings}}'**
+  String settings_count(num count);
+
+  /// No description provided for @certificates_count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} certificate} other{{count} certificates}}'**
+  String certificates_count(num count);
+
+  /// No description provided for @passphrase_too_common.
+  ///
+  /// In en, this message translates to:
+  /// **'That passphrase is too easy to guess. Pick a longer, less common one.'**
+  String get passphrase_too_common;
+
+  /// No description provided for @passphrase_repeated_characters.
+  ///
+  /// In en, this message translates to:
+  /// **'That passphrase is just the same character repeated.'**
+  String get passphrase_repeated_characters;
+
   /// No description provided for @base_url.
   ///
   /// In en, this message translates to:

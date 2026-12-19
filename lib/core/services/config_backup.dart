@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:serverpod_argon2/serverpod_argon2.dart';
 
 import '../l10n/service_strings.dart';
 import '../models/connection.dart';
@@ -296,17 +297,131 @@ class ConfigBackup {
   }
 }
 
+/// Weakness verdicts for a user-chosen backup passphrase.
+enum PassphraseWeakness { tooShort, common, repeated }
+
+/// Minimal strength gate for backup passphrases.
+///
+/// The whole backup (API keys, dashboard passwords, mTLS key passwords) is
+/// protected by this single passphrase, and an attacker holding the file can
+/// crack it offline at leisure — so length-8 alone is not enough when the
+/// guess is a well-known password. This is deliberately a cheap denylist plus
+/// a length floor, not a full entropy estimator.
+class PassphrasePolicy {
+  static const int minimumLength = 8;
+
+  /// Well-known passwords of at least [minimumLength] characters, lowercase.
+  static const Set<String> _common = <String>{
+    'password',
+    'password1',
+    'password12',
+    'password123',
+    'password1234',
+    'password12345',
+    'passw0rd',
+    'p@ssw0rd',
+    'p@ssword',
+    'passwort',
+    '12345678',
+    '123456789',
+    '1234567890',
+    '00000000',
+    '11111111',
+    '1111111111',
+    'abc12345',
+    'abcd1234',
+    'abcdefgh',
+    'asdfghjk',
+    'asdfghjkl',
+    'zxcvbnm123',
+    'qwerty123',
+    'qwertyui',
+    'qwertyuiop',
+    '1q2w3e4r',
+    '1q2w3e4r5t',
+    '1qaz2wsx',
+    'zaq12wsx',
+    'zaq1xsw2',
+    'iloveyou',
+    'iloveyou1',
+    'iloveyou123',
+    'letmein1',
+    'letmein123',
+    'welcome1',
+    'welcome123',
+    'admin123',
+    'administrator',
+    'monkey123',
+    'trustno1',
+    'sunshine',
+    'princess',
+    'football',
+    'baseball',
+    'superman',
+    'batman123',
+    'dragon123',
+    'master123',
+    'scorpion',
+    'jordan23',
+    'whatever',
+    'starwars',
+    'computer',
+    'internet',
+    'changeme',
+    'hello123',
+    'test1234',
+    'contrasena',
+  };
+
+  /// Returns the first weakness found, or null when the passphrase is fine.
+  static PassphraseWeakness? weaknessOf(String passphrase) {
+    if (passphrase.length < minimumLength) {
+      return PassphraseWeakness.tooShort;
+    }
+    if (_common.contains(passphrase.toLowerCase())) {
+      return PassphraseWeakness.common;
+    }
+    final first = passphrase.codeUnits.first;
+    if (passphrase.codeUnits.every((unit) => unit == first)) {
+      return PassphraseWeakness.repeated;
+    }
+    return null;
+  }
+}
+
 /// Encrypts and decrypts a [ConfigBackup] with a user-supplied passphrase.
 ///
 /// The exported file holds API keys and dashboard passwords, so it is always
-/// encrypted: PBKDF2-HMAC-SHA256 derives a key from the passphrase, and
-/// AES-256-GCM provides confidentiality plus authentication. A tampered file
-/// fails the MAC check and is rejected instead of being partially imported.
+/// encrypted. New files (envelope v2) derive their key with Argon2id at OWASP
+/// baseline cost and bind the envelope header into the AES-256-GCM tag as
+/// additional authenticated data, so tampering with the KDF parameters is
+/// detected rather than silently weakening the file. Envelope v1 files
+/// (PBKDF2-HMAC-SHA256, no AAD) keep importing so backups already on disk
+/// remain restorable.
 class ConfigBackupCodec {
   static const String envelopeFormat = 'hermes-android-config-encrypted';
-  static const int envelopeVersion = 1;
-  static const int defaultIterations = 210000;
+  static const int envelopeVersion = 2;
+
+  /// v1 read path: PBKDF2 files below this iteration count are refused —
+  /// a hand-crafted weak file must not import silently.
+  static const int minPbkdf2IterationsFloor = 100000;
   static const int _maxIterations = 2000000;
+
+  /// v2 write parameters: Argon2id at the OWASP Password Storage baseline.
+  static const int defaultArgon2MemoryKiB = 19 * 1024;
+  static const int defaultArgon2Iterations = 2;
+  static const int defaultArgon2Parallelism = 1;
+
+  /// v2 read floors: an untrusted file may not ask for less cost than this.
+  static const int minimumArgon2MemoryKiB = 19 * 1024;
+  static const int minimumArgon2Iterations = 2;
+
+  /// v2 read ceilings: an untrusted file must not pin a thread by asking for
+  /// an unbounded amount of key-stretching work.
+  static const int _maxArgon2MemoryKiB = 1024 * 1024;
+  static const int _maxArgon2Iterations = 32;
+  static const int _maxArgon2Parallelism = 8;
+
   static const int _saltLength = 16;
   static const int _nonceLength = 12;
 
@@ -315,29 +430,33 @@ class ConfigBackupCodec {
   static Future<String> encrypt(
     ConfigBackup backup, {
     required String passphrase,
-    int iterations = defaultIterations,
   }) async {
     if (passphrase.trim().isEmpty) {
       throw ConfigBackupException(
         serviceStrings.rel_svc_backup_choose_passphrase_api_keys,
       );
     }
-    if (iterations < 1 || iterations > _maxIterations) {
-      throw ConfigBackupException(
-        serviceStrings.rel_svc_backup_could_not_protect_safely,
-      );
-    }
 
     final salt = _randomBytes(_saltLength);
     final nonce = _randomBytes(_nonceLength);
     final plaintext = utf8.encode(jsonEncode(backup.toJson()));
+    final kdf = <String, dynamic>{
+      'algorithm': 'argon2id',
+      'memory_kib': defaultArgon2MemoryKiB,
+      'iterations': defaultArgon2Iterations,
+      'parallelism': defaultArgon2Parallelism,
+      'salt': base64Encode(salt),
+    };
+    final cipherAlgorithm = 'aes-256-gcm';
+    final nonceB64 = base64Encode(nonce);
+    final aad = _aadV2(kdf, cipherAlgorithm, nonceB64);
 
     final SecretBox? box = await _sealInWorker(
       passphrase,
-      salt,
+      kdf,
       nonce,
       plaintext,
-      iterations,
+      aad,
     );
     if (box == null) {
       throw ConfigBackupException(
@@ -348,14 +467,10 @@ class ConfigBackupCodec {
     return jsonEncode(<String, dynamic>{
       'format': envelopeFormat,
       'version': envelopeVersion,
-      'kdf': <String, dynamic>{
-        'algorithm': 'pbkdf2-hmac-sha256',
-        'iterations': iterations,
-        'salt': base64Encode(salt),
-      },
+      'kdf': kdf,
       'cipher': <String, dynamic>{
-        'algorithm': 'aes-256-gcm',
-        'nonce': base64Encode(box.nonce),
+        'algorithm': cipherAlgorithm,
+        'nonce': nonceB64,
         'ciphertext': base64Encode(box.cipherText),
         'mac': base64Encode(box.mac.bytes),
       },
@@ -365,6 +480,7 @@ class ConfigBackupCodec {
   static Future<ConfigBackup> decrypt(
     String armored, {
     required String passphrase,
+    int minimumPbkdf2Iterations = minPbkdf2IterationsFloor,
   }) async {
     final Map<String, dynamic> envelope;
     try {
@@ -387,22 +503,18 @@ class ConfigBackupCodec {
       );
     }
 
-    final int iterations;
-    final List<int> salt;
+    final Map<String, dynamic> kdf;
     final List<int> nonce;
     final List<int> ciphertext;
     final List<int> mac;
     try {
-      final kdf = envelope['kdf'] as Map<String, dynamic>;
+      kdf = envelope['kdf'] as Map<String, dynamic>;
       final cipher = envelope['cipher'] as Map<String, dynamic>;
-      if (kdf['algorithm'] != 'pbkdf2-hmac-sha256' ||
-          cipher['algorithm'] != 'aes-256-gcm') {
+      if (cipher['algorithm'] != 'aes-256-gcm') {
         throw ConfigBackupException(
           serviceStrings.rel_svc_backup_unsupported_encryption,
         );
       }
-      iterations = kdf['iterations'] as int;
-      salt = base64Decode(kdf['salt'] as String);
       nonce = base64Decode(cipher['nonce'] as String);
       ciphertext = base64Decode(cipher['ciphertext'] as String);
       mac = base64Decode(cipher['mac'] as String);
@@ -414,25 +526,31 @@ class ConfigBackupCodec {
       );
     }
 
-    // An untrusted file must never be able to pin the UI thread by asking for
-    // an unbounded amount of key-stretching work.
-    if (iterations < 1 || iterations > _maxIterations) {
-      throw ConfigBackupException(
-        serviceStrings.rel_svc_backup_damaged_unreadable,
+    final List<int>? plaintext;
+    if (version == 1) {
+      plaintext = await _openV1(
+        passphrase,
+        kdf,
+        nonce,
+        ciphertext,
+        mac,
+        minimumPbkdf2Iterations,
+      );
+    } else {
+      plaintext = await _openV2(
+        passphrase,
+        envelope,
+        kdf,
+        cipherAlgorithm: 'aes-256-gcm',
+        nonce: nonce,
+        ciphertext: ciphertext,
+        mac: mac,
       );
     }
-
-    final plaintext = await _openInWorker(
-      passphrase,
-      salt,
-      nonce,
-      ciphertext,
-      mac,
-      iterations,
-    );
     if (plaintext == null) {
-      // Wrong passphrase and tampered ciphertext are indistinguishable here by
-      // design — both fail the GCM authentication tag.
+      // Wrong passphrase and tampered ciphertext or header are
+      // indistinguishable here by design — all fail the GCM authentication
+      // tag.
       throw ConfigBackupException(
         serviceStrings.rel_svc_backup_wrong_passphrase_or_altered,
       );
@@ -451,22 +569,124 @@ class ConfigBackupCodec {
     }
   }
 
-  /// Derives the key and encrypts in a worker isolate: 210,000 PBKDF2
-  /// rounds froze the UI for a noticeable time, and an imported file may ask
-  /// for up to [_maxIterations]. Null when encryption failed.
+  /// v1: PBKDF2-HMAC-SHA256, no additional authenticated data.
+  static Future<List<int>?> _openV1(
+    String passphrase,
+    Map<String, dynamic> kdf,
+    List<int> nonce,
+    List<int> ciphertext,
+    List<int> mac,
+    int minimumIterations,
+  ) async {
+    final int iterations;
+    final List<int> salt;
+    try {
+      if (kdf['algorithm'] != 'pbkdf2-hmac-sha256') {
+        throw ConfigBackupException(
+          serviceStrings.rel_svc_backup_unsupported_encryption,
+        );
+      }
+      iterations = kdf['iterations'] as int;
+      salt = base64Decode(kdf['salt'] as String);
+    } on ConfigBackupException {
+      rethrow;
+    } catch (_) {
+      throw ConfigBackupException(
+        serviceStrings.rel_svc_backup_damaged_unreadable,
+      );
+    }
+
+    // An untrusted file must never pin a thread with unbounded work, and it
+    // must never smuggle in a KDF cost so low the file is effectively
+    // unprotected.
+    if (iterations < minimumIterations || iterations > _maxIterations) {
+      throw ConfigBackupException(
+        serviceStrings.rel_svc_backup_damaged_unreadable,
+      );
+    }
+
+    return _openInWorker(passphrase, kdf, nonce, ciphertext, mac, const []);
+  }
+
+  /// v2: Argon2id with the envelope header bound in as AAD.
+  static Future<List<int>?> _openV2(
+    String passphrase,
+    Map<String, dynamic> envelope,
+    Map<String, dynamic> kdf, {
+    required String cipherAlgorithm,
+    required List<int> nonce,
+    required List<int> ciphertext,
+    required List<int> mac,
+  }) async {
+    final int memoryKiB;
+    final int iterations;
+    final int parallelism;
+    try {
+      if (kdf['algorithm'] != 'argon2id') {
+        throw ConfigBackupException(
+          serviceStrings.rel_svc_backup_unsupported_encryption,
+        );
+      }
+      memoryKiB = kdf['memory_kib'] as int;
+      iterations = kdf['iterations'] as int;
+      parallelism = kdf['parallelism'] as int;
+    } on ConfigBackupException {
+      rethrow;
+    } catch (_) {
+      throw ConfigBackupException(
+        serviceStrings.rel_svc_backup_damaged_unreadable,
+      );
+    }
+
+    if (memoryKiB < minimumArgon2MemoryKiB ||
+        iterations < minimumArgon2Iterations ||
+        memoryKiB > _maxArgon2MemoryKiB ||
+        iterations > _maxArgon2Iterations ||
+        parallelism < 1 ||
+        parallelism > _maxArgon2Parallelism) {
+      throw ConfigBackupException(
+        serviceStrings.rel_svc_backup_damaged_unreadable,
+      );
+    }
+
+    final cipher = envelope['cipher'] as Map<String, dynamic>;
+    final aad = _aadV2(kdf, cipherAlgorithm, cipher['nonce'] as String);
+    return _openInWorker(passphrase, kdf, nonce, ciphertext, mac, aad);
+  }
+
+  /// Canonical bytes bound into the GCM tag: any edit to the format marker,
+  /// version, KDF parameters or nonce changes the AAD and fails the tag.
+  static List<int> _aadV2(
+    Map<String, dynamic> kdf,
+    String cipherAlgorithm,
+    String nonceB64,
+  ) => utf8.encode(
+    jsonEncode(<String, Object?>{
+      'format': envelopeFormat,
+      'version': envelopeVersion,
+      'kdf': kdf,
+      'cipher_algorithm': cipherAlgorithm,
+      'cipher_nonce': nonceB64,
+    }),
+  );
+
+  /// Derives the key and encrypts in a worker isolate: Argon2id at OWASP
+  /// cost is a visible fraction of a second and must never run on the UI
+  /// thread. Null when encryption failed.
   static Future<SecretBox?> _sealInWorker(
     String passphrase,
-    List<int> salt,
+    Map<String, dynamic> kdf,
     List<int> nonce,
     List<int> plaintext,
-    int iterations,
+    List<int> aad,
   ) => Isolate.run(() async {
     try {
-      final key = await _deriveKey(passphrase, salt, iterations);
+      final key = await _deriveKey(passphrase, kdf);
       return await AesGcm.with256bits().encrypt(
         plaintext,
         secretKey: key,
         nonce: nonce,
+        aad: aad,
       );
     } catch (_) {
       return null;
@@ -474,20 +694,21 @@ class ConfigBackupCodec {
   });
 
   /// Derives the key and decrypts in a worker isolate. Null when the GCM
-  /// tag does not verify (wrong passphrase or altered file).
+  /// tag does not verify (wrong passphrase, altered file or altered header).
   static Future<List<int>?> _openInWorker(
     String passphrase,
-    List<int> salt,
+    Map<String, dynamic> kdf,
     List<int> nonce,
     List<int> ciphertext,
     List<int> mac,
-    int iterations,
+    List<int> aad,
   ) => Isolate.run(() async {
-    final key = await _deriveKey(passphrase, salt, iterations);
+    final key = await _deriveKey(passphrase, kdf);
     try {
       return await AesGcm.with256bits().decrypt(
         SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
         secretKey: key,
+        aad: aad,
       );
     } catch (_) {
       return null;
@@ -496,17 +717,32 @@ class ConfigBackupCodec {
 
   static Future<SecretKey> _deriveKey(
     String passphrase,
-    List<int> salt,
-    int iterations,
+    Map<String, dynamic> kdf,
   ) async {
+    if (kdf['algorithm'] == 'argon2id') {
+      final argon2 = await Argon2.load();
+      final bytes = argon2.deriveKey(
+        password: utf8.encode(passphrase),
+        salt: base64Decode(kdf['salt'] as String),
+        parameters: Argon2Parameters(
+          type: Argon2Type.argon2id,
+          iterations: kdf['iterations'] as int,
+          memoryKiB: kdf['memory_kib'] as int,
+          parallelism: kdf['parallelism'] as int,
+          hashLength: 32,
+        ),
+      );
+      return SecretKey(bytes);
+    }
+
     final pbkdf2 = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
-      iterations: iterations,
+      iterations: kdf['iterations'] as int,
       bits: 256,
     );
     return pbkdf2.deriveKey(
       secretKey: SecretKey(utf8.encode(passphrase)),
-      nonce: salt,
+      nonce: base64Decode(kdf['salt'] as String),
     );
   }
 

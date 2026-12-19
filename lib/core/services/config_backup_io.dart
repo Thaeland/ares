@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,6 +12,37 @@ import '../l10n/service_strings.dart';
 import 'config_backup.dart';
 import 'config_backup_service.dart';
 import 'connection_manager.dart';
+
+/// Overwrites a file's bytes with zeros, then deletes it. Best-effort.
+///
+/// This is defence-in-depth against casual recovery of exported secrets from
+/// the cache directory, not a secure erase (flash wear-levelling can keep old
+/// copies). It is still worth doing: an unlinked file's contents otherwise
+/// linger until the block is reused.
+@visibleForTesting
+void zeroAndDelete(File file) {
+  try {
+    final length = file.lengthSync();
+    final raf = file.openSync(mode: FileMode.write);
+    try {
+      final zeros = Uint8List(64 * 1024);
+      var written = 0;
+      while (written < length) {
+        final chunk = (length - written) < zeros.length
+            ? (length - written)
+            : zeros.length;
+        raf.writeFromSync(zeros, 0, chunk);
+        written += chunk;
+      }
+      raf.flushSync();
+    } finally {
+      raf.closeSync();
+    }
+    file.deleteSync();
+  } catch (_) {
+    // Cleanup is best-effort; the caller's flow must not fail on it.
+  }
+}
 
 /// Platform-facing half of the backup feature: picking files, writing the
 /// export, and handing it to the share sheet.
@@ -50,18 +83,14 @@ class ConfigBackupIo {
     final directory = await getTemporaryDirectory();
     // Purge previous export files before writing a new one: the share
     // sheet gives no completion signal we can trust for deletion, so the
-    // next export is the safe cleanup point. Without this, every export
+    // next export is the second cleanup point. Without this, every export
     // left an encrypted copy of all secrets in the cache forever.
     try {
       for (final stale in directory.listSync()) {
         if (stale is File &&
             stale.path.contains('/hermes-config-') &&
             stale.path.endsWith('.json')) {
-          try {
-            stale.deleteSync();
-          } catch (_) {
-            // A file still held by the share sheet stays; next round gets it.
-          }
+          zeroAndDelete(stale);
         }
       }
     } catch (_) {
@@ -70,14 +99,21 @@ class ConfigBackupIo {
     final file = File('${directory.path}/hermes-config-$stamp.json');
     await file.writeAsString(contents, flush: true);
 
-    final result = await SharePlus.instance.share(
-      ShareParams(
-        subject: serviceStrings.rel_svc_backup_share_subject,
-        files: <XFile>[XFile(file.path, mimeType: 'application/json')],
-      ),
-    );
-    if (result.status == ShareResultStatus.dismissed) return null;
-    return file.uri.pathSegments.last;
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          subject: serviceStrings.rel_svc_backup_share_subject,
+          files: <XFile>[XFile(file.path, mimeType: 'application/json')],
+        ),
+      );
+      if (result.status == ShareResultStatus.dismissed) return null;
+      return file.uri.pathSegments.last;
+    } finally {
+      // share() resolves only once the sheet is done with the file (Android
+      // copies it into the share provider up front), so the plaintext-on-disk
+      // window closes here whether the user shared or dismissed.
+      zeroAndDelete(file);
+    }
   }
 
   Future<String?> pickBackupFile() async {
@@ -100,7 +136,9 @@ class ConfigBackupIo {
     return File(path).readAsString();
   }
 
-  Future<ConfigImportResult> importEncrypted(
+  /// Decrypts a backup and computes what importing it would do, without
+  /// applying anything. The caller must show the plan to the user first.
+  Future<ConfigImportPlan> planEncrypted(
     String contents,
     String passphrase,
     ConfigImportMode mode,
@@ -109,6 +147,15 @@ class ConfigBackupIo {
       contents,
       passphrase: passphrase,
     );
-    return _service.import(backup, mode: mode);
+    return ConfigImportPlan(
+      backup: backup,
+      mode: mode,
+      preview: _service.planImport(backup, mode: mode),
+    );
+  }
+
+  /// Applies a plan the user already confirmed in the preview.
+  Future<ConfigImportResult> applyPlan(ConfigImportPlan plan) {
+    return _service.import(plan.backup, mode: plan.mode);
   }
 }
