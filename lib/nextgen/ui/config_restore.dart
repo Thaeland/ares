@@ -14,12 +14,45 @@ import '../../core/services/connection_manager.dart';
 import '../../core/widgets/config_backup_card.dart';
 import 'widgets.dart';
 
+/// Guards against concurrent restore flows. The Settings card hides its
+/// buttons behind a busy flag during an import; the first-run entries are
+/// plain buttons, so the flow itself must refuse re-entry — two racing
+/// imports (possibly different modes) would apply in arbitrary order.
+var _restoreInFlight = false;
+
 /// Runs the full backup restore flow anchored at [context].
 ///
 /// [pickBackupFile] and [importBackup] are test seams; production uses
 /// [ConfigBackupIo]. [onRestored] fires after a successful import so the
 /// caller can reload with the restored connections.
 Future<void> ngRestoreConfigurationBackup(
+  BuildContext context, {
+  required ConnectionManager connManager,
+  Future<String?> Function()? pickBackupFile,
+  Future<ConfigImportResult> Function(
+    String contents,
+    String passphrase,
+    ConfigImportMode mode,
+  )?
+  importBackup,
+  VoidCallback? onRestored,
+}) async {
+  if (_restoreInFlight) return;
+  _restoreInFlight = true;
+  try {
+    await _runRestore(
+      context,
+      connManager: connManager,
+      pickBackupFile: pickBackupFile,
+      importBackup: importBackup,
+      onRestored: onRestored,
+    );
+  } finally {
+    _restoreInFlight = false;
+  }
+}
+
+Future<void> _runRestore(
   BuildContext context, {
   required ConnectionManager connManager,
   Future<String?> Function()? pickBackupFile,

@@ -186,6 +186,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('double tap does not start two restore flows', (tester) async {
+    // The Settings card hides its buttons behind _busy during an import;
+    // the first-run entries must not spawn concurrent imports either.
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    var picks = 0;
+    final pickGate = Completer<String?>();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgFirstRunFlow(
+          connManager: manager,
+          onConnected: (_) {},
+          pickBackupFile: () {
+            picks++;
+            return pickGate.future;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.pump();
+    pickGate.complete(null);
+    await tester.pumpAndSettle();
+
+    expect(picks, 1);
+  });
+
   testWidgets('restore entry is absent once past first run', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final manager = ConnectionManager(
