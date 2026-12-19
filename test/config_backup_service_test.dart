@@ -161,7 +161,8 @@ void main() {
       'nextgen_sidebar_attention_first': true,
       'nextgen_sidebar_shortcuts': <String>['model', 'reasoning'],
       'nextgen_starred_models': <String>['claude-opus'],
-      'nextgen_sidebar_agents_folded.conn-1': true,
+      'nextgen_sidebar_agents_folded.conn-1': <String>['alpha', 'beta'],
+      'nextgen.sidebar.groups_collapsed.conn-1': true,
     };
 
     test('export carries every NextGen user setting', () async {
@@ -250,7 +251,11 @@ void main() {
           <String>['model', 'microphone'],
         );
         expect(
-          targetPrefs.getBool('nextgen_sidebar_agents_folded.conn-1'),
+          targetPrefs.getStringList('nextgen_sidebar_agents_folded.conn-1'),
+          <String>['alpha', 'beta'],
+        );
+        expect(
+          targetPrefs.getBool('nextgen.sidebar.groups_collapsed.conn-1'),
           true,
         );
         // The restored look is live, not just on disk: the theme listens to the
