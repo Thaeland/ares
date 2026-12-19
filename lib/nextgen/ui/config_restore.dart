@@ -20,6 +20,11 @@ import 'widgets.dart';
 /// imports (possibly different modes) would apply in arbitrary order.
 var _restoreInFlight = false;
 
+/// Clears the in-flight guard so a test that failed mid-flow cannot poison
+/// every later restore-tap test in the same file.
+@visibleForTesting
+void resetRestoreFlowForTest() => _restoreInFlight = false;
+
 /// Runs the full backup restore flow anchored at [context].
 ///
 /// [pickBackupFile] and [importBackup] are test seams; production uses

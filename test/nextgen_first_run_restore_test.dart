@@ -12,8 +12,11 @@ import 'package:hermes_android/core/services/config_backup.dart';
 import 'package:hermes_android/core/services/config_backup_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
+import 'package:hermes_android/nextgen/nextgen_l10n.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/config_restore.dart';
 import 'package:hermes_android/nextgen/ui/connect_screen.dart';
 import 'package:hermes_android/nextgen/ui/first_run.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,6 +50,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    resetRestoreFlowForTest();
     NextGenLook.instance.themeMode = ThemeMode.system;
     NextGenLook.instance.accent = NgAccent.blue;
     NextGenLook.instance.pureBlack = false;
@@ -83,6 +87,8 @@ void main() {
     );
     var restored = false;
     String? pickedContents;
+    String? usedPassphrase;
+    ConfigImportMode? usedMode;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -95,8 +101,8 @@ void main() {
           pickBackupFile: () async => 'encrypted-blob',
           importBackup: (contents, passphrase, mode) async {
             pickedContents = contents;
-            expect(passphrase, 'my-secret-pass');
-            expect(mode, ConfigImportMode.merge);
+            usedPassphrase = passphrase;
+            usedMode = mode;
             return const ConfigImportResult(
               connectionsAdded: 1,
               connectionsUpdated: 0,
@@ -123,6 +129,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pickedContents, 'encrypted-blob');
+    expect(usedPassphrase, 'my-secret-pass');
+    expect(usedMode, ConfigImportMode.merge);
     expect(restored, isTrue);
     // The import summary is the flow's only success feedback.
     expect(find.textContaining('settings restored'), findsOneWidget);
@@ -152,7 +160,7 @@ void main() {
               onConnected: (_) {},
               onRestored: () => restored = true,
               pickBackupFile: () async => 'blob',
-              importBackup: (_, __, ___) async {
+              importBackup: (_, _, _) async {
                 imported = true;
                 return const ConfigImportResult(
                   connectionsAdded: 1,
@@ -427,5 +435,130 @@ void main() {
     expect(find.byKey(const Key('import_passphrase_field')), findsNothing);
     expect(imported, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no crash when the host unmounts while the file pick runs', (
+    tester,
+  ) async {
+    // The pick guard exists for a reason: completing the pick after the
+    // host screen died must bail out, not open a sheet on a dead context.
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    var imported = false;
+    final pickGate = Completer<String?>();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgConnectScreen(
+          connManager: manager,
+          onConnected: (_) {},
+          pickBackupFile: () => pickGate.future,
+          importBackup: (_, _, _) async {
+            imported = true;
+            return const ConfigImportResult(
+              connectionsAdded: 0,
+              connectionsUpdated: 0,
+              connectionsRemoved: 0,
+              preferencesApplied: 0,
+              preferencesSkipped: 0,
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('connect-restore-config-button')));
+    await tester.pump();
+
+    await tester.pumpWidget(const SizedBox()); // host dies mid-pick
+    pickGate.complete('blob');
+    await tester.pumpAndSettle();
+
+    expect(imported, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('file pick failure shows the sanitized message', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgFirstRunFlow(
+          connManager: manager,
+          onConnected: (_) {},
+          pickBackupFile: () async {
+            throw const ConfigBackupException('pick boom');
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('pick boom'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NextGenHome wires the restore reload on both first-run mounts', (
+    tester,
+  ) async {
+    // Property-level pin for the two onRestored lines in nextgen_home:
+    // deleting either leaves the restored state invisible until restart.
+    SharedPreferences.setMockInitialValues({});
+    final guidedManager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        builder: (context, child) => NgLocalizationScope(child: child!),
+        home: NextGenHome(connManager: guidedManager),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      tester.widget<NgFirstRunFlow>(find.byType(NgFirstRunFlow)).onRestored,
+      isNotNull,
+    );
+
+    // Fallback mount: first run done but no saved connections left.
+    SharedPreferences.setMockInitialValues({ngFirstRunDoneKey: true});
+    final fallbackManager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        builder: (context, child) => NgLocalizationScope(child: child!),
+        home: NextGenHome(connManager: fallbackManager),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      tester.widget<NgConnectScreen>(find.byType(NgConnectScreen)).onRestored,
+      isNotNull,
+    );
   });
 }
