@@ -451,7 +451,7 @@ class ConfigBackupCodec {
     final nonceB64 = base64Encode(nonce);
     final aad = _aadV2(kdf, cipherAlgorithm, nonceB64);
 
-    final SecretBox? box = await _sealInWorker(
+    final (SecretBox? box, String? workerError) = await _sealInWorker(
       passphrase,
       kdf,
       nonce,
@@ -460,7 +460,8 @@ class ConfigBackupCodec {
     );
     if (box == null) {
       throw ConfigBackupException(
-        serviceStrings.rel_svc_backup_could_not_protect_safely,
+        '${serviceStrings.rel_svc_backup_could_not_protect_safely} '
+        '[$workerError]',
       );
     }
 
@@ -675,7 +676,7 @@ class ConfigBackupCodec {
   /// Derives the key and encrypts in a worker isolate: Argon2id at OWASP
   /// cost is a visible fraction of a second and must never run on the UI
   /// thread. Null when encryption failed.
-  static Future<SecretBox?> _sealInWorker(
+  static Future<(SecretBox?, String?)> _sealInWorker(
     String passphrase,
     Map<String, dynamic> kdf,
     List<int> nonce,
@@ -684,14 +685,18 @@ class ConfigBackupCodec {
   ) => Isolate.run(() async {
     try {
       final key = await _deriveKey(passphrase, kdf);
-      return await AesGcm.with256bits().encrypt(
+      final box = await AesGcm.with256bits().encrypt(
         plaintext,
         secretKey: key,
         nonce: nonce,
         aad: aad,
       );
-    } catch (_) {
-      return null;
+      return (box, null);
+    } catch (e) {
+      // Export input is the user's own passphrase and data — nothing
+      // untrusted here, so the real cause is returned for the toast
+      // instead of being swallowed behind a generic message.
+      return (null, '$e');
     }
   });
 
