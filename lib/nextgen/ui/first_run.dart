@@ -94,7 +94,8 @@ class NgFirstRunFlow extends StatefulWidget {
     this.localRuntime,
     this.onRestored,
     this.pickBackupFile,
-    this.importBackup,
+    this.planImport,
+    this.applyImport,
   });
 
   final ConnectionManager connManager;
@@ -111,12 +112,16 @@ class NgFirstRunFlow extends StatefulWidget {
   final Future<String?> Function()? pickBackupFile;
 
   @visibleForTesting
-  final Future<ConfigImportResult> Function(
+  final Future<ConfigImportPlan> Function(
     String contents,
     String passphrase,
     ConfigImportMode mode,
   )?
-  importBackup;
+  planImport;
+
+  @visibleForTesting
+  final Future<ConfigImportResult> Function(ConfigImportPlan plan)?
+  applyImport;
 
   @override
   State<NgFirstRunFlow> createState() => _NgFirstRunFlowState();
@@ -311,7 +316,8 @@ class _NgFirstRunFlowState extends State<NgFirstRunFlow> {
                             context,
                             connManager: widget.connManager,
                             pickBackupFile: widget.pickBackupFile,
-                            importBackup: widget.importBackup,
+                            planImport: widget.planImport,
+                            applyImport: widget.applyImport,
                             onRestored: widget.onRestored,
                           ),
                           child: Text(ngL.restore_configuration),

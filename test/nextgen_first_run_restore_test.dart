@@ -46,6 +46,54 @@ Future<NgConnectScreen> _mountFirstRun() async {
   return NgConnectScreen(connManager: manager, onConnected: (_) {});
 }
 
+const ConfigImportResult _oneHostResult = ConfigImportResult(
+  connectionsAdded: 1,
+  connectionsUpdated: 0,
+  connectionsRemoved: 0,
+  preferencesApplied: 0,
+  preferencesSkipped: 0,
+);
+
+ConfigImportPlan _buildPlan({
+  ConfigImportMode mode = ConfigImportMode.merge,
+}) {
+  final backup = ConfigBackup(
+    createdAt: DateTime.utc(2026, 12, 1),
+    appVersion: '9.9.9',
+    connections: [
+      SavedConnection(
+        id: 'a',
+        label: 'Miniserver',
+        host: 'mini.example',
+        port: 8642,
+        apiKey: 'k',
+      ),
+    ],
+    preferences: const {'theme_mode': 'dark'},
+  );
+  return ConfigImportPlan(
+    backup: backup,
+    mode: mode,
+    preview: ConfigImportPreview(
+      createdAt: backup.createdAt,
+      appVersion: backup.appVersion,
+      entries: const [
+        ConfigImportPreviewEntry(
+          label: 'Miniserver',
+          host: 'mini.example',
+          port: 8642,
+          isNew: true,
+          hasSecrets: true,
+          hasClientCertificate: false,
+        ),
+      ],
+      removedConnectionLabels: const [],
+      preferencesCount: 1,
+      certificatesCount: 0,
+    ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -99,18 +147,19 @@ void main() {
           onConnected: (_) {},
           onRestored: () => restored = true,
           pickBackupFile: () async => 'encrypted-blob',
-          importBackup: (contents, passphrase, mode) async {
+          planImport: (contents, passphrase, mode) async {
             pickedContents = contents;
             usedPassphrase = passphrase;
             usedMode = mode;
-            return const ConfigImportResult(
-              connectionsAdded: 1,
-              connectionsUpdated: 0,
-              connectionsRemoved: 0,
-              preferencesApplied: 2,
-              preferencesSkipped: 0,
-            );
+            return _buildPlan(mode: mode);
           },
+          applyImport: (_) async => const ConfigImportResult(
+            connectionsAdded: 1,
+            connectionsUpdated: 0,
+            connectionsRemoved: 0,
+            preferencesApplied: 2,
+            preferencesSkipped: 0,
+          ),
         ),
       ),
     );
@@ -119,7 +168,8 @@ void main() {
     await tester.tap(find.byKey(const Key('ng-first-run-restore')));
     await tester.pumpAndSettle();
 
-    // ImportOptionsSheet asks for the passphrase, then the import runs.
+    // ImportOptionsSheet asks for the passphrase, then the preview sheet
+    // shows what the file would do, then Apply runs the import.
     await tester.enterText(
       find.byKey(const Key('import_passphrase_field')),
       'my-secret-pass',
@@ -131,6 +181,10 @@ void main() {
     expect(pickedContents, 'encrypted-blob');
     expect(usedPassphrase, 'my-secret-pass');
     expect(usedMode, ConfigImportMode.merge);
+    expect(find.byKey(const Key('import_preview_sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('import_apply_button')));
+    await tester.pumpAndSettle();
+
     expect(restored, isTrue);
     // The import summary is the flow's only success feedback.
     expect(find.textContaining('settings restored'), findsOneWidget);
@@ -160,15 +214,10 @@ void main() {
               onConnected: (_) {},
               onRestored: () => restored = true,
               pickBackupFile: () async => 'blob',
-              importBackup: (_, _, _) async {
+              planImport: (_, _, _) async => _buildPlan(),
+              applyImport: (_) async {
                 imported = true;
-                return const ConfigImportResult(
-                  connectionsAdded: 1,
-                  connectionsUpdated: 0,
-                  connectionsRemoved: 0,
-                  preferencesApplied: 0,
-                  preferencesSkipped: 0,
-                );
+                return _oneHostResult;
               },
             )
           : const SizedBox(),
@@ -188,6 +237,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await tester.pumpAndSettle();
+
+    // The preview sheet rides the root navigator too: it still opens after
+    // the host screen died, and Apply runs the confirmed import.
+    expect(find.byKey(const Key('import_preview_sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('import_apply_button')));
     await tester.pumpAndSettle();
 
     expect(imported, isTrue);
@@ -220,7 +275,8 @@ void main() {
           onConnected: (_) {},
           onRestored: () => restored = true,
           pickBackupFile: () async => 'blob',
-          importBackup: (_, _, _) => importGate.future,
+          planImport: (_, _, _) async => _buildPlan(),
+          applyImport: (_) => importGate.future,
         ),
       ),
     );
@@ -233,6 +289,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import_apply_button')));
     await tester.pump(); // sheet closes; import still in flight
 
     // Host screen goes away while the import runs.
@@ -332,7 +390,7 @@ void main() {
           onConnected: (_) {},
           onRestored: () => restored = true,
           pickBackupFile: () async => 'blob',
-          importBackup: (_, _, _) async {
+          planImport: (_, _, _) async {
             throw const ConfigBackupException('sanitized boom');
           },
         ),
@@ -371,7 +429,7 @@ void main() {
           connManager: manager,
           onConnected: (_) {},
           pickBackupFile: () async => 'blob',
-          importBackup: (_, _, _) async {
+          planImport: (_, _, _) async {
             throw StateError('raw /home/user/.hermes/secrets leaked');
           },
         ),
@@ -411,15 +469,9 @@ void main() {
           connManager: manager,
           onConnected: (_) {},
           pickBackupFile: () async => 'blob',
-          importBackup: (_, _, _) async {
+          applyImport: (_) async {
             imported = true;
-            return const ConfigImportResult(
-              connectionsAdded: 0,
-              connectionsUpdated: 0,
-              connectionsRemoved: 0,
-              preferencesApplied: 0,
-              preferencesSkipped: 0,
-            );
+            return _oneHostResult;
           },
         ),
       ),
@@ -435,6 +487,52 @@ void main() {
     expect(find.byKey(const Key('import_passphrase_field')), findsNothing);
     expect(imported, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dismissing the preview sheet does not apply the import', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final manager = ConnectionManager(
+      await SharedPreferences.getInstance(),
+      credentialStore: _Credentials(),
+    );
+    var applied = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgFirstRunFlow(
+          connManager: manager,
+          onConnected: (_) {},
+          pickBackupFile: () async => 'blob',
+          planImport: (_, _, _) async => _buildPlan(),
+          applyImport: (_) async {
+            applied = true;
+            return _oneHostResult;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ng-first-run-restore')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('import_passphrase_field')),
+      'passphrase123',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import_confirm_button')));
+    await tester.pumpAndSettle();
+
+    // The preview opened; dismissing it must leave everything untouched.
+    expect(find.byKey(const Key('import_preview_sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('import_preview_cancel_button')));
+    await tester.pumpAndSettle();
+
+    expect(applied, isFalse);
+    expect(find.byKey(const Key('import_preview_sheet')), findsNothing);
   });
 
   testWidgets('no crash when the host unmounts while the file pick runs', (
@@ -458,16 +556,7 @@ void main() {
           connManager: manager,
           onConnected: (_) {},
           pickBackupFile: () => pickGate.future,
-          importBackup: (_, _, _) async {
-            imported = true;
-            return const ConfigImportResult(
-              connectionsAdded: 0,
-              connectionsUpdated: 0,
-              connectionsRemoved: 0,
-              preferencesApplied: 0,
-              preferencesSkipped: 0,
-            );
-          },
+          applyImport: (_) async => _oneHostResult,
         ),
       ),
     );

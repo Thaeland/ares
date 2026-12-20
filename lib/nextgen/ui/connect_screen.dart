@@ -58,7 +58,8 @@ class NgConnectScreen extends StatefulWidget {
     this.probeMacLoopback,
     this.onRestored,
     this.pickBackupFile,
-    this.importBackup,
+    this.planImport,
+    this.applyImport,
   });
 
   final ConnectionManager connManager;
@@ -98,12 +99,16 @@ class NgConnectScreen extends StatefulWidget {
   final Future<String?> Function()? pickBackupFile;
 
   @visibleForTesting
-  final Future<ConfigImportResult> Function(
+  final Future<ConfigImportPlan> Function(
     String contents,
     String passphrase,
     ConfigImportMode mode,
   )?
-  importBackup;
+  planImport;
+
+  @visibleForTesting
+  final Future<ConfigImportResult> Function(ConfigImportPlan plan)?
+  applyImport;
 
   @override
   State<NgConnectScreen> createState() => _NgConnectScreenState();
@@ -1122,7 +1127,8 @@ class _NgConnectScreenState extends State<NgConnectScreen> {
                   context,
                   connManager: widget.connManager,
                   pickBackupFile: widget.pickBackupFile,
-                  importBackup: widget.importBackup,
+                  planImport: widget.planImport,
+                  applyImport: widget.applyImport,
                   onRestored: widget.onRestored,
                 ),
               ),
