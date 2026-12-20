@@ -409,7 +409,7 @@
   "settings_count": "{count, plural, zero{لا إعدادات} one{إعداد واحد} two{إعدادان} few{{count} إعدادات} many{{count} إعدادًا} other{{count} إعداد}}",
   "certificates_count": "{count, plural, zero{لا شهادات} one{شهادة واحدة} two{شهادتان} few{{count} شهادات} many{{count} شهادةً} other{{count} شهادة}}",
   "passphrase_too_common": "عبارة المرور هذه سهلة التخمين جدًا. اختر أطول وأقل شيوعًا.",
-  "passphrase_needs_four_words_or_16": "استخدم 4 كلمات على الأقل أو 16 حرفًا أو أكثر.",
+  "passphrase_needs_four_words_or_16": "استخدم 4 كلمات عشوائية غير مترابطة على الأقل، مفصولة بمسافات، أو 16 حرفًا عشوائيًا أو أكثر.",
   "passphrase_repeated_characters": "عبارة المرور هذه مجرد تكرار لنفس الحرف.",
   "passphrase_too_long": "عبارة المرور هذه طويلة جدًا. استخدم 1024 حرفًا أو أقل.",
   "base_url": "عنوان URL الأساسي",

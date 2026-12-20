@@ -1133,7 +1133,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get passphrase_needs_four_words_or_16 =>
-      'Використовуйте щонайменше 4 слова або 16 і більше символів.';
+      'Використовуйте щонайменше 4 випадкові непов\'язані слова, розділені пробілами, або щонайменше 16 випадкових символів.';
 
   @override
   String get passphrase_repeated_characters =>

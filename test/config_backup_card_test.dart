@@ -146,7 +146,7 @@ void main() {
       await tester.tap(find.byKey(const Key('config_export_button')));
       await tester.pumpAndSettle();
       expect(
-        find.text('Use at least 4 words or 16 or more characters.'),
+        find.text('Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.'),
         findsOneWidget,
       );
     });
@@ -195,7 +195,7 @@ void main() {
 
       expect(exported, isFalse);
       expect(
-        find.text('Use at least 4 words or 16 or more characters.'),
+        find.text('Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.'),
         findsOneWidget,
       );
     });

@@ -446,7 +446,7 @@
   "settings_count": "{count, plural, one{{count} ustawienie} few{{count} ustawienia} many{{count} ustawień} other{{count} ustawienia}}",
   "certificates_count": "{count, plural, one{{count} certyfikat} few{{count} certyfikaty} many{{count} certyfikatów} other{{count} certyfikaty}}",
   "passphrase_too_common": "To hasło jest zbyt łatwe do odgadnięcia. Wybierz dłuższe i mniej popularne.",
-  "passphrase_needs_four_words_or_16": "Użyj co najmniej 4 słów lub 16 lub więcej znaków.",
+  "passphrase_needs_four_words_or_16": "Użyj co najmniej 4 losowych niespokrewnionych słów oddzielonych spacjami albo co najmniej 16 losowych znaków.",
   "passphrase_repeated_characters": "To hasło to tylko powtórzony ten sam znak.",
   "passphrase_too_long": "To hasło jest zbyt długie. Użyj nie więcej niż 1024 znaki.",
   "base_url": "Bazowy URL",

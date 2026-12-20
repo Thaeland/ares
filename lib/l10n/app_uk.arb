@@ -391,7 +391,7 @@
   "settings_count": "{count, plural, one{{count} налаштування} few{{count} налаштування} many{{count} налаштувань} other{{count} налаштування}}",
   "certificates_count": "{count, plural, one{{count} сертифікат} few{{count} сертифікати} many{{count} сертифікатів} other{{count} сертифіката}}",
   "passphrase_too_common": "Ця кодлова фраза залегко вгадується. Оберіть довшу й рідкіснішу.",
-  "passphrase_needs_four_words_or_16": "Використовуйте щонайменше 4 слова або 16 і більше символів.",
+  "passphrase_needs_four_words_or_16": "Використовуйте щонайменше 4 випадкові непов'язані слова, розділені пробілами, або щонайменше 16 випадкових символів.",
   "passphrase_repeated_characters": "Ця кодлова фраза — просто повторення одного й того самого символу.",
   "passphrase_too_long": "Ця кодлова фраза задовга. Використовуйте не більше 1024 символів.",
   "base_url": "Базова адреса",

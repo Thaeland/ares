@@ -1137,7 +1137,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passphrase_needs_four_words_or_16 =>
-      'Verwende mindestens 4 Wörter oder 16 oder mehr Zeichen.';
+      'Verwenden Sie mindestens 4 zufällige, nicht zusammenhängende Wörter, getrennt durch Leerzeichen, oder mindestens 16 zufällige Zeichen.';
 
   @override
   String get passphrase_repeated_characters =>

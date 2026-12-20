@@ -312,7 +312,7 @@
   "settings_count": "{count, plural, one{{count} paramètre} other{{count} paramètres}}",
   "certificates_count": "{count, plural, one{{count} certificat} other{{count} certificats}}",
   "passphrase_too_common": "Ce mot de passe est trop facile à deviner. Choisissez-en un plus long et moins courant.",
-  "passphrase_needs_four_words_or_16": "Utilisez au moins 4 mots ou 16 caractères ou plus.",
+  "passphrase_needs_four_words_or_16": "Utilisez au moins 4 mots aléatoires sans lien entre eux, séparés par des espaces, ou 16 caractères ou plus générés aléatoirement.",
   "passphrase_repeated_characters": "Ce mot de passe n'est que le même caractère répété.",
   "passphrase_too_long": "Ce mot de passe est trop long. Utilisez 1024 caractères au maximum.",
   "base_url": "URL de base",

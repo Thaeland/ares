@@ -1135,7 +1135,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get passphrase_needs_four_words_or_16 =>
-      'Use pelo menos 4 palavras ou 16 ou mais caracteres.';
+      'Use pelo menos 4 palavras aleatórias sem relação entre si, separadas por espaços, ou 16 ou mais caracteres aleatórios.';
 
   @override
   String get passphrase_repeated_characters =>
@@ -24949,7 +24949,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get passphrase_needs_four_words_or_16 =>
-      'Use pelo menos 4 palavras ou 16 ou mais caracteres.';
+      'Use pelo menos 4 palavras aleatórias sem relação entre si, separadas por espaços, ou 16 ou mais caracteres aleatórios.';
 
   @override
   String get passphrase_repeated_characters =>

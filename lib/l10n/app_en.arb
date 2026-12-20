@@ -512,7 +512,7 @@
   "settings_count": "{count, plural, one{{count} setting} other{{count} settings}}",
   "certificates_count": "{count, plural, one{{count} certificate} other{{count} certificates}}",
   "passphrase_too_common": "That passphrase is too easy to guess. Pick a longer, less common one.",
-  "passphrase_needs_four_words_or_16": "Use at least 4 words or 16 or more characters.",
+  "passphrase_needs_four_words_or_16": "Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.",
   "passphrase_repeated_characters": "That passphrase is just the same character repeated.",
   "passphrase_too_long": "That passphrase is too long. Use 1024 characters or fewer.",
   "base_url": "Base URL",

@@ -1993,7 +1993,7 @@ abstract class AppLocalizations {
   /// No description provided for @passphrase_needs_four_words_or_16.
   ///
   /// In en, this message translates to:
-  /// **'Use at least 4 words or 16 or more characters.'**
+  /// **'Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.'**
   String get passphrase_needs_four_words_or_16;
 
   /// No description provided for @passphrase_repeated_characters.

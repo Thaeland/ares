@@ -1096,7 +1096,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'そのパスフレーズは推測されやすすぎます。もっと長く、一般的でないものを選んでください。';
 
   @override
-  String get passphrase_needs_four_words_or_16 => '4语以上、または16文字以上で入力してください。';
+  String get passphrase_needs_four_words_or_16 =>
+      'ランダムで互いに関連のない単語を4つ以上スペースで区切って使うか、ランダムな文字を16文字以上使用してください。';
 
   @override
   String get passphrase_repeated_characters => 'そのパスフレーズは同じ文字の繰り返しだけです。';

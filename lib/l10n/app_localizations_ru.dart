@@ -1138,7 +1138,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get passphrase_needs_four_words_or_16 =>
-      'Используйте не менее 4 слов или 16 и более символов.';
+      'Используйте не менее 4 случайных несвязанных слов, разделённых пробелами, или не менее 16 случайных символов.';
 
   @override
   String get passphrase_repeated_characters =>

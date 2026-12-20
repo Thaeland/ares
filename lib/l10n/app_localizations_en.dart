@@ -1123,7 +1123,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passphrase_needs_four_words_or_16 =>
-      'Use at least 4 words or 16 or more characters.';
+      'Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.';
 
   @override
   String get passphrase_repeated_characters =>

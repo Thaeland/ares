@@ -1055,7 +1055,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get passphrase_too_common => '该口令太容易被猜到。请选一个更长、更不常见的。';
 
   @override
-  String get passphrase_needs_four_words_or_16 => '请使用至少 4 个单词或 16 个及以上字符。';
+  String get passphrase_needs_four_words_or_16 =>
+      '请使用至少 4 个随机且互不相关的单词，用空格分隔，或使用 16 个及以上随机字符。';
 
   @override
   String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
@@ -23360,6 +23361,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get passphrase_too_common => '该口令太容易被猜到。请选一个更长、更不常见的。';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      '请使用至少 4 个随机且互不相关的单词，用空格分隔，或使用 16 个及以上随机字符。';
+
+  @override
   String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
 
   @override
@@ -45660,6 +45665,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get passphrase_too_common => '該密碼短語太容易被猜到。請選一個更長、更不常見的。';
+
+  @override
+  String get passphrase_needs_four_words_or_16 =>
+      '請使用至少 4 個隨機且互不相關的詞語，以空格分隔，或使用 16 個及以上隨機字元。';
 
   @override
   String get passphrase_repeated_characters => '該密碼短語只是同一個字元的重複。';

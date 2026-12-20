@@ -1135,7 +1135,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get passphrase_needs_four_words_or_16 =>
-      'استخدم 4 كلمات على الأقل أو 16 حرفًا أو أكثر.';
+      'استخدم 4 كلمات عشوائية غير مترابطة على الأقل، مفصولة بمسافات، أو 16 حرفًا عشوائيًا أو أكثر.';
 
   @override
   String get passphrase_repeated_characters =>
