@@ -1138,6 +1138,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Use pelo menos 4 palavras aleatórias sem relação entre si, separadas por espaços, ou 16 ou mais caracteres aleatórios.';
 
   @override
+  String get passphrase_format_examples =>
+      'Exemplos: “violet glacier monkey thunder” ou “Qz7!mR2#xK9@pL4&”.';
+
+  @override
   String get passphrase_repeated_characters =>
       'Essa senha é apenas o mesmo caractere repetido.';
 
@@ -24950,6 +24954,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get passphrase_needs_four_words_or_16 =>
       'Use pelo menos 4 palavras aleatórias sem relação entre si, separadas por espaços, ou 16 ou mais caracteres aleatórios.';
+
+  @override
+  String get passphrase_format_examples =>
+      'Exemplos: “violet glacier monkey thunder” ou “Qz7!mR2#xK9@pL4&”.';
 
   @override
   String get passphrase_repeated_characters =>

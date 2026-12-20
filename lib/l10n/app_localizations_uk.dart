@@ -1136,6 +1136,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Використовуйте щонайменше 4 випадкові непов\'язані слова, розділені пробілами, або щонайменше 16 випадкових символів.';
 
   @override
+  String get passphrase_format_examples =>
+      'Приклади: «violet glacier monkey thunder» або «Qz7!mR2#xK9@pL4&».';
+
+  @override
   String get passphrase_repeated_characters =>
       'Ця кодлова фраза — просто повторення одного й того самого символу.';
 

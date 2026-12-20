@@ -313,6 +313,7 @@
   "certificates_count": "{count, plural, one{{count} certificado} other{{count} certificados}}",
   "passphrase_too_common": "Esa contraseña es demasiado fácil de adivinar. Elige una más larga y menos común.",
   "passphrase_needs_four_words_or_16": "Usa al menos 4 palabras aleatorias sin relación entre sí, separadas por espacios, o 16 o más caracteres aleatorios.",
+  "passphrase_format_examples": "Ejemplos: “violet glacier monkey thunder” o “Qz7!mR2#xK9@pL4&”.",
   "passphrase_repeated_characters": "Esa contraseña es solo el mismo carácter repetido.",
   "passphrase_too_long": "Esta contraseña es demasiado larga. Usa 1024 caracteres o menos.",
   "base_url": "URL base",

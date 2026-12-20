@@ -1059,6 +1059,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '请使用至少 4 个随机且互不相关的单词，用空格分隔，或使用 16 个及以上随机字符。';
 
   @override
+  String get passphrase_format_examples =>
+      '示例：“violet glacier monkey thunder” 或 “Qz7!mR2#xK9@pL4&”。';
+
+  @override
   String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
 
   @override
@@ -23365,6 +23369,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '请使用至少 4 个随机且互不相关的单词，用空格分隔，或使用 16 个及以上随机字符。';
 
   @override
+  String get passphrase_format_examples =>
+      '示例：“violet glacier monkey thunder” 或 “Qz7!mR2#xK9@pL4&”。';
+
+  @override
   String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
 
   @override
@@ -45669,6 +45677,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get passphrase_needs_four_words_or_16 =>
       '請使用至少 4 個隨機且互不相關的詞語，以空格分隔，或使用 16 個及以上隨機字元。';
+
+  @override
+  String get passphrase_format_examples =>
+      '範例：「violet glacier monkey thunder」或「Qz7!mR2#xK9@pL4&」。';
 
   @override
   String get passphrase_repeated_characters => '該密碼短語只是同一個字元的重複。';

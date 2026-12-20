@@ -149,6 +149,12 @@ void main() {
         find.text('Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.'),
         findsOneWidget,
       );
+      expect(
+        find.text(
+          'Examples: “violet glacier monkey thunder” or “Qz7!mR2#xK9@pL4&”.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('refuses to export when the confirmation does not match', (

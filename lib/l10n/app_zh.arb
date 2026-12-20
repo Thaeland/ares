@@ -313,6 +313,7 @@
   "certificates_count": "{count, plural, other{{count} 张证书}}",
   "passphrase_too_common": "该口令太容易被猜到。请选一个更长、更不常见的。",
   "passphrase_needs_four_words_or_16": "请使用至少 4 个随机且互不相关的单词，用空格分隔，或使用 16 个及以上随机字符。",
+  "passphrase_format_examples": "示例：“violet glacier monkey thunder” 或 “Qz7!mR2#xK9@pL4&”。",
   "passphrase_repeated_characters": "该口令只是同一个字符的重复。",
   "passphrase_too_long": "该口令过长。请使用不超过 1024 个字符。",
   "base_url": "基础 URL",

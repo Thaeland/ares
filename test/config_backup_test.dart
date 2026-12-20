@@ -391,6 +391,11 @@ void main() {
       expect(PassphrasePolicy.weaknessOf('Xk9\$mP2qL8nR4vT7'), isNull);
     });
 
+    test('the passphrase examples shown in the UI pass the policy', () {
+      expect(PassphrasePolicy.weaknessOf('violet glacier monkey thunder'), isNull);
+      expect(PassphrasePolicy.weaknessOf('Qz7!mR2#xK9@pL4&'), isNull);
+    });
+
     test('flags fewer than four words under 16 characters', () {
       expect(
         PassphrasePolicy.weaknessOf('Tr0ub4dor&3'),

@@ -1140,6 +1140,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Verwenden Sie mindestens 4 zufällige, nicht zusammenhängende Wörter, getrennt durch Leerzeichen, oder mindestens 16 zufällige Zeichen.';
 
   @override
+  String get passphrase_format_examples =>
+      'Beispiele: „violet glacier monkey thunder“ oder „Qz7!mR2#xK9@pL4&“.';
+
+  @override
   String get passphrase_repeated_characters =>
       'Dieses Passwort besteht nur aus demselben wiederholten Zeichen.';
 

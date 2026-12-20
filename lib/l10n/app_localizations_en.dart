@@ -1126,6 +1126,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.';
 
   @override
+  String get passphrase_format_examples =>
+      'Examples: “violet glacier monkey thunder” or “Qz7!mR2#xK9@pL4&”.';
+
+  @override
   String get passphrase_repeated_characters =>
       'That passphrase is just the same character repeated.';
 

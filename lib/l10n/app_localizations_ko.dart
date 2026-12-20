@@ -1100,6 +1100,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '무작위로 고른 관련 없는 단어를 공백으로 구분해 4개 이상, 또는 무작위 문자를 16자 이상 사용하세요.';
 
   @override
+  String get passphrase_format_examples =>
+      '예: “violet glacier monkey thunder” 또는 “Qz7!mR2#xK9@pL4&”.';
+
+  @override
   String get passphrase_repeated_characters => '그 암호는 같은 문자를 반복한 것뿐입니다.';
 
   @override

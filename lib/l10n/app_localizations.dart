@@ -1996,6 +1996,12 @@ abstract class AppLocalizations {
   /// **'Use at least 4 random unassociated words separated by spaces, or 16 or more randomized characters.'**
   String get passphrase_needs_four_words_or_16;
 
+  /// No description provided for @passphrase_format_examples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples: “violet glacier monkey thunder” or “Qz7!mR2#xK9@pL4&”.'**
+  String get passphrase_format_examples;
+
   /// No description provided for @passphrase_repeated_characters.
   ///
   /// In en, this message translates to:

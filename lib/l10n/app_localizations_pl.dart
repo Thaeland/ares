@@ -1141,6 +1141,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Użyj co najmniej 4 losowych niespokrewnionych słów oddzielonych spacjami albo co najmniej 16 losowych znaków.';
 
   @override
+  String get passphrase_format_examples =>
+      'Przykłady: „violet glacier monkey thunder” albo „Qz7!mR2#xK9@pL4&”.';
+
+  @override
   String get passphrase_repeated_characters =>
       'To hasło to tylko powtórzony ten sam znak.';
 

@@ -1100,6 +1100,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'ランダムで互いに関連のない単語を4つ以上スペースで区切って使うか、ランダムな文字を16文字以上使用してください。';
 
   @override
+  String get passphrase_format_examples =>
+      '例：「violet glacier monkey thunder」「Qz7!mR2#xK9@pL4&」。';
+
+  @override
   String get passphrase_repeated_characters => 'そのパスフレーズは同じ文字の繰り返しだけです。';
 
   @override

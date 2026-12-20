@@ -1138,6 +1138,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'استخدم 4 كلمات عشوائية غير مترابطة على الأقل، مفصولة بمسافات، أو 16 حرفًا عشوائيًا أو أكثر.';
 
   @override
+  String get passphrase_format_examples =>
+      'مثالان: “violet glacier monkey thunder” أو “Qz7!mR2#xK9@pL4&”.';
+
+  @override
   String get passphrase_repeated_characters =>
       'عبارة المرور هذه مجرد تكرار لنفس الحرف.';
 

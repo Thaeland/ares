@@ -1143,6 +1143,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Utilisez au moins 4 mots aléatoires sans lien entre eux, séparés par des espaces, ou 16 caractères ou plus générés aléatoirement.';
 
   @override
+  String get passphrase_format_examples =>
+      'Exemples : « violet glacier monkey thunder » ou « Qz7!mR2#xK9@pL4& ».';
+
+  @override
   String get passphrase_repeated_characters =>
       'Ce mot de passe n\'est que le même caractère répété.';
 

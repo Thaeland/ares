@@ -313,6 +313,7 @@
   "certificates_count": "{count, plural, one{{count} сертификат} few{{count} сертификата} many{{count} сертификатов} other{{count} сертификата}}",
   "passphrase_too_common": "Эта кодовая фраза слишком легко угадывается. Выберите более длинную и редкую.",
   "passphrase_needs_four_words_or_16": "Используйте не менее 4 случайных несвязанных слов, разделённых пробелами, или не менее 16 случайных символов.",
+  "passphrase_format_examples": "Примеры: «violet glacier monkey thunder» или «Qz7!mR2#xK9@pL4&».",
   "passphrase_repeated_characters": "Эта кодовая фраза — просто повтор одного и того же символа.",
   "passphrase_too_long": "Эта кодовая фраза слишком длинная. Используйте не более 1024 символов.",
   "base_url": "Базовый URL",

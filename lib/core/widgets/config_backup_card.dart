@@ -90,82 +90,95 @@ class _ExportPassphraseSheetState extends State<ExportPassphraseSheet> {
         top: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.protect_this_backup,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context
-                .l10n
-                .the_file_contains_your_api_keys_and_dashboard_password_so,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.l10n.protect_this_backup,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('export_passphrase_field'),
-            controller: _passphrase,
-            obscureText: _obscure,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: context.l10n.passphrase,
+            const SizedBox(height: 8),
+            Text(
+              context
+                  .l10n
+                  .the_file_contains_your_api_keys_and_dashboard_password_so,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('export_passphrase_field'),
+              controller: _passphrase,
+              obscureText: _obscure,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: context.l10n.passphrase,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscure ? Icons.visibility : Icons.visibility_off,
+                  ),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  tooltip: _obscure
+                      ? context.l10n.show_passphrase
+                      : context.l10n.hide_passphrase,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            if (_error == null) ...[
               // State the requirements up front instead of only after a
               // failed submit; hidden while an error shows so the same
               // sentence is not printed twice.
-              helperText: _error == null
-                  ? context.l10n.passphrase_needs_four_words_or_16
-                  : null,
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                onPressed: () => setState(() => _obscure = !_obscure),
-                tooltip: _obscure
-                    ? context.l10n.show_passphrase
-                    : context.l10n.hide_passphrase,
+              Text(
+                context.l10n.passphrase_needs_four_words_or_16,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('export_passphrase_confirm_field'),
-            controller: _confirm,
-            obscureText: _obscure,
-            decoration: InputDecoration(
-              labelText: context.l10n.confirm_passphrase,
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (_) => _submit(),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
+              const SizedBox(height: 2),
+            ],
             Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              context.l10n.passphrase_format_examples,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-          ],
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(context.l10n.cancel),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('export_passphrase_confirm_field'),
+              controller: _confirm,
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                labelText: context.l10n.confirm_passphrase,
+                border: OutlineInputBorder(),
               ),
-              const Spacer(),
-              FilledButton.icon(
-                key: const Key('export_confirm_button'),
-                onPressed: _submit,
-                icon: const Icon(Icons.lock),
-                label: Text(context.l10n.export_label),
+              onSubmitted: (_) => _submit(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
-          ),
-        ],
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(context.l10n.cancel),
+                ),
+                const Spacer(),
+                FilledButton.icon(
+                  key: const Key('export_confirm_button'),
+                  onPressed: _submit,
+                  icon: const Icon(Icons.lock),
+                  label: Text(context.l10n.export_label),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

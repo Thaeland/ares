@@ -313,6 +313,7 @@
   "certificates_count": "{count, plural, one{{count} Zertifikat} other{{count} Zertifikate}}",
   "passphrase_too_common": "Dieses Passwort ist zu leicht zu erraten. Wählen Sie ein längeres, weniger übliches.",
   "passphrase_needs_four_words_or_16": "Verwenden Sie mindestens 4 zufällige, nicht zusammenhängende Wörter, getrennt durch Leerzeichen, oder mindestens 16 zufällige Zeichen.",
+  "passphrase_format_examples": "Beispiele: „violet glacier monkey thunder“ oder „Qz7!mR2#xK9@pL4&“.",
   "passphrase_repeated_characters": "Dieses Passwort besteht nur aus demselben wiederholten Zeichen.",
   "passphrase_too_long": "Dieses Passwort ist zu lang. Verwenden Sie höchstens 1024 Zeichen.",
   "base_url": "Basis-URL",
