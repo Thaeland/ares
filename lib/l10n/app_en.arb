@@ -514,6 +514,7 @@
   "passphrase_too_common": "That passphrase is too easy to guess. Pick a longer, less common one.",
   "passphrase_needs_four_words_or_16": "Use at least 4 words or 16 or more characters.",
   "passphrase_repeated_characters": "That passphrase is just the same character repeated.",
+  "passphrase_too_long": "That passphrase is too long. Use 1024 characters or fewer.",
   "base_url": "Base URL",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "Binary preview is unavailable. Download the file to open it.",
   "branch": "Branch",

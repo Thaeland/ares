@@ -1145,6 +1145,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'To hasło to tylko powtórzony ten sam znak.';
 
   @override
+  String get passphrase_too_long =>
+      'To hasło jest zbyt długie. Użyj nie więcej niż 1024 znaki.';
+
+  @override
   String get base_url => 'Bazowy URL';
 
   @override

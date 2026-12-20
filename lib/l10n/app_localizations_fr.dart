@@ -1147,6 +1147,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce mot de passe n\'est que le même caractère répété.';
 
   @override
+  String get passphrase_too_long =>
+      'Ce mot de passe est trop long. Utilisez 1024 caractères au maximum.';
+
+  @override
   String get base_url => 'URL de base';
 
   @override

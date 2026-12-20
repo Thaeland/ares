@@ -1147,6 +1147,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esa contraseña es solo el mismo carácter repetido.';
 
   @override
+  String get passphrase_too_long =>
+      'Esta contraseña es demasiado larga. Usa 1024 caracteres o menos.';
+
+  @override
   String get base_url => 'URL base';
 
   @override

@@ -1102,6 +1102,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get passphrase_repeated_characters => 'そのパスフレーズは同じ文字の繰り返しだけです。';
 
   @override
+  String get passphrase_too_long => 'そのパスフレーズは長すぎます。1024文字以下で入力してください。';
+
+  @override
   String get base_url => 'ベースURL';
 
   @override

@@ -314,6 +314,7 @@
   "passphrase_too_common": "Dieses Passwort ist zu leicht zu erraten. Wählen Sie ein längeres, weniger übliches.",
   "passphrase_needs_four_words_or_16": "Verwende mindestens 4 Wörter oder 16 oder mehr Zeichen.",
   "passphrase_repeated_characters": "Dieses Passwort besteht nur aus demselben wiederholten Zeichen.",
+  "passphrase_too_long": "Dieses Passwort ist zu lang. Verwenden Sie höchstens 1024 Zeichen.",
   "base_url": "Basis-URL",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "Binärvorschau ist nicht verfügbar. Lade die Datei herunter, um sie zu öffnen.",
   "branch": "Branch",

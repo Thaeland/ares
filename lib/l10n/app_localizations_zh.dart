@@ -1061,6 +1061,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
 
   @override
+  String get passphrase_too_long => '该口令过长。请使用不超过 1024 个字符。';
+
+  @override
   String get base_url => '基础 URL';
 
   @override
@@ -23360,6 +23363,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
 
   @override
+  String get passphrase_too_long => '该口令过长。请使用不超过 1024 个字符。';
+
+  @override
   String get base_url => '基础 URL';
 
   @override
@@ -45657,6 +45663,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get passphrase_repeated_characters => '該密碼短語只是同一個字元的重複。';
+
+  @override
+  String get passphrase_too_long => '該密碼短語過長。請使用不超過 1024 個字元。';
 
   @override
   String get base_url => '基礎 URL';

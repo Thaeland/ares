@@ -413,6 +413,7 @@
   "certificates_count": "{count, plural, other{{count} 張憑證}}",
   "passphrase_too_common": "該密碼短語太容易被猜到。請選一個更長、更不常見的。",
   "passphrase_repeated_characters": "該密碼短語只是同一個字元的重複。",
+  "passphrase_too_long": "該密碼短語過長。請使用不超過 1024 個字元。",
   "base_url": "基礎 URL",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "二進位預覽不可用。請下載檔案後開啟。",
   "branch": "分支",

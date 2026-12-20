@@ -411,6 +411,7 @@
   "passphrase_too_common": "عبارة المرور هذه سهلة التخمين جدًا. اختر أطول وأقل شيوعًا.",
   "passphrase_needs_four_words_or_16": "استخدم 4 كلمات على الأقل أو 16 حرفًا أو أكثر.",
   "passphrase_repeated_characters": "عبارة المرور هذه مجرد تكرار لنفس الحرف.",
+  "passphrase_too_long": "عبارة المرور هذه طويلة جدًا. استخدم 1024 حرفًا أو أقل.",
   "base_url": "عنوان URL الأساسي",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "لا تتوفر معاينة للملف الثنائي. نزّل الملف لفتحه.",
   "branch": "إنشاء فرع",

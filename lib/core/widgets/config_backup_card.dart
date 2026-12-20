@@ -32,6 +32,8 @@ String? passphraseWeaknessMessage(BuildContext context, String passphrase) {
       return context.l10n.passphrase_too_common;
     case PassphraseWeakness.repeated:
       return context.l10n.passphrase_repeated_characters;
+    case PassphraseWeakness.tooLong:
+      return context.l10n.passphrase_too_long;
   }
 }
 

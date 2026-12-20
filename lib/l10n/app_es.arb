@@ -314,6 +314,7 @@
   "passphrase_too_common": "Esa contraseña es demasiado fácil de adivinar. Elige una más larga y menos común.",
   "passphrase_needs_four_words_or_16": "Usa al menos 4 palabras o 16 caracteres o más.",
   "passphrase_repeated_characters": "Esa contraseña es solo el mismo carácter repetido.",
+  "passphrase_too_long": "Esta contraseña es demasiado larga. Usa 1024 caracteres o menos.",
   "base_url": "URL base",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "La vista previa binaria no está disponible. Descarga el archivo para abrirlo.",
   "branch": "Rama",

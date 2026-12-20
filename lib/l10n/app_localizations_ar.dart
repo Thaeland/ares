@@ -1142,6 +1142,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'عبارة المرور هذه مجرد تكرار لنفس الحرف.';
 
   @override
+  String get passphrase_too_long =>
+      'عبارة المرور هذه طويلة جدًا. استخدم 1024 حرفًا أو أقل.';
+
+  @override
   String get base_url => 'عنوان URL الأساسي';
 
   @override

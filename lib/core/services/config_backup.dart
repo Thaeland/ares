@@ -298,7 +298,7 @@ class ConfigBackup {
 }
 
 /// Weakness verdicts for a user-chosen backup passphrase.
-enum PassphraseWeakness { weakStructure, common, repeated }
+enum PassphraseWeakness { weakStructure, common, repeated, tooLong }
 
 /// Minimal strength gate for backup passphrases.
 ///
@@ -308,11 +308,18 @@ enum PassphraseWeakness { weakStructure, common, repeated }
 /// the guess is a well-known password. The accepted shapes are four words
 /// (each three or more characters) or 16 or more characters — a structural
 /// proxy for "four random words or 16 random characters" — plus a cheap
-/// denylist, not a full entropy estimator.
+/// denylist, not a full entropy estimator. Passphrases longer than
+/// [maximumCharacters] are refused outright.
 class PassphrasePolicy {
   static const int minimumCharacters = 16;
   static const int minimumWords = 4;
   static const int minimumWordLength = 3;
+
+  /// Upper bound on passphrase length. Argon2 accepts passphrases up to 2^32-1
+  /// bytes, so without a cap a pasted megabyte of text would be fed to the KDF
+  /// on every derive; 1024 characters is far past any realistic human-chosen
+  /// passphrase while keeping the input cost bounded.
+  static const int maximumCharacters = 1024;
 
   /// Well-known passwords of at least eight characters, lowercase.
   static const Set<String> _common = <String>{
@@ -381,6 +388,9 @@ class PassphrasePolicy {
   static PassphraseWeakness? weaknessOf(String passphrase) {
     if (passphrase.isEmpty) {
       return PassphraseWeakness.weakStructure;
+    }
+    if (passphrase.length > maximumCharacters) {
+      return PassphraseWeakness.tooLong;
     }
     if (_common.contains(passphrase.toLowerCase())) {
       return PassphraseWeakness.common;

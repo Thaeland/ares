@@ -2002,6 +2002,12 @@ abstract class AppLocalizations {
   /// **'That passphrase is just the same character repeated.'**
   String get passphrase_repeated_characters;
 
+  /// No description provided for @passphrase_too_long.
+  ///
+  /// In en, this message translates to:
+  /// **'That passphrase is too long. Use 1024 characters or fewer.'**
+  String get passphrase_too_long;
+
   /// No description provided for @base_url.
   ///
   /// In en, this message translates to:

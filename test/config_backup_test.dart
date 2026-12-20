@@ -446,5 +446,19 @@ void main() {
         PassphraseWeakness.repeated,
       );
     });
+
+    test('accepts a passphrase at the maximum length', () {
+      expect(
+        PassphrasePolicy.weaknessOf('aX7q' * 256),
+        isNull,
+      );
+    });
+
+    test('flags a passphrase over the maximum length', () {
+      expect(
+        PassphrasePolicy.weaknessOf('aX7q' * 256 + 'a'),
+        PassphraseWeakness.tooLong,
+      );
+    });
   });
 }

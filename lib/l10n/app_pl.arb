@@ -448,6 +448,7 @@
   "passphrase_too_common": "To hasło jest zbyt łatwe do odgadnięcia. Wybierz dłuższe i mniej popularne.",
   "passphrase_needs_four_words_or_16": "Użyj co najmniej 4 słów lub 16 lub więcej znaków.",
   "passphrase_repeated_characters": "To hasło to tylko powtórzony ten sam znak.",
+  "passphrase_too_long": "To hasło jest zbyt długie. Użyj nie więcej niż 1024 znaki.",
   "base_url": "Bazowy URL",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "Podgląd binarny jest niedostępny. Pobierz plik, aby go otworzyć.",
   "branch": "Gałąź",

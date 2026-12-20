@@ -1145,6 +1145,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Эта кодовая фраза — просто повтор одного и того же символа.';
 
   @override
+  String get passphrase_too_long =>
+      'Эта кодовая фраза слишком длинная. Используйте не более 1024 символов.';
+
+  @override
   String get base_url => 'Базовый URL';
 
   @override

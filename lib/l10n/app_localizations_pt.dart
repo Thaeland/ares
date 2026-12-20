@@ -1142,6 +1142,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Essa senha é apenas o mesmo caractere repetido.';
 
   @override
+  String get passphrase_too_long =>
+      'Essa senha é longa demais. Use 1024 caracteres ou menos.';
+
+  @override
   String get base_url => 'URL base';
 
   @override
@@ -24950,6 +24954,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get passphrase_repeated_characters =>
       'Essa senha é apenas o mesmo caractere repetido.';
+
+  @override
+  String get passphrase_too_long =>
+      'Essa senha é longa demais. Use 1024 caracteres ou menos.';
 
   @override
   String get base_url => 'URL base';

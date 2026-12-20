@@ -1102,6 +1102,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get passphrase_repeated_characters => '그 암호는 같은 문자를 반복한 것뿐입니다.';
 
   @override
+  String get passphrase_too_long => '그 암호는 너무 깁니다. 1024자 이하로 사용하세요.';
+
+  @override
   String get base_url => '기본 URL';
 
   @override

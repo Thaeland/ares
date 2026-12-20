@@ -1140,6 +1140,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Ця кодлова фраза — просто повторення одного й того самого символу.';
 
   @override
+  String get passphrase_too_long =>
+      'Ця кодлова фраза задовга. Використовуйте не більше 1024 символів.';
+
+  @override
   String get base_url => 'Базова адреса';
 
   @override

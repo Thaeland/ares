@@ -1144,6 +1144,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieses Passwort besteht nur aus demselben wiederholten Zeichen.';
 
   @override
+  String get passphrase_too_long =>
+      'Dieses Passwort ist zu lang. Verwenden Sie höchstens 1024 Zeichen.';
+
+  @override
   String get base_url => 'Basis-URL';
 
   @override
