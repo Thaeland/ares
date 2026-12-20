@@ -1137,6 +1137,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'To hasło jest zbyt łatwe do odgadnięcia. Wybierz dłuższe i mniej popularne.';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      'Użyj co najmniej 4 słów lub 16 lub więcej znaków.';
+
+  @override
   String get passphrase_repeated_characters =>
       'To hasło to tylko powtórzony ten sam znak.';
 

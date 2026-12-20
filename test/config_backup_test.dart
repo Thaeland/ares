@@ -37,6 +37,20 @@ const String _v1Fixture =
 Map<String, dynamic> _envelopeOf(String armored) =>
     jsonDecode(armored) as Map<String, dynamic>;
 
+/// Derives at the old OWASP-baseline cost so the suite stays fast; the
+/// envelope format, AAD binding and read path are identical to the default
+/// RFC high-memory profile.
+Future<String> encryptCheap(
+  ConfigBackup backup, {
+  required String passphrase,
+}) => ConfigBackupCodec.encrypt(
+  backup,
+  passphrase: passphrase,
+  argon2MemoryKiB: 19 * 1024,
+  argon2Iterations: 2,
+  argon2Parallelism: 1,
+);
+
 String _retampered(
   String armored,
   Map<String, dynamic> Function(Map<String, dynamic>) edit,
@@ -119,21 +133,25 @@ void main() {
   });
 
   group('ConfigBackupCodec v2 (Argon2id)', () {
-    test('round-trips through the armored envelope', () async {
-      final armored = await ConfigBackupCodec.encrypt(
-        buildBackup(),
-        passphrase: 'correct horse battery staple',
-      );
-      final restored = await ConfigBackupCodec.decrypt(
-        armored,
-        passphrase: 'correct horse battery staple',
-      );
+    test(
+      'round-trips through the armored envelope at the default profile',
+      () async {
+        final armored = await ConfigBackupCodec.encrypt(
+          buildBackup(),
+          passphrase: 'correct horse battery staple',
+        );
+        final restored = await ConfigBackupCodec.decrypt(
+          armored,
+          passphrase: 'correct horse battery staple',
+        );
 
-      expect(restored.connections.single.host, 'miniserver.ts.net');
-      expect(restored.preferences['theme_mode'], 'dark');
-    });
+        expect(restored.connections.single.host, 'miniserver.ts.net');
+        expect(restored.preferences['theme_mode'], 'dark');
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
 
-    test('writes an Argon2id envelope with OWASP cost parameters', () async {
+    test('writes the RFC 9106 high-memory profile by default', () async {
       final armored = await ConfigBackupCodec.encrypt(
         buildBackup(),
         passphrase: 'correct horse battery staple',
@@ -144,22 +162,26 @@ void main() {
       expect(envelope['version'], 2);
       final kdf = envelope['kdf'] as Map<String, dynamic>;
       expect(kdf['algorithm'], 'argon2id');
+      // RFC 9106 section 5 first recommended profile, trimmed from the
+      // RFC's 2 GiB to 1 GiB so phones can afford the derivation.
+      expect(kdf['memory_kib'], 1024 * 1024);
+      expect(kdf['iterations'], 1);
+      expect(kdf['parallelism'], 4);
       expect(
         kdf['memory_kib'],
         ConfigBackupCodec.defaultArgon2MemoryKiB,
-        reason: 'new exports must meet the OWASP memory floor',
+        reason: 'new exports must meet the RFC high-memory floor',
       );
-      expect(kdf['iterations'], ConfigBackupCodec.defaultArgon2Iterations);
       expect(kdf['salt'], isNotEmpty);
       final cipher = envelope['cipher'] as Map<String, dynamic>;
       expect(cipher['algorithm'], 'aes-256-gcm');
       expect(cipher['nonce'], isNotEmpty);
       expect(cipher['ciphertext'], isNotEmpty);
       expect(cipher['mac'], isNotEmpty);
-    });
+    }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('rejects the wrong passphrase', () async {
-      final armored = await ConfigBackupCodec.encrypt(
+      final armored = await encryptCheap(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
@@ -170,7 +192,7 @@ void main() {
     });
 
     test('rejects tampered ciphertext', () async {
-      final armored = await ConfigBackupCodec.encrypt(
+      final armored = await encryptCheap(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
@@ -190,7 +212,7 @@ void main() {
     });
 
     test('rejects tampered KDF parameters (header is authenticated)', () async {
-      final armored = await ConfigBackupCodec.encrypt(
+      final armored = await encryptCheap(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
@@ -217,7 +239,7 @@ void main() {
     // 'damaged' message — a deleted floor check must not survive by falling
     // through to the generic MAC error (different derived key).
     Future<void> expectFloorRejection(Map<String, Object?> weaken) async {
-      final armored = await ConfigBackupCodec.encrypt(
+      final armored = await encryptCheap(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
@@ -244,7 +266,7 @@ void main() {
       await expectFloorRejection({'memory_kib': 64});
     });
 
-    test('rejects a v2 file below the Argon2 iteration floor', () async {
+    test('rejects a v2 file with one pass below the high-memory profile', () async {
       await expectFloorRejection({'iterations': 1});
     });
 
@@ -252,7 +274,7 @@ void main() {
       // serverpod_argon2 requires salt >= 8 bytes and throws RangeError
       // natively; the codec contract is that every failure surfaces as
       // ConfigBackupException, so the derive must sit inside the guard.
-      final armored = await ConfigBackupCodec.encrypt(
+      final armored = await encryptCheap(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
@@ -272,7 +294,7 @@ void main() {
     });
 
     test('rejects an unknown KDF algorithm', () async {
-      final armored = await ConfigBackupCodec.encrypt(
+      final armored = await encryptCheap(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
@@ -291,7 +313,7 @@ void main() {
     });
 
     test('refuses a newer envelope version', () async {
-      final armored = await ConfigBackupCodec.encrypt(
+      final armored = await encryptCheap(
         buildBackup(),
         passphrase: 'correct horse battery staple',
       );
@@ -356,16 +378,42 @@ void main() {
   });
 
   group('PassphrasePolicy', () {
-    test('accepts a long uncommon passphrase', () {
+    test('accepts four words', () {
       expect(
         PassphrasePolicy.weaknessOf('correct horse battery staple'),
         isNull,
       );
-      expect(PassphrasePolicy.weaknessOf('Tr0ub4dor&3'), isNull);
+      expect(PassphrasePolicy.weaknessOf('four good words here'), isNull);
     });
 
-    test('flags passphrases below the minimum length', () {
-      expect(PassphrasePolicy.weaknessOf('short'), PassphraseWeakness.tooShort);
+    test('accepts 16 or more characters even as a single token', () {
+      expect(PassphrasePolicy.weaknessOf('Xk9\$mP2qL8nR4vT7'), isNull);
+    });
+
+    test('flags fewer than four words under 16 characters', () {
+      expect(
+        PassphrasePolicy.weaknessOf('Tr0ub4dor&3'),
+        PassphraseWeakness.weakStructure,
+      );
+      expect(
+        PassphrasePolicy.weaknessOf('short'),
+        PassphraseWeakness.weakStructure,
+      );
+      expect(
+        PassphrasePolicy.weaknessOf('Xk9\$mP2qL8nR4vT'),
+        PassphraseWeakness.weakStructure,
+      );
+      expect(
+        PassphrasePolicy.weaknessOf('three good word'),
+        PassphraseWeakness.weakStructure,
+      );
+    });
+
+    test('flags four filler tokens that are not words', () {
+      expect(
+        PassphrasePolicy.weaknessOf('a b c d'),
+        PassphraseWeakness.weakStructure,
+      );
     });
 
     test('flags well-known passwords regardless of length', () {
@@ -390,6 +438,10 @@ void main() {
     test('flags single-character repeats', () {
       expect(
         PassphrasePolicy.weaknessOf('aaaaaaaa'),
+        PassphraseWeakness.repeated,
+      );
+      expect(
+        PassphrasePolicy.weaknessOf('aaaaaaaaaaaaaaaa'),
         PassphraseWeakness.repeated,
       );
     });

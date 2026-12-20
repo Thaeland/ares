@@ -1055,6 +1055,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get passphrase_too_common => '该口令太容易被猜到。请选一个更长、更不常见的。';
 
   @override
+  String get passphrase_needs_four_words_or_16 => '请使用至少 4 个单词或 16 个及以上字符。';
+
+  @override
   String get passphrase_repeated_characters => '该口令只是同一个字符的重复。';
 
   @override

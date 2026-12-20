@@ -1096,6 +1096,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '그 암호는 너무 추측하기 쉽습니다. 더 길고 흔하지 않은 암호를 선택하세요.';
 
   @override
+  String get passphrase_needs_four_words_or_16 => '4개 단어 이상 또는 16자 이상을 사용하세요.';
+
+  @override
   String get passphrase_repeated_characters => '그 암호는 같은 문자를 반복한 것뿐입니다.';
 
   @override

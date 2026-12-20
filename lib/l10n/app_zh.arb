@@ -312,6 +312,7 @@
   "settings_count": "{count, plural, other{{count} 项设置}}",
   "certificates_count": "{count, plural, other{{count} 张证书}}",
   "passphrase_too_common": "该口令太容易被猜到。请选一个更长、更不常见的。",
+  "passphrase_needs_four_words_or_16": "请使用至少 4 个单词或 16 个及以上字符。",
   "passphrase_repeated_characters": "该口令只是同一个字符的重复。",
   "base_url": "基础 URL",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "二进制预览不可用。请下载文件后打开。",

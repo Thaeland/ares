@@ -1136,6 +1136,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieses Passwort ist zu leicht zu erraten. Wählen Sie ein längeres, weniger übliches.';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      'Verwende mindestens 4 Wörter oder 16 oder mehr Zeichen.';
+
+  @override
   String get passphrase_repeated_characters =>
       'Dieses Passwort besteht nur aus demselben wiederholten Zeichen.';
 

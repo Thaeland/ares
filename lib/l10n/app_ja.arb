@@ -312,6 +312,7 @@
   "settings_count": "{count, plural, other{設定 {count} 件}}",
   "certificates_count": "{count, plural, other{証明書 {count} 件}}",
   "passphrase_too_common": "そのパスフレーズは推測されやすすぎます。もっと長く、一般的でないものを選んでください。",
+  "passphrase_needs_four_words_or_16": "4语以上、または16文字以上で入力してください。",
   "passphrase_repeated_characters": "そのパスフレーズは同じ文字の繰り返しだけです。",
   "base_url": "ベースURL",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "バイナリのプレビューはできません。ファイルをダウンロードして開いてください。",

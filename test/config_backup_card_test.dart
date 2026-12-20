@@ -134,9 +134,9 @@ void main() {
         ),
       );
 
-      await completeExportSheet(tester, passphrase: 'correct horse');
+      await completeExportSheet(tester, passphrase: 'correct horse battery staple');
 
-      expect(seen, 'correct horse');
+      expect(seen, 'correct horse battery staple');
     });
 
     testWidgets('refuses to export when the confirmation does not match', (
@@ -156,15 +156,15 @@ void main() {
 
       await completeExportSheet(
         tester,
-        passphrase: 'correct horse',
-        confirm: 'wrong horse',
+        passphrase: 'correct horse battery staple',
+        confirm: 'wrong horse battery staple',
       );
 
       expect(exported, isFalse);
       expect(find.text('The two passphrases do not match.'), findsOneWidget);
     });
 
-    testWidgets('refuses a passphrase that is too short to protect keys', (
+    testWidgets('refuses a passphrase that is too weak to protect keys', (
       tester,
     ) async {
       var exported = false;
@@ -182,7 +182,10 @@ void main() {
       await completeExportSheet(tester, passphrase: 'short');
 
       expect(exported, isFalse);
-      expect(find.text('Use at least 8 characters.'), findsOneWidget);
+      expect(
+        find.text('Use at least 4 words or 16 or more characters.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('refuses a well-known passphrase', (tester) async {
@@ -225,7 +228,7 @@ void main() {
         ),
       );
 
-      await completeExportSheet(tester, passphrase: 'correct horse');
+      await completeExportSheet(tester, passphrase: 'correct horse battery staple');
 
       expect(delivered, 'encrypted-blob');
       expect(find.text('Backup exported — Saved to Downloads'), findsOneWidget);
@@ -243,7 +246,7 @@ void main() {
         ),
       );
 
-      await completeExportSheet(tester, passphrase: 'correct horse');
+      await completeExportSheet(tester, passphrase: 'correct horse battery staple');
 
       expect(find.byKey(const Key('config_backup_error')), findsOneWidget);
       expect(find.text('Keystore unavailable.'), findsOneWidget);

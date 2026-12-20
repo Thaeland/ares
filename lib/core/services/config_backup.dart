@@ -298,19 +298,23 @@ class ConfigBackup {
 }
 
 /// Weakness verdicts for a user-chosen backup passphrase.
-enum PassphraseWeakness { tooShort, common, repeated }
+enum PassphraseWeakness { weakStructure, common, repeated }
 
 /// Minimal strength gate for backup passphrases.
 ///
 /// The whole backup (API keys, dashboard passwords, mTLS key passwords) is
 /// protected by this single passphrase, and an attacker holding the file can
-/// crack it offline at leisure — so length-8 alone is not enough when the
-/// guess is a well-known password. This is deliberately a cheap denylist plus
-/// a length floor, not a full entropy estimator.
+/// crack it offline at leisure — so a short random token is not enough when
+/// the guess is a well-known password. The accepted shapes are four words
+/// (each three or more characters) or 16 or more characters — a structural
+/// proxy for "four random words or 16 random characters" — plus a cheap
+/// denylist, not a full entropy estimator.
 class PassphrasePolicy {
-  static const int minimumLength = 8;
+  static const int minimumCharacters = 16;
+  static const int minimumWords = 4;
+  static const int minimumWordLength = 3;
 
-  /// Well-known passwords of at least [minimumLength] characters, lowercase.
+  /// Well-known passwords of at least eight characters, lowercase.
   static const Set<String> _common = <String>{
     'password',
     'password1',
@@ -375,8 +379,8 @@ class PassphrasePolicy {
 
   /// Returns the first weakness found, or null when the passphrase is fine.
   static PassphraseWeakness? weaknessOf(String passphrase) {
-    if (passphrase.length < minimumLength) {
-      return PassphraseWeakness.tooShort;
+    if (passphrase.isEmpty) {
+      return PassphraseWeakness.weakStructure;
     }
     if (_common.contains(passphrase.toLowerCase())) {
       return PassphraseWeakness.common;
@@ -385,15 +389,23 @@ class PassphrasePolicy {
     if (passphrase.codeUnits.every((unit) => unit == first)) {
       return PassphraseWeakness.repeated;
     }
-    return null;
+    if (passphrase.length >= minimumCharacters) {
+      return null;
+    }
+    final words = passphrase.trim().split(RegExp(r'\s+'));
+    if (words.length >= minimumWords &&
+        words.every((word) => word.length >= minimumWordLength)) {
+      return null;
+    }
+    return PassphraseWeakness.weakStructure;
   }
 }
 
 /// Encrypts and decrypts a [ConfigBackup] with a user-supplied passphrase.
 ///
 /// The exported file holds API keys and dashboard passwords, so it is always
-/// encrypted. New files (envelope v2) derive their key with Argon2id at OWASP
-/// baseline cost and bind the envelope header into the AES-256-GCM tag as
+/// encrypted. New files (envelope v2) derive their key with Argon2id at the
+/// RFC 9106 high-memory profile and bind the envelope header into the AES-256-GCM tag as
 /// additional authenticated data, so tampering with the KDF parameters is
 /// detected rather than silently weakening the file. Envelope v1 files
 /// (PBKDF2-HMAC-SHA256, no AAD) keep importing so backups already on disk
@@ -407,14 +419,18 @@ class ConfigBackupCodec {
   static const int minPbkdf2IterationsFloor = 100000;
   static const int _maxIterations = 2000000;
 
-  /// v2 write parameters: Argon2id at the OWASP Password Storage baseline.
-  static const int defaultArgon2MemoryKiB = 19 * 1024;
-  static const int defaultArgon2Iterations = 2;
-  static const int defaultArgon2Parallelism = 1;
+  /// v2 write parameters: Argon2id at the RFC 9106 section 5 first
+  /// recommended (high-memory) profile — t=1, p=4 — trimmed from the RFC's
+  /// 2 GiB to 1 GiB so phones can afford the derivation.
+  static const int defaultArgon2MemoryKiB = 1024 * 1024;
+  static const int defaultArgon2Iterations = 1;
+  static const int defaultArgon2Parallelism = 4;
 
   /// v2 read floors: an untrusted file may not ask for less cost than this.
+  /// A single pass is only accepted at the high-memory profile; anything
+  /// cheaper must iterate at least twice, like older exports did.
   static const int minimumArgon2MemoryKiB = 19 * 1024;
-  static const int minimumArgon2Iterations = 2;
+  static const int minimumArgon2Iterations = 1;
 
   /// v2 read ceilings: an untrusted file must not pin a thread by asking for
   /// an unbounded amount of key-stretching work.
@@ -430,6 +446,11 @@ class ConfigBackupCodec {
   static Future<String> encrypt(
     ConfigBackup backup, {
     required String passphrase,
+    // Test-only cost overrides so suites stay fast; production always
+    // derives at the RFC high-memory profile.
+    int? argon2MemoryKiB,
+    int? argon2Iterations,
+    int? argon2Parallelism,
   }) async {
     if (passphrase.trim().isEmpty) {
       throw ConfigBackupException(
@@ -442,9 +463,9 @@ class ConfigBackupCodec {
     final plaintext = utf8.encode(jsonEncode(backup.toJson()));
     final kdf = <String, dynamic>{
       'algorithm': 'argon2id',
-      'memory_kib': defaultArgon2MemoryKiB,
-      'iterations': defaultArgon2Iterations,
-      'parallelism': defaultArgon2Parallelism,
+      'memory_kib': argon2MemoryKiB ?? defaultArgon2MemoryKiB,
+      'iterations': argon2Iterations ?? defaultArgon2Iterations,
+      'parallelism': argon2Parallelism ?? defaultArgon2Parallelism,
       'salt': base64Encode(salt),
     };
     final cipherAlgorithm = 'aes-256-gcm';
@@ -643,6 +664,7 @@ class ConfigBackupCodec {
 
     if (memoryKiB < minimumArgon2MemoryKiB ||
         iterations < minimumArgon2Iterations ||
+        (iterations == 1 && memoryKiB < defaultArgon2MemoryKiB) ||
         memoryKiB > _maxArgon2MemoryKiB ||
         iterations > _maxArgon2Iterations ||
         parallelism < 1 ||
@@ -673,8 +695,8 @@ class ConfigBackupCodec {
     }),
   );
 
-  /// Derives the key and encrypts in a worker isolate: Argon2id at OWASP
-  /// cost is a visible fraction of a second and must never run on the UI
+  /// Derives the key and encrypts in a worker isolate: Argon2id at the RFC
+  /// high-memory profile takes seconds and must never run on the UI
   /// thread. Null when encryption failed.
   static Future<(SecretBox?, String?)> _sealInWorker(
     String passphrase,

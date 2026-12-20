@@ -26,8 +26,8 @@ String? passphraseWeaknessMessage(BuildContext context, String passphrase) {
   switch (PassphrasePolicy.weaknessOf(passphrase)) {
     case null:
       return null;
-    case PassphraseWeakness.tooShort:
-      return context.l10n.use_at_least_8_characters;
+    case PassphraseWeakness.weakStructure:
+      return context.l10n.passphrase_needs_four_words_or_16;
     case PassphraseWeakness.common:
       return context.l10n.passphrase_too_common;
     case PassphraseWeakness.repeated:

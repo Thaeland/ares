@@ -1137,6 +1137,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Эта кодовая фраза слишком легко угадывается. Выберите более длинную и редкую.';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      'Используйте не менее 4 слов или 16 и более символов.';
+
+  @override
   String get passphrase_repeated_characters =>
       'Эта кодовая фраза — просто повтор одного и того же символа.';
 

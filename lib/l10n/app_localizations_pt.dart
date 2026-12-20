@@ -1134,6 +1134,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Essa senha é fácil demais de adivinhar. Escolha uma mais longa e menos comum.';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      'Use pelo menos 4 palavras ou 16 ou mais caracteres.';
+
+  @override
   String get passphrase_repeated_characters =>
       'Essa senha é apenas o mesmo caractere repetido.';
 
@@ -24938,6 +24942,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get passphrase_too_common =>
       'Essa senha é fácil demais de adivinhar. Escolha uma mais longa e menos comum.';
+
+  @override
+  String get passphrase_needs_four_words_or_16 =>
+      'Use pelo menos 4 palavras ou 16 ou mais caracteres.';
 
   @override
   String get passphrase_repeated_characters =>

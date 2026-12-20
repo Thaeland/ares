@@ -312,6 +312,7 @@
   "settings_count": "{count, plural, one{{count} configuração} other{{count} configurações}}",
   "certificates_count": "{count, plural, one{{count} certificado} other{{count} certificados}}",
   "passphrase_too_common": "Essa senha é fácil demais de adivinhar. Escolha uma mais longa e menos comum.",
+  "passphrase_needs_four_words_or_16": "Use pelo menos 4 palavras ou 16 ou mais caracteres.",
   "passphrase_repeated_characters": "Essa senha é apenas o mesmo caractere repetido.",
   "base_url": "URL base",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "A pré-visualização de binários não está disponível. Baixe o arquivo para abri-lo.",

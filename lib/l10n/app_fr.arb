@@ -312,6 +312,7 @@
   "settings_count": "{count, plural, one{{count} paramètre} other{{count} paramètres}}",
   "certificates_count": "{count, plural, one{{count} certificat} other{{count} certificats}}",
   "passphrase_too_common": "Ce mot de passe est trop facile à deviner. Choisissez-en un plus long et moins courant.",
+  "passphrase_needs_four_words_or_16": "Utilisez au moins 4 mots ou 16 caractères ou plus.",
   "passphrase_repeated_characters": "Ce mot de passe n'est que le même caractère répété.",
   "base_url": "URL de base",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "L'aperçu binaire n'est pas disponible. Téléchargez le fichier pour l'ouvrir.",

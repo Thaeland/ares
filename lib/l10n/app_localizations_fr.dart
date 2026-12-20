@@ -1139,6 +1139,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce mot de passe est trop facile à deviner. Choisissez-en un plus long et moins courant.';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      'Utilisez au moins 4 mots ou 16 caractères ou plus.';
+
+  @override
   String get passphrase_repeated_characters =>
       'Ce mot de passe n\'est que le même caractère répété.';
 

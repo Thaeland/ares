@@ -1132,6 +1132,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Ця кодлова фраза залегко вгадується. Оберіть довшу й рідкіснішу.';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      'Використовуйте щонайменше 4 слова або 16 і більше символів.';
+
+  @override
   String get passphrase_repeated_characters =>
       'Ця кодлова фраза — просто повторення одного й того самого символу.';
 

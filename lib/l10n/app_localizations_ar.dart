@@ -1134,6 +1134,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'عبارة المرور هذه سهلة التخمين جدًا. اختر أطول وأقل شيوعًا.';
 
   @override
+  String get passphrase_needs_four_words_or_16 =>
+      'استخدم 4 كلمات على الأقل أو 16 حرفًا أو أكثر.';
+
+  @override
   String get passphrase_repeated_characters =>
       'عبارة المرور هذه مجرد تكرار لنفس الحرف.';
 

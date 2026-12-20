@@ -312,6 +312,7 @@
   "settings_count": "{count, plural, other{설정 {count}개}}",
   "certificates_count": "{count, plural, other{인증서 {count}개}}",
   "passphrase_too_common": "그 암호는 너무 추측하기 쉽습니다. 더 길고 흔하지 않은 암호를 선택하세요.",
+  "passphrase_needs_four_words_or_16": "4개 단어 이상 또는 16자 이상을 사용하세요.",
   "passphrase_repeated_characters": "그 암호는 같은 문자를 반복한 것뿐입니다.",
   "base_url": "기본 URL",
   "binary_preview_is_unavailable_download_the_file_to_open_it": "이진 미리보기를 사용할 수 없습니다. 파일을 다운로드하여 여세요.",
