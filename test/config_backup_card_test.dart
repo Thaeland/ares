@@ -139,6 +139,18 @@ void main() {
       expect(seen, 'correct horse battery staple');
     });
 
+    testWidgets('shows the passphrase requirements before any submit', (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrap(buildCard()));
+      await tester.tap(find.byKey(const Key('config_export_button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Use at least 4 words or 16 or more characters.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('refuses to export when the confirmation does not match', (
       tester,
     ) async {

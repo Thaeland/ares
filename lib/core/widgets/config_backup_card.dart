@@ -115,6 +115,12 @@ class _ExportPassphraseSheetState extends State<ExportPassphraseSheet> {
             autofocus: true,
             decoration: InputDecoration(
               labelText: context.l10n.passphrase,
+              // State the requirements up front instead of only after a
+              // failed submit; hidden while an error shows so the same
+              // sentence is not printed twice.
+              helperText: _error == null
+                  ? context.l10n.passphrase_needs_four_words_or_16
+                  : null,
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
