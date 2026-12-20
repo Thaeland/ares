@@ -1160,10 +1160,9 @@ packages:
   serverpod_argon2:
     dependency: "direct main"
     description:
-      name: serverpod_argon2
-      sha256: bc38946561c556693f8802e4f590761773e5a139346f2e9c9542c936ca706a8f
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/serverpod_argon2"
+      relative: true
+    source: path
     version: "0.1.0"
   share_plus:
     dependency: "direct main"
