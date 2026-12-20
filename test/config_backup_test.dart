@@ -46,7 +46,7 @@ Future<String> encryptCheap(
 }) => ConfigBackupCodec.encrypt(
   backup,
   passphrase: passphrase,
-  argon2MemoryKiB: 19 * 1024,
+  argon2MemoryKiB: 262144,
   argon2Iterations: 2,
   argon2Parallelism: 1,
 );
@@ -262,8 +262,9 @@ void main() {
       );
     }
 
-    test('rejects a v2 file below the Argon2 memory floor', () async {
+    test('rejects a v2 file below the 256 MiB read floor', () async {
       await expectFloorRejection({'memory_kib': 64});
+      await expectFloorRejection({'memory_kib': 262143});
     });
 
     test('rejects a v2 file with one pass below the high-memory profile', () async {

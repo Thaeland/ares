@@ -427,9 +427,11 @@ class ConfigBackupCodec {
   static const int defaultArgon2Parallelism = 4;
 
   /// v2 read floors: an untrusted file may not ask for less cost than this.
-  /// A single pass is only accepted at the high-memory profile; anything
-  /// cheaper must iterate at least twice, like older exports did.
-  static const int minimumArgon2MemoryKiB = 19 * 1024;
+  /// Memory is floored at 256 MiB — files exported before the RFC 9106 raise
+  /// (19 MiB) no longer import by design. A single pass is only accepted at
+  /// the high-memory profile; anything cheaper must iterate at least twice,
+  /// like older exports did.
+  static const int minimumArgon2MemoryKiB = 262144;
   static const int minimumArgon2Iterations = 1;
 
   /// v2 read ceilings: an untrusted file must not pin a thread by asking for
