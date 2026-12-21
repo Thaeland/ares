@@ -20,24 +20,25 @@
 # base and both boots run against one disposable overlay (never -snapshot —
 # persistence must be real across the two boots).
 #
-# Marker capture (why not just `-serial file:`): two live-image realities make a
-# plain serial file insufficient, and both are handled here rather than by
-# patching Task 4/5's reviewed tree:
+# Marker capture: markers are written by ares-smoke.service (runs as ROOT)
+# directly to /dev/console, so they land on the serial stream unmodified —
+# the PASS criteria are satisfied by the serial console log alone. The serial
+# is a socket relayed to the log file (bidirectional) for two reasons:
 #   1. The image's syslinux menu has no timeout, so the guest waits at
 #      "Press ENTER to boot" forever. We attach a QMP socket and press Enter.
-#   2. ares-smoke.service writes markers to its stdout (journal) and to
-#      /dev/console, but /dev/console is root:root 0600 in the running image,
-#      so the console write fails with "Permission denied" and the markers
-#      never reach ttyS0. So we drive the serial console: log in as the live
-#      user and stream `journalctl -u ares-smoke -f` back out to the serial,
-#      which lands the markers in the captured log.
-# The serial is therefore a socket relayed to the log file (still the same
-# console stream, just bidirectional).
+#   2. The guest has no in-guest poweroff path for the harness (no sudo; ACPI
+#      powerdown is ignored), so we log into the serial getty and inject
+#      periodic `sync` to flush the persistence write to the disk before the
+#      harness kills qemu after the grace period. The relay also echoes the
+#      /proc/mounts persistence-union evidence into the log, and stamps the
+#      wall-clock time it saw PERSIST_WRITE so boot 2's PERSIST_READ timestamp
+#      can be cross-checked against boot 1.
 #
-# Persistence: the in-image persistence partition is seeded at the WRONG path
-# (/conf/persistence.conf; live-boot only reads /persistence.conf at the medium
-# root), so the harness attaches its own small "persistence"-labelled shim
-# disk with a correct /persistence.conf — see the WORK section below.
+# Persistence: the image's own persistence partition carries /persistence.conf
+# at its root (fixed in c1041492), so live-boot mounts /home as an overlay with
+# upperdir on that partition — no shim disk is attached. The harness asserts
+# the union is actually active (upperdir=/run/live/persistence/... in the
+# boot 1 log) instead of silently falling back to the tmpfs upper.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -80,8 +81,6 @@ QEMU_BIN="$(command -v qemu-system-x86_64 || true)"
 [ -x "$QEMU_BIN" ] || fail "qemu-system-x86_64 not found (install qemu-system-x86)"
 command -v qemu-img >/dev/null 2>&1 || fail "qemu-img not found (install qemu-img)"
 command -v python3 >/dev/null 2>&1 || fail "python3 not found (needed for the QMP/serial driver)"
-command -v mkfs.ext4 >/dev/null 2>&1 || fail "mkfs.ext4 not found (e2fsprogs; needed for the persistence shim disk)"
-command -v debugfs >/dev/null 2>&1 || fail "debugfs not found (e2fsprogs; needed for the persistence shim disk)"
 
 KVM_ARGS=()
 if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
@@ -120,24 +119,14 @@ echo "[qemu-smoke] converting to qcow2 base (source opened read-only)..."
 qemu-img convert -f raw -O qcow2 "$IMG" "$WORK/base.qcow2"
 qemu-img create -f qcow2 -b "$WORK/base.qcow2" -F qcow2 "$WORK/overlay.qcow2" >/dev/null
 
-# Persistence shim (second disk). Task 5's image seeds its persistence
-# partition with /conf/persistence.conf, but live-boot only reads
-# <medium-root>/persistence.conf (persistence_list is hardcoded in
-# 0001-init-vars.sh; no boot param overrides it), so the in-image partition is
-# silently ignored and everything lands in a tmpfs upper. Worse, the seeded
-# lines include "/var/lib/tailscale union" whose lower dir does not exist in
-# the squashfs — if live-boot ever read that file it would panic the boot.
-# Rather than patching the reviewed image, we attach a second small disk
-# labelled "persistence" with a /persistence.conf carrying only the line the
-# smoke contract needs (/home union). Both defects are flagged in the Task 6
-# report for a Task 5 fix.
-truncate -s 64M "$WORK/pers.img"
-mkfs.ext4 -q -L persistence "$WORK/pers.img"
-printf '/home union\n' > "$WORK/persistence.conf"
-debugfs -w -R "write $WORK/persistence.conf persistence.conf" "$WORK/pers.img" >/dev/null
+# No shim disk: the image's own persistence partition (label "persistence",
+# /persistence.conf at its root) must activate the /home union by itself.
+# The relay echoes /proc/mounts evidence into the log and the final
+# verification below asserts it.
 
-# --- serial relay: log file + QMP Enter + console login + journal stream -------
+# --- serial relay: log file + QMP Enter + console login + sync flush -----------
 cat > "$WORK/relay.py" <<'PYEOF'
+import datetime
 import os, socket, sys, time
 
 serial_path, qmp_path, log_path, user, pw = sys.argv[1:6]
@@ -184,7 +173,8 @@ log = open(log_path, 'wb', buffering=0)
 boot_deadline = time.time() + 180
 last_enter = 0.0
 entered = False
-stage = 0          # 0 login, 1 password, 2 shell, 3 journal streaming
+stage = 0          # 0 login, 1 password, 2 shell, 4 sync loop
+stamped = False
 tail = ''
 while True:
     if not entered and time.time() < boot_deadline and time.time() - last_enter > 10:
@@ -208,16 +198,25 @@ while True:
         ser_send(pw + '\r'); stage = 2
     elif stage == 2 and ('$' in tail or '#' in tail):
         tail = ''
-        # journalctl in background so the prompt stays live; sync flushes the
-        # persistence write (marker file) to the overlay — the guest cannot
-        # shut itself down (no sudo; ACPI powerdown is ignored by this image),
+        # Echo the persistence-union evidence into the log: the only disk is
+        # the image itself, so an upperdir under /run/live/persistence proves
+        # the baked-in partition is live. sync keeps flushing the marker:
+        # the guest cannot shut itself down (no sudo; ACPI powerdown ignored),
         # so the harness kills qemu and the flush must happen beforehand.
-        ser_send('journalctl -q -f -o short-iso -u ares-smoke &\nsync\r')
+        ser_send("grep -o 'upperdir=/run/live/persistence[^,]*' /proc/mounts"
+                 " || echo NO_PERSISTENCE_MOUNT; sync\r")
         stage = 4
         last_sync = time.time()
     if stage == 4 and time.time() - last_sync > 10:
         last_sync = time.time()
         ser_send('sync\r')
+    # Wall-clock stamp when the boot-1 marker hit the console, so boot 2's
+    # PERSIST_READ timestamp can be cross-checked against it. Lowercase label
+    # so this line can never trip the PERSIST_WRITE fail-pattern.
+    if not stamped and 'PERSIST_WRITE' in tail:
+        stamped = True
+        ts = datetime.datetime.now(datetime.timezone.utc).isoformat().encode()
+        log.write(b'\r\nHARNESS: persist-write seen at ' + ts + b'\r\n')
 PYEOF
 
 # One-shot QMP command sender (used for system_powerdown → clean shutdown so
@@ -239,8 +238,7 @@ boot_vm() { # $1 = serial log file; sets QPID, RELPID
 		-display none -monitor none -net none -no-reboot \
 		-serial "unix:$WORK/serial.sock,server,nowait" \
 		-qmp "unix:$WORK/qmp.sock,server,nowait" \
-		-boot order=c "$WORK/overlay.qcow2" \
-		-drive "file=$WORK/pers.img,if=virtio,format=raw" &
+		-boot order=c "$WORK/overlay.qcow2" &
 	QPID=$!
 	python3 "$WORK/relay.py" "$WORK/serial.sock" "$WORK/qmp.sock" "$log" "$SMOKE_USER" "$SMOKE_PASS" &
 	RELPID=$!
@@ -325,6 +323,21 @@ ok=1
 n1=$(grep -cF 'SMOKE_OK' "$LOG1" || true);      [ "${n1:-0}" -ge 1 ] || { echo "missing SMOKE_OK in boot1 log" >&2; ok=0; }
 n2=$(grep -cF 'PERSIST_WRITE' "$LOG1" || true); [ "${n2:-0}" -ge 1 ] || { echo "missing PERSIST_WRITE in boot1 log" >&2; ok=0; }
 n3=$(grep -cF 'PERSIST_READ' "$LOG2" || true);  [ "${n3:-0}" -ge 1 ] || { echo "missing PERSIST_READ in boot2 log" >&2; ok=0; }
+# Persistence must come from the image's own partition (no shim is attached):
+# the /home union upperdir has to live under /run/live/persistence.
+grep -qF 'upperdir=/run/live/persistence' "$LOG1" \
+	|| { echo "boot1: /home union NOT backed by the image persistence partition (no upperdir=/run/live/persistence evidence in log)" >&2; ok=0; }
+# boot2's PERSIST_READ timestamp must match boot1's wall-clock write stamp
+# (±5 min): proves the marker survived the power cycle, not a fresh re-write.
+ts1=$(grep -oE 'persist-write seen at [0-9T:.+-]+' "$LOG1" | head -1 | awk '{print $4}')
+ts2=$(grep -m1 -oE 'PERSIST_READ [0-9T:.+-]+' "$LOG2" | awk '{print $2}')
+d1=$(date -d "$ts1" +%s 2>/dev/null || true); d2=$(date -d "$ts2" +%s 2>/dev/null || true)
+if [ -n "$d1" ] && [ -n "$d2" ]; then
+	d=$(( d2 - d1 )); [ "${d#-}" -le 300 ] \
+		|| { echo "PERSIST_READ timestamp $ts2 does not match boot1 write stamp $ts1 (delta ${d}s)" >&2; ok=0; }
+else
+	echo "could not extract PERSIST_READ/write timestamps (ts1='$ts1' ts2='$ts2')" >&2; ok=0
+fi
 if [ "$ok" -eq 1 ]; then
 	echo "[qemu-smoke] markers: boot1 SMOKE_OK=$n1 PERSIST_WRITE=$n2; boot2 SMOKE_OK=$(grep -cF 'SMOKE_OK' "$LOG2" || true) PERSIST_READ=$n3"
 	echo "[qemu-smoke] combined console log: $LOG"
