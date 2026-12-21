@@ -6,6 +6,11 @@ final _kanbanBoardSlug = RegExp(r'^[a-z0-9][a-z0-9_-]{0,63}$');
 final _kanbanTaskId = RegExp(r'^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$');
 final _kanbanProfileName = RegExp(r'^[a-z0-9][a-z0-9_-]{0,63}$');
 
+/// Default RFC 6455 Ping interval for `/api/plugins/kanban/events` WebSockets.
+/// `dart:io` closes the socket when no Pong arrives within one interval, so a
+/// half-open TCP/NAT drop cannot suppress fallback polling indefinitely.
+const Duration defaultKanbanEventsPingInterval = Duration(seconds: 15);
+
 /// Client streaming ceiling for Kanban task attachment uploads (256 MiB).
 /// Stock Hermes `hermes_cli/kanban_db.py` currently enforces a 25 MiB server
 /// cap (HTTP 413); any server refusal is surfaced honestly via
@@ -714,6 +719,7 @@ extension KanbanDashboardTransport on DashboardClient {
   Future<WebSocket> openKanbanEventsSocket({
     String? board,
     int? since,
+    Duration? pingInterval = defaultKanbanEventsPingInterval,
     required void Function() check,
   }) async {
     final profile = _effectiveKanbanProfile();
@@ -757,6 +763,9 @@ extension KanbanDashboardTransport on DashboardClient {
           'Origin': base.origin,
         },
       ).timeout(const Duration(seconds: 10));
+      if (pingInterval != null && pingInterval > Duration.zero) {
+        socket.pingInterval = pingInterval;
+      }
       opened = true;
       unawaited(socket.done.whenComplete(() => httpClient.close(force: true)));
       try {

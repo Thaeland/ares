@@ -129,6 +129,7 @@ class NextGenGateway extends ChangeNotifier {
       dashboard: this.dashboard,
       connect: connected,
       ownsSocket: (ws) => !_disposed && identical(ws, _ws) && ws.isConnected,
+      reconnected: _reconnected.stream,
     );
     SystemSleepGate.instance.addListener(_onSystemSleep);
   }

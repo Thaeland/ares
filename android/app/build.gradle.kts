@@ -300,6 +300,12 @@ android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("ge
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
     dependsOn(pushNotices, prepareCandidateContract)
 }
+// AGP's lint tasks read source-set assets independently of mergeAssets.
+// Declare the producer for every lint consumer, not just the report model:
+// Gradle 9 validates lintVitalAnalyzeRelease separately.
+tasks.matching { it.name.contains("Lint") || it.name.startsWith("lint") }.configureEach {
+    dependsOn(pushNotices)
+}
 
 // F-Droid ABI split: version codes are derived per ABI as base * 10 + abiCode,
 // with armeabi-v7a < arm64-v8a < x86_64 as required by fdroiddata.

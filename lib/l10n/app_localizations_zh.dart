@@ -21918,6 +21918,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
 
   @override
+  String get whats_new_558_task_refresh =>
+      '房间任务刷新：重新连接后，房间任务看板和任务列表会顺畅恢复，补齐错过的任务更新，并准确显示被阻塞的任务数量，不再保留陈旧快照。';
+
+  @override
   String get whats_new_557_polish_history =>
       '聊天与历史记录打磨：较矮屏幕上 Clarify 回复操作保持可见，Token 数量带千位分隔符，复制文本时自动跳过列表符号，历史进度条更紧凑并移除早期历史横幅，工具分组与摘要卡片也保持整洁。';
 
@@ -44170,6 +44174,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
+
+  @override
+  String get whats_new_558_task_refresh =>
+      '房间任务刷新：重新连接后，房间任务看板和任务列表会顺畅恢复，补齐错过的任务更新，并准确显示被阻塞的任务数量，不再保留陈旧快照。';
 
   @override
   String get whats_new_557_polish_history =>
@@ -66436,6 +66444,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '內建 Tailscale：如果首次檢查伺服器失敗，Ares 會保留此裝置在 tailnet 中的位置，因此重試不再需要新的驗證金鑰。Ares 在背景執行時連線也會保持，驗證金鑰遭拒時會明確提示。';
+
+  @override
+  String get whats_new_558_task_refresh =>
+      '房間任務重新整理：重新連線後，房間任務看板與任務清單會順暢恢復，補齊錯過的任務更新，並準確顯示被封鎖的任務數量，不再保留陳舊快照。';
 
   @override
   String get whats_new_557_polish_history =>

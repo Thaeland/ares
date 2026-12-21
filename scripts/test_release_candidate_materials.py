@@ -45,12 +45,12 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         )
         self.assertIsNone(forbidden.search(notes))
         self.assertNotIn("256", notes)
-        # 5.5.7 ships on every platform with identical store text.
+        # 5.5.8 ships on every platform with identical store text.
         for platform in ("ios", "macos", "play", "windows"):
             surface = ROOT / f"docs/releases/{self.version}-store-notes/{platform}.txt"
             self.assertTrue(surface.is_file(), f"Missing {platform} release notes")
             self.assertEqual(surface.read_bytes(), notes_bytes)
-        # Historical notes through 5.5.6 stay intact.
+        # Historical notes through 5.5.7 stay intact.
         for historical in (
             6045, 60451, 60452, 60453, 60459,
             6046, 60461, 60462, 60463, 60464, 60469, 1000006046,
@@ -75,12 +75,13 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
             6066, 60661, 60662, 60663, 60664, 60669, 1000006066,
             6067, 60671, 60672, 60673, 60674, 60679, 1000006067,
             6068, 60681, 60682, 60683, 60684, 60689, 1000006068,
+            6069, 60691, 60692, 60693, 60694, 60699, 1000006069,
         ):
             self.assertTrue((directory / f"{historical}.txt").is_file())
 
     def test_stable_readme_targets_and_full_scope_notes(self):
-        self.assertEqual(self.version, "5.5.7")
-        self.assertEqual(self.base, 6069)
+        self.assertEqual(self.version, "5.5.8")
+        self.assertEqual(self.base, 6070)
         readme = (ROOT / "README.md").read_text()
         self.assertIn("Hermes Android", readme)
         self.assertIn("base build", readme)
@@ -89,13 +90,15 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         self.assertIn("f-droid.org", readme.lower())
         self.assertIn(f"docs/releases/{self.version}.md", readme)
         self.assertIn(f"## What's new in v{self.version}", readme)
+        self.assertIn("## What's new in v5.5.7", readme)
         self.assertIn("## What's new in v5.5.6", readme)
-        self.assertIn("## What's new in v5.5.5", readme)
-        self.assertNotIn("## What's new in v5.5.4", readme)
+        self.assertNotIn("## What's new in v5.5.5", readme)
         patch_notes_path = ROOT / f"docs/releases/{self.version}.md"
         self.assertTrue(patch_notes_path.is_file(), f"Missing {patch_notes_path}")
         patch_notes = patch_notes_path.read_text()
         self.assertTrue(patch_notes.strip())
+        self.assertIn("60695", patch_notes)
+        self.assertIn("6069", patch_notes)
         self.assertIn("60684", patch_notes)
         self.assertIn("6066", patch_notes)
         self.assertIn("6061", patch_notes)
@@ -117,6 +120,9 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         self.assertIn(str(self.base * 10 + 9), patch_notes)
         self.assertIn(str(self.base + 1_000_000_000), patch_notes)
         self.assertIn(f"{self.version}.0", patch_notes)
+        self.assertIn("5.5.7", patch_notes)
+        self.assertIn("5.5.6", patch_notes)
+        self.assertIn("5.5.5", patch_notes)
         self.assertIn("5.5.0", patch_notes)
         self.assertIn("5.4.1", patch_notes)
         self.assertIn("5.4.0", patch_notes)
@@ -227,11 +233,15 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         self.assertIn(str(splits), dart)
         self.assertGreater(min(splits), 60474)
         self.assertGreater(min(splits), 60684)
+        self.assertGreater(min(splits), 60695)
         self.assertGreater(self.base * 10 + 4, 60474)
         self.assertGreater(self.base * 10 + 4, 60684)
+        self.assertGreater(self.base * 10 + 4, 60695)
         self.assertGreater(self.base * 10 + 9, self.base * 10 + 4)
         self.assertGreater(self.base + 1_000_000_000, 60474)
         self.assertGreater(self.base + 1_000_000_000, 1_000_006_068)
+        self.assertGreater(self.base + 1_000_000_000, 1_000_006_069)
+        self.assertIn("60695", dart)
         self.assertIn("60684", dart)
         self.assertIn(str(self.base * 10 + 4), dart)
         self.assertIn(str(self.base * 10 + 9), dart)

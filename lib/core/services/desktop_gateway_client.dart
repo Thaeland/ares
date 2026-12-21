@@ -92,6 +92,7 @@ class DesktopGatewayClient
   String? get gatewayProfile => _gatewayProfile;
   final _gatewayEvents = StreamController<StreamEvent>.broadcast();
   final _socketReady = StreamController<void>.broadcast();
+  final _reconnected = StreamController<void>.broadcast();
   Stream<StreamEvent> get gatewayEvents => _gatewayEvents.stream;
   Stream<void> get socketReady => _socketReady.stream;
   Future<WsClient>? _socketInFlight;
@@ -189,6 +190,7 @@ class DesktopGatewayClient
       dashboard: _dashboard,
       connect: _ensureSocket,
       ownsSocket: _ownsSocket,
+      reconnected: _reconnected.stream,
     );
     SystemSleepGate.instance.addListener(_onSystemSleep);
     _servesVoice[this] = true;
@@ -567,6 +569,7 @@ class DesktopGatewayClient
       // behind it: close it and let the wake reconnect.
       _checkNotPaused();
       _ws = client;
+      if (!_reconnected.isClosed) _reconnected.add(null);
       // The drop cleared every runtime binding and the server forgot the
       // old socket's sessions. Re-bind each stored session on this fresh
       // socket immediately — only after gateway.ready and `_ws = client` so
@@ -1974,6 +1977,7 @@ class DesktopGatewayClient
     _closed = true;
     unawaited(_gatewayEvents.close());
     unawaited(_socketReady.close());
+    unawaited(_reconnected.close());
     SystemSleepGate.instance.removeListener(_onSystemSleep);
     // Retained host shells are closed through the dashboard; keep it open
     // until those close requests settle.
