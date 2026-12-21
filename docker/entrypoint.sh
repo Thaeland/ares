@@ -71,17 +71,30 @@ if ! mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null || [ ! -w "$XDG_RUNTIME_DIR" ]; the
 fi
 chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null || true
 
-# Session D-Bus (gnome-keyring and Secret Service talk to it). --fork is
-# required: without it dbus-daemon runs in the foreground and blocks the
-# entrypoint forever.
-export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
-if [ ! -S "${XDG_RUNTIME_DIR}/bus" ]; then
+# Session D-Bus: ALWAYS a private bus at a dedicated path (container-bus, not
+# `bus`), even if a host $XDG_RUNTIME_DIR is bind-mounted with its own session
+# bus socket there — attaching to the host bus would silently move secrets
+# into the host keyring and defeat volume durability. --fork is required:
+# without it dbus-daemon runs in the foreground and blocks the entrypoint.
+export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/container-bus"
+if [ ! -S "${XDG_RUNTIME_DIR}/container-bus" ]; then
   dbus-daemon --session --fork --address="$DBUS_SESSION_BUS_ADDRESS" --nopidfile
 fi
 for _ in $(seq 1 50); do
-  [ -S "${XDG_RUNTIME_DIR}/bus" ] && break
+  [ -S "${XDG_RUNTIME_DIR}/container-bus" ] && break
   sleep 0.1
 done
+
+# Seed an empty-password login keyring when absent (template ships in the
+# image; see docker/gen-login-keyring.py). gnome-keyring 42 never creates the
+# login collection on its own headlessly, and libsecret stores fail with
+# "Object does not exist at path collection/login" until it exists — without
+# this, app credentials are never persisted at all.
+kr_dir="${HOME}/.local/share/keyrings"
+mkdir -p "$kr_dir"
+if [ ! -f "${kr_dir}/login.keyring" ] && [ -f /usr/share/ares/login.keyring.template ]; then
+  cp /usr/share/ares/login.keyring.template "${kr_dir}/login.keyring" || true
+fi
 
 # Unlock the login keyring with an empty password (see posture note at top).
 # --daemonize prints KEY=VALUE lines; export them for the app. NOTE: the

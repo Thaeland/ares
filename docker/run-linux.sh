@@ -14,24 +14,27 @@
 #   ARES_IMAGE           image tag            (default ares:local)
 #   ARES_CONTAINER_NAME  container name       (default ares-linux)
 #   ARES_CONFIG_VOLUME   named volume         (default ares-config)
+#   ARES_KEYRING_VOLUME  named volume         (default ares-keyrings)
 #   ARES_DETACH=1        run detached (docker run -d) instead of attached
 set -euo pipefail
 
 IMAGE="${ARES_IMAGE:-ares:local}"
 NAME="${ARES_CONTAINER_NAME:-ares-linux}"
 CONFIG_VOLUME="${ARES_CONFIG_VOLUME:-ares-config}"
+KEYRING_VOLUME="${ARES_KEYRING_VOLUME:-ares-keyrings}"
 
-ARGS=(--rm --name "$NAME"
+ARGS=(--rm --init --name "$NAME"
   -e DISPLAY -e WAYLAND_DISPLAY -e XDG_RUNTIME_DIR
   -e USER_UID="$(id -u)" -e USER_GID="$(id -g)"
   # --network host so the app can reach gateways on the LAN (bridge/NAT
   # networking would hide LAN gateway addresses from the container).
   --network host
   -v /tmp/.X11-unix:/tmp/.X11-unix
-  # One named volume backs both the config and the keyring paths (container
-  # contract): credentials survive `docker rm` + re-run on the same volume.
+  # Two named volumes (container contract): config and keyrings are separate
+  # volumes — aliasing one volume onto both paths is a defect (shared inode
+  # surprises); credentials survive `docker rm` + re-run on the same volumes.
   -v "${CONFIG_VOLUME}:/home/ares/.config"
-  -v "${CONFIG_VOLUME}:/home/ares/.local/share/keyrings")
+  -v "${KEYRING_VOLUME}:/home/ares/.local/share/keyrings")
 
 if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] \
    && [ -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]; then

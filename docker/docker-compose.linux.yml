@@ -11,6 +11,10 @@ services:
   ares:
     image: ares:local
     container_name: ares-linux
+    # PID1 reaping + SIGTERM forwarding (docker-init/tini), matching
+    # run-linux.sh's --init: forked dbus/keyring children get reaped and
+    # `docker stop` reaches the app gracefully.
+    init: true
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -27,14 +31,21 @@ services:
       USER_GID: ${USER_GID:-1000}
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix
-      # Compose cannot conditionally mount single sockets, so the whole host
-      # runtime dir comes in — this carries the Wayland, PipeWire and Pulse
-      # sockets that run-linux.sh mounts individually when present.
-      - ${XDG_RUNTIME_DIR:-/run/user/1000}:${XDG_RUNTIME_DIR:-/run/user/1000}
-      # One named volume backs both the config and the keyring paths
-      # (container contract): credentials survive container recreation.
+      # Individual sockets only, matching run-linux.sh — NEVER the whole host
+      # $XDG_RUNTIME_DIR: mounting it would expose the host session-bus socket
+      # and the app/keyring could attach to the HOST bus, sending secrets to
+      # the host keyring instead of the container volume. The entrypoint uses
+      # a private container-bus path regardless. Missing host sockets make
+      # docker create an empty dir mount — harmless; drop the line if a
+      # socket is absent on your host.
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/pulse/native:${XDG_RUNTIME_DIR:-/run/user/1000}/pulse/native
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/pipewire-0:${XDG_RUNTIME_DIR:-/run/user/1000}/pipewire-0
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/${WAYLAND_DISPLAY:-wayland-0}:${XDG_RUNTIME_DIR:-/run/user/1000}/${WAYLAND_DISPLAY:-wayland-0}
+      # Two named volumes (container contract): config and keyrings are
+      # separate volumes; credentials survive container recreation.
       - ares-config:/home/ares/.config
-      - ares-config:/home/ares/.local/share/keyrings
+      - ares-keyrings:/home/ares/.local/share/keyrings
 
 volumes:
   ares-config:
+  ares-keyrings:
