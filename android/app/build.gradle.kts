@@ -309,6 +309,12 @@ tasks.matching { it.name.contains("Lint") || it.name.startsWith("lint") }.config
 
 // F-Droid ABI split: version codes are derived per ABI as base * 10 + abiCode,
 // with armeabi-v7a < arm64-v8a < x86_64 as required by fdroiddata.
+// Use the pubspec base (flutter.versionCode), not AGP's variant.versionCode:
+// Flutter 3.50.3's split-per-abi Gradle block sets each output's versionCode to
+// ABI_VERSION * 1000 + base, and AGP's variant.versionCode then reflects that
+// per-output ABI value (arm32 = 1000 + base), so multiplying variant.versionCode
+// by 10 + abiCode produced 70702 instead of 60702 for arm64. The onVariants/
+// applicationVariants block below runs after Flutter's and wins.
 val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
 android.applicationVariants.configureEach {
     val variant = this
@@ -317,7 +323,7 @@ android.applicationVariants.configureEach {
             abiCodes[output.filters.find { it.filterType == "ABI" }?.identifier]
         if (!parkedPlay && abiVersionCode != null) {
             (output as ApkVariantOutputImpl).versionCodeOverride =
-                variant.versionCode * 10 + abiVersionCode
+                flutter.versionCode * 10 + abiVersionCode
         }
     }
 }
