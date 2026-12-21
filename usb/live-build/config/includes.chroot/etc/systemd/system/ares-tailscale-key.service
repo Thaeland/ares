@@ -1,0 +1,18 @@
+[Unit]
+Description=Ares: bring Tailscale up from tailscale.key on the USB FAT partition (first boot only)
+Documentation=file:/usr/local/bin/ares-tailscale-key.sh
+After=network-online.target tailscaled.service
+Wants=tailscaled.service network-online.target
+# Stamp file: once Tailscale enrolled successfully this unit never runs again.
+ConditionPathExists=!/var/lib/ares-live/tailscale-done
+
+[Service]
+Type=oneshot
+# Never brick the boot: the script always exits 0; failures just leave the
+# stamp absent so the next boot retries.
+FailureAction=none
+ExecStart=/usr/local/bin/ares-tailscale-key.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

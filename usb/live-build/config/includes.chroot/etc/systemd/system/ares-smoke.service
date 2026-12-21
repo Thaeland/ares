@@ -1,0 +1,22 @@
+[Unit]
+Description=Ares live-image smoke probe (no-op unless ares.smoke=1 on the kernel cmdline)
+Documentation=file:/usr/local/bin/ares-smoke.sh
+After=lightdm.service
+Wants=lightdm.service
+ConditionKernelCommandLine=ares.smoke=1
+# One-shot per boot; no rate limiting so repeated qemu boots are fine.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=ares
+# /dev/console is root:tty crw--w----; the tty group makes it writable so
+# markers reach BOTH the journal (stdout) and the headless qemu console.
+SupplementaryGroups=tty
+Environment=DISPLAY=:0
+ExecStart=/usr/local/bin/ares-smoke.sh
+# Generous: the script itself polls for the window up to 60s.
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,55 @@
+#!/bin/sh
+# live-build chroot hook: inject the prebuilt Ares bundle into the image.
+#
+# Task 5 (usb/build_image.sh) bind-mounts the resolved dist/bundle/ at
+# /inject/bundle inside the build container; live-build exposes this config
+# tree at /config inside the chroot while hooks run. The image build NEVER
+# compiles the app.
+set -e
+
+if [ ! -d /inject/bundle ]; then
+	echo "FATAL: /inject/bundle is not mounted; run via usb/build_image.sh" >&2
+	exit 1
+fi
+if [ ! -f /inject/bundle/ares ]; then
+	echo "FATAL: /inject/bundle/ares missing — is this a flutter linux bundle?" >&2
+	exit 1
+fi
+
+# --- app tree ---------------------------------------------------------------
+mkdir -p /opt/ares
+cp -a /inject/bundle/. /opt/ares/
+chmod 0755 /opt/ares/ares
+[ -f /opt/ares/ares-pty ] && chmod 0755 /opt/ares/ares-pty
+
+# --- desktop entry + icons ----------------------------------------------------
+# The bundle's share/applications entry is byte-identical to
+# linux/packaging/com.hermesagent.ares.desktop (verified at authoring time);
+# installing from the bundle keeps the hook self-contained on /inject/bundle.
+install -D -m 0644 /inject/bundle/share/applications/com.hermesagent.ares.desktop \
+	/usr/share/applications/com.hermesagent.ares.desktop
+if [ -d /inject/bundle/share/icons/hicolor ]; then
+	mkdir -p /usr/share/icons
+	cp -a /inject/bundle/share/icons/hicolor /usr/share/icons/
+	command -v gtk-update-icon-cache >/dev/null 2>&1 && \
+		gtk-update-icon-cache -q /usr/share/icons/hicolor || true
+fi
+command -v update-desktop-database >/dev/null 2>&1 && \
+	update-desktop-database -q /usr/share/applications || true
+
+# --- gnome-keyring 'login' collection pre-seed -------------------------------
+# gnome-keyring 42 does NOT create the 'login' collection on empty-password
+# unlock — libpam-gnome-keyring handles UNLOCK but not CREATION; without an
+# existing collection libsecret stores fail and credentials are never
+# persisted. Seed /etc/skel so a fresh home gets it (mode 0600 — git cannot
+# carry that mode on the file itself, hence installing here rather than via
+# includes.chroot). The Openbox autostart re-seeds at login if still missing.
+install -d -m 0755 /etc/skel/.local/share/keyrings
+install -m 0600 /config/includes.chroot/usr/share/ares/login.keyring.template \
+	/etc/skel/.local/share/keyrings/login.keyring
+chown -R root:root /etc/skel/.local
+
+# NOTE: deliberately NOT touching /home/ares here — the live user's home is
+# owned by the live user and the autostart handles seeding at first login.
+
+exit 0

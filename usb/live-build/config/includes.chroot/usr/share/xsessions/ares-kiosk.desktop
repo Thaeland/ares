@@ -1,0 +1,10 @@
+[Desktop Entry]
+# Type=Application, not the XSession convention: desktop-file-validate
+# (Debian 0.26) rejects Type=XSession but requires a Type key, and lightdm —
+# the only session selector here — just runs Exec from any file in
+# /usr/share/xsessions regardless of Type.
+Type=Application
+Name=Ares Kiosk
+Comment=Full-screen Ares kiosk session (Openbox on X11)
+Exec=openbox-session
+TryExec=openbox-session

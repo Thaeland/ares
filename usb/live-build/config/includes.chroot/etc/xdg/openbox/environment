@@ -1,0 +1,15 @@
+# Sourced by openbox-session (sh) before the session starts.
+#
+# Session D-Bus fallback: lightdm's Xsession normally exports
+# DBUS_SESSION_BUS_ADDRESS; if it didn't (or the user env got scrubbed),
+# point at the per-user bus systemd --user creates at $XDG_RUNTIME_DIR/bus.
+# nm-applet and libsecret/gnome-keyring all need this bus.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+	if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -S "${XDG_RUNTIME_DIR}/bus" ]; then
+		export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
+	fi
+fi
+# gnome-keyring env (GPG_SSH_AGENT_INFO etc.) normally comes from PAM or the
+# `gnome-keyring-daemon --start` eval in autostart; nothing to force here —
+# deliberately NOT setting GNOME_KEYRING_CONTROL to a guess, a wrong value
+# breaks Secret Service lookups worse than an unset one.

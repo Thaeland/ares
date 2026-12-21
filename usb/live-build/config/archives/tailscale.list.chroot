@@ -1,0 +1,5 @@
+# Tailscale stable apt repository for Debian bookworm.
+# Line copied from https://pkgs.tailscale.com/stable/debian/bookworm.tailscale-keyring.list
+# (fetched 2026-12-20). live-build pairs this with tailscale.key.chroot
+# (binary .gpg format) and installs it as the signed-by keyring below.
+deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian bookworm main
