@@ -57,5 +57,12 @@ services:
       - ares-keyrings:/home/ares/.local/share/keyrings
 
 volumes:
+  # Explicit `name:` so compose does NOT prefix the project name (derived
+  # from the compose file's directory, e.g. "docker" -> docker_ares-config).
+  # Without this, the compose form and run-windows.ps1 would use DIFFERENT
+  # physical volumes and an operator switching between the two documented
+  # forms would silently get an empty config/keyring.
   ares-config:
+    name: ares-config
   ares-keyrings:
+    name: ares-keyrings

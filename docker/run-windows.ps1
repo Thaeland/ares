@@ -55,8 +55,14 @@ foreach ($var in 'DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR') {
 
 if ($env:ARES_DETACH -eq '1') {
   $dockerArgs = @('run', '-d') + $dockerArgs
-} else {
+} elseif (-not [Console]::IsOutputRedirected) {
+  # Attached with a real terminal: -it (mirrors run-linux.sh's `-t 1` check).
   $dockerArgs = @('run', '-it') + $dockerArgs
+} else {
+  # Non-interactive context (output redirected, scheduled task, CI): plain
+  # `run` with no TTY flags — `docker run -it` there errors with
+  # "the input device is not a TTY". Mirrors run-linux.sh's no-TTY fallback.
+  $dockerArgs = @('run') + $dockerArgs
 }
 $dockerArgs += @($Image)
 if ($args.Count -gt 0) { $dockerArgs += $args }
