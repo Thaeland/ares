@@ -23402,6 +23402,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, por isso tentar de novo já não precisa de uma nova chave de autenticação. A ligação também se mantém com o Ares em segundo plano, e uma chave recusada passa a ser indicada.';
 
   @override
+  String get whats_new_558_task_refresh =>
+      'Atualização de tarefas da sala: os quadros e listas de tarefas da sala recuperam de forma limpa após reconectar, atualizam alterações de tarefas perdidas e mostram contagens exatas de tarefas bloqueadas sem instantâneos antigos desatualizados.';
+
+  @override
   String get whats_new_557_polish_history =>
       'Melhorias no chat e no histórico: as ações de resposta do Clarify mantêm-se visíveis em ecrãs curtos, as contagens de tokens usam separadores de milhares, o texto copiado ignora marcadores de lista, o controlo do histórico está mais compacto sem a faixa de histórico anterior e os grupos de ferramentas e cartões de resumo mantêm-se organizados.';
 
@@ -47130,6 +47134,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, então tentar de novo não precisa mais de uma nova chave de autenticação. A conexão também continua com o Ares em segundo plano, e uma chave recusada agora é informada.';
+
+  @override
+  String get whats_new_558_task_refresh =>
+      'Atualização de tarefas da sala: os quadros e listas de tarefas da sala se recuperam de forma limpa ao reconectar, recuperam atualizações de tarefas perdidas e mostram contagens precisas de tarefas bloqueadas sem capturas antigas desatualizadas.';
 
   @override
   String get whats_new_557_polish_history =>

@@ -22422,6 +22422,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '내장 Tailscale: 서버의 첫 확인이 실패해도 Ares가 tailnet에서 이 기기의 자리를 유지하므로 다시 시도할 때 새 인증 키가 필요하지 않습니다. Ares가 백그라운드에 있을 때도 연결이 유지되며, 인증 키가 거부되면 그렇게 알려 줍니다.';
 
   @override
+  String get whats_new_558_task_refresh =>
+      '룸 작업 새로고침: 다시 연결된 후 룸 작업 보드와 작업 목록이 깔끔하게 복구되고, 놓친 작업 업데이트를 따라잡으며, 오래된 스냅샷 없이 차단된 작업 수를 정확하게 표시합니다.';
+
+  @override
   String get whats_new_557_polish_history =>
       '채팅 및 기록 다듬기: 짧은 화면에서도 Clarify 응답 작업이 계속 보이고, 토큰 수에 천 단위 구분 기호가 표시되며, 복사 시 목록 기호를 제외합니다. 이전 기록 배너 없이 기록 스크러버가 더 간결해졌으며 도구 묶음과 요약 카드도 깔끔하게 유지됩니다.';
 

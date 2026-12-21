@@ -23385,6 +23385,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Integriertes Tailscale: Schlägt die erste Prüfung Ihres Servers fehl, behält Ares den Platz dieses Geräts in Ihrem Tailnet, sodass ein neuer Versuch keinen neuen Auth-Schlüssel mehr braucht. Die Verbindung bleibt auch bestehen, während Ares im Hintergrund läuft, und ein abgelehnter Auth-Schlüssel wird jetzt klar gemeldet.';
 
   @override
+  String get whats_new_558_task_refresh =>
+      'Aktualisierung der Raumaufgaben: Aufgabenboards und Aufgabenlisten in Räumen erholen sich nach dem Wiederverbinden sauber, holen verpasste Aufgabenänderungen nach und zeigen genaue Zahlen blockierter Aufgaben ohne veraltete Momentaufnahmen.';
+
+  @override
   String get whats_new_557_polish_history =>
       'Feinschliff für Chat und Verlauf: Clarify-Antwortaktionen bleiben auf kurzen Bildschirmen sichtbar, Token-Zahlen nutzen Tausendertrennzeichen, kopierter Text lässt Listenzeichen weg, der Verlaufsregler ist kompakter ohne das Banner für älteren Verlauf, und Tool-Gruppen sowie Zusammenfassungskarten bleiben übersichtlich.';
 

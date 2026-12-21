@@ -37643,6 +37643,12 @@ abstract class AppLocalizations {
   /// **'Built-in Tailscale: if the first check of your server fails, Ares keeps this device\'s place in your tailnet, so trying again no longer needs a new auth key. The connection also stays up while Ares is in the background, and a refused auth key now says so.'**
   String get whats_new_551_tailscale;
 
+  /// What is new in 5.5.8 (every platform): room task boards and task lists recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots. Do not name an operating system or store, and do not claim a server update or historical task repair ships automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Room task refresh: room task boards and task lists recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots.'**
+  String get whats_new_558_task_refresh;
+
   /// What is new in 5.5.7 (every platform): Clarify action visibility on short screens, grouped token counts, cleaner copy without list markers, tidier history scrubber without the earlier-history banner, collapsed tool runs and summary cards. Do not name an operating system or store.
   ///
   /// In en, this message translates to:

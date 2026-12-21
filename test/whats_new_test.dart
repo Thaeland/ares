@@ -67,6 +67,7 @@ void main() {
       for (final platform in TargetPlatform.values) {
         final pending = pendingReleaseNotes(prefs, platform: platform);
         expect(_versions(pending), [
+          '5.5.8',
           '5.5.7',
           '5.5.6',
           '5.5.5',
@@ -124,6 +125,7 @@ void main() {
         for (final platform in TargetPlatform.values) {
           final pending = pendingReleaseNotes(prefs, platform: platform);
           expect(_versions(pending), [
+            '5.5.8',
             '5.5.7',
             '5.5.6',
             '5.5.5',
@@ -225,6 +227,7 @@ void main() {
         for (final platform in TargetPlatform.values) {
           final pending = pendingReleaseNotes(prefs, platform: platform);
           expect(_versions(pending), [
+            '5.5.8',
             '5.5.7',
             '5.5.6',
             '5.5.5',
@@ -328,6 +331,7 @@ void main() {
         for (final platform in TargetPlatform.values) {
           final pending = pendingReleaseNotes(prefs, platform: platform);
           expect(_versions(pending), [
+            '5.5.8',
             '5.5.7',
             '5.5.6',
             '5.5.5',
@@ -434,6 +438,7 @@ void main() {
         for (final platform in TargetPlatform.values) {
           final pending = pendingReleaseNotes(prefs, platform: platform);
           expect(_versions(pending), [
+            '5.5.8',
             '5.5.7',
             '5.5.6',
             '5.5.5',
@@ -541,6 +546,7 @@ void main() {
         for (final platform in TargetPlatform.values) {
           final pending = pendingReleaseNotes(prefs, platform: platform);
           expect(_versions(pending), [
+            '5.5.8',
             '5.5.7',
             '5.5.6',
             '5.5.5',
@@ -646,6 +652,7 @@ void main() {
         for (final platform in TargetPlatform.values) {
           final pending = pendingReleaseNotes(prefs, platform: platform);
           expect(_versions(pending), [
+            '5.5.8',
             '5.5.7',
             '5.5.6',
             '5.5.5',
@@ -1174,6 +1181,7 @@ void main() {
         final pending = pendingReleaseNotes(prefs, platform: platform);
         if (platform != TargetPlatform.android) {
           expect(_versions(pending), [
+            '5.5.8',
             '5.5.7',
             '5.5.6',
             '5.5.5',
@@ -1183,6 +1191,7 @@ void main() {
           continue;
         }
         expect(_versions(pending), [
+          '5.5.8',
           '5.5.7',
           '5.5.6',
           '5.5.5',
@@ -1212,6 +1221,49 @@ void main() {
   });
 
   test(
+    '5.5.8 notes show room task refresh on every platform in every locale',
+    () async {
+      final prefs = await _prefs({
+        ..._upgraded,
+        whatsNewSeenVersionKey: '5.5.7',
+      });
+      final en = lookupAppLocalizations(const Locale('en'));
+      final forbidden = RegExp(
+        r'\b(android|ios|iphone|ipad|macos|mac|windows|linux|google play|play store|app store|microsoft store|f-droid|fdroid|github|apple|google|microsoft)\b',
+        caseSensitive: false,
+      );
+      expect(en.whats_new_558_task_refresh, contains('room task boards'));
+      expect(en.whats_new_558_task_refresh, contains('blocked-task counts'));
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l = lookupAppLocalizations(locale);
+        for (final platform in TargetPlatform.values) {
+          final pending = pendingReleaseNotes(prefs, platform: platform);
+          expect(_versions(pending), ['5.5.8'], reason: '$locale / $platform');
+          final texts = pending
+              .singleWhere((note) => note.version == '5.5.8')
+              .items
+              .map((item) => item.text(l))
+              .toList();
+          expect(texts, [
+            l.whats_new_558_task_refresh,
+          ], reason: '$locale / $platform');
+          for (final text in texts) {
+            expect(text.trim(), isNotEmpty, reason: '$locale');
+            expect(forbidden.hasMatch(text), isFalse, reason: '$locale: $text');
+          }
+        }
+        if (locale.languageCode != 'en') {
+          expect(
+            l.whats_new_558_task_refresh,
+            isNot(en.whats_new_558_task_refresh),
+            reason: '$locale must translate whats_new_558_task_refresh',
+          );
+        }
+      }
+    },
+  );
+
+  test(
     '5.5.7 notes show polish everywhere and assistant launch on Android only, in every locale',
     () async {
       final prefs = await _prefs({
@@ -1227,7 +1279,10 @@ void main() {
         final l = lookupAppLocalizations(locale);
         for (final platform in TargetPlatform.values) {
           final pending = pendingReleaseNotes(prefs, platform: platform);
-          expect(_versions(pending), ['5.5.7'], reason: '$locale / $platform');
+          expect(_versions(pending), [
+            '5.5.8',
+            '5.5.7',
+          ], reason: '$locale / $platform');
           final texts = pending
               .singleWhere((note) => note.version == '5.5.7')
               .items
@@ -1276,6 +1331,7 @@ void main() {
       for (final platform in TargetPlatform.values) {
         final pending = pendingReleaseNotes(prefs, platform: platform);
         expect(_versions(pending), [
+          '5.5.8',
           '5.5.7',
           '5.5.6',
         ], reason: '$locale / $platform');
@@ -1312,6 +1368,7 @@ void main() {
       for (final platform in TargetPlatform.values) {
         final pending = pendingReleaseNotes(prefs, platform: platform);
         expect(_versions(pending), [
+          '5.5.8',
           '5.5.7',
           '5.5.6',
           '5.5.5',
@@ -1349,6 +1406,7 @@ void main() {
       for (final platform in TargetPlatform.values) {
         final pending = pendingReleaseNotes(prefs, platform: platform);
         expect(_versions(pending), [
+          '5.5.8',
           '5.5.7',
           '5.5.6',
           '5.5.5',
@@ -1387,6 +1445,7 @@ void main() {
       for (final platform in TargetPlatform.values) {
         final pending = pendingReleaseNotes(prefs, platform: platform);
         expect(_versions(pending), [
+          '5.5.8',
           '5.5.7',
           '5.5.6',
           '5.5.5',
@@ -1457,6 +1516,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen500, platform: TargetPlatform.android)),
       [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1499,6 +1559,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen501, platform: TargetPlatform.android)),
       [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1540,6 +1601,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen502, platform: TargetPlatform.android)),
       [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1580,6 +1642,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen503, platform: TargetPlatform.android)),
       [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1619,6 +1682,7 @@ void main() {
     expect(
       _versions(pendingReleaseNotes(seen504, platform: TargetPlatform.android)),
       [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1676,6 +1740,7 @@ void main() {
           _versions(pending),
           platform == TargetPlatform.android
               ? [
+                  '5.5.8',
                   '5.5.7',
                   '5.5.6',
                   '5.5.5',
@@ -1706,6 +1771,7 @@ void main() {
                   '5.0.6',
                 ]
               : [
+                  '5.5.8',
                   '5.5.7',
                   '5.5.6',
                   '5.5.5',
@@ -1861,6 +1927,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1899,6 +1966,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1938,6 +2006,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',
@@ -1978,6 +2047,7 @@ void main() {
     for (final platform in TargetPlatform.values) {
       final pending = pendingReleaseNotes(prefs, platform: platform);
       expect(_versions(pending), [
+        '5.5.8',
         '5.5.7',
         '5.5.6',
         '5.5.5',

@@ -23369,6 +23369,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wbudowany Tailscale: jeśli pierwsze sprawdzenie serwera się nie powiedzie, Ares zachowuje miejsce tego urządzenia w Twoim tailnecie, więc ponowna próba nie wymaga już nowego klucza uwierzytelniającego. Połączenie działa też, gdy Ares jest w tle, a odrzucony klucz jest teraz wyraźnie zgłaszany.';
 
   @override
+  String get whats_new_558_task_refresh =>
+      'Odświeżanie zadań pokoju: tablice i listy zadań w pokojach odzyskują stan czysto po ponownym połączeniu, nadrabiają pominięte aktualizacje zadań i pokazują dokładną liczbę zablokowanych zadań bez nieaktualnych starych migawek.';
+
+  @override
   String get whats_new_557_polish_history =>
       'Dopracowanie czatu i historii: przyciski odpowiedzi Clarify pozostają widoczne na niskich ekranach, liczby tokenów mają separatory tysięcy, kopiowany tekst pomija znaczniki list, suwak historii jest zgrabniejszy bez banera wcześniejszej historii, a grupy narzędzi i karty podsumowań pozostają przejrzyste.';
 

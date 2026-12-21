@@ -1,3 +1,13 @@
+## [5.5.8] - 2026-12-21
+
+Prepared as `5.5.8+6070` for every platform (remote splits `60701`/`60702`/`60703`, private full-runtime ARM64 `60704`, Play phone `60709`, Automotive `1000006070` build only, Apple build chosen later by release owner, Windows `5.5.8.0`). Supersedes published `v5.5.7+6069` (published on GitHub, Play and Apple in review; `v5.5.7` tag untouched) and private full ARM64 `60695`. All new official split, private full and Play codes exceed `60695`, `6069*`, `60684` (`6068*`) and `6066*`.
+
+- **Room task refresh and reconnect recovery:** room task boards, task lists (tasks popup) and room docks recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots, with reviewed fixes across sheet pane updates, dock cursor advancement, deferred recovery, singleflight request coordination and revocation guards. No server update or historical task repair ships automatically.
+- **GenUI board charts and sortable tables (`main`):** interactive pie, donut, bar and line charts in the structured board renderer plus header-tap sortable tables with adaptive numeric formatting and rich cells.
+- **Composer and terminal-origin fixes (`main`):** keeps the held reply line pinned while the keyboard closes, and allows private-network IPv4 origins with strict IPv4 parsing in `secureHostTerminalOrigin`.
+- **Toolchain and build hardening:** Flutter 3.50.3 / Dart 3.14 upgrade, awaited-future fixes inside `try` blocks, Android `org.json:json` update, and Gradle generated-notice lint task ordering across all release lint consumers.
+- **Server compatibility caveats:** upgrading Ares does not update or restart a live Hermes server or automatically repair historical tasks; server changes remain separate operator actions. Pinned Core maintenance updater target stays `fae0a6cf...` and fresh-server installer stays published `ares-shared-context-v1.0.1` (`7311cc71...` / `f2ab372b...`). Full merged testing, platform builds and store publication remain separate release-owner gates.
+
 ## [5.5.7] - 2026-12-20
 
 Prepared as `5.5.7+6069` for every platform (splits `60691`/`60692`/`60693`, full-runtime ARM64 `60694`, Play phone `60699`, Automotive `1000006069`, Apple build `6069`, Windows `5.5.7.0`). Supersedes the privately delivered `5.5.6` (`60684`) full-runtime ARM64 candidate and includes latest `main`. No public `v5.5.6` app was released; `v5.5.5` is the latest published stable release. All new official split/full/Play codes exceed `60684` (`6068*`) and `6066*`.

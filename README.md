@@ -157,22 +157,23 @@ Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Each
 
 ## Current release
 
-**5.5.7** (base build **6069**) supersedes the privately delivered `5.5.6` (`60684`) full-runtime ARM64 candidate and includes the latest integrated upstream fixes. No public `v5.5.6` app was released. Store availability can lag the [GitHub release](https://github.com/rusty4444/ares/releases); upgrading the app does not activate a live server update.
+**5.5.8** (base build **6070**) supersedes published `v5.5.7+6069` (published on GitHub, with Play and Apple in review) and private full-runtime ARM64 build `60695`, adding the reviewed room task-refresh recovery fixes, Gradle generated-notice lint ordering and the latest integrated `main` fixes. Store availability can lag the [GitHub release](https://github.com/rusty4444/ares/releases); upgrading the app does not activate a live server update or automatically repair historical tasks.
 
-- **Responsive group history and receipt-confirmed sends:** readable group history loads without waiting for optional roster, capability, migration or slow/failed room status reads (failed status keeps readable history visible and Send safely disabled). Matching positive group-send receipts appear immediately while history catches up, and canonical history replaces them by exact event ID.
-- **Custom models, tool batches and LCM summaries:** enter custom model IDs in both list and wheel pickers; normal chats collapse consecutive tool runs while keeping separate assistant bubbles and expansion state; verified internally generated LCM summaries fold into Summary cards without overriding human text.
-- **Clarify layout and chat polish:** Clarify reply actions remain visible on short phones even beside an error notice (a viewport layout fix, not a claimed verified cure for the reported physical-phone notification crash). Also adds grouped thousands token counts, cleaner transcript copy without Markdown list markers, a tidier history scrubber without the earlier-history banner, and stale embedded tailnet dialer refresh after resume.
-- **Android-only digital assistant shortcut:** registers `ACTION_ASSIST` on `MainActivity` (no new permissions or SDKs) so you can optionally pick Ares as Android's default digital assistant app to launch it with the system gesture (opens Ares only; does not auto-listen or read your screen).
-- **Also retained since 5.5.5:** project-grouped chats, local `/steer` on busy sessions and queued attachments, and NextGen settings backup with live restoration.
-- **Server note:** upgrading Ares does not update a live Hermes server. The existing-server maintenance updater requires a recognised launcher and compatible pinned checkout; it can refuse newer process-manager setups. The optional fresh-server installer (`ares-shared-context-v1.0.1`) stages a separate owned server and asks separately before activation.
+- **Room task refresh and reconnect recovery:** room task boards, task lists and room docks recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots. No server update or historical task repair ships automatically.
+- **GenUI charts and sortable tables:** structured board views add interactive pie, donut, bar and line charts alongside header-tap sortable tables with adaptive numeric formatting and rich cells.
+- **Composer and terminal-origin fixes:** keeps held reply lines pinned while the keyboard closes, and permits private-network IPv4 origins with strict IPv4 parsing for host terminal origins.
+- **Build and toolchain updates:** integrates the Flutter 3.50.3 / Dart 3.14 upgrade, awaited-future safety in `try` blocks, the Android `org.json:json` update and Gradle generated-notice lint ordering.
+- **Also retained from 5.5.7 and earlier:** responsive group history with receipt-confirmed sends, custom model IDs in both picker styles, collapsed tool batches, cautious LCM summary cards, Clarify short-phone layout polish, Android-only `ACTION_ASSIST` launch shortcut, project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration.
+- **Server note:** upgrading Ares does not update a live Hermes server or repair historical tasks automatically. The existing-server maintenance updater requires a recognised launcher and compatible pinned checkout; it can refuse newer process-manager setups. The optional fresh-server installer (`ares-shared-context-v1.0.1`) stages a separate owned server and asks separately before activation.
 
-Reserved codes: remote splits `60691`/`60692`/`60693`, full-runtime ARM64
-**60694**, Play phone **60699**, Automotive `1000006069`, Apple build `6069`
-and Windows `5.5.7.0`. Every new split, full-runtime and Play code exceeds both
-the privately installed `5.5.6` full ARM64 code `60684` (`6068*`) and the
-published `5.5.5` (`6066*`) family. Never ship an unsplit APK with installed
-code `6069`.
-See [5.5.7 release notes](docs/releases/5.5.7.md).
+Reserved codes: remote splits `60701`/`60702`/`60703`, private full-runtime
+ARM64 **60704**, Play phone **60709**, Automotive `1000006070` (build only),
+Apple build chosen later by the release owner, and Windows `5.5.8.0`. Every new
+split, private full-runtime and Play code exceeds the previous private full
+ARM64 code `60695`, published `5.5.7` (`6069*`), privately installed `5.5.6`
+(`60684` / `6068*`) and published `5.5.5` (`6066*`). Never ship an unsplit APK
+with installed code `6070`.
+See [5.5.8 release notes](docs/releases/5.5.8.md).
 
 Preparation is not publication. Use the stores above or the
 [published releases page](https://github.com/rusty4444/ares/releases) for files
@@ -505,6 +506,15 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.5.8
+
+- **Room task refresh and reconnect recovery:** room task boards, task lists and room docks recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots. No server update or historical task repair ships automatically.
+- **GenUI charts and sortable tables:** structured board views add interactive pie, donut, bar and line charts alongside header-tap sortable tables with adaptive numeric formatting and rich cells.
+- **Composer and terminal-origin fixes:** keeps held reply lines pinned while the keyboard closes, and allows private-network IPv4 origins with strict IPv4 parsing in `secureHostTerminalOrigin`.
+- **Toolchain and build hardening:** Flutter 3.50.3 / Dart 3.14 upgrade, awaited-future safety in `try` blocks, Android `org.json:json` update and Gradle generated-notice lint ordering.
+
+Prepared for every platform, in all 15 locales; see [5.5.8 release notes](docs/releases/5.5.8.md).
+
 ## What's new in v5.5.7
 
 - **Responsive group history and receipt-confirmed sends:** readable group history loads without waiting for optional or status reads, and matching positive send receipts appear immediately while history catches up.
@@ -513,7 +523,7 @@ See [4.0.0 release notes](docs/releases/4.0.0.md).
 - **Android-only digital assistant shortcut:** optional `ACTION_ASSIST` launch registration on `MainActivity` with no new permissions or SDKs (opens Ares only; no auto-listening or screen reading).
 - **Retained since 5.5.5:** project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration. Server changes remain separate and require a compatible server update or installation.
 
-Prepared for every platform, in all 15 locales; see [5.5.7 release notes](docs/releases/5.5.7.md).
+Published on GitHub (Play and Apple in review), in all 15 locales; see [5.5.7 release notes](docs/releases/5.5.7.md).
 
 ## What's new in v5.5.6
 
@@ -523,19 +533,6 @@ Prepared for every platform, in all 15 locales; see [5.5.7 release notes](docs/r
 - **Also since 5.5.5:** group the chat list by project folder, use local `/steer` on busy sessions and queue attachments, and back up NextGen settings with live restoration.
 
 Private unpublished candidate superseded by 5.5.7; see [5.5.6 release notes](docs/releases/5.5.6.md).
-
-## What's new in v5.5.5
-
-- **Composer handoff and recovery:** accepted sends hand off immediately while you can prepare the next draft; definite refusals restore only the draft they still own. Queue retries reuse the same submission ID.
-- **Quiet and Verbose chat:** runtime process batches are hidden with Verbose off and start collapsed with Verbose on. Reasoning, plain table cells and incremental artifact-history scans avoid repeated work without changing saved content.
-- **Photos, backups and models:** photo sanitising and backup encryption run in workers. Lost photo picks are recovered only into their stable draft; bubble avatars are bounded. Local model downloads are verified before atomic publication, and wake-word work is reduced.
-- **Connections and background work:** edited connections are checked over the tailnet without losing LAN results on timeout. Ongoing notifications are deduplicated, background context polling pauses, and notification bindings use a per-install HMAC. Open legacy dashboards are refused and credential checks cover more paths.
-- **Desktop and shared chats:** native tools end process trees, voice tools are bounded, cron edits are fenced and bad Windows resizes keep the shell open. Shared rosters are read once per refresh, mention bots are cached and Fleet SSH output is cleaned incrementally. Slavic plurals and booster token handling are corrected.
-- **Server update required for mobile push:** transaction and outcome-consent checks, sending outside the write lock, targeted wakes, safe pruning, parallel relay fan-out and failover require the compatible mobile-push plugin/server update. Upgrading Ares alone does not update an existing server or broaden notification consent.
-
-Pack-of-Pups is **not added**. The audit is **not all complete**. No benchmark speed-up is claimed. Full integrated tests, native/device checks, signed builds and store submission remain release-owner gates; these notes are not evidence that those gates passed.
-
-Every platform, in all 15 locales. See [5.5.5 release notes](docs/releases/5.5.5.md).
 
 ## Features
 
@@ -1259,7 +1256,7 @@ cp build/app/outputs/flutter-apk/app-*-release.apk release-apks/
 block in `android/app/build.gradle.kts` derives per-ABI codes as
 `base * 10 + ABI code` (armeabi-v7a = 1, arm64-v8a = 2, x86_64 = 3), so the
 codes stay ordered armeabi-v7a < arm64-v8a < x86_64 as fdroiddata requires.
-For v5.0.5, base `5005` produces codes `50051`/`50052`/`50053`.
+For v5.5.8, base `6070` produces codes `60701`/`60702`/`60703`.
 Before publication, CI verifies all three actual APKs: package, version, ABI,
 effective code, production signer and required licence/source assets. Releases
 include checksums and exact-commit source/relink materials. Release-floor checks

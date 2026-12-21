@@ -23412,6 +23412,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tailscale integrado: si falla la primera comprobación de tu servidor, Ares conserva el lugar de este dispositivo en tu tailnet, así que volver a intentarlo ya no necesita una clave de autenticación nueva. La conexión también se mantiene mientras Ares está en segundo plano, y una clave rechazada ahora lo indica.';
 
   @override
+  String get whats_new_558_task_refresh =>
+      'Actualización de tareas de sala: los tableros y las listas de tareas de sala se recuperan limpiamente al reconectar, se ponen al día con los cambios de tareas perdidos y muestran recuentos precisos de tareas bloqueadas sin instantáneas antiguas.';
+
+  @override
   String get whats_new_557_polish_history =>
       'Mejoras en el chat y el historial: las acciones de respuesta de Clarify siguen visibles en pantallas cortas, los conteos de tokens usan separadores de miles, el texto copiado omite viñetas y números de lista, el deslizador del historial es más compacto sin el aviso de historial anterior y las tarjetas de herramientas y resúmenes se mantienen ordenadas.';
 

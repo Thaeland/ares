@@ -46,6 +46,7 @@ String _firstRun552(AppLocalizations l) => l.whats_new_552_first_run;
 String _existing552(AppLocalizations l) => l.whats_new_552_existing;
 String _nous552(AppLocalizations l) => l.whats_new_552_nous;
 String _deleteTasks552(AppLocalizations l) => l.whats_new_552_delete_tasks;
+String _taskRefresh558(AppLocalizations l) => l.whats_new_558_task_refresh;
 String _polishHistory557(AppLocalizations l) => l.whats_new_557_polish_history;
 String _assistantLaunch557(AppLocalizations l) =>
     l.whats_new_557_assistant_launch;
@@ -156,6 +157,7 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.5.8', [ReleaseNoteItem(_taskRefresh558)]),
   ReleaseNote('5.5.7', [
     ReleaseNoteItem(_polishHistory557),
     ReleaseNoteItem(_assistantLaunch557, platforms: {TargetPlatform.android}),
