@@ -66,7 +66,7 @@ fail() {
 # --- image selection / smoke-flavor gate -------------------------------------
 IMG="${1:-}"
 if [ -z "$IMG" ]; then
-	IMG="$(ls "$DIST"/ares-live-*-smoke.img 2>/dev/null | sort | tail -1 || true)"
+	IMG="$(ls "$DIST"/ares-live-*-smoke.img 2>/dev/null | sort -V | tail -1 || true)"
 	[ -n "$IMG" ] || fail "no dist/ares-live-*-smoke.img found. Build one first: usb/build_image.sh --smoke"
 fi
 [ -f "$IMG" ] || fail "image not found: $IMG"
@@ -198,13 +198,18 @@ while True:
         ser_send(pw + '\r'); stage = 2
     elif stage == 2 and ('$' in tail or '#' in tail):
         tail = ''
-        # Echo the persistence-union evidence into the log: the only disk is
-        # the image itself, so an upperdir under /run/live/persistence proves
-        # the baked-in partition is live. sync keeps flushing the marker:
-        # the guest cannot shut itself down (no sudo; ACPI powerdown ignored),
-        # so the harness kills qemu and the flush must happen beforehand.
+        # Shell acquired. HARNESS_SHELL_OK proves the getty login actually
+        # succeeded (bash side asserts it; absence names login failure).
+        # Echo the persistence-union evidence into the log PREFIXED with
+        # PERSIST_EVIDENCE: the terminal echo of this typed command also lands
+        # in the log, but it can never contain "PERSIST_EVIDENCE upperdir=..."
+        # (in the echo the sentinel is followed by the sed expression), so the
+        # bash-side gate can only match real grep output. sync keeps flushing
+        # the marker: the guest cannot shut itself down (no sudo; ACPI powerdown
+        # ignored), so the harness kills qemu and the flush must happen first.
+        ser_send('echo HARNESS_SHELL_OK\r')
         ser_send("grep -o 'upperdir=/run/live/persistence[^,]*' /proc/mounts"
-                 " || echo NO_PERSISTENCE_MOUNT; sync\r")
+                 " | sed 's/^/PERSIST_EVIDENCE /' || echo NO_PERSISTENCE_MOUNT; sync\r")
         stage = 4
         last_sync = time.time()
     if stage == 4 and time.time() - last_sync > 10:
@@ -318,17 +323,38 @@ fi
 stop_boot
 
 # --- capture-then-test verification ----------------------------------------------
+# persist_gate <log> — prove the persistence unions are REAL grep output from
+# inside the guest, not the terminal echo of the typed command. The relay
+# prefixes each real line with "PERSIST_EVIDENCE "; the echoed command line
+# contains the sentinel only inside the sed expression ("PERSIST_EVIDENCE /"),
+# never "PERSIST_EVIDENCE upperdir=...", so echo-only content cannot pass.
+# All three unions from the image's /persistence.conf are asserted per boot.
+persist_gate() {
+	local log="$1" u rc=0
+	for u in home etc/NetworkManager var/lib/tailscale; do
+		grep -qE "PERSIST_EVIDENCE upperdir=/run/live/persistence/[^,]*/${u}/rw" "$log" \
+			|| { echo "$(basename "$log"): persistence union '$u' NOT proven (no sentinel-prefixed upperdir evidence — persistence fell back to tmpfs, or the getty login never ran the evidence command)" >&2; rc=1; }
+	done
+	return $rc
+}
+
 cat "$LOG1" "$LOG2" > "$LOG"
 ok=1
 n1=$(grep -cF 'SMOKE_OK' "$LOG1" || true);      [ "${n1:-0}" -ge 1 ] || { echo "missing SMOKE_OK in boot1 log" >&2; ok=0; }
 n2=$(grep -cF 'PERSIST_WRITE' "$LOG1" || true); [ "${n2:-0}" -ge 1 ] || { echo "missing PERSIST_WRITE in boot1 log" >&2; ok=0; }
 n3=$(grep -cF 'PERSIST_READ' "$LOG2" || true);  [ "${n3:-0}" -ge 1 ] || { echo "missing PERSIST_READ in boot2 log" >&2; ok=0; }
-# Persistence must come from the image's own partition (no shim is attached):
-# the /home union upperdir has to live under /run/live/persistence.
-grep -qF 'upperdir=/run/live/persistence' "$LOG1" \
-	|| { echo "boot1: /home union NOT backed by the image persistence partition (no upperdir=/run/live/persistence evidence in log)" >&2; ok=0; }
+# The getty login must have succeeded in BOTH boots (relay injects this
+# sentinel right after shell acquisition; absence = login failure).
+for lg in "$LOG1" "$LOG2"; do
+	grep -qF 'HARNESS_SHELL_OK' "$lg" \
+		|| { echo "$(basename "$lg"): HARNESS_SHELL_OK missing — getty login failed (check SMOKE_USER/SMOKE_PASS)" >&2; ok=0; }
+done
+# Persistence unions proven on the image's own partition, in BOTH boots.
+persist_gate "$LOG1" || ok=0
+persist_gate "$LOG2" || ok=0
 # boot2's PERSIST_READ timestamp must match boot1's wall-clock write stamp
 # (±5 min): proves the marker survived the power cycle, not a fresh re-write.
+# (GNU date/coreutils -d parsing of ISO-8601 is required; host is Linux.)
 ts1=$(grep -oE 'persist-write seen at [0-9T:.+-]+' "$LOG1" | head -1 | awk '{print $4}')
 ts2=$(grep -m1 -oE 'PERSIST_READ [0-9T:.+-]+' "$LOG2" | awk '{print $2}')
 d1=$(date -d "$ts1" +%s 2>/dev/null || true); d2=$(date -d "$ts2" +%s 2>/dev/null || true)
