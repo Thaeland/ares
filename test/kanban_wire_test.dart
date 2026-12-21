@@ -148,8 +148,14 @@ void main() {
         openSockets.add(socket);
         final buffer = StringBuffer();
         var upgraded = false;
+        var responded = false;
         socket.listen((chunk) {
-          if (upgraded) return; // Half-open: drop all subsequent WS frames.
+          // Half-open: drop all subsequent WS frames. Also ignore any data
+          // arriving after we responded and closed the socket: on Windows a
+          // closed socket can still deliver a data event, and re-processing the
+          // buffered request would write to a closed sink ("Bad state:
+          // StreamSink is closed").
+          if (upgraded || responded) return;
           buffer.write(utf8.decode(chunk, allowMalformed: true));
           final raw = buffer.toString();
           if (!raw.contains('\r\n\r\n')) return;
@@ -157,6 +163,7 @@ void main() {
           final path = firstLine.split(' ')[1];
           if (path.startsWith('/auth/password-login')) {
             const body = '{"ok":true}';
+            responded = true;
             socket.write(
               'HTTP/1.1 200 OK\r\n'
               'Content-Type: application/json\r\n'
@@ -170,6 +177,7 @@ void main() {
           }
           if (path.startsWith('/api/auth/ws-ticket')) {
             const body = '{"ticket":"halfopen-ticket","ttl_seconds":30}';
+            responded = true;
             socket.write(
               'HTTP/1.1 200 OK\r\n'
               'Content-Type: application/json\r\n'
