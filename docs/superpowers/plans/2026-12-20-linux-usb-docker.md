@@ -20,8 +20,8 @@
 - The live image is unsigned; Secure Boot must be disabled on target machines (documented, not worked around).
 - Windows container gateway reachability is LAN-only (documented limitation; no Tailscale sidecar).
 - Release tarball pin for `Dockerfile.release`: `ares-5.5.5-linux-x86_64.tar.gz`, SHA-256 `ce7bf36c18111fc2492f2f60f9bf070854fc2a8a1981bb7d86735410190c0f4e` (35,400,173 bytes), overridable by build args.
-- Bundle runtime libs (stage 2 / live image): `libgtk-3-0 libsecret-1-0 libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good libx11-6 libunwind8 fontconfig fonts-liberation`.
-- Bundle build apt list (stage 1): `git curl unzip xz-utils clang cmake ninja-build pkg-config libunwind-dev libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libx11-dev desktop-file-utils file`.
+- Bundle runtime libs (stage 2 / live image): `libgtk-3-0 libsecret-1-0 libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good libx11-6 libunwind8 libgbm1 libdrm2 fontconfig fonts-liberation` (libgbm1+libdrm2 added after Task 1's in-container `ldd` proved `libflutter_linux_gtk.so` needs EGL/GBM).
+- Bundle build apt list (stage 1): `git curl unzip xz-utils clang cmake ninja-build pkg-config libunwind-dev libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libx11-dev desktop-file-utils file ca-certificates` (ca-certificates ratified: debian:12 base has no CA bundle for the Flutter archive fetch).
 
 ## Review Focus
 
