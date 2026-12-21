@@ -300,9 +300,10 @@ android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("ge
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
     dependsOn(pushNotices, prepareCandidateContract)
 }
-// AGP's release lint model reads source-set assets independently of mergeAssets.
-// Declare the producer here too, so Gradle 9 validates a clean release build.
-tasks.matching { it.name.startsWith("generate") && it.name.endsWith("LintVitalReportModel") }.configureEach {
+// AGP's lint tasks read source-set assets independently of mergeAssets.
+// Declare the producer for every lint consumer, not just the report model:
+// Gradle 9 validates lintVitalAnalyzeRelease separately.
+tasks.matching { it.name.contains("Lint") || it.name.startsWith("lint") }.configureEach {
     dependsOn(pushNotices)
 }
 
