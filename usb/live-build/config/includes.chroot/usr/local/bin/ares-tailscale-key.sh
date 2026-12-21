@@ -16,15 +16,19 @@ log() { printf 'ares-tailscale-key: %s\n' "$*"; }
 
 mkdir -p "$MNT"
 KEYFILE=""
+# Newline-separated device list: iterate LINE BY LINE. (`for d in "$DEVS"`
+# would treat the whole multi-line string as one word and break with 2+ FAT
+# partitions — e.g. ESP + a data FAT.)
 DEVS=$(lsblk -rn -o NAME,FSTYPE,TYPE 2>/dev/null | awk '$3=="part" && ($2=="vfat" || $2=="msdos" || $2=="fat32" || $2=="fat16") {print "/dev/" $1}')
-for d in "$DEVS"; do
+while IFS= read -r d; do
+	[ -n "$d" ] || continue
 	mount -o ro "$d" "$MNT" 2>/dev/null || continue
 	if [ -f "$MNT/tailscale.key" ]; then
 		KEYFILE="$MNT/tailscale.key"
 		break
 	fi
 	umount "$MNT" 2>/dev/null || true
-done
+done <<< "$DEVS"
 
 if [ -z "$KEYFILE" ]; then
 	log "no tailscale.key on any FAT partition; nothing to do"
