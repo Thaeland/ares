@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,7 @@ import '../services/remote_files_client.dart';
 import '../services/remote_workspace.dart';
 import '../utils/media_tags.dart';
 import '../widgets/media_artifact_card.dart';
+import '../widgets/pane_visibility.dart' show HermesPaneVisibility;
 
 /// Native Kanban workspace (`F12`): boards, columns, drag/move transitions,
 /// multi-select bulk actions, dependencies, comments, runs, worker logs, and
@@ -131,11 +133,18 @@ String _columnLabel(BuildContext context, String status) {
   };
 }
 
-class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
+class _KanbanBoardScreenState extends State<KanbanBoardScreen>
+    with WidgetsBindingObserver {
   WorkspacePane? _pane;
   WorkspaceTarget? _target;
+  void Function()? _detachTarget;
+  StreamSubscription<void>? _reconnectedSub;
   Object? _account;
   Object _loadToken = Object();
+  bool _appActive = true;
+  bool _routeVisible = true;
+  bool _needsRefreshOnVisible = false;
+  bool _reloading = false;
 
   KanbanBoardPreferences? _prefs;
   String _boardSlug = '';
@@ -204,11 +213,65 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
 
   String? get _queryBoard => _boardSlug.isEmpty ? null : _boardSlug;
 
+  bool _scopeCurrent(
+    RemoteWorkspaceOwner owner,
+    WorkspaceRoute route,
+    Object? account,
+  ) =>
+      mounted &&
+      identical(owner, widget.owner) &&
+      route == widget.route &&
+      ConnectionMutationBarrier.isCurrent(route.connectionId, account);
+
+  bool get _isVisible => mounted && _appActive && _routeVisible;
+
+  void _bindReconnectListener() {
+    unawaited(_reconnectedSub?.cancel());
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
+    _reconnectedSub = owner.reconnected.listen((_) {
+      if (!_scopeCurrent(owner, route, account) || !owner.isCurrent) return;
+      if (!_isVisible) {
+        _needsRefreshOnVisible = true;
+        return;
+      }
+      _needsRefreshOnVisible = false;
+      unawaited(_reload(rebindEvents: true, silent: _snapshot != null));
+    });
+  }
+
+  void _resumeVisibility() {
+    if (!_isVisible ||
+        !_scopeCurrent(widget.owner, widget.route, _account) ||
+        !widget.owner.isCurrent) {
+      return;
+    }
+    if (_reloading) return;
+    final staleTarget = _target == null || !_target!.isCurrent;
+    if (_needsRefreshOnVisible || staleTarget || _failure != null) {
+      _needsRefreshOnVisible = false;
+      unawaited(_reload(rebindEvents: true, silent: _snapshot != null));
+      return;
+    }
+    if (widget.enableLivePolling &&
+        _snapshot != null &&
+        _eventsSub == null &&
+        _pollTimer == null) {
+      _bindRealtime(_target!, _effectiveSlug, _snapshot!.latestEventId);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _appActive =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     _account = ConnectionMutationBarrier.capture(widget.route.connectionId);
     ConnectionMutationBarrier.addListener(_onAccountChanged);
+    _bindReconnectListener();
     _cardFilter = widget.initialCardFilter;
     _includeArchived = widget.initialIncludeArchived;
     final initialCard = widget.initialCardId?.trim();
@@ -228,6 +291,44 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
     unawaited(_initAndLoad());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible =
+        TickerMode.valuesOf(context).enabled &&
+        ModalRoute.isCurrentOf(context) != false &&
+        HermesPaneVisibility.of(context) &&
+        Visibility.of(context);
+    if (visible == _routeVisible) return;
+    _routeVisible = visible;
+    if (!_routeVisible) {
+      _cancelRealtime();
+    } else if (_appActive) {
+      _resumeVisibility();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    if (active == _appActive) return;
+    _appActive = active;
+    if (!_appActive) {
+      _cancelRealtime();
+      return;
+    }
+    if (!_scopeCurrent(widget.owner, widget.route, _account) ||
+        !widget.owner.isCurrent) {
+      return;
+    }
+    if (!_routeVisible) {
+      _needsRefreshOnVisible = true;
+      return;
+    }
+    _needsRefreshOnVisible = false;
+    unawaited(_reload(rebindEvents: true, silent: _snapshot != null));
+  }
+
   void _onAccountChanged() {
     if (ConnectionMutationBarrier.isCurrent(
       widget.route.connectionId,
@@ -235,6 +336,12 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
     )) {
       return;
     }
+    _loadToken = Object();
+    _boardEpoch++;
+    _detachTarget?.call();
+    _detachTarget = null;
+    unawaited(_reconnectedSub?.cancel());
+    _reconnectedSub = null;
     _pane?.invalidate();
     _target = null;
     _cancelRealtime();
@@ -251,11 +358,28 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
   void didUpdateWidget(covariant KanbanBoardScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.owner != widget.owner || oldWidget.route != widget.route) {
+      _loadToken = Object();
+      _boardEpoch++;
+      _detachTarget?.call();
+      _detachTarget = null;
       _pane?.close();
       _pane = null;
       _target = null;
       _account = ConnectionMutationBarrier.capture(widget.route.connectionId);
       _cancelRealtime();
+      _bindReconnectListener();
+      _needsRefreshOnVisible = false;
+      _cursorByBoard.clear();
+      _boards = const [];
+      _snapshot = null;
+      _profiles = const [];
+      _projects = const [];
+      _orchestration = null;
+      _loading = true;
+      _failure = null;
+      _errorDetail = null;
+      _selectedIds.clear();
+      _selectionMode = false;
       _cardFilter = widget.initialCardFilter;
       _includeArchived = widget.initialIncludeArchived;
       _narrowColumnPicked = false;
@@ -284,7 +408,14 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     ConnectionMutationBarrier.removeListener(_onAccountChanged);
+    _loadToken = Object();
+    _boardEpoch++;
+    _detachTarget?.call();
+    _detachTarget = null;
+    unawaited(_reconnectedSub?.cancel());
+    _reconnectedSub = null;
     _cancelRealtime();
     _searchController.dispose();
     _pane?.close();
@@ -309,20 +440,52 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
   Future<WorkspaceTarget> _bound() async {
     final existing = _target;
     if (existing != null && existing.isCurrent) return existing;
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
+    _detachTarget?.call();
+    _detachTarget = null;
     _pane?.close();
-    final pane = _pane = widget.owner.pane();
-    final bound = await pane.bind(widget.route);
+    final pane = _pane = owner.pane();
+    final bound = await pane.bind(route);
+    if (!_scopeCurrent(owner, route, account) || !identical(pane, _pane)) {
+      pane.close();
+      throw const WorkspaceException(WorkspaceFailure.stale);
+    }
     _target = bound;
+    _detachTarget = bound.observeInvalidation(() {
+      if (!identical(_target, bound)) return;
+      if (!_scopeCurrent(owner, route, account) || !owner.isCurrent) {
+        _cancelRealtime();
+        return;
+      }
+      // Transient socket loss on the same live owner: drop the dead stream
+      // and recover automatically while visible, or when returning to view.
+      final sub = _eventsSub;
+      _eventsSub = null;
+      if (sub != null) unawaited(sub.cancel());
+      if (_isVisible) {
+        if (widget.enableLivePolling) {
+          _ensurePollTimer(_realtimeGeneration);
+        }
+        unawaited(_reload(rebindEvents: true, silent: _snapshot != null));
+      } else {
+        _needsRefreshOnVisible = true;
+      }
+    });
     return bound;
   }
 
   Future<void> _initAndLoad() async {
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
     final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
+    if (!_scopeCurrent(owner, route, account)) return;
     final store = KanbanBoardPreferences(
       prefs,
-      connectionId: widget.route.connectionId,
-      profile: widget.route.profile,
+      connectionId: route.connectionId,
+      profile: route.profile,
     );
     _prefs = store;
     final requestedBoard = widget.initialBoard?.trim();
@@ -336,7 +499,12 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
   }
 
   Future<void> _reload({bool rebindEvents = false, bool silent = false}) async {
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
+    final epoch = _boardEpoch;
     final token = _loadToken = Object();
+    _reloading = true;
     if (!silent && mounted) {
       setState(() {
         _loading = true;
@@ -355,6 +523,11 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
           includeArchived: _includeArchived,
         );
       } on KanbanBoardNotFoundException {
+        if (!_scopeCurrent(owner, route, account) ||
+            !identical(token, _loadToken) ||
+            epoch != _boardEpoch) {
+          return;
+        }
         // Saved local board was archived/deleted on the server; reset cleanly.
         _boardSlug = '';
         await _prefs?.setSelectedBoard('');
@@ -374,14 +547,21 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
         orchestration = await target.kanbanOrchestration();
       } catch (_) {}
       target.checkCurrent();
-      if (!mounted || !identical(token, _loadToken)) return;
+      if (!_scopeCurrent(owner, route, account) ||
+          !identical(token, _loadToken) ||
+          epoch != _boardEpoch) {
+        return;
+      }
 
       final liveIds = {for (final t in snap.allTasks) t.id};
       _selectedIds.removeWhere((id) => !liveIds.contains(id));
       if (_selectedIds.isEmpty) _selectionMode = false;
 
       final resolvedSlug = querySlug ?? boardsRes.current;
-      _cursorByBoard.putIfAbsent(resolvedSlug, () => snap.latestEventId);
+      _cursorByBoard[resolvedSlug] = math.max(
+        _cursorByBoard[resolvedSlug] ?? 0,
+        snap.latestEventId,
+      );
 
       setState(() {
         _boards = boardsRes.boards;
@@ -398,30 +578,77 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
       _followToColumn(snap);
       _maybeFocusInitialCard(snap);
 
-      if (rebindEvents && widget.enableLivePolling) {
+      if (rebindEvents && widget.enableLivePolling && _isVisible) {
         _bindRealtime(target, resolvedSlug, snap.latestEventId);
       }
     } on WorkspaceException catch (e) {
-      if (!mounted || !identical(token, _loadToken)) return;
+      if (!_scopeCurrent(owner, route, account) ||
+          !identical(token, _loadToken) ||
+          epoch != _boardEpoch) {
+        return;
+      }
+      final failure = e.reason == WorkspaceFailure.stale && e.socketGone
+          ? WorkspaceFailure.unavailable
+          : e.reason;
       setState(() {
         _loading = false;
-        _failure = e.reason;
+        _failure = failure;
         _errorDetail = null;
       });
+      if (widget.enableLivePolling &&
+          _isVisible &&
+          owner.isCurrent &&
+          failure == WorkspaceFailure.unavailable) {
+        _ensurePollTimer(_realtimeGeneration);
+      }
     } on KanbanActionRefusedException catch (e) {
-      if (!mounted || !identical(token, _loadToken)) return;
+      if (!_scopeCurrent(owner, route, account) ||
+          !identical(token, _loadToken) ||
+          epoch != _boardEpoch) {
+        return;
+      }
       setState(() {
         _loading = false;
         _failure = WorkspaceFailure.unavailable;
         _errorDetail = e.detail;
       });
     } catch (_) {
-      if (!mounted || !identical(token, _loadToken)) return;
+      if (!_scopeCurrent(owner, route, account) ||
+          !identical(token, _loadToken) ||
+          epoch != _boardEpoch) {
+        return;
+      }
       setState(() {
         _loading = false;
         _failure = WorkspaceFailure.unavailable;
       });
+      if (widget.enableLivePolling && _isVisible && owner.isCurrent) {
+        _ensurePollTimer(_realtimeGeneration);
+      }
+    } finally {
+      if (identical(token, _loadToken)) _reloading = false;
     }
+  }
+
+  /// Ensures a single 15 s fallback poll runs while this board is visible and
+  /// has no open live event stream (or needs to rebind after a socket drop).
+  void _ensurePollTimer(int generation) {
+    if (_pollTimer != null || !widget.enableLivePolling || !_isVisible) return;
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
+    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (generation != _realtimeGeneration || !_isVisible) return;
+      if (!_scopeCurrent(owner, route, account) || !owner.isCurrent) {
+        _cancelRealtime();
+        return;
+      }
+      final activeTarget = _target;
+      final needsRebind = activeTarget == null || !activeTarget.isCurrent;
+      if (_eventsSub == null || needsRebind) {
+        unawaited(_reload(rebindEvents: needsRebind, silent: true));
+      }
+    });
   }
 
   /// Follows `/api/plugins/kanban/events` for [slug] from its cursor. A
@@ -431,20 +658,16 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
   /// flight. The 15 s poll stands in only while no stream is open.
   void _bindRealtime(WorkspaceTarget target, String slug, int initialCursor) {
     _cancelRealtime();
+    if (!_isVisible) return;
     _redialAttempt = 0;
-    _cursorByBoard.putIfAbsent(slug, () => initialCursor);
-    _dialEvents(target, slug, _realtimeGeneration, _queryBoard);
+    _cursorByBoard[slug] = math.max(_cursorByBoard[slug] ?? 0, initialCursor);
     final generation = _realtimeGeneration;
-    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (generation != _realtimeGeneration) return;
-      if (_eventsSub == null && mounted && target.isCurrent) {
-        unawaited(_reload(silent: true));
-      }
-    });
+    _dialEvents(target, slug, generation, _queryBoard);
+    _ensurePollTimer(generation);
   }
 
   bool _liveCurrent(WorkspaceTarget target, int generation) =>
-      mounted && generation == _realtimeGeneration && target.isCurrent;
+      _isVisible && generation == _realtimeGeneration && target.isCurrent;
 
   void _dialEvents(
     WorkspaceTarget target,
@@ -452,6 +675,9 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
     int generation,
     String? queryBoard,
   ) {
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
     unawaited(() async {
       StreamSubscription<KanbanEventsFrame>? sub;
       var closed = false;
@@ -464,13 +690,18 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
         },
         onClosed: () {
           closed = true;
-          if (!_liveCurrent(target, generation)) return;
           if (identical(_eventsSub, sub)) {
             _eventsSub = null;
             _stableTimer?.cancel();
             _stableTimer = null;
           }
-          _scheduleRedial(target, slug, generation, queryBoard);
+          if (!_isVisible || generation != _realtimeGeneration) return;
+          if (target.isCurrent) {
+            _scheduleRedial(target, slug, generation, queryBoard);
+          } else if (_scopeCurrent(owner, route, account) && owner.isCurrent) {
+            _ensurePollTimer(generation);
+            unawaited(_reload(rebindEvents: true, silent: _snapshot != null));
+          }
         },
       );
       if (!_liveCurrent(target, generation)) {
@@ -497,12 +728,19 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
     String? queryBoard,
   ) {
     if (_redialTimer?.isActive == true) return;
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
     final seconds = 1 << _redialAttempt.clamp(0, 5);
     _redialAttempt++;
     _redialTimer = Timer(Duration(seconds: seconds), () {
       _redialTimer = null;
-      if (!_liveCurrent(target, generation)) return;
-      _dialEvents(target, slug, generation, queryBoard);
+      if (!_isVisible || generation != _realtimeGeneration) return;
+      if (target.isCurrent) {
+        _dialEvents(target, slug, generation, queryBoard);
+      } else if (_scopeCurrent(owner, route, account) && owner.isCurrent) {
+        unawaited(_reload(rebindEvents: true, silent: _snapshot != null));
+      }
     });
   }
 
@@ -536,6 +774,9 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
   /// One board read for the live stream, instead of the full five-request
   /// reload: the cards move, the board list and profiles stay as they are.
   Future<void> _refreshSnapshot() async {
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
     final token = _loadToken = Object();
     final epoch = _boardEpoch;
     try {
@@ -544,7 +785,7 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
         board: _queryBoard,
         includeArchived: _includeArchived,
       );
-      if (!mounted ||
+      if (!_scopeCurrent(owner, route, account) ||
           !identical(token, _loadToken) ||
           epoch != _boardEpoch ||
           !target.isCurrent) {
@@ -553,12 +794,44 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
       final liveIds = {for (final t in snap.allTasks) t.id};
       setState(() {
         _snapshot = snap;
+        _failure = null;
+        _errorDetail = null;
         _selectedIds.removeWhere((id) => !liveIds.contains(id));
         if (_selectedIds.isEmpty) _selectionMode = false;
       });
       _maybeFocusInitialCard(snap);
+    } on WorkspaceException catch (e) {
+      if (!_scopeCurrent(owner, route, account) ||
+          !identical(token, _loadToken) ||
+          epoch != _boardEpoch) {
+        return;
+      }
+      setState(() {
+        _failure = e.reason == WorkspaceFailure.stale && e.socketGone
+            ? WorkspaceFailure.unavailable
+            : e.reason;
+        _errorDetail = null;
+      });
+    } on KanbanActionRefusedException catch (e) {
+      if (!_scopeCurrent(owner, route, account) ||
+          !identical(token, _loadToken) ||
+          epoch != _boardEpoch) {
+        return;
+      }
+      setState(() {
+        _failure = WorkspaceFailure.unavailable;
+        _errorDetail = e.detail;
+      });
     } catch (_) {
-      // The next frame or the poll tries again.
+      if (!_scopeCurrent(owner, route, account) ||
+          !identical(token, _loadToken) ||
+          epoch != _boardEpoch) {
+        return;
+      }
+      setState(() {
+        _failure = WorkspaceFailure.unavailable;
+        _errorDetail = null;
+      });
     }
   }
 
@@ -1324,6 +1597,7 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
     return LayoutBuilder(
       builder: (context, body) => Column(
         children: [
+          if (_failure != null) _buildRefreshErrorBanner(l10n),
           // The pinned boards and filters never take more than about a third
           // of the board: with large text or the keyboard up they scroll.
           ConstrainedBox(
@@ -1348,6 +1622,47 @@ class _KanbanBoardScreenState extends State<KanbanBoardScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRefreshErrorBanner(AppLocalizations l10n) {
+    final scheme = Theme.of(context).colorScheme;
+    final canRetry =
+        widget.owner.isCurrent &&
+        ConnectionMutationBarrier.isCurrent(
+          widget.route.connectionId,
+          _account,
+        );
+    return Material(
+      key: const Key('kanban-refresh-error-banner'),
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, size: 18, color: scheme.onErrorContainer),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _errorDetail ?? _describeError(WorkspaceException(_failure!)),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onErrorContainer),
+              ),
+            ),
+            if (canRetry) ...[
+              const SizedBox(width: 8),
+              TextButton(
+                key: const Key('kanban-refresh-error-retry'),
+                onPressed: () => unawaited(_reload(rebindEvents: true)),
+                child: Text(l10n.retry),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -3907,7 +4222,13 @@ class _KanbanTaskDetailSheetState extends State<_KanbanTaskDetailSheet> {
       byteSize: att.size,
     );
     return MediaArtifactCard(
-      key: ValueKey(('kanban-detail-att', owner, connection.id, widget.board, att.id)),
+      key: ValueKey((
+        'kanban-detail-att',
+        owner,
+        connection.id,
+        widget.board,
+        att.id,
+      )),
       ref: ref,
       sourceIdentity: (owner, connection.id, widget.board, profile),
       isOwnerCurrent: () => mounted,
@@ -3992,8 +4313,7 @@ class _KanbanTaskDetailSheetState extends State<_KanbanTaskDetailSheet> {
             ),
             style: Theme.of(context).textTheme.titleSmall,
           ),
-          for (final att in detail.attachments)
-            _buildKanbanAttachmentCard(att),
+          for (final att in detail.attachments) _buildKanbanAttachmentCard(att),
         ],
         const Divider(),
         Text(

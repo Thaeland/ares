@@ -104,6 +104,7 @@ final class RemoteWorkspaceOwner {
     required this._dashboard,
     required this._connect,
     required this._ownsSocket,
+    this._reconnected,
   }) : profile = profile?.trim().isEmpty == true ? null : profile?.trim(),
        _account = ConnectionMutationBarrier.capture(connectionId),
        _closed = ConnectionMutationBarrier.isPending(connectionId);
@@ -114,9 +115,19 @@ final class RemoteWorkspaceOwner {
   final DashboardClient _dashboard;
   final Future<WsClient> Function() _connect;
   final bool Function(WsClient) _ownsSocket;
+  final Stream<void>? _reconnected;
 
   final Object? _account;
   bool _closed;
+
+  /// True while this owner is open and its account barrier has not changed.
+  bool get isCurrent =>
+      !_closed && ConnectionMutationBarrier.isCurrent(connectionId, _account);
+
+  /// Fires when the owning gateway publishes a freshly connected socket,
+  /// filtered to this owner's lifetime so closed/revoked owners stay silent.
+  Stream<void> get reconnected =>
+      _reconnected?.where((_) => isCurrent) ?? const Stream<void>.empty();
 
   WorkspacePane pane() => WorkspacePane._(this);
   final Object _issuer = Object();
@@ -241,13 +252,17 @@ final class WorkspacePane {
           !identical(selected, _selection) ||
           (pinned != null &&
               (pinned!.socketEpoch != epoch || !_owner._ownsSocket(pinned!)))) {
-        // Only the pane's own socket closing is a dropped connection (#451).
+        // Only the pane's own socket dropping or being replaced on the same
+        // live owner is a transient socket loss (#451).
         throw WorkspaceException(
           WorkspaceFailure.stale,
           socketGone:
               !_closed &&
               identical(selected, _selection) &&
-              _socketClosed(pinned),
+              pinned != null &&
+              (_socketClosed(pinned) ||
+                  pinned!.socketEpoch != epoch ||
+                  !_owner._ownsSocket(pinned!)),
         );
       }
     }
@@ -423,12 +438,17 @@ final class WorkspaceTarget {
       }
     }
 
-    final detach = _socket.observeWorkspaceBindings(changed);
+    void Function()? detach;
+    try {
+      detach = _socket.observeWorkspaceBindings(changed);
+    } on UnimplementedError {
+      // Minimal test stand-ins implementing WsClient without binding hooks.
+    }
     _owner._targetObservers.add(changed);
     changed();
     return () {
       active = false;
-      detach();
+      detach?.call();
       _owner._targetObservers.remove(changed);
     };
   }

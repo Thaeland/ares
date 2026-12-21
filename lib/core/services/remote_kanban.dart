@@ -1339,12 +1339,14 @@ extension WorkspaceKanban on WorkspaceTarget {
     required int since,
     required void Function(KanbanEventsFrame frame) onFrame,
     void Function()? onClosed,
+    Duration? pingInterval = defaultKanbanEventsPingInterval,
   }) async {
     if (!isCurrent) return null;
     try {
       final socket = await _owner._dashboard.openKanbanEventsSocket(
         board: board,
         since: since,
+        pingInterval: pingInterval,
         check: checkCurrent,
       );
       late StreamSubscription<dynamic> inner;
@@ -1391,6 +1393,7 @@ class _KanbanSocketSubscription
 
   @override
   Future<void> cancel() async {
+    _socket.pingInterval = null;
     await _inner.cancel();
     try {
       await _socket.close(WebSocketStatus.normalClosure);

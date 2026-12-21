@@ -52,7 +52,7 @@ import 'room_working_agents.dart';
 import 'room_execution_feedback.dart';
 import 'room_kanban_dock.dart';
 import '../services/chat_kanban_dock.dart';
-import '../widgets/kanban_dock.dart' show openChatKanban;
+import '../widgets/kanban_dock.dart' show kanbanBlockReason, openChatKanban;
 import '../widgets/room_tasks_sheet.dart';
 import '../../nextgen/ui/composer_primitives.dart';
 import '../../nextgen/data/agent_activity_feed.dart';
@@ -4546,6 +4546,7 @@ class _BotRoomScreenState extends State<BotRoomScreen>
   WorkspaceTarget? _target;
   Object? _account;
   void Function()? _unwatchGroups;
+  StreamSubscription<void>? _reconnectedSub;
   final _groupsBroadcasts = BroadcastIdDeduper();
   LiveChangeRefresher? _roomRefresher;
   bool _appActive = true;
@@ -5463,6 +5464,21 @@ class _BotRoomScreenState extends State<BotRoomScreen>
     return localMatches.length == 1 ? localMatches.single : null;
   }
 
+  bool _roomTasksOwnerCurrent(
+    RemoteWorkspaceOwner owner,
+    Object? account,
+    RoomSummary room,
+  ) =>
+      mounted &&
+      _appActive &&
+      identical(owner, widget.owner) &&
+      owner.isCurrent &&
+      ConnectionMutationBarrier.isCurrent(owner.connectionId, account) &&
+      _room.roomId == room.roomId &&
+      _room.authorityEpoch == room.authorityEpoch &&
+      _room.authorityGatewayId == room.authorityGatewayId &&
+      !_room.disbanded;
+
   bool _roomTasksCurrent(WorkspaceTarget target, RoomSummary room) =>
       _appActive &&
       _owns(target) &&
@@ -5471,32 +5487,47 @@ class _BotRoomScreenState extends State<BotRoomScreen>
       _room.authorityGatewayId == room.authorityGatewayId &&
       !_room.disbanded;
 
-  /// Header button for the group's tasks; the badge counts blocked tasks.
+  /// Header button for the group's tasks; the badge counts blocked tasks and
+  /// warns when cached task status is stale/unavailable.
   Widget _roomTasksButton(RoomSummary room, WorkspaceTarget target) {
     final l = context.sharedL10n;
     final c = NgColors.of(context);
     final dock = _roomKanban;
-    Widget button(int blocked) => IconButton(
-      key: const Key('room-tasks-open'),
-      // As narrow as the menu it replaced: the header has no spare width on
-      // a small phone at large text.
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
-      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-      tooltip: blocked > 0
-          ? '${l.room_tasks_open} · ${l.ng_room_tasks_blocked(blocked)}'
-          : l.room_tasks_open,
-      icon: Badge(
-        key: const Key('room-tasks-badge'),
-        isLabelVisible: blocked > 0,
-        backgroundColor: c.danger,
-        textColor: c.onAccent,
-        label: Text('$blocked'),
-        child: Icon(Icons.checklist, color: blocked > 0 ? c.danger : null),
-      ),
-      onPressed: () => unawaited(_openRoomTasks(room, target)),
-    );
-    if (dock == null) return button(0);
+    Widget button(int blocked, {ChatKanbanBlock? block}) {
+      final stale = block != null;
+      return IconButton(
+        key: const Key('room-tasks-open'),
+        // As narrow as the menu it replaced: the header has no spare width on
+        // a small phone at large text.
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+        style: const ButtonStyle(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        tooltip: stale
+            ? '${l.room_tasks_open} · ${kanbanBlockReason(l, block)}'
+            : (blocked > 0
+                  ? '${l.room_tasks_open} · ${l.ng_room_tasks_blocked(blocked)}'
+                  : l.room_tasks_open),
+        icon: Badge(
+          key: const Key('room-tasks-badge'),
+          isLabelVisible: stale || blocked > 0,
+          backgroundColor: stale ? c.warning : c.danger,
+          textColor: c.onAccent,
+          label: Text(stale ? '!' : '$blocked'),
+          child: Icon(
+            Icons.checklist,
+            color: stale ? c.warning : (blocked > 0 ? c.danger : null),
+          ),
+        ),
+        onPressed: () => unawaited(_openRoomTasks(room, target)),
+      );
+    }
+
+    final fallbackBlock = (!target.isCurrent || _roomObservationFailed)
+        ? ChatKanbanBlock.unreachable
+        : null;
+    if (dock == null) return button(0, block: fallbackBlock);
     return ListenableBuilder(
       listenable: dock,
       builder: (context, _) => button(
@@ -5508,6 +5539,7 @@ class _BotRoomScreenState extends State<BotRoomScreen>
                   isRoomBlockedKanbanStatus(card.status),
             )
             .length,
+        block: dock.block ?? fallbackBlock,
       ),
     );
   }
@@ -5516,66 +5548,94 @@ class _BotRoomScreenState extends State<BotRoomScreen>
     if (!_roomTasksCurrent(target, room)) return;
     _dismissComposerKeyboard();
     final dock = _roomKanban;
-    await showRoomTasksSheet(
-      context,
-      target: target,
-      current: () => _roomTasksCurrent(target, room),
-      room: room,
-      changes: dock,
-      face: (context, member, size) => RoomConversationPresentation(
-        room: _room,
-        driver: _driver,
-        events: const [],
-        roster: _roster,
-        avatars: {
-          for (final bot in _roster)
-            if (_avatarOf(bot) != null) bot.name: _avatarOf(bot)!,
-        },
-        looks: _localPantheon,
-        fresh: _roomObservationFresh,
-      ).face(context, member, size: size),
-      onChanged: () {
-        if (mounted && identical(dock, _roomKanban)) {
-          unawaited(dock?.refresh());
-        }
-      },
-      onOpenBoard: (board, taskId) {
-        if (!mounted || dock == null || !identical(dock, _roomKanban)) return;
-        for (final card in dock.cards) {
-          if (card.board == board && card.id == taskId) {
-            unawaited(_openRoomKanban(card));
-            return;
+    final owner = widget.owner;
+    final route = widget.route;
+    final account = _account;
+    WorkspacePane? sheetPane;
+    Future<WorkspaceTarget> rebindSheetTarget() async {
+      if (!_roomTasksOwnerCurrent(owner, account, room)) {
+        throw const WorkspaceException(WorkspaceFailure.stale);
+      }
+      sheetPane?.close();
+      final pane = sheetPane = owner.pane();
+      final bound = await pane.bind(route);
+      if (!_roomTasksOwnerCurrent(owner, account, room)) {
+        pane.close();
+        throw const WorkspaceException(WorkspaceFailure.stale);
+      }
+      return bound;
+    }
+
+    try {
+      await showRoomTasksSheet(
+        context,
+        target: target,
+        current: () => _roomTasksCurrent(target, room),
+        canRebind: () => _roomTasksOwnerCurrent(owner, account, room),
+        isTargetCurrent: (t) =>
+            _roomTasksOwnerCurrent(owner, account, room) && t.isCurrent,
+        rebindTarget: rebindSheetTarget,
+        reconnected: owner.reconnected,
+        room: room,
+        changes: dock,
+        face: (context, member, size) => RoomConversationPresentation(
+          room: _room,
+          driver: _driver,
+          events: const [],
+          roster: _roster,
+          avatars: {
+            for (final bot in _roster)
+              if (_avatarOf(bot) != null) bot.name: _avatarOf(bot)!,
+          },
+          looks: _localPantheon,
+          fresh: _roomObservationFresh,
+        ).face(context, member, size: size),
+        onChanged: () {
+          if (mounted && identical(dock, _roomKanban)) {
+            unawaited(dock?.refresh());
           }
-        }
-        // The dock pauses under a popup, so a task linked since may not be
-        // in it yet. _openRoomKanban still requires the room's own link.
-        unawaited(
-          _openRoomKanban(
-            ChatKanbanCard(
-              id: taskId,
-              board: board,
-              title: '',
-              status: '',
-              assignee: null,
-              archived: false,
-              linked: true,
-              confirmed: false,
+        },
+        onOpenBoard: (board, taskId) {
+          if (!mounted || dock == null || !identical(dock, _roomKanban)) return;
+          for (final card in dock.cards) {
+            if (card.board == board && card.id == taskId) {
+              unawaited(_openRoomKanban(card));
+              return;
+            }
+          }
+          // The dock pauses under a popup, so a task linked since may not be
+          // in it yet. _openRoomKanban still requires the room's own link.
+          unawaited(
+            _openRoomKanban(
+              ChatKanbanCard(
+                id: taskId,
+                board: board,
+                title: '',
+                status: '',
+                assignee: null,
+                archived: false,
+                linked: true,
+                confirmed: false,
+              ),
             ),
+          );
+        },
+        // Built against the room as the popup last read it: the dialog checks
+        // the revision itself on every step, against that same copy.
+        actions: (liveRoom) => [
+          GroupTaskActions(
+            connectionId: widget.connection.id,
+            room: liveRoom,
+            resolveTarget: () async =>
+                target.isCurrent ? target : await rebindSheetTarget(),
+            isCurrent: (t) =>
+                _roomTasksOwnerCurrent(owner, account, room) && t.isCurrent,
           ),
-        );
-      },
-      // Built against the room as the popup last read it: the dialog checks
-      // the revision itself on every step, against that same copy.
-      actions: (liveRoom) => [
-        GroupTaskActions(
-          connectionId: widget.connection.id,
-          room: liveRoom,
-          resolveTarget: () async => target,
-          isCurrent: (t) =>
-              identical(t, target) && _roomTasksCurrent(target, room),
-        ),
-      ],
-    );
+        ],
+      );
+    } finally {
+      sheetPane?.close();
+    }
   }
 
   void _dismissComposerKeyboard() {
@@ -5816,6 +5876,22 @@ class _BotRoomScreenState extends State<BotRoomScreen>
     );
   }
 
+  void _bindReconnectListener() {
+    unawaited(_reconnectedSub?.cancel());
+    final owner = widget.owner;
+    final account = _account;
+    _reconnectedSub = owner.reconnected.listen((_) {
+      if (!mounted ||
+          !_appActive ||
+          !identical(owner, widget.owner) ||
+          !ConnectionMutationBarrier.isCurrent(owner.connectionId, account)) {
+        return;
+      }
+      _roomRefresher?.notify();
+      unawaited(_roomKanban?.refresh());
+    });
+  }
+
   void _bindRoomRefresher() {
     _roomRefresher?.dispose();
     _roomRefresher = LiveChangeRefresher(
@@ -5847,6 +5923,7 @@ class _BotRoomScreenState extends State<BotRoomScreen>
     ConnectionMutationBarrier.addListener(_onAccountChanged);
     RoomImageStore.revision.addListener(_onRoomImagesChanged);
     _resetRoomKanban();
+    _bindReconnectListener();
     _bindRoomRefresher();
     _conversationScroll.addListener(() {
       if (_conversationScroll.hasClients) {
@@ -5928,6 +6005,7 @@ class _BotRoomScreenState extends State<BotRoomScreen>
       _outgoingMigrationRecord = null;
       _invalidateMediaOwner(recreate: true);
       _resetRoomKanban();
+      _bindReconnectListener();
       unawaited(_loadDeviceState());
       unawaited(_load());
     }
@@ -5949,6 +6027,7 @@ class _BotRoomScreenState extends State<BotRoomScreen>
       // socket timeout. Its response is fenced; the new scheduler can observe.
       _bindRoomRefresher();
       _roomRefresher?.notify();
+      unawaited(_roomKanban?.refresh());
     }
     if (mounted) setState(() {});
   }
@@ -5958,6 +6037,8 @@ class _BotRoomScreenState extends State<BotRoomScreen>
     WidgetsBinding.instance.removeObserver(this);
     _unwatchGroups?.call();
     _unwatchGroups = null;
+    unawaited(_reconnectedSub?.cancel());
+    _reconnectedSub = null;
     _roomRefresher?.dispose();
     RoomImageStore.revision.removeListener(_onRoomImagesChanged);
     ConnectionMutationBarrier.removeListener(_onAccountChanged);
@@ -6017,6 +6098,8 @@ class _BotRoomScreenState extends State<BotRoomScreen>
     }
     _invalidateRoomReads();
     _acceptedMessages.clear();
+    unawaited(_reconnectedSub?.cancel());
+    _reconnectedSub = null;
     _pane?.invalidate();
     _target = null;
     _conversationRequest++;

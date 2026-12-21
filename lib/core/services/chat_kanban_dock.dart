@@ -426,7 +426,16 @@ class ChatKanbanDockController extends ChangeNotifier {
       throw ArgumentError('Invalid linked card references');
     }
     final keys = {for (final seed in seeds) _linkKey(seed.board!, seed.taskId)};
-    if (setEquals(keys, _linkedKeys)) return;
+    if (setEquals(keys, _linkedKeys)) {
+      if (keys.isNotEmpty &&
+          _attached &&
+          (_block == ChatKanbanBlock.unreachable ||
+              _block == ChatKanbanBlock.stale ||
+              (_block == null && !debugWatching && _reading == null))) {
+        unawaited(refresh());
+      }
+      return;
+    }
     _stop();
     _reading = null;
     _block = null;
@@ -875,19 +884,26 @@ class ChatKanbanDockController extends ChangeNotifier {
     WorkspaceFailure.unsupported => ChatKanbanBlock.unsupported,
     WorkspaceFailure.denied => ChatKanbanBlock.denied,
     WorkspaceFailure.insecure => ChatKanbanBlock.insecure,
+    WorkspaceFailure.stale when e.socketGone => ChatKanbanBlock.unreachable,
     WorkspaceFailure.stale ||
     WorkspaceFailure.mismatch => ChatKanbanBlock.stale,
     _ => ChatKanbanBlock.unreachable,
   };
 
   void _blocked(ChatKanbanBlock block) {
-    // A board that cannot be read is not followed; unfinished cards on an
-    // unreachable one are tried again at the board screen's poll interval.
+    // A board that cannot be read is not followed; an unreachable one is tried
+    // again at the board screen's poll interval while cards or room links are
+    // tracked.
     _unfollow();
     _retry?.cancel();
     _retry = null;
-    if (block == ChatKanbanBlock.unreachable &&
-        _entries.any((e) => !e.settled)) {
+    final shouldRetry =
+        block == ChatKanbanBlock.unreachable &&
+        (onlyLinkedCards
+            ? _linkedKeys.isNotEmpty
+            : (_entries.any((e) => !e.settled) ||
+                  (_entries.isEmpty && _sessionIds.isNotEmpty)));
+    if (shouldRetry) {
       _retry = Timer.periodic(pollInterval, (_) => unawaited(refresh()));
     }
     if (_block == block) return;
@@ -1017,7 +1033,11 @@ class ChatKanbanDockController extends ChangeNotifier {
       seen.add(task.id);
       _take(entry, board, task);
     }
-    _cursors.putIfAbsent(board, () => snap.latestEventId);
+    if (!_subs.containsKey(board)) {
+      _cursors[board] = snap.latestEventId;
+    } else {
+      _cursors.putIfAbsent(board, () => snap.latestEventId);
+    }
     // Not among the open cards: archived, deleted, or on another board.
     final absent = [
       for (final e in _entries)
