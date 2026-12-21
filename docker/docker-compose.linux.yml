@@ -1,0 +1,40 @@
+# Portable Ares Linux container (Task 2) — same contract as docker/run-linux.sh,
+# in compose form:
+#
+#   docker compose -f docker/docker-compose.linux.yml up
+#
+# Host env consumed: DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR, USER_UID,
+# USER_GID (defaults 1000). Non-root posture: the entrypoint drops to
+# USER_UID/USER_GID itself; compose must NOT set `user:` (it needs root to
+# chown a fresh ares-config volume).
+services:
+  ares:
+    image: ares:local
+    container_name: ares-linux
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        # Same Flutter 3.44.0 pin as docker/build_bundle.sh.
+        FLUTTER_SHA256: ${FLUTTER_SHA256:-e1ec95e6c550458a34de93580cb85dac24da0e9bedb9bb42811f050ac5a0c7d5}
+    # LAN gateway reach (see the --network host comment in run-linux.sh).
+    network_mode: host
+    environment:
+      DISPLAY: ${DISPLAY:-}
+      WAYLAND_DISPLAY: ${WAYLAND_DISPLAY:-}
+      XDG_RUNTIME_DIR: ${XDG_RUNTIME_DIR:-}
+      USER_UID: ${USER_UID:-1000}
+      USER_GID: ${USER_GID:-1000}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      # Compose cannot conditionally mount single sockets, so the whole host
+      # runtime dir comes in — this carries the Wayland, PipeWire and Pulse
+      # sockets that run-linux.sh mounts individually when present.
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}:${XDG_RUNTIME_DIR:-/run/user/1000}
+      # One named volume backs both the config and the keyring paths
+      # (container contract): credentials survive container recreation.
+      - ares-config:/home/ares/.config
+      - ares-config:/home/ares/.local/share/keyrings
+
+volumes:
+  ares-config:
