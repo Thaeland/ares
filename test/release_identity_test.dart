@@ -79,7 +79,11 @@ void main() {
       gradle,
       contains('mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)'),
     );
-    expect(gradle, contains('variant.versionCode * 10 + abiVersionCode'));
+    // Flutter 3.50.3's split-per-abi Gradle block sets each output's versionCode
+    // to ABI_VERSION*1000+base, so AGP variant.versionCode is no longer the
+    // pubspec base; derive the override from flutter.versionCode to keep the
+    // F-Droid base*10+abiCode scheme (60701/60702/60703).
+    expect(gradle, contains('flutter.versionCode * 10 + abiVersionCode'));
     expect(releaseWorkflow, contains("MINIMUM_INSTALLED_VERSION_CODE: '2127'"));
     expect(releaseWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6070'"));
     expect(releaseWorkflow, contains("ARM64_ABI_CODE: '2'"));
