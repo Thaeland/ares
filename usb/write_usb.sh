@@ -7,7 +7,8 @@
 # partition therefore survives a reflash untouched. On a first write (no
 # persistence filesystem beyond the system region) a persistence partition is
 # created in the remaining space, formatted `mkfs.ext4 -L persistence` and
-# seeded with /conf/persistence.conf (union lines from
+# seeded with /persistence.conf AT THE PARTITION ROOT (live-boot only reads
+# the medium-root path, NOT /conf/persistence.conf; union lines from
 # usb/live-build/config/persistence.conf).
 #
 # --full writes the whole image (image's own persistence partition included).
@@ -163,7 +164,7 @@ if [ "$DRYRUN" -eq 1 ]; then
   if [ "$MODE" = "system-region" ]; then
     echo "planned: refresh partition table; if no ext4 'persistence' filesystem exists beyond sector $SYS_END:"
     echo "  sfdisk: create partition at start=$(( (SYS_END + 2047) / 2048 * 2048 )) filling device, type 83"
-    echo "  mkfs.ext4 -L persistence; seed /conf/persistence.conf from $PCONF_SRC"
+    echo "  mkfs.ext4 -L persistence; seed /persistence.conf (partition root) from $PCONF_SRC"
   fi
   exit 0
 fi
@@ -214,12 +215,13 @@ if [ "$MODE" = "system-region" ]; then
     mkfs.ext4 -q -L persistence "$NODE"
     MNT="$(mktemp -d)"
     mount "$NODE" "$MNT"
-    mkdir -p "$MNT/conf"
-    grep -vE '^[[:space:]]*(#|$)' "$PCONF_SRC" > "$MNT/conf/persistence.conf"
+    # live-boot reads /persistence.conf at the persistence filesystem ROOT
+    # (persistence_list is hardcoded in its 0001-init-vars.sh; /conf/ is inert).
+    grep -vE '^[[:space:]]*(#|$)' "$PCONF_SRC" > "$MNT/persistence.conf"
     sync
     umount "$MNT"
     rmdir "$MNT"
-    echo "Created persistence partition $NODE (start sector $PSTART, fills remaining space) and seeded /conf/persistence.conf."
+    echo "Created persistence partition $NODE (start sector $PSTART, fills remaining space) and seeded /persistence.conf at the partition root."
   fi
 fi
 

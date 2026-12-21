@@ -167,10 +167,16 @@ test_d_first_write() {
   [ "$lab" = "persistence" ] && ok "new partition labeled 'persistence'" || bad "new partition labeled 'persistence' (got '$lab')"
   mnt="$SCRATCH/d_mnt"; mkdir -p "$mnt"
   if mount "${l}p2" "$mnt" 2>/dev/null; then
-    if [ "$(cat "$mnt/conf/persistence.conf" 2>/dev/null)" = "$EXPECTED_PCONF" ]; then
-      ok "persistence.conf seeded with the three union lines"
+    # live-boot reads /persistence.conf at the partition ROOT (not /conf/)
+    if [ "$(cat "$mnt/persistence.conf" 2>/dev/null)" = "$EXPECTED_PCONF" ]; then
+      ok "persistence.conf seeded at partition root with the three union lines"
     else
-      bad "persistence.conf seeded with the three union lines"
+      bad "persistence.conf seeded at partition root with the three union lines"
+    fi
+    if [ -e "$mnt/conf/persistence.conf" ]; then
+      bad "no stale /conf/persistence.conf should be seeded"
+    else
+      ok "no stale /conf/persistence.conf seeded"
     fi
     umount "$mnt"
   else
