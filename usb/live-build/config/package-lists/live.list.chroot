@@ -16,10 +16,11 @@ x11-xserver-utils
 xdotool
 scrot
 
-# --- networking (nm-applet is the kiosk Wi-Fi joiner) ---
+# --- networking (network-manager-gnome provides the nm-applet tray applet;
+# the separate `nm-applet` package name is the trixie binary name and does
+# not exist in bookworm) ---
 network-manager
 network-manager-gnome
-nm-applet
 
 # --- keyring (empty-password auto-unlock; see pam.d/lightdm-autologin) ---
 gnome-keyring

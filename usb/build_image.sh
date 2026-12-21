@@ -3,7 +3,7 @@
 # .iso + SHA256SUMS) by running Debian live-build inside a privileged Debian 12
 # Docker container. The Ares app is never compiled here: the prebuilt bundle
 # (dist/bundle/, from docker/build_bundle.sh, or --bundle <dir>) is bind-mounted
-# at /inject/bundle and installed by usb/live-build/config/hooks/00-inject-bundle.chroot.
+# at /inject/bundle and installed by usb/live-build/config/hooks/normal/00-inject-bundle.chroot.
 #
 # Usage:
 #   usb/build_image.sh [--smoke] [--bundle <dir>]
@@ -119,27 +119,12 @@ fi
 mkdir -p "$BUILD_DIR"
 # Copy the reviewed live-build config tree out of usb/ so all build droppings
 # (chroot/, binary/, live-image-*, .build/, cache/) land under gitignored dist/.
+# The tree is standalone (fix round 2026-12-21): hooks live in
+# config/hooks/normal/ (live-build 20230502 globs only hooks/{normal,live}/*.chroot),
+# the tailscale repo authenticates via the trusted.gpg.d copy of its key
+# (no signed-by), and auto/config carries archive-areas/debootstrap/firmware
+# settings. No build-copy patches here.
 cp -a usb/live-build/. "$BUILD_DIR/"
-# CONCERN #3 (Task 4 defect, worked around on the build copy, reviewed tree left
-# untouched): package-lists/live.list.chroot lists `nm-applet`, which is the
-# trixie binary name — in bookworm the provider is network-manager-gnome, which
-# the same list already includes. Drop the unresolvable line from the copy.
-sed -i '/^nm-applet$/d' "$BUILD_DIR/config/package-lists/live.list.chroot"
-# CONCERN #7 (Task 4 defect, worked around on the build copy, reviewed tree left
-# untouched): live-build 20230502's chroot_hooks globs ONLY
-# config/hooks/{normal,live}/*.chroot — hooks sitting directly in
-# config/hooks/ are silently ignored (stage file created, zero hooks executed;
-# verified: the app and kiosk user were absent from the squashfs of a build
-# using the reviewed layout). Move the custom hooks into normal/ on the copy.
-mkdir -p "$BUILD_DIR/config/hooks/normal"
-find "$BUILD_DIR/config/hooks" -maxdepth 1 -name '*.chroot' -exec mv -t "$BUILD_DIR/config/hooks/normal/" {} +
-# CONCERN #8 (Task 4 defect, worked around on the build copy, reviewed tree left
-# untouched): 00-inject-bundle.chroot installs the keyring template from
-# /config/includes.chroot/... — but live-build 20230502's chroot_hooks
-# bind-mounts the build config at /live-build/config inside the chroot, not
-# /config, so the hook dies with "install: cannot stat". Rewrite the path on
-# the copy (runs after the mv above so it targets normal/00-inject-bundle.chroot).
-sed -i 's|/config/includes.chroot|/live-build/config/includes.chroot|g' "$BUILD_DIR/config/hooks/normal/00-inject-bundle.chroot"
 
 # Seed the apt/debootstrap cache from the sibling flavor build if present —
 # the package set is identical between flavors, so the smoke build reuses it.
@@ -174,31 +159,10 @@ done
 cd "/work/${BUILD_REL}"
 
 # Extra args for auto/config. Later duplicates override the ones baked into
-# auto/config (auto/config ends with `lb config noauto ... "${@}"`).
+# auto/config (auto/config ends with `lb config noauto ... "${@}"`). The tree
+# itself carries all base settings now (fix round landed them in auto/config);
+# only the flavor-specific bootargs are added here.
 cfg_args=()
-# CONCERN (Task 4 defect, not patched per controller ruling): auto/config sets
-# --archive-areas "non-free non-free-firmware", which REPLACES live-build's
-# default "main" — debootstrap then fails with "Couldn't find these debs:
-# usr-is-merged". Override here with main + the non-free firmware areas the
-# config actually needs (firmware-* packages live in non-free-firmware).
-cfg_args+=(--archive-areas "main non-free non-free-firmware")
-# CONCERN #2 (Task 4 gap, worked around here, not patched in the reviewed tree):
-# config/archives/tailscale.list.chroot is an https repo, but the debootstrap
-# base has no ca-certificates, so the chroot `apt-get update` cannot verify TLS
-# ("No system certificates available") and `tailscale` is never located.
-# Pull ca-certificates into the debootstrap base via --debootstrap-options.
-cfg_args+=(--debootstrap-options "--include=ca-certificates")
-# CONCERN #6 (Task 4 interaction defect, worked around here, reviewed tree not
-# patched): live-build's chroot_firmware stage auto-queues EVERY package whose
-# Contents index entry matches firmware paths (etc/nvidia, lib/firmware, ...)
-# into chroot/root/packages.chroot. On bookworm that set includes
-# nvidia-tesla-470-kernel-support, which is uninstallable in the bookworm
-# archive (Depends: nvidia-kernel-common, nvidia-modprobe — neither exists in
-# bookworm non-free), so the install pass dies with "unmet dependencies".
-# Disable the auto-queue; the firmware this design needs (firmware-misc-nonfree,
-# firmware-iwlwifi, firmware-amd-graphics) is already listed explicitly in
-# config/package-lists/live.list.chroot.
-cfg_args+=(--firmware-chroot false)
 if [ "${FLAVOR}" = smoke ]; then
 	cfg_args+=(--bootappend-live "boot=live components quiet persistence ares.autologin=1 ares.smoke=1 console=ttyS0,115200")
 fi
@@ -209,37 +173,11 @@ ISO_OUT="/work/dist/ares-live-${VERSION}${SUFFIX}.iso"
 # --- config + bootstrap + chroot (shared by both image passes) --------------
 lb config "${cfg_args[@]+"${cfg_args[@]}"}"
 
-# CONCERN #4 (Task 4 defect, worked around here, reviewed tree untouched):
-# tailscale.list.chroot uses signed-by=/usr/share/keyrings/tailscale-archive-
-# keyring.gpg, but live-build 20230502 installs config/archives/*.key.chroot
-# to /etc/apt/trusted.gpg.d/ instead — the signed-by path never exists, so the
-# FIRST in-chroot apt-get update (inside bootstrap_archives, which `lb bootstrap`
-# runs internally) reports the repo unsigned (NO_PUBKEY 458CA832957F5868) and
-# lb bootstrap dies. The bootstrap stage is therefore expanded into its
-# sub-stages here (mirroring /usr/lib/live/build/bootstrap) so the expected
-# keyring path can be seeded between debootstrap and bootstrap_archives.
-# .build/bootstrap is touched because chroot_prep/bootstrap_archives call
-# Require_stagefiles config bootstrap (normally marked by lb bootstrap's exit
-# trap).
-lb bootstrap_cache restore
-lb bootstrap_debootstrap
-lb bootstrap_cache save
-mkdir -p chroot/usr/share/keyrings
-cp config/archives/tailscale.key.chroot chroot/usr/share/keyrings/tailscale-archive-keyring.gpg
-# Same keyring must also go into the bootstrap cache: binary_chroot (inside
-# lb binary) replaces chroot/ with a copy of cache/bootstrap (live-build
-# 20230502 binary_chroot: `cp -a cache/bootstrap chroot`), and the binary-pass
-# chroot_archives apt-get update runs in that copy — without the seeded
-# signed-by keyring there, NO_PUBKEY 458CA832957F5868 kills the binary stage.
-if [ -d cache/bootstrap ]; then
-	mkdir -p cache/bootstrap/usr/share/keyrings
-	cp config/archives/tailscale.key.chroot cache/bootstrap/usr/share/keyrings/tailscale-archive-keyring.gpg
-fi
-mkdir -p .build
-touch .build/bootstrap
-lb chroot_prep install all-except-archives
-lb bootstrap_archives
-lb chroot_prep remove all-except-archives
+# Plain `lb bootstrap` now that the tree is standalone: the tailscale repo has
+# no signed-by option, so the key live-build installs to
+# /etc/apt/trusted.gpg.d/ (bootstrap_archives/binary_archives) authenticates
+# it — no keyring seeding or stage expansion needed.
+lb bootstrap
 
 # The bundle must be visible inside the chroot for the .chroot inject hook, but
 # must not end up inside the squashfs — attach after bootstrap, detach after chroot.
@@ -276,7 +214,8 @@ cp -f live-image-amd64.hybrid.iso "$ISO_OUT"
 # live-build 20230502 does not create one; Tasks 6/7 need it inside the .img.
 # Grow the disk, append one partition filling the new space, ext4 label
 # `persistence` (live-boot's default search label), seeded with
-# /conf/persistence.conf = the union lines from the reviewed config tree.
+# /persistence.conf AT THE PARTITION ROOT — live-boot reads the config there,
+# NOT at /conf/persistence.conf (Task 6 boots proved /conf is inert).
 truncate -s "+${PERSIST_SIZE_GB}G" "$IMG_OUT"
 NPARTS="$(sfdisk -d "$IMG_OUT" | grep -c 'start=' || true)"
 PNUM="$((NPARTS + 1))"
@@ -302,9 +241,8 @@ trap persist_cleanup EXIT
 mkfs.ext4 -q -F -L persistence "$LOOP"
 mkdir -p /mnt/ares-persist
 mount "$LOOP" /mnt/ares-persist
-mkdir -p /mnt/ares-persist/conf
 grep -vE '^[[:space:]]*(#|$)' /work/usb/live-build/config/persistence.conf \
-	> /mnt/ares-persist/conf/persistence.conf
+	> /mnt/ares-persist/persistence.conf
 sync
 umount /mnt/ares-persist
 losetup -d "$LOOP"
@@ -320,6 +258,11 @@ CONTAINER_EOF
 
 echo "==> building flavor=$FLAVOR version=$VERSION persist=${PERSIST_SIZE_GB}G bundle=$BUNDLE"
 echo "==> build dir: $BUILD_REL (logs: docker stdout; artifacts land in dist/)"
+
+# Drop this flavor's stale artifacts BEFORE building: a failed run must never
+# leave old-but-checksummed artifacts behind (SHA256SUMS-live is regenerated
+# only on success, so stale files would ship with valid-looking checksums).
+rm -f "dist/ares-live-${VERSION}${SUFFIX}.img" "dist/ares-live-${VERSION}${SUFFIX}.iso"
 
 docker run --rm --privileged \
 	-v "$REPO:/work" \

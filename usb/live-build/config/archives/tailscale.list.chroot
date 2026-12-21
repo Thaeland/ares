@@ -1,5 +1,9 @@
 # Tailscale stable apt repository for Debian bookworm.
-# Line copied from https://pkgs.tailscale.com/stable/debian/bookworm.tailscale-keyring.list
-# (fetched 2026-12-20). live-build pairs this with tailscale.key.chroot
-# (binary .gpg format) and installs it as the signed-by keyring below.
-deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian bookworm main
+# Upstream form (https://pkgs.tailscale.com/stable/debian/bookworm.tailscale-keyring.list,
+# fetched 2026-12-20) uses signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg,
+# but live-build 20230502 installs config/archives/*.key.chroot to
+# /etc/apt/trusted.gpg.d/ (bootstrap_archives/binary_archives), never to that
+# keyrings path — with signed-by present apt then sees the repo as unsigned
+# (NO_PUBKEY 458CA832957F5868) and `lb bootstrap` dies. Drop signed-by so the
+# trusted.gpg.d copy of tailscale.key.chroot is what authenticates the repo.
+deb https://pkgs.tailscale.com/stable/debian bookworm main

@@ -9,10 +9,11 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
-User=ares
-# /dev/console is root:tty crw--w----; the tty group makes it writable so
-# markers reach BOTH the journal (stdout) and the headless qemu console.
-SupplementaryGroups=tty
+# Runs as ROOT: /dev/console is root:root (or root:tty) 0600 on real boots and
+# a User=ares unit cannot write it regardless of SupplementaryGroups (the group
+# does not chmod the device). Root writes the markers to /dev/console directly;
+# the xdotool probe inside the script still runs as ares via runuser so X
+# authority handling matches the real session user.
 Environment=DISPLAY=:0
 ExecStart=/usr/local/bin/ares-smoke.sh
 # Generous: the script itself polls for the window up to 60s.

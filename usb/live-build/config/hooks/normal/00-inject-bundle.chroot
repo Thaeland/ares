@@ -2,9 +2,9 @@
 # live-build chroot hook: inject the prebuilt Ares bundle into the image.
 #
 # Task 5 (usb/build_image.sh) bind-mounts the resolved dist/bundle/ at
-# /inject/bundle inside the build container; live-build exposes this config
-# tree at /config inside the chroot while hooks run. The image build NEVER
-# compiles the app.
+# /inject/bundle inside the build container; live-build 20230502's chroot_hooks
+# bind-mounts this config tree at /live-build/config inside the chroot while
+# hooks run (NOT /config). The image build NEVER compiles the app.
 set -e
 
 if [ ! -d /inject/bundle ]; then
@@ -45,7 +45,7 @@ command -v update-desktop-database >/dev/null 2>&1 && \
 # carry that mode on the file itself, hence installing here rather than via
 # includes.chroot). The Openbox autostart re-seeds at login if still missing.
 install -d -m 0755 /etc/skel/.local/share/keyrings
-install -m 0600 /config/includes.chroot/usr/share/ares/login.keyring.template \
+install -m 0600 /live-build/config/includes.chroot/usr/share/ares/login.keyring.template \
 	/etc/skel/.local/share/keyrings/login.keyring
 chown -R root:root /etc/skel/.local
 

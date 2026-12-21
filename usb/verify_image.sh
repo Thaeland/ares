@@ -10,8 +10,8 @@
 #   - fdisk -l: MBR/dos label + partition 2 present
 #   - persistence partition: ext4, LABEL=persistence, loop-mounted READ-ONLY
 #     (rw mounts would dirty the image and break SHA256SUMS-live), and
-#     /conf/persistence.conf equals the union lines from
-#     usb/live-build/config/persistence.conf
+#     /persistence.conf AT THE PARTITION ROOT (where live-boot actually reads
+#     it) equals the union lines from usb/live-build/config/persistence.conf
 #   - syslinux cfg in the img: boot=live + persistence; smoke flavor must
 #     carry ares.smoke=1 AND console=ttyS0,115200; normal must carry neither
 #   - squashfs in the img: /opt/ares/ares, /home/ares, ares user in passwd,
@@ -56,9 +56,10 @@ if [ "${ARES_VERIFY_INSIDE:-0}" = 1 ]; then
 	echo "$BLKID_OUT" | grep -q 'LABEL="persistence"' && ok "persistence partition label" || bad "persistence label missing"
 	echo "$BLKID_OUT" | grep -q 'ext4' && ok "persistence partition is ext4" || bad "persistence not ext4"
 	mkdir -p /mnt/p && mount -o ro "$LOOP2" /mnt/p
-	PCONF="$(cat /mnt/p/conf/persistence.conf 2>&1)"
+	PCONF="$(cat /mnt/p/persistence.conf 2>&1)"
 	EXPECTED="$(grep -vE '^[[:space:]]*(#|$)' /work/usb/live-build/config/persistence.conf)"
-	[ "$PCONF" = "$EXPECTED" ] && ok "/conf/persistence.conf matches reviewed union lines" || bad "persistence.conf mismatch: got [$PCONF] want [$EXPECTED]"
+	[ "$PCONF" = "$EXPECTED" ] && ok "root /persistence.conf matches reviewed union lines" || bad "persistence.conf mismatch: got [$PCONF] want [$EXPECTED]"
+	[ -e /mnt/p/conf/persistence.conf ] && bad "stale /conf/persistence.conf present (live-boot reads the ROOT one)" || ok "no stale /conf/persistence.conf"
 	echo "persistence.conf content:"; echo "$PCONF"
 	umount /mnt/p; losetup -d "$LOOP2"
 
@@ -119,6 +120,9 @@ if [ "${ARES_VERIFY_INSIDE:-0}" = 1 ]; then
 	if [ "$FLAVOR" = smoke ]; then
 		echo "$ISOGRUB" | grep -q 'ares.smoke=1' && ok "ISO grub.cfg carries ares.smoke=1" || bad "ISO grub.cfg missing ares.smoke=1"
 		echo "$ISOGRUB" | grep -q 'console=ttyS0,115200' && ok "ISO grub.cfg carries console=ttyS0,115200" || bad "ISO grub.cfg missing console arg"
+	else
+		echo "$ISOGRUB" | grep -q 'ares.smoke' && bad "normal ISO grub.cfg unexpectedly has ares.smoke" || ok "normal ISO grub.cfg has no ares.smoke"
+		echo "$ISOGRUB" | grep -q 'console=' && bad "normal ISO grub.cfg unexpectedly has console=" || ok "normal ISO grub.cfg has no console= arg"
 	fi
 	isoinfo -f -i "$ISO" 2>/dev/null | grep -q '^/EFI/BOOT' && ok "ISO carries /EFI/BOOT (UEFI payload present)" || bad "ISO has no /EFI/BOOT entry"
 
