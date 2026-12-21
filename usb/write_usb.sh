@@ -25,6 +25,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PCONF_SRC="${PCONF_SRC:-$REPO_ROOT/usb/live-build/config/persistence.conf}"
 
 FULL=0 DRYRUN=0 OVERRIDE=0 IMAGE="" DEV=""
+ORIG_ARGS=("$@")   # must be captured BEFORE the parse loop shifts them away
 
 usage() {
   cat <<'EOF'
@@ -59,8 +60,21 @@ IMG_BYTES=$(stat -c %s "$IMAGE")
 
 # ---- self-elevate (dd/mkfs/mount need root; dry-run does not) ---------------
 if [ "$DRYRUN" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
-  exec sudo "$0" "$@"
+  exec sudo "$0" "${ORIG_ARGS[@]}"
 fi
+
+# ---- failure cleanup --------------------------------------------------------
+# If the first-write tail path dies after mounting (mkfs/mount/seed failure),
+# never leave a mounted persistence partition or a temp mountpoint behind.
+# (The writer never attaches loop devices itself; nothing else to detach.)
+MNT=""
+cleanup_mount() {
+  if [ -n "$MNT" ]; then
+    umount "$MNT" 2>/dev/null || true
+    rmdir "$MNT" 2>/dev/null || true
+  fi
+}
+trap cleanup_mount EXIT
 
 # ---- guards -----------------------------------------------------------------
 [ -b "$DEV" ] || refuse "$DEV is not an existing block device"
@@ -137,6 +151,9 @@ DEV_SECTORS=$(( DEV_BYTES / 512 ))
 if [ "$FULL" -eq 1 ]; then
   WRITE_BYTES=$IMG_BYTES
   MODE="full"
+  if [ "$DEV_BYTES" -lt "$IMG_BYTES" ]; then
+    refuse "--full needs a target at least as large as the image: $DEV_BYTES < $IMG_BYTES bytes (would fail mid-write and leave a half-written stick)"
+  fi
 else
   WRITE_BYTES=$SYS_BYTES
   MODE="system-region"
@@ -221,6 +238,7 @@ if [ "$MODE" = "system-region" ]; then
     sync
     umount "$MNT"
     rmdir "$MNT"
+    MNT=""   # success: nothing for the EXIT trap to clean
     echo "Created persistence partition $NODE (start sector $PSTART, fills remaining space) and seeded /persistence.conf at the partition root."
   fi
 fi

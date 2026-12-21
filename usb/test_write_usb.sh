@@ -29,10 +29,14 @@ fi
 command -v losetup >/dev/null 2>&1 || { echo "SKIP: losetup not available."; exit 0; }
 
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/write_usb_test.XXXXXX")"
+chmod 755 "$SCRATCH"   # unprivileged test user (nobody) must traverse it
 LOOPS=""
+MOUNTS=""
 cleanup() {
-  local l
+  local l m
+  for m in $MOUNTS; do umount "$m" 2>/dev/null; done
   for l in $LOOPS; do losetup -d "$l" 2>/dev/null; done
+  [ -n "${MNT_E:-}" ] && rm -rf "$MNT_E"
   rm -rf "$SCRATCH"
 }
 trap cleanup EXIT
@@ -192,10 +196,97 @@ test_d_first_write() {
   del_loop "$l"
 }
 
+# ---- (e) non-root invocation re-execs sudo with the FULL original args ------
+test_e_elevation_args() {
+  echo "[e] non-root invocation re-execs sudo with full original args"
+  if ! command -v setpriv >/dev/null 2>&1; then
+    echo "  SKIP: setpriv not available"
+    return
+  fi
+  # stage in /tmp: uid 65534 cannot traverse $HOME. The sentinel sudo intercepts
+  # the re-exec before any guard runs, so a dummy image/device string suffices.
+  local d rc out
+  d="$(mktemp -d /tmp/write_usb_e.XXXXXX)"; chmod 755 "$d"
+  MNT_E="$d"   # cleaned by cleanup trap
+  cp "$WRITER" "$d/write_usb.sh"
+  mkdir -p "$d/fake"; chmod 755 "$d/fake"
+  cat > "$d/fake/sudo" <<'EOF'
+#!/usr/bin/env bash
+printf 'FAKE-SUDO'
+for a in "$@"; do printf ' [%s]' "$a"; done
+echo
+exit 99
+EOF
+  chmod 755 "$d/fake/sudo"
+  truncate -s 1M "$d/dummy.img"
+  out="$(setpriv --reuid=65534 --regid=65534 --clear-groups env PATH="$d/fake:/usr/bin:/bin" \
+        bash "$d/write_usb.sh" --image "$d/dummy.img" --force-removable-check-override /dev/null 2>&1)"; rc=$?
+  show "$out"
+  [ $rc -eq 99 ] && ok "non-root run reaches sudo re-exec (sentinel exit 99)" \
+                 || bad "non-root run reaches sudo re-exec (got exit $rc)"
+  if grep -qF "[$d/write_usb.sh] [--image] [$d/dummy.img] [--force-removable-check-override] [/dev/null]" <<<"$out"; then
+    ok "sudo re-exec received script path + full original argument list"
+  else
+    bad "sudo re-exec received script path + full original argument list"
+  fi
+  rm -rf "$d"; MNT_E=""
+}
+
+# ---- (f) --full on a target smaller than the image is refused exit 2 ---------
+test_f_full_size_guard() {
+  echo "[f] --full on target smaller than image refused exit 2, target untouched"
+  local small="$SCRATCH/f_small" l h1 h2 out rc
+  truncate -s 100M "$small"   # synthetic image is 300M
+  l="$(new_loop "$small")"
+  h1="$(fhash "$small")"
+  out="$(printf '%s\n' "$l" | bash "$WRITER" --full --image "$SYN_IMG" --force-removable-check-override "$l" 2>&1)"; rc=$?
+  show "$out"
+  [ $rc -eq 2 ] && ok "--full too-small target refused with exit 2" || bad "--full too-small target refused with exit 2 (got $rc)"
+  grep -qiE 'refus|smaller' <<<"$out" && ok "refusal names the size problem" || bad "refusal names the size problem"
+  h2="$(fhash "$small")"
+  [ "$h1" = "$h2" ] && ok "small target byte-identical after refusal" || bad "small target byte-identical after refusal"
+  del_loop "$l"
+}
+
+# ---- (g) first-write tail failure after mount: EXIT trap unmounts -------------
+test_g_trap_cleanup_on_failure() {
+  echo "[g] seed-write failure after mount: writer exits non-zero, trap unmounts"
+  local fake="$SCRATCH/failbin" stick l out rc realgrep
+  mkdir -p "$fake"; chmod 755 "$fake"
+  realgrep="$(command -v grep)"
+  # fail ONLY the persistence.conf seed grep (pattern arg is distinctive);
+  # all other greps in the writer pass through to the real one
+  cat > "$fake/grep" <<EOF
+#!/usr/bin/env bash
+if [ "\$1" = "-vE" ] && [ "\$2" = '^[[:space:]]*(#|\$)' ]; then
+  echo "fake seed failure" >&2
+  exit 1
+fi
+exec $realgrep "\$@"
+EOF
+  chmod 755 "$fake/grep"
+  stick="$SCRATCH/g_stick"; truncate -s 4G "$stick"
+  l="$(new_loop "$stick")"
+  out="$(printf '%s\n' "$l" | env PATH="$fake:$PATH" \
+        bash "$WRITER" --image "$SYN_IMG" --force-removable-check-override "$l" 2>&1)"; rc=$?
+  show "$out"
+  [ $rc -ne 0 ] && ok "writer fails on seed error (exit $rc)" || bad "writer fails on seed error (exit 0!)"
+  grep -q 'fake seed failure' <<<"$out" && ok "failure injected on the seed step (after mount)" || bad "failure injected on the seed step (after mount)"
+  if mount | grep -qF "${l}p2"; then
+    bad "no leaked mount of ${l}p2 after failure (EXIT trap)"
+  else
+    ok "no leaked mount of ${l}p2 after failure (EXIT trap)"
+  fi
+  del_loop "$l"
+}
+
 echo "=== usb/test_write_usb.sh (loop-device tests, scratch=$SCRATCH) ==="
 test_a_dry_run
 test_b_nonremovable_refused
 test_c_persistence_survives
 test_d_first_write
+test_e_elevation_args
+test_f_full_size_guard
+test_g_trap_cleanup_on_failure
 echo "=== RESULT: PASS=$PASS FAIL=$FAIL ==="
 if [ "$FAIL" -eq 0 ]; then echo "ALL TESTS PASS"; exit 0; else echo "TESTS FAILED"; exit 1; fi
