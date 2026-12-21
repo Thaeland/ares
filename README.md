@@ -523,7 +523,7 @@ Prepared for every platform, in all 15 locales; see [5.5.8 release notes](docs/r
 - **Android-only digital assistant shortcut:** optional `ACTION_ASSIST` launch registration on `MainActivity` with no new permissions or SDKs (opens Ares only; no auto-listening or screen reading).
 - **Retained since 5.5.5:** project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration. Server changes remain separate and require a compatible server update or installation.
 
-Published on GitHub (Play and Apple in review), in all 15 locales; see [5.5.7 release notes](docs/releases/5.5.7.md).
+Published on GitHub and Google Play; Apple versions are waiting for review. Available in all 15 locales; see [5.5.7 release notes](docs/releases/5.5.7.md).
 
 ## What's new in v5.5.6
 
