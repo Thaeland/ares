@@ -1,0 +1,40 @@
+# Keep the Docker build context small for docker/Dockerfile.build.
+# The build context is the repo root, so this root .dockerignore is the file
+# BuildKit actually applies (docker/.dockerignore documents the same intent).
+# The linux build needs: lib/, linux/, native/, third_party/, assets/,
+# pubspec.yaml, pubspec.lock, l10n.yaml and the small dotfiles.
+.git
+.dart_tool
+.flutter-plugins
+.flutter-plugins-dependencies
+build
+dist
+docs/*
+!docs/phone-use-remote-setup.md
+artifacts
+evidence
+graphify-out
+test
+test_live
+test_play
+test_automotive
+android
+ios
+macos
+windows
+apple
+server
+server-patches
+fastlane
+python_tests
+scripts
+tools
+tool
+hermes_plugins
+release-apks
+review-evidence
+.tmp-tests
+mutation-test-report
+HANDOFF-*.md
+WINDOWS_PORTABILITY_HANDOFF.md
+*.log

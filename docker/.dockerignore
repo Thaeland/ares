@@ -1,0 +1,8 @@
+# The build context for docker/Dockerfile.build is the repo root, so BuildKit
+# applies the repo-root .dockerignore, not this file. The root file excludes
+# everything the linux build does not need (docs/, test*/, android/, ios/,
+# macos/, windows/, server/, tooling dirs, .git, build/, dist/). This copy
+# exists so a context rooted here would behave the same way.
+*
+!Dockerfile.build
+!build_bundle.sh
