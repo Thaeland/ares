@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../nextgen/theme/nextgen_theme.dart';
 import '../l10n/l10n.dart';
@@ -209,10 +210,28 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
   int _expectedCount = 0;
   bool _showDone = false;
   String? _busyKey;
+  int? _busyEpoch;
   int _generation = 0;
   int _epoch = 0;
+  bool _initialized = false;
+  bool _recoveryQueued = false;
   Timer? _poll;
   void Function()? _detach;
+
+  void _deferUi(VoidCallback fn) {
+    if (!mounted) return;
+    final phase = WidgetsBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) fn();
+      });
+    } else {
+      scheduleMicrotask(() {
+        if (mounted) fn();
+      });
+    }
+  }
 
   bool get _canRebind =>
       mounted &&
@@ -239,17 +258,33 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
     _detach?.call();
     _detach = target.observeInvalidation(() {
       if (!identical(target, _target)) return;
-      // Invalidate any in-flight write admitted on the dropped socket so it
-      // cannot proceed across a reconnect without an explicit user retry.
+      // SYNC immediate mutation fence: invalidate any in-flight write admitted
+      // on the dropped socket so it cannot proceed across a reconnect without
+      // an explicit user retry, even while UI recovery is deferred.
       _epoch++;
       _revoked = true;
-      if (!mounted) return;
-      setState(() {
-        if (_entries.isNotEmpty) _staleData = true;
+      final triggerRecovery = _initialized;
+      if (!mounted || _recoveryQueued) return;
+      _recoveryQueued = true;
+      _deferUi(() {
+        _recoveryQueued = false;
+        if (!mounted || !identical(target, _target)) return;
+        final releaseStaleBusy = _busyEpoch != null && _busyEpoch != _epoch;
+        setState(() {
+          if (_entries.isNotEmpty) _staleData = true;
+          if (releaseStaleBusy) {
+            _busyKey = null;
+            _busyEpoch = null;
+          }
+        });
+        if (triggerRecovery && _canRebind && _busyKey == null) {
+          if (_inFlight) {
+            _queuedRefresh = true;
+          } else {
+            unawaited(_load(silent: _entries.isNotEmpty));
+          }
+        }
       });
-      if (_canRebind && _busyKey == null) {
-        unawaited(_load(silent: _entries.isNotEmpty));
-      }
     });
   }
 
@@ -295,12 +330,21 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
   void _onAccountChanged() {
     if (!mounted) return;
     if (_canRefresh) return;
+    // SYNC immediate revocation fences before deferring UI rebuild.
     _epoch++;
     _generation++;
     _inFlight = false;
     _queuedRefresh = false;
     _revoked = true;
-    setState(() {});
+    _deferUi(() {
+      if (!mounted) return;
+      setState(() {
+        if (_busyEpoch != null && _busyEpoch != _epoch) {
+          _busyKey = null;
+          _busyEpoch = null;
+        }
+      });
+    });
   }
 
   @override
@@ -315,6 +359,7 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
     if (widget.pollInterval > Duration.zero) {
       _poll = Timer.periodic(widget.pollInterval, (_) => _onChanges());
     }
+    _initialized = true;
     unawaited(_load());
   }
 
@@ -518,17 +563,17 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
     final generation = ++_generation;
     _inFlight = true;
     _queuedRefresh = false;
-    if (!silent && mounted) {
-      setState(() {
-        if (_entries.isEmpty) {
-          _loading = true;
-        } else {
-          _refreshing = true;
-        }
-        _failed = false;
-      });
-    }
     try {
+      if (!silent && mounted && (_entries.isNotEmpty || !_loading || _failed)) {
+        setState(() {
+          if (_entries.isEmpty) {
+            _loading = true;
+          } else {
+            _refreshing = true;
+          }
+          _failed = false;
+        });
+      }
       final target = await _ensureTarget();
       final state = await _readRoom(target);
       final membersChanged = !_sameSet(
@@ -690,6 +735,19 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
   Future<KanbanTaskDetail> _detail(_TaskEntry entry, WorkspaceTarget target) =>
       target.kanbanTaskDetail(taskId: entry.task.id, board: entry.board);
 
+  void _clearSubmittedNote(
+    String key,
+    TextEditingController controller,
+    String submittedText,
+  ) {
+    if (!mounted) return;
+    final current = _notes[key];
+    if (identical(current, controller) &&
+        current!.text.trim() == submittedText) {
+      current.clear();
+    }
+  }
+
   /// Runs one write for one task. The live room and the exact task are read
   /// again first; a task this room no longer links is refused. [body] calls
   /// `wrote()` once anything was sent, so an unexplained failure after that
@@ -716,6 +774,7 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
     _queuedRefresh = false;
     setState(() {
       _busyKey = entry.key;
+      _busyEpoch = epoch;
       _notices.remove(entry.key);
     });
     try {
@@ -729,16 +788,25 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
     } on _Handled {
       // The action already explained itself.
     } catch (_) {
-      _setNotice(
-        entry.key,
-        wrote ? l.group_task_unverified : l.room_tasks_action_failed,
-        _NoticeTone.bad,
-      );
+      if (mounted && epoch == _epoch && identical(target, _target)) {
+        _setNotice(
+          entry.key,
+          wrote ? l.group_task_unverified : l.room_tasks_action_failed,
+          _NoticeTone.bad,
+        );
+      }
     } finally {
       if (wrote && _canRefresh) widget.onChanged?.call();
       if (mounted) {
-        setState(() => _busyKey = null);
-        unawaited(_load(silent: true));
+        if (_busyEpoch == epoch && _busyKey == entry.key) {
+          setState(() {
+            _busyKey = null;
+            _busyEpoch = null;
+          });
+        }
+        if (_canRefresh) {
+          unawaited(_load(silent: true));
+        }
       }
     }
   }
@@ -778,6 +846,7 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
       _check(epoch, target);
       wrote();
       await target.kanbanDeleteTask(taskId: entry.task.id, board: entry.board);
+      _check(epoch, target);
       _deletedKeys.add(entry.key);
       if (!mounted) return;
       setState(() {
@@ -846,7 +915,9 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
         profile: profile,
         reclaimFirst: true,
       );
+      _check(epoch, target);
       final confirmed = await _detail(entry, target);
+      _check(epoch, target);
       if (confirmed.task.id != entry.task.id ||
           confirmed.task.assignee != profile) {
         _setNotice(entry.key, l.group_task_unverified, _NoticeTone.bad);
@@ -865,7 +936,8 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
   Future<void> _resolve(_TaskEntry entry, {required bool unblock}) async {
     final l = context.sharedL10n;
     final key = entry.key;
-    final text = _note(key).text.trim();
+    final note = _note(key);
+    final text = note.text.trim();
     if (text.isEmpty && !unblock) return;
     await _act(entry, (target, state, fresh, epoch, wrote) async {
       if (unblock && fresh.task.status != 'blocked') {
@@ -900,20 +972,25 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
             body: text,
           );
         } catch (_) {
+          _check(epoch, target);
           // A lost reply is not a refusal: look before posting again. If
           // this read fails too, the note stays pending for the next try.
-          if (copies(await _detail(entry, target)) <= baseline) {
+          final detail = await _detail(entry, target);
+          _check(epoch, target);
+          if (copies(detail) <= baseline) {
             _pendingNotes.remove(key);
             _setNotice(key, l.room_tasks_action_failed, _NoticeTone.bad);
             throw const _Handled();
           }
         }
+        _check(epoch, target);
         _savedNotes[key] = text;
         _pendingNotes.remove(key);
       }
       final who = _nameFor(fresh.task.assignee);
       if (!unblock) {
-        if (mounted) _note(key).clear();
+        _check(epoch, target);
+        _clearSubmittedNote(key, note, text);
         _savedNotes.remove(key);
         _setNotice(
           key,
@@ -940,6 +1017,9 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
       try {
         await _admit(entry, epoch, target);
       } catch (_) {
+        if (epoch != _epoch || !identical(target, _target) || !_targetUsable) {
+          rethrow;
+        }
         notUnblocked();
       }
       wrote();
@@ -950,18 +1030,23 @@ class _RoomTasksPanelState extends State<RoomTasksPanel>
           status: 'ready',
         );
       } catch (_) {
+        _check(epoch, target);
         final KanbanTaskDetail check;
         try {
           check = await _detail(entry, target);
         } catch (_) {
+          _check(epoch, target);
           _setNotice(key, l.group_task_unverified, _NoticeTone.bad);
           throw const _Handled();
         }
+        _check(epoch, target);
         if (check.task.status == 'blocked') notUnblocked();
       }
+      _check(epoch, target);
       final confirmed = await _detail(entry, target);
+      _check(epoch, target);
       if (confirmed.task.status == 'blocked') notUnblocked();
-      if (mounted) _note(key).clear();
+      _clearSubmittedNote(key, note, text);
       _savedNotes.remove(key);
       _setNotice(
         key,

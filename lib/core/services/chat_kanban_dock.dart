@@ -1033,11 +1033,6 @@ class ChatKanbanDockController extends ChangeNotifier {
       seen.add(task.id);
       _take(entry, board, task);
     }
-    if (!_subs.containsKey(board)) {
-      _cursors[board] = snap.latestEventId;
-    } else {
-      _cursors.putIfAbsent(board, () => snap.latestEventId);
-    }
     // Not among the open cards: archived, deleted, or on another board.
     final absent = [
       for (final e in _entries)
@@ -1048,6 +1043,8 @@ class ChatKanbanDockController extends ChangeNotifier {
             (e.board == board || (e.board == null && board == current)))
           e,
     ];
+    final checkedAllAbsent =
+        concerned == null && absent.length <= _maxCardReads;
     for (final entry in absent.take(_maxCardReads)) {
       final task = await source.card(board, entry.id);
       if (stale()) return false;
@@ -1057,6 +1054,17 @@ class ChatKanbanDockController extends ChangeNotifier {
         _forget(entry);
       } else {
         entry.misses++;
+      }
+    }
+    // Only advance the replay cursor from a fully reconciled snapshot
+    // (concerned == null and every absent card checked) and monotonically, so
+    // an unfollowed poll, partial frame read, or >8 absent cap cannot skip an
+    // archive/delete event before redial, and an older snapshot cannot regress
+    // past an already-seen event cursor.
+    if (checkedAllAbsent) {
+      final prev = _cursors[board];
+      if (prev == null || snap.latestEventId > prev) {
+        _cursors[board] = snap.latestEventId;
       }
     }
     return true;
@@ -1198,7 +1206,10 @@ class ChatKanbanDockController extends ChangeNotifier {
 
   void _onFrame(Object epoch, String board, KanbanEventsFrame frame) {
     if (_disposed || !identical(epoch, _epoch)) return;
-    _cursors[board] = frame.cursor;
+    final prev = _cursors[board];
+    if (prev == null || frame.cursor > prev) {
+      _cursors[board] = frame.cursor;
+    }
     // A new card may be this chat's (provenance); other cards' events are not
     // this dock's business.
     var relevant = false;

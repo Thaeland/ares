@@ -5552,29 +5552,72 @@ class _BotRoomScreenState extends State<BotRoomScreen>
     final route = widget.route;
     final account = _account;
     WorkspacePane? sheetPane;
-    Future<WorkspaceTarget> rebindSheetTarget() async {
-      if (!_roomTasksOwnerCurrent(owner, account, room)) {
+    WorkspaceTarget? sheetTarget;
+    Future<WorkspaceTarget>? sheetBindInFlight;
+    var sheetClosed = false;
+
+    bool isValidSheetTarget(WorkspaceTarget candidate) =>
+        !sheetClosed &&
+        _roomTasksOwnerCurrent(owner, account, room) &&
+        identical(candidate.route.issuer, target.route.issuer) &&
+        candidate.route.connectionId == target.route.connectionId &&
+        candidate.route.profile == target.route.profile &&
+        candidate.isCurrent;
+
+    Future<WorkspaceTarget> resolveSheetTarget() async {
+      if (sheetClosed || !_roomTasksOwnerCurrent(owner, account, room)) {
         throw const WorkspaceException(WorkspaceFailure.stale);
       }
-      sheetPane?.close();
-      final pane = sheetPane = owner.pane();
-      final bound = await pane.bind(route);
-      if (!_roomTasksOwnerCurrent(owner, account, room)) {
-        pane.close();
-        throw const WorkspaceException(WorkspaceFailure.stale);
+      final cached = sheetTarget;
+      if (cached != null && isValidSheetTarget(cached)) {
+        return cached;
       }
-      return bound;
+      if (cached == null && isValidSheetTarget(target)) {
+        return target;
+      }
+      final inFlight = sheetBindInFlight;
+      if (inFlight != null) {
+        final bound = await inFlight;
+        if (!isValidSheetTarget(bound)) {
+          throw const WorkspaceException(WorkspaceFailure.stale);
+        }
+        return bound;
+      }
+      late final Future<WorkspaceTarget> mine;
+      mine = () async {
+        sheetPane?.close();
+        sheetTarget = null;
+        final pane = sheetPane = owner.pane();
+        final bound = await pane.bind(route);
+        if (sheetClosed ||
+            !identical(pane, sheetPane) ||
+            !isValidSheetTarget(bound)) {
+          pane.close();
+          if (identical(pane, sheetPane)) sheetPane = null;
+          throw const WorkspaceException(WorkspaceFailure.stale);
+        }
+        sheetTarget = bound;
+        return bound;
+      }();
+      sheetBindInFlight = mine;
+      try {
+        return await mine;
+      } finally {
+        if (identical(sheetBindInFlight, mine)) {
+          sheetBindInFlight = null;
+        }
+      }
     }
 
     try {
       await showRoomTasksSheet(
         context,
         target: target,
-        current: () => _roomTasksCurrent(target, room),
-        canRebind: () => _roomTasksOwnerCurrent(owner, account, room),
-        isTargetCurrent: (t) =>
-            _roomTasksOwnerCurrent(owner, account, room) && t.isCurrent,
-        rebindTarget: rebindSheetTarget,
+        current: () => isValidSheetTarget(target),
+        canRebind: () =>
+            !sheetClosed && _roomTasksOwnerCurrent(owner, account, room),
+        isTargetCurrent: isValidSheetTarget,
+        rebindTarget: resolveSheetTarget,
         reconnected: owner.reconnected,
         room: room,
         changes: dock,
@@ -5591,12 +5634,21 @@ class _BotRoomScreenState extends State<BotRoomScreen>
           fresh: _roomObservationFresh,
         ).face(context, member, size: size),
         onChanged: () {
-          if (mounted && identical(dock, _roomKanban)) {
+          if (!sheetClosed &&
+              mounted &&
+              identical(owner, widget.owner) &&
+              identical(dock, _roomKanban)) {
             unawaited(dock?.refresh());
           }
         },
         onOpenBoard: (board, taskId) {
-          if (!mounted || dock == null || !identical(dock, _roomKanban)) return;
+          if (sheetClosed ||
+              !mounted ||
+              !identical(owner, widget.owner) ||
+              dock == null ||
+              !identical(dock, _roomKanban)) {
+            return;
+          }
           for (final card in dock.cards) {
             if (card.board == board && card.id == taskId) {
               unawaited(_openRoomKanban(card));
@@ -5624,17 +5676,18 @@ class _BotRoomScreenState extends State<BotRoomScreen>
         // the revision itself on every step, against that same copy.
         actions: (liveRoom) => [
           GroupTaskActions(
-            connectionId: widget.connection.id,
+            connectionId: route.connectionId,
             room: liveRoom,
-            resolveTarget: () async =>
-                target.isCurrent ? target : await rebindSheetTarget(),
-            isCurrent: (t) =>
-                _roomTasksOwnerCurrent(owner, account, room) && t.isCurrent,
+            resolveTarget: resolveSheetTarget,
+            isCurrent: isValidSheetTarget,
           ),
         ],
       );
     } finally {
+      sheetClosed = true;
+      sheetTarget = null;
       sheetPane?.close();
+      sheetPane = null;
     }
   }
 

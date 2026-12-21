@@ -438,17 +438,12 @@ final class WorkspaceTarget {
       }
     }
 
-    void Function()? detach;
-    try {
-      detach = _socket.observeWorkspaceBindings(changed);
-    } on UnimplementedError {
-      // Minimal test stand-ins implementing WsClient without binding hooks.
-    }
+    final detach = _socket.observeWorkspaceBindings(changed);
     _owner._targetObservers.add(changed);
     changed();
     return () {
       active = false;
-      detach?.call();
+      detach();
       _owner._targetObservers.remove(changed);
     };
   }
