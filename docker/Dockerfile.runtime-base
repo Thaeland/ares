@@ -23,7 +23,7 @@ RUN apt-get update \
       gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
       libx11-6 libunwind8 libgbm1 libdrm2 fontconfig fonts-liberation \
       libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri \
-      dbus-x11 gnome-keyring \
+      dbus-x11 gnome-keyring ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 # User skeleton at 1000:1000. The entrypoint (root at startup) resizes this
