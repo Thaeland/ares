@@ -66,7 +66,7 @@ Rejected: a build-only container (doesn't match what Jon asked for), and a Windo
 
 ### Shared bundle build (`docker/`)
 
-- `docker/Dockerfile.build` — `debian:12` + Flutter 3.50.3 + the release workflow's apt list; runs `flutter pub get --enforce-lockfile && flutter build linux --release --no-pub`; outputs the `build/linux/x64/release/bundle` tree. This is the single source of the Ares bundle for both artifacts.
+- `docker/Dockerfile.build` — `debian:12` + Flutter 3.44.0 + the release workflow's apt list; runs `flutter pub get --enforce-lockfile && flutter build linux --release --no-pub`; outputs the `build/linux/x64/release/bundle` tree. This is the single source of the Ares bundle for both artifacts.
 - `docker/build_bundle.sh` — builds the image, runs a throwaway container, copies the bundle out to `dist/bundle/`, records `SHA256SUMS`.
 
 ### Container image (`docker/`)
@@ -102,7 +102,7 @@ Rejected: a build-only container (doesn't match what Jon asked for), and a Windo
 
 1. `docker/build_bundle.sh` produces a bundle whose `ldd` is clean and `SHA256SUMS` recorded.
 2. `docker/Dockerfile` builds on this box; `docker/run-linux.sh` launches Ares under this host's display (or Xvfb in CI-style verification) and the existing `scripts/linux_fixture_smoke.py` passes against the containerized bundle.
-3. `docker/Dockerfile.release` builds against the published v5.5.7 tarball with its published SHA-256.
+3. `docker/Dockerfile.release` builds against the published v5.5.5 tarball with its published SHA-256 (v5.5.7 once it is published).
 4. `usb/build_image.sh` produces a bootable RAW image; `usb/qemu_smoke.sh` boots it and shows the Ares window; persistence is proven by creating a marker file in `/home` and a Tailscale state file, rebooting the qemu instance, and seeing both survive.
 5. Real-hardware checklist in `docs/portable-ares.md` (UEFI boot menu, Wi-Fi join, tailnet gateway connect) — executed by Jon, since no one else can.
 
