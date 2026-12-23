@@ -256,6 +256,31 @@ void main() {
   });
 
   test(
+    'explicitly re-picking the displayed group clears a shadowed choice',
+    () async {
+      final h = await _mk(
+        seed: {_key: '{"sort":"recent","group":"project","details":false}'},
+        preProbeUnsupported: true,
+        onCall: (method, _) async {
+          throw JsonRpcError(method, 'Method not found', code: -32601);
+        },
+      );
+      expect(h.model.group, SessionGroup.standard);
+      // The menu reports the pick even when the tapped item is the one
+      // already displayed, so pinning the shadowed-to group must clear the
+      // shadow instead of being swallowed by the setter's equality guard.
+      h.model.group = SessionGroup.standard;
+      h.model.sort = SessionSort.cost;
+      await pumpEventQueue();
+      await h.prefs.reload();
+      expect(
+        h.prefs.getString(_key),
+        '{"sort":"cost","group":"standard","details":false}',
+      );
+    },
+  );
+
+  test(
     'a project choice discovered unsupported after load also survives',
     () async {
       final h = await _mk(

@@ -172,6 +172,7 @@ class NgSessionsModel extends ChangeNotifier {
     _loadOrganisation();
     if (!projectsGroupingSupported && _group == SessionGroup.project) {
       _group = SessionGroup.standard;
+      _shadowedGroup = SessionGroup.project;
     } else if (_group == SessionGroup.project) {
       unawaited(loadProjectsOverview());
     }
@@ -511,7 +512,10 @@ class NgSessionsModel extends ChangeNotifier {
   SessionGroup? _shadowedGroup;
   SessionGroup get group => _group;
   set group(SessionGroup value) {
-    if (_group == value) return;
+    // Re-picking the group that is only shadowed for display must still count
+    // as an explicit choice: the menu reports the tap even when the display
+    // does not change, so the equality guard may not swallow a pending shadow.
+    if (_group == value && _shadowedGroup == null) return;
     _group = value;
     _shadowedGroup = null;
     notifyListeners();
