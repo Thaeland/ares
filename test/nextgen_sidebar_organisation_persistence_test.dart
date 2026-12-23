@@ -215,4 +215,66 @@ void main() {
       expect(h.prefs.getString(_key), contains('"project"'));
     },
   );
+
+  test(
+    'a shadowed project choice survives an unrelated sort change',
+    () async {
+      final h = await _mk(
+        seed: {_key: '{"sort":"recent","group":"project","details":false}'},
+        preProbeUnsupported: true,
+        onCall: (method, _) async {
+          throw JsonRpcError(method, 'Method not found', code: -32601);
+        },
+      );
+      expect(h.model.group, SessionGroup.standard);
+      h.model.sort = SessionSort.cost;
+      await pumpEventQueue();
+      await h.prefs.reload();
+      expect(
+        h.prefs.getString(_key),
+        '{"sort":"cost","group":"project","details":false}',
+      );
+    },
+  );
+
+  test('explicitly picking a group clears a shadowed project choice', () async {
+    final h = await _mk(
+      seed: {_key: '{"sort":"recent","group":"project","details":false}'},
+      preProbeUnsupported: true,
+      onCall: (method, _) async {
+        throw JsonRpcError(method, 'Method not found', code: -32601);
+      },
+    );
+    h.model.sort = SessionSort.cost;
+    h.model.group = SessionGroup.status;
+    await pumpEventQueue();
+    await h.prefs.reload();
+    expect(
+      h.prefs.getString(_key),
+      '{"sort":"cost","group":"status","details":false}',
+    );
+  });
+
+  test(
+    'a project choice discovered unsupported after load also survives',
+    () async {
+      final h = await _mk(
+        seed: {_key: '{"sort":"recent","group":"project","details":false}'},
+        onCall: (method, _) async {
+          throw JsonRpcError(method, 'Method not found', code: -32601);
+        },
+      );
+      // Support unknown at load: no shadow yet, project is shown.
+      expect(h.model.group, SessionGroup.project);
+      await h.model.loadProjectsOverview();
+      expect(h.model.group, SessionGroup.standard);
+      h.model.details = true;
+      await pumpEventQueue();
+      await h.prefs.reload();
+      expect(
+        h.prefs.getString(_key),
+        '{"sort":"recent","group":"project","details":true}',
+      );
+    },
+  );
 }

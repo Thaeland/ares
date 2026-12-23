@@ -330,6 +330,7 @@ class NgSessionsModel extends ChangeNotifier {
       _projectsOverviewStale = false;
       if (_group == SessionGroup.project) {
         _group = SessionGroup.standard;
+        _shadowedGroup = SessionGroup.project;
       }
     } catch (_) {
       // Transient transport or superseded failure: keep any previously loaded
@@ -400,6 +401,7 @@ class NgSessionsModel extends ChangeNotifier {
             _projectsOverviewStale = false;
             if (_group == SessionGroup.project) {
               _group = SessionGroup.standard;
+              _shadowedGroup = SessionGroup.project;
             }
           }
           notifyListeners();
@@ -502,10 +504,16 @@ class NgSessionsModel extends ChangeNotifier {
   }
 
   SessionGroup _group = SessionGroup.standard;
+  /// Set when a `project` choice is only shadowed for display because the
+  /// gateway cannot do project grouping. Persisting writes this value instead
+  /// of [_group], so an unrelated sort/details change cannot flush the shadow
+  /// away; an explicit group choice clears it.
+  SessionGroup? _shadowedGroup;
   SessionGroup get group => _group;
   set group(SessionGroup value) {
     if (_group == value) return;
     _group = value;
+    _shadowedGroup = null;
     notifyListeners();
     _persistOrganisation();
     if (value == SessionGroup.project) {
@@ -532,7 +540,7 @@ class NgSessionsModel extends ChangeNotifier {
             _organisationKey,
             jsonEncode({
               'sort': _sort.name,
-              'group': _group.name,
+              'group': (_shadowedGroup ?? _group).name,
               'details': _details,
             }),
           )
@@ -570,9 +578,13 @@ class NgSessionsModel extends ChangeNotifier {
     // A stored project group on a gateway that already reports project
     // grouping unsupported is shadowed for display only; the stored value
     // survives so it returns with a capable gateway.
-    _group = group == SessionGroup.project && !projectsGroupingSupported
-        ? SessionGroup.standard
-        : group;
+    _shadowedGroup = null;
+    if (group == SessionGroup.project && !projectsGroupingSupported) {
+      _group = SessionGroup.standard;
+      _shadowedGroup = SessionGroup.project;
+    } else {
+      _group = group;
+    }
     _details = details;
   }
   Timer? _debounce;
