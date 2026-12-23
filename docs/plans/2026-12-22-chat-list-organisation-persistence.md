@@ -23,6 +23,7 @@
 
 - Corrupt prefs value (not JSON, wrong types, unknown enum names) → defaults, no crash, stored value preserved for the next launch.
 - Stored `project` on an unsupported gateway → display falls back to `standard`, prefs string still says `project`.
+- Shadow survival guarantee: while a `project` choice is only shadowed for display (whether the gateway was already known unsupported at load, proved unsupported mid-session, or revoked support at runtime), an unrelated sort or details change must persist the shadowed `project`, not the displayed `standard`. An explicit group choice is the only thing that overwrites it.
 - Connection switch isolation → the new connection's stored choices load; the previous connection's value is not written under the new key.
 - Load must not write back (a load that persists would re-materialise defaults and erase a value the fallback only shadowed).
 - Backup round-trip carries the new prefix (prefix allowlist, not the exact-key allowlist).
