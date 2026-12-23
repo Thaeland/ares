@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/dashboard_api_client.dart';
 import 'package:hermes_android/core/services/projects_repository.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/widgets/session_organisation.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
-import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
 import 'package:http/http.dart' as http;
@@ -122,7 +120,19 @@ void main() {
   test('writes organisation to prefs when a choice changes', () async {
     final h = await _mk(seed: {});
     h.model.group = SessionGroup.status;
+    await pumpEventQueue();
+    await h.prefs.reload();
+    expect(
+      h.prefs.getString(_key),
+      '{"sort":"recent","group":"status","details":false}',
+    );
     h.model.sort = SessionSort.tokens;
+    await pumpEventQueue();
+    await h.prefs.reload();
+    expect(
+      h.prefs.getString(_key),
+      '{"sort":"tokens","group":"status","details":false}',
+    );
     h.model.details = true;
     await pumpEventQueue();
     await h.prefs.reload();
@@ -145,37 +155,47 @@ void main() {
   });
 
   test('choices are per connection', () async {
-    SharedPreferences.setMockInitialValues({
-      _key: '{"sort":"cost","group":"project","details":true}',
-    });
+    SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final dashboard = DashboardClient.fromConnection(
-      _conn(id: 'c-other'),
-      httpClient: MockClient((_) async => http.Response('{}', 200)),
-    );
-    final gateway = _FakeGateway(
-      _conn(id: 'c-other'),
-      dashboard: dashboard,
-      onCall: (_, _) async => const <String, dynamic>{},
-    );
-    final model = NgSessionsModel(
-      NgScope(
-        connManager: ConnectionManager(prefs),
-        gateway: gateway,
-        connections: [_conn(id: 'c-other')],
-        switchTo: (_) async {},
-        addGateway: () async {},
-        signOut: (_) async {},
-        reload: () async {},
-        signInAgain: () async {},
-        child: const SizedBox(),
-      ),
-    );
-    addTearDown(model.dispose);
-    addTearDown(gateway.dispose);
-    expect(model.sort, SessionSort.recent);
-    expect(model.group, SessionGroup.standard);
-    expect(model.details, isFalse);
+    SavedConnection connWith(String id) => _conn(id: id);
+    _Harness harnessFor(String id) {
+      final connection = connWith(id);
+      final dashboard = DashboardClient.fromConnection(
+        connection,
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      final gateway = _FakeGateway(
+        connection,
+        dashboard: dashboard,
+        onCall: (_, _) async => const <String, dynamic>{},
+      );
+      final model = NgSessionsModel(
+        NgScope(
+          connManager: ConnectionManager(prefs),
+          gateway: gateway,
+          connections: [connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: const SizedBox(),
+        ),
+      );
+      addTearDown(model.dispose);
+      addTearDown(gateway.dispose);
+      return _Harness(gateway: gateway, model: model, prefs: prefs);
+    }
+
+    final first = harnessFor('c-622');
+    first.model.group = SessionGroup.project;
+    first.model.sort = SessionSort.cost;
+    await pumpEventQueue();
+
+    final second = harnessFor('c-other');
+    expect(second.model.sort, SessionSort.recent);
+    expect(second.model.group, SessionGroup.standard);
+    expect(second.model.details, isFalse);
   });
 
   test(
