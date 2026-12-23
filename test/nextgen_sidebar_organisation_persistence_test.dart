@@ -277,4 +277,36 @@ void main() {
       );
     },
   );
+
+  test(
+    'a projects-support change on the repository stream also shadows',
+    () async {
+      var unsupported = false;
+      final h = await _mk(
+        seed: {_key: '{"sort":"recent","group":"project","details":false}'},
+        onCall: (method, _) async {
+          if (unsupported) {
+            throw JsonRpcError(method, 'Method not found', code: -32601);
+          }
+          return <String, dynamic>{};
+        },
+      );
+      // Support unknown at load: no shadow yet, project is shown.
+      expect(h.model.group, SessionGroup.project);
+      // The projects repository learns the gateway has no projects and
+      // publishes it on its change stream; the sidebar listener must shadow
+      // the stored project choice just like the load-failure path does.
+      unsupported = true;
+      await h.gateway.projects(h.prefs).repository.refresh();
+      await pumpEventQueue();
+      expect(h.model.group, SessionGroup.standard);
+      h.model.details = true;
+      await pumpEventQueue();
+      await h.prefs.reload();
+      expect(
+        h.prefs.getString(_key),
+        '{"sort":"recent","group":"project","details":true}',
+      );
+    },
+  );
 }
