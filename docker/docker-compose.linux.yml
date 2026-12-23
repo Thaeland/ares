@@ -1,0 +1,58 @@
+# Portable Ares Linux container (Task 2) — same contract as docker/run-linux.sh,
+# in compose form:
+#
+#   docker compose -f docker/docker-compose.linux.yml up
+#
+# Host env consumed: DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR, USER_UID,
+# USER_GID (defaults 1000). Non-root posture: the entrypoint drops to
+# USER_UID/USER_GID itself; compose must NOT set `user:` (it needs root to
+# chown a fresh ares-config volume).
+services:
+  ares:
+    image: ares:local
+    container_name: ares-linux
+    # PID1 reaping + SIGTERM forwarding (docker-init/tini), matching
+    # run-linux.sh's --init: forked dbus/keyring children get reaped and
+    # `docker stop` reaches the app gracefully.
+    init: true
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        # Same Flutter 3.44.0 pin as docker/build_bundle.sh.
+        FLUTTER_SHA256: ${FLUTTER_SHA256:-e1ec95e6c550458a34de93580cb85dac24da0e9bedb9bb42811f050ac5a0c7d5}
+    # LAN gateway reach (see the --network host comment in run-linux.sh).
+    network_mode: host
+    environment:
+      DISPLAY: ${DISPLAY:-}
+      WAYLAND_DISPLAY: ${WAYLAND_DISPLAY:-}
+      XDG_RUNTIME_DIR: ${XDG_RUNTIME_DIR:-}
+      USER_UID: ${USER_UID:-1000}
+      USER_GID: ${USER_GID:-1000}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      # Individual sockets only, matching run-linux.sh — NEVER the whole host
+      # $XDG_RUNTIME_DIR: mounting it would expose the host session-bus socket
+      # and the app/keyring could attach to the HOST bus, sending secrets to
+      # the host keyring instead of the container volume. The entrypoint uses
+      # a private container-bus path regardless. Missing host sockets make
+      # docker create an empty dir mount — harmless; drop the line if a
+      # socket is absent on your host.
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/pulse/native:${XDG_RUNTIME_DIR:-/run/user/1000}/pulse/native
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/pipewire-0:${XDG_RUNTIME_DIR:-/run/user/1000}/pipewire-0
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/${WAYLAND_DISPLAY:-wayland-0}:${XDG_RUNTIME_DIR:-/run/user/1000}/${WAYLAND_DISPLAY:-wayland-0}
+      # Two named volumes (container contract): config and keyrings are
+      # separate volumes; credentials survive container recreation.
+      - ares-config:/home/ares/.config
+      - ares-keyrings:/home/ares/.local/share/keyrings
+
+volumes:
+  # Explicit `name:` so compose does NOT prefix the project name (derived
+  # from the compose file's directory, e.g. "docker" -> docker_ares-config).
+  # Without this, the compose form and run-linux.sh would use DIFFERENT
+  # physical volumes and an operator switching between the two documented
+  # forms would silently get an empty config/keyring.
+  ares-config:
+    name: ares-config
+  ares-keyrings:
+    name: ares-keyrings

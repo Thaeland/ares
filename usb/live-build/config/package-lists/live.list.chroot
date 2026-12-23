@@ -1,0 +1,60 @@
+# Ares live kiosk package set (Debian 12 bookworm).
+#
+# firmware-* packages live in non-free/non-free-firmware (enabled in auto/config).
+# tailscale comes from config/archives/tailscale.list.chroot.
+
+# --- live + init ---
+live-boot
+live-boot-initramfs-tools
+systemd
+
+# --- kiosk session (X11: lightdm autologin -> Openbox -> Ares) ---
+lightdm
+openbox
+xterm
+x11-xserver-utils
+xdotool
+scrot
+
+# --- networking (network-manager-gnome provides the nm-applet tray applet;
+# the separate `nm-applet` package name is the trixie binary name and does
+# not exist in bookworm) ---
+network-manager
+network-manager-gnome
+
+# --- keyring (empty-password auto-unlock; see pam.d/lightdm-autologin) ---
+gnome-keyring
+libpam-gnome-keyring
+dbus-x11
+
+# --- misc app support ---
+xdg-utils
+hicolor-icon-theme
+trayer
+
+# --- tailnet ---
+tailscale
+
+# --- Wi-Fi / graphics firmware for arbitrary target machines ---
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-amd-graphics
+
+# --- Ares bundle runtime libs (plan Global Constraints set; EGL/Mesa are
+# segfault-proven required — the app FATALs without GL/DRI paths). Listed
+# explicitly even though the bundle's own deps pull most of them. ---
+libgtk-3-0
+libsecret-1-0
+libgstreamer1.0-0
+gstreamer1.0-plugins-base
+gstreamer1.0-plugins-good
+libx11-6
+libunwind8
+libgbm1
+libdrm2
+libegl1
+libgles2
+libegl-mesa0
+libgl1-mesa-dri
+fontconfig
+fonts-liberation

@@ -1,0 +1,68 @@
+#!/bin/sh
+
+# Portable Ares live image — live-build config (Debian 12 bookworm, amd64).
+#
+# This is the config tree consumed by `lb build` inside a Debian 12 container
+# (usb/build_image.sh, Task 5; live-build 20230502 from bookworm). The Ares
+# app is never compiled here: the prebuilt bundle (dist/bundle/, built by
+# docker/build_bundle.sh) is bind-mounted at /inject/bundle and installed by
+# config/hooks/00-inject-bundle.chroot.
+#
+# Kiosk stack rationale: X11 (lightdm autologin -> Openbox session), NOT
+# Wayland/cage — the app's global hotkey is X11-only and X11 is the qualified
+# path for the Linux bundle (docs/linux-runner.md). Openbox gives a clean
+# fullscreen session with working clipboard and gnome-keyring on Debian 12.
+#
+# Boot contract: boot -> lightdm autologin (user `ares`) -> ares-kiosk
+# (openbox-session) -> fullscreen Ares.
+#
+# Deviations from the plan's sketch, forced by live-build 20230502 (verified
+# against lb config --help in a debian:12 container):
+#   - `--archives` is actually `--archive-areas` (firmware-* packages live in
+#     non-free / non-free-firmware on bookworm). `main` MUST be listed
+#     explicitly: the option REPLACES live-build's default area set, and
+#     without main debootstrap fails ("Couldn't find these debs:
+#     usr-is-merged").
+#   - `--debootstrap-options "--include=ca-certificates"`: the tailscale repo
+#     is https, but the debootstrap base has no ca-certificates, so the first
+#     in-chroot apt-get update cannot verify TLS ("No system certificates
+#     available") and tailscale is never located.
+#   - `--firmware-chroot false`: live-build's chroot_firmware stage auto-queues
+#     every package matching firmware paths from the Contents index; on
+#     bookworm that set includes nvidia-tesla-470-kernel-support, which is
+#     uninstallable (Depends on packages absent from bookworm non-free) and
+#     kills the install pass. The firmware this design needs
+#     (firmware-misc-nonfree, firmware-iwlwifi, firmware-amd-graphics) is
+#     listed explicitly in config/package-lists/live.list.chroot.
+#   - `--persistence`/`--persistence-label` do not exist in this version.
+#     Persistence is a live-boot runtime feature: the `persistence` kernel
+#     parameter below enables it and live-boot's default search label is
+#     already `persistence` (verified in /usr/lib/live/boot/0001-init-vars.sh).
+#     config/persistence.conf is the source of truth for what the persistence
+#     partition covers; Task 5/7 formats the partition with that label and
+#     drops that file at its root.
+#   - `--username`/`--user-fullname` were removed from live-build; the kiosk
+#     user `ares` (uid 1000) is created by config/hooks/90-kiosk-user.chroot
+#     so lightdm.conf's autologin-user=ares lines up.
+#   - `--firmware efi` does not exist (only firmware-binary/chroot booleans);
+#     UEFI boot comes from the default amd64 bootloader set (grub-efi), see
+#     the generated config/bootloaders after lb config.
+#
+# NOTE for Task 5: extra args (e.g. an appended ares.smoke=1 bootarg) must be
+# passed as arguments to this script — they land in "${@}" AFTER the explicit
+# flags, so later duplicates win.
+
+set -e
+
+lb config noauto \
+	--architecture amd64 \
+	--distribution bookworm \
+	--mirror-bootstrap http://deb.debian.org/debian/ \
+	--mirror-chroot http://deb.debian.org/debian/ \
+	--mirror-binary http://deb.debian.org/debian/ \
+	--archive-areas "main non-free non-free-firmware" \
+	--debootstrap-options "--include=ca-certificates" \
+	--firmware-chroot false \
+	--binary-image hdd \
+	--bootappend-live "boot=live components quiet persistence ares.autologin=1" \
+	"${@}"

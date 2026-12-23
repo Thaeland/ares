@@ -1,0 +1,68 @@
+# Portable Ares Windows container (Task 8) — compose form of
+# docker/run-windows.ps1, the Windows counterpart of docker-compose.linux.yml:
+#
+#   docker compose -f docker/docker-compose.windows.yml up
+#
+# Requires Docker Desktop >= 4.11 with the WSL2 backend (WSLg).
+#
+# WHY THERE ARE NO SOCKET MOUNTS (unlike docker-compose.linux.yml):
+# Docker Desktop >= 4.11 runs the container engine inside a WSL2 distro with
+# WSLg, which auto-forwards the display (X11 + Wayland) and audio
+# (PulseAudio) into Linux containers. No /tmp/.X11-unix or
+# $XDG_RUNTIME_DIR socket mounts are needed — and they would not work anyway,
+# since those host paths do not exist on Windows.
+#
+# USER_UID / USER_GID are deliberately NOT set (the Linux compose passes
+# them): on WSLg a Windows host UID is meaningless, and the entrypoint
+# defaults to 1000:1000 and chowns the named volumes itself.
+#
+# GATEWAY LIMITATION — LAN-ONLY (by design, see docs/portable-ares.md):
+# On Windows the container can reach LAN-reachable gateways only. The
+# Tailscale client runs on Windows and does NOT route traffic into Docker
+# containers (Docker Desktop's NAT'd WSL2 backend has no route into the
+# tailnet, and Linux-style `network_mode: host` is not available here), and
+# no Tailscale sidecar is added. A gateway reachable only via its Tailscale
+# IP / MagicDNS name is therefore NOT reachable from this container — use
+# the USB live image for tailnet-only gateways.
+services:
+  ares:
+    image: ares:local
+    container_name: ares-linux
+    # PID1 reaping + SIGTERM forwarding (docker-init/tini), matching
+    # run-windows.ps1's --init: forked dbus/keyring children get reaped and
+    # `docker compose stop` reaches the app gracefully.
+    init: true
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        # Same Flutter 3.44.0 pin as docker/build_bundle.sh.
+        FLUTTER_SHA256: ${FLUTTER_SHA256:-e1ec95e6c550458a34de93580cb85dac24da0e9bedb9bb42811f050ac5a0c7d5}
+    # Default bridge network: outbound connections to LAN gateway addresses
+    # work through Docker Desktop's NAT (see the limitation block above).
+    # Do NOT add network_mode: host here — it is not the Linux host network
+    # and would not add tailnet reach.
+    environment:
+      # List form (no `=`): passed through from the caller's shell ONLY when
+      # set, so an unset var can never overwrite WSLg's injected values with
+      # empty strings. WSLg normally provides the display/audio env itself,
+      # so these are optional conveniences, not requirements.
+      - DISPLAY
+      - WAYLAND_DISPLAY
+    volumes:
+      # Two named volumes (container contract, same as Linux): config and
+      # keyrings are separate volumes — never alias one volume onto both
+      # paths. Credentials survive container recreation.
+      - ares-config:/home/ares/.config
+      - ares-keyrings:/home/ares/.local/share/keyrings
+
+volumes:
+  # Explicit `name:` so compose does NOT prefix the project name (derived
+  # from the compose file's directory, e.g. "docker" -> docker_ares-config).
+  # Without this, the compose form and run-windows.ps1 would use DIFFERENT
+  # physical volumes and an operator switching between the two documented
+  # forms would silently get an empty config/keyring.
+  ares-config:
+    name: ares-config
+  ares-keyrings:
+    name: ares-keyrings

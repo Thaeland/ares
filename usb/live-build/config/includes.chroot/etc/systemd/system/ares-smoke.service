@@ -1,0 +1,23 @@
+[Unit]
+Description=Ares live-image smoke probe (no-op unless ares.smoke=1 on the kernel cmdline)
+Documentation=file:/usr/local/bin/ares-smoke.sh
+After=lightdm.service
+Wants=lightdm.service
+ConditionKernelCommandLine=ares.smoke=1
+# One-shot per boot; no rate limiting so repeated qemu boots are fine.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Runs as ROOT: /dev/console is root:root (or root:tty) 0600 on real boots and
+# a User=ares unit cannot write it regardless of SupplementaryGroups (the group
+# does not chmod the device). Root writes the markers to /dev/console directly;
+# the xdotool probe inside the script still runs as ares via runuser so X
+# authority handling matches the real session user.
+Environment=DISPLAY=:0
+ExecStart=/usr/local/bin/ares-smoke.sh
+# Generous: the script itself polls for the window up to 60s.
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,62 @@
+# syntax=docker/dockerfile:1
+# Release-tarball container variant (Task 3): identical runtime base and
+# stage-2 contract as docker/Dockerfile, except the /opt/ares payload is the
+# published GitHub release tarball instead of a local Flutter build. No
+# builder stage — runtime-only, per the Task 3 brief.
+#
+# Build (runtime-base must exist first; shared with the bundle image):
+#   docker build -f docker/Dockerfile.runtime-base -t ares-runtime-base:local .
+#   docker build -f docker/Dockerfile.release -t ares:release .
+#
+# Run: ARES_IMAGE=ares:release docker/run-linux.sh
+
+ARG RUNTIME_BASE=ares-runtime-base:local
+
+FROM ${RUNTIME_BASE}
+
+# Published release to fetch. ARES_SHA256 is the sha256 of
+# ares-${ARES_VERSION}-linux-x86_64.tar.gz (GitHub release asset). Override
+# both together when bumping; the fail-fast check below still catches an
+# empty pin — an unpinned fetch is impossible. (Declared after FROM so they
+# are actually in scope in the build stage.)
+ARG ARES_VERSION=5.5.5
+ARG ARES_SHA256=ce7bf36c18111fc2492f2f60f9bf070854fc2a8a1981bb7d86735410190c0f4e
+
+# Fail fast (before any download work) if the pin is missing — same pattern
+# as Dockerfile.build's FLUTTER_SHA256 check.
+RUN test -n "${ARES_SHA256}" \
+ || { echo "ERROR: --build-arg ARES_SHA256 is required: the sha256 of ares-${ARES_VERSION}-linux-x86_64.tar.gz" >&2; exit 1; }
+
+# Fetch + verify + extract in one layer; curl is purged afterwards so the
+# runtime image stays minimal. The system trust store (ca-certificates) comes
+# from the runtime base — do not reinstall it here; the app needs it for
+# HTTPS gateways and the base now ships it.
+#
+# The archive stores its entries under ./ (ares, ares-pty, lib/, data/,
+# share/ — verified with `tar tzf` against the v5.5.5 asset), so it extracts
+# directly onto /opt/ares with no --strip-components. sha256sum -c runs
+# before extraction; a mismatch fails the layer.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && curl -fsSL --retry 3 -o /tmp/ares.tar.gz \
+      "https://github.com/rusty4444/ares/releases/download/v${ARES_VERSION}/ares-${ARES_VERSION}-linux-x86_64.tar.gz" \
+ && echo "${ARES_SHA256}  /tmp/ares.tar.gz" | sha256sum -c - \
+ && mkdir -p /opt/ares \
+ && tar -xzf /tmp/ares.tar.gz -C /opt/ares \
+ && rm -f /tmp/ares.tar.gz \
+ && apt-get purge -y curl \
+ && apt-get autoremove -y \
+ && rm -rf /var/lib/apt/lists/*
+
+# Desktop integration — taken from the tarball itself (ruling: use what the
+# release ships). Verified: the tarball's
+# share/applications/com.hermesagent.ares.desktop is byte-identical to the
+# repo's linux/packaging/com.hermesagent.ares.desktop used by the bundle
+# image, and it ships the same hicolor icon set, so both images end up with
+# an identical desktop contract.
+RUN mkdir -p /usr/share/applications /usr/share/icons/hicolor \
+ && cp /opt/ares/share/applications/com.hermesagent.ares.desktop /usr/share/applications/ \
+ && cp -a /opt/ares/share/icons/hicolor/. /usr/share/icons/hicolor/
+
+# ENTRYPOINT /entrypoint.sh (inherited from the runtime base) execs
+# /opt/ares/ares, which is exactly where the tarball lands.

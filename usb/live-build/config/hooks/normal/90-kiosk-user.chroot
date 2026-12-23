@@ -1,0 +1,37 @@
+#!/bin/sh
+# live-build chroot hook: create the kiosk user `ares`.
+#
+# live-build 20230502 has no --username/--user-fullname options (removed), so
+# the autologin user is created here. useradd -m copies /etc/skel, which the
+# earlier 00-inject-bundle.chroot hook has already seeded with the
+# gnome-keyring 'login' collection template.
+set -e
+
+if id ares >/dev/null 2>&1; then
+	exit 0
+fi
+
+# uid/gid 1000 matches the container contract (docker/ USER_UID default).
+# No -G groups: video/audio/render/sudo groups are not guaranteed to exist at
+# this stage (and sudo isn't installed); systemd-logind grants the autologin
+# session its /dev/dri ACLs without the video group.
+if ! getent group 1000 >/dev/null; then
+	groupadd -g 1000 ares
+fi
+useradd -m -u 1000 -g 1000 -s /bin/bash -c "Ares,,," ares
+
+# Live-image convention: password "live" (console fallback login; the kiosk
+# itself autologs in without a password). Same posture as Debian's own live
+# images; documented in docs/portable-ares.md (Task 8).
+echo 'ares:live' | chpasswd
+
+# useradd -m may run before skel seeding in some stage orders — re-copy and
+# fix ownership defensively so the baked /home/ares matches /etc/skel.
+if [ -f /etc/skel/.local/share/keyrings/login.keyring ]; then
+	mkdir -p /home/ares/.local/share/keyrings
+	cp /etc/skel/.local/share/keyrings/login.keyring /home/ares/.local/share/keyrings/login.keyring
+	chmod 600 /home/ares/.local/share/keyrings/login.keyring
+fi
+chown -R ares:ares /home/ares
+
+exit 0

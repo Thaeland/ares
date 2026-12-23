@@ -62,3 +62,6 @@ mutation-test-report/
 review-evidence/
 # F17 test TMPDIR
 .tmp-tests/
+
+# Portable Ares bundle build output
+dist/

@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+# Build image for the shared Ares Linux bundle (Portable Ares, Task 1).
+#
+# The image build produces /src/build/linux/x64/release/bundle inside the
+# image; docker/build_bundle.sh copies it out to dist/bundle/.
+#
+# FLUTTER_SHA256 is REQUIRED (no default, no unpinned fetch path). Get it from
+# https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
+# (entry for flutter_linux_<version>-stable.tar.xz). docker/build_bundle.sh
+# passes the pinned default for Flutter 3.44.0.
+#
+#   docker build -f docker/Dockerfile.build \
+#     --build-arg FLUTTER_SHA256=<sha256> -t ares-bundle-build:local .
+
+FROM debian:12
+
+# Flutter 3.44.0 exactly (framework 559ffa3f75e7402d65a8def9c28389a9b2e6fe42,
+# Dart 3.12.0) — the version pinned by docs/linux-runner.md and CI.
+ARG FLUTTER_VERSION=3.44.0
+# Intentionally no default: the build must fail if the caller does not pin it.
+ARG FLUTTER_SHA256
+
+# Fail fast (before any apt/download work) if the pin is missing.
+RUN test -n "${FLUTTER_SHA256}" \
+ || { echo "ERROR: --build-arg FLUTTER_SHA256 is required: the sha256 of flutter_linux_${FLUTTER_VERSION}-stable.tar.xz from releases_linux.json" >&2; exit 1; }
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV CI=true
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      git curl unzip xz-utils clang cmake ninja-build pkg-config \
+      libunwind-dev libgtk-3-dev libsecret-1-dev libgstreamer1.0-dev \
+      libgstreamer-plugins-base1.0-dev libx11-dev desktop-file-utils file \
+      ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL --retry 3 -o /tmp/flutter.tar.xz \
+      "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" \
+ && echo "${FLUTTER_SHA256}  /tmp/flutter.tar.xz" | sha256sum -c - \
+ && tar -xJf /tmp/flutter.tar.xz -C /opt \
+ && rm -f /tmp/flutter.tar.xz \
+ && git config --global --add safe.directory /opt/flutter
+
+ENV PATH="/opt/flutter/bin:${PATH}"
+
+WORKDIR /src
+COPY . /src
+
+RUN flutter config --enable-linux-desktop \
+ && flutter pub get --enforce-lockfile \
+ && flutter build linux --release --no-pub

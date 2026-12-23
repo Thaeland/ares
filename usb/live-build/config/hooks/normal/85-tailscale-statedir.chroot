@@ -1,0 +1,16 @@
+#!/bin/sh
+# live-build chroot hook: create /var/lib/tailscale so the persistence union
+# lower dir exists in the squashfs.
+#
+# config/persistence.conf lists `/var/lib/tailscale union`. live-boot's union
+# mount PANICS at boot when the lower dir is absent from the read-only rootfs
+# (tailscaled has not run yet to create it, so nothing else guarantees it
+# exists). Pre-creating it here (root:root, mode 0700 — same as what tailscaled
+# would create) makes the union mount succeed from the first boot.
+set -e
+
+mkdir -p /var/lib/tailscale
+chmod 0700 /var/lib/tailscale
+chown root:root /var/lib/tailscale
+
+exit 0

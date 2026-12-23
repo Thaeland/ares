@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+# Shared runtime base for the portable Ares container images (Task 2 ruling).
+#
+# Parameter-free by design: docker/Dockerfile (bundle image) and Task 3's
+# Dockerfile.release (tarball image) both FROM this image unchanged and add
+# their own /opt/ares payload on top.
+#
+#   docker build -f docker/Dockerfile.runtime-base -t ares-runtime-base:local .
+
+FROM debian:12-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Runtime libraries ldd-proven required by libflutter_linux_gtk.so (plan
+# Global Constraints) plus session bus + keyring support for the entrypoint.
+# libegl1/libgles2/libegl-mesa0: the Flutter embedder dlopens libEGL.so.1 at
+# runtime (not an ldd dependency, so the plan's list missed it); without it
+# the app SIGSEGVs on startup. mesa provides the llvmpipe software fallback
+# used under Xvfb / driverless hosts.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      libgtk-3-0 libsecret-1-0 libgstreamer1.0-0 \
+      gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+      libx11-6 libunwind8 libgbm1 libdrm2 fontconfig fonts-liberation \
+      libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri \
+      dbus-x11 gnome-keyring ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+# User skeleton at 1000:1000. The entrypoint (root at startup) resizes this
+# to USER_UID/USER_GID at container start — the image itself stays
+# parameter-free so both consumers can use it unchanged.
+RUN useradd -m ares \
+ && mkdir -p /home/ares/.config /home/ares/.local/share/keyrings \
+ && chown -R ares:ares /home/ares
+
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod 0755 /entrypoint.sh
+
+# Empty-password login keyring template (docker/gen-login-keyring.py generates
+# it; format: gnome-keyring 42 binary keyring, empty collection). The
+# entrypoint seeds it into ~/.local/share/keyrings/login.keyring when absent
+# so libsecret stores have a collection to write to (headless gnome-keyring
+# 42 never creates one itself).
+COPY docker/login.keyring.template /usr/share/ares/login.keyring.template
+RUN chmod 0644 /usr/share/ares/login.keyring.template
+
+ENTRYPOINT ["/entrypoint.sh"]

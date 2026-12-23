@@ -1,0 +1,52 @@
+#!/bin/sh
+# Openbox autostart for the Ares kiosk session (runs as user ares).
+
+# --- keyring -------------------------------------------------------------
+# gnome-keyring's 'login' collection must EXIST before libsecret can store
+# anything (gnome-keyring 42 never creates it headlessly). libpam-gnome-keyring
+# (see /etc/pam.d/lightdm-autologin) starts and UNLOCKS the daemon with the
+# empty autologin password, but does not create the collection: it ships
+# pre-seeded in /etc/skel, and we re-seed here if the home predates it or was
+# wiped. Template is the same committed file the container uses
+# (docker/gen-login-keyring.py regenerates it).
+KR_DIR="${HOME}/.local/share/keyrings"
+mkdir -p "$KR_DIR"
+if [ ! -f "$KR_DIR/login.keyring" ] && [ -f /usr/share/ares/login.keyring.template ]; then
+	cp /usr/share/ares/login.keyring.template "$KR_DIR/login.keyring" 2>/dev/null || true
+	chmod 600 "$KR_DIR/login.keyring" 2>/dev/null || true
+fi
+# No-op if PAM already started the daemon; exports *_CONTROL/_SOCK vars if not.
+eval "$(printf '' | gnome-keyring-daemon --start --components=secrets 2>/dev/null)"
+
+# --- tray (Openbox ships none; nm-applet needs one to be reachable) ------
+trayer --edge top --align right --widthtype request --heighttype request \
+	--transparent true --alpha 0 --tint 0x000000 &
+
+# --- Wi-Fi joiner ---------------------------------------------------------
+nm-applet &
+
+# --- the app --------------------------------------------------------------
+/opt/ares/ares &
+ARES_PID=$!
+
+# --- fullscreen ------------------------------------------------------------
+# Openbox decorates windows by default; force the Ares window fullscreen
+# once it maps (Flutter sets its own size; WM fullscreen removes the titlebar).
+(
+	i=0
+	while [ "$i" -lt 60 ]; do
+		WID=$(xdotool search --class com.hermesagent.ares 2>/dev/null | head -1)
+		[ -z "$WID" ] && WID=$(xdotool search --name Ares 2>/dev/null | head -1)
+		[ -n "$WID" ] && break
+		sleep 0.5
+		i=$((i + 1))
+	done
+	if [ -n "$WID" ]; then
+		xdotool windowactivate --sync "$WID" windowsize --fullscreen "$WID" 2>/dev/null
+	fi
+) &
+
+wait "$ARES_PID"
+# Ares exited (crash or quit): tear the session down so lightdm's autologin
+# respawns a fresh one — the kiosk always comes back to Ares.
+loginctl terminate-user ares 2>/dev/null || pkill -KILL -U "$(id -u)" 2>/dev/null || true
