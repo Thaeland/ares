@@ -97,7 +97,41 @@ cp "$WRITER" "$SERVE/write_usb.sh"
 IMG_SHA="$(fhash "$IMG")"
 
 PORT="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')"
-python3 -m http.server "$PORT" --bind 127.0.0.1 -d "$SERVE" >/dev/null 2>&1 &
+# Range-capable fixture server: plain http.server ignores Range, which would
+# make curl -C - resume tests vacuous (complete pre-seed -> 416 -> "done").
+python3 - "$PORT" "$SERVE" <<'PY' >/dev/null 2>&1 &
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import os, sys
+port, root = int(sys.argv[1]), sys.argv[2]
+class H(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    def do_GET(self):
+        path = os.path.join(root, self.path.lstrip('/'))
+        if not os.path.isfile(path):
+            self.send_error(404); return
+        size = os.path.getsize(path)
+        rng = self.headers.get('Range')
+        start, end = 0, size - 1
+        if rng:
+            u = rng.split('=', 1)[1].split('-')
+            start = int(u[0]); end = int(u[1]) if u[1] else size - 1
+            if start >= size:
+                self.send_error(416); return
+        self.send_response(206 if rng else 200)
+        if rng:
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+        self.send_header('Content-Length', str(end - start + 1))
+        self.send_header('Accept-Ranges', 'bytes')
+        self.end_headers()
+        with open(path, 'rb') as f:
+            f.seek(start); rem = end - start + 1
+            while rem > 0:
+                b = f.read(min(rem, 65536))
+                if not b: break
+                self.wfile.write(b); rem -= len(b)
+    def log_message(self, *a): pass
+HTTPServer(('127.0.0.1', port), H).serve_forever()
+PY
 HTTP_PID=$!
 for _ in $(seq 1 50); do
   curl -sf "http://127.0.0.1:$PORT/SHA256SUMS-release" >/dev/null 2>&1 && break
@@ -187,10 +221,17 @@ test_4_download_resume() {
   local stick l out rc h
   truncate -s 4G "$SCRATCH/4_stick"; l="$(new_loop "$SCRATCH/4_stick")"
   fresh_cache c4
-  head -c 1048576 "$SERVE/ares-live-5.5.7.img.gz" > "$CACHE_DIR/ares-live-5.5.7.img.gz"
+  local gzsizesz; gzsizesz=$(stat -c%s "$SERVE/ares-live-5.5.7.img.gz")
+  head -c $((gzsizesz / 2)) "$SERVE/ares-live-5.5.7.img.gz" > "$CACHE_DIR/ares-live-5.5.7.img.gz"
+  [ "$(stat -c%s "$CACHE_DIR/ares-live-5.5.7.img.gz")" -lt "$gzsizesz" ] \
+    && ok "pre-seeded partial is genuinely smaller than the full .gz ($((gzsizesz/2)) < $gzsizesz B)" \
+    || bad "pre-seeded partial is genuinely smaller than the full .gz"
   out="$(run_inst --url "http://127.0.0.1:$PORT" --flavor img --device "$l" --yes </dev/null 2>&1)"; rc=$?
   show "$out"
   [ $rc -eq 0 ] && ok "resumed run exit 0" || bad "resumed run exit 0 (got $rc)"
+  [ "$(fhash "$CACHE_DIR/ares-live-5.5.7.img.gz")" = "$(fhash "$SERVE/ares-live-5.5.7.img.gz")" ] \
+    && ok "resumed .gz in cache is byte-identical to the served .gz" \
+    || bad "resumed .gz in cache is byte-identical to the served .gz"
   h="$(fhash "$CACHE_DIR/ares-live-5.5.7.img")"
   [ "$h" = "$IMG_SHA" ] && ok "resumed+decompressed sha matches release sums" || bad "resumed+decompressed sha matches release sums"
   del_loop "$l"
@@ -380,6 +421,52 @@ test_12_dry_run_no_write() {
 
 echo "=== usb/test_install_ares_usb.sh (loop-device tests, scratch=$SCRATCH) ==="
 test_1_source_resolution
+# ---- (13) self-elevation: sudo shim proves full argv survives the re-exec ----
+test_13_self_elevate_argv() {
+  echo "[13] self-elevation: PATH-shim sudo re-execs with the full argv intact (installer run as non-root)"
+  local shim="/tmp/13_shim.$$" log="/tmp/13_sudo_argv.$$" out rc okv i n m
+  mkdir -p "$shim"
+  cat > "$shim/sudo" <<'SHIM'
+#!/usr/bin/env bash
+# Test stand-in for sudo: log argv NUL-separated, then re-exec the command
+# directly (no privilege change). A second invocation (the re-executed child
+# attempting to elevate again) exits 0 as a loop guard.
+if [ -n "${SUDO_SHIM_LOG:-}" ]; then
+  if [ -e "$SUDO_SHIM_LOG" ]; then exit 0; fi
+  printf '%s\0' "$@" > "$SUDO_SHIM_LOG"
+fi
+exec "$@"
+SHIM
+  chmod 755 "$shim/sudo"
+  rm -f "$log"
+  local cache="/tmp/13_cache.$$"; mkdir -p "$cache"; chmod 777 "$cache"
+  # the unprivileged user may not be able to traverse the repo path; use copies
+  local inst="/tmp/13_installer.$$.sh" imgcopy="/tmp/13_img.$$.img"
+  cp "$INSTALLER" "$inst"; chmod 755 "$inst"
+  cp "$IMG" "$imgcopy"; chmod 644 "$imgcopy"
+  # run the installer as an unprivileged user; args include a spaced value
+  out="$(SUDO_SHIM_LOG="$log" PATH="$shim:$PATH" ARES_CACHE="$cache" ARES_TTY=/dev/null \
+    setpriv --reuid 65534 --regid 65534 --clear-groups \
+    bash "$inst" --file "$imgcopy" --device /dev/notreal --yes --tailscale-key 'tskey-SPACED KEY' </dev/null 2>&1)"; rc=$?
+  rm -f "$inst" "$imgcopy"
+  show "$out"
+  [ -e "$log" ] && ok "non-root run attempted elevation through sudo shim" || bad "non-root run attempted elevation through sudo shim"
+  if [ -e "$log" ]; then
+    local -a got want=(--file "$imgcopy" --device /dev/notreal --yes --tailscale-key 'tskey-SPACED KEY')
+    mapfile -d '' got < "$log"
+    n=${#want[@]}; m=${#got[@]}; okv=1
+    [ "$m" -ge "$n" ] || okv=0
+    for ((i=0; i<n; i++)); do [ "${got[m-n+i]}" = "${want[i]}" ] || okv=0; done
+    [ "$okv" -eq 1 ] && ok "sudo child received full argv in order, spaced value intact" \
+      || bad "sudo child received full argv in order, spaced value intact (got: $(tr '\0' '|' < "$log"))"
+    grep -qa "$inst" "$log" && ok "sudo child argv re-runs the installer script itself" \
+      || bad "sudo child argv re-runs the installer script itself"
+  else
+    bad "sudo child received full argv in order, spaced value intact"; bad "sudo child argv re-runs the installer script itself"
+  fi
+  rm -rf "$shim" "$log" "$cache"
+}
+
 test_2_download_verify_pass
 test_3_checksum_tamper_fails
 test_4_download_resume
@@ -391,5 +478,6 @@ test_9_key_seed_append
 test_10_vfat_missing_degrades
 test_11_device_safety
 test_12_dry_run_no_write
+test_13_self_elevate_argv
 echo "=== RESULT: PASS=$PASS FAIL=$FAIL ==="
 if [ "$FAIL" -eq 0 ]; then echo "ALL TESTS PASS"; exit 0; else echo "TESTS FAILED"; exit 1; fi

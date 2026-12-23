@@ -404,7 +404,7 @@ find_label_node() { # $1 = label; prints partition node of $DEV with that fs lab
     lab="$(blkid -s LABEL -o value "/dev/$p" 2>/dev/null || true)"
     [ "$lab" = "$1" ] && { printf '/dev/%s\n' "$p"; return 0; }
   done
-  return 0
+  return 1
 }
 
 seed_key() { # $1 = key
@@ -413,7 +413,7 @@ seed_key() { # $1 = key
     echo "SKIP tailscale.key: mkfs.vfat is not available (install dosfstools). The stick is bootable; add the key later per docs/portable-ares.md §3."
     return 0
   fi
-  anode="$(find_label_node ARESKEY)"
+  anode="$(find_label_node ARESKEY || true)"
   if [ -n "$anode" ]; then
     echo "Existing ARESKEY partition found: $anode (reusing, no new partition)."
   else
@@ -436,7 +436,7 @@ seed_key() { # $1 = key
     else
       # The persistence partition fills the stick (writer's first-write path).
       # Shrink it to its filesystem minimum to carve out the 16 MiB FAT slice.
-      pnode="$(find_label_node persistence)"
+      pnode="$(find_label_node persistence || true)"
       if [ -z "$pnode" ]; then
         echo "SKIP tailscale.key: only $((free/2048)) MiB free beyond the last partition (<16 MiB) and no 'persistence' partition to shrink. The stick is bootable; add the key later per docs/portable-ares.md §3."
         return 0
@@ -477,7 +477,14 @@ RSIZE
     fi
   fi
   MNT="$(mktemp -d)"
-  mount "$anode" "$MNT" || die "mount failed on $anode"
+  # After a partition-table rewrite udev may still be re-creating the node;
+  # "Can't lookup blockdev" right after sfdisk is a race, not a hard failure.
+  local mtry=0
+  until mount "$anode" "$MNT" 2>/dev/null; do
+    mtry=$((mtry+1))
+    [ "$mtry" -ge 10 ] && die "mount failed on $anode"
+    sleep 0.3
+  done
   printf '%s\n' "$key" > "$MNT/tailscale.key"
   sync
   umount "$MNT" && rmdir "$MNT"
