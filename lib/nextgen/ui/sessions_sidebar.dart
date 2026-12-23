@@ -1,6 +1,7 @@
 // The NextGen sidebar (Kyllene's session drawer): search, shortcut tiles,
 // pinned chats, All / Running / Needs you filters and the gateway switcher.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +83,7 @@ class NgSessionsModel extends ChangeNotifier {
   NgSessionsModel(NgScope scope) : _scope = scope {
     _bindSearchAccess();
     _loadExcludedSources();
+    _loadOrganisation();
     sessionSourceFilterChanges.addListener(_onSourceFilterChanged);
     _listen();
   }
@@ -167,6 +169,7 @@ class NgSessionsModel extends ChangeNotifier {
     _serverOffset = 0;
     hasMore = false;
     _listen();
+    _loadOrganisation();
     if (!projectsGroupingSupported && _group == SessionGroup.project) {
       _group = SessionGroup.standard;
     } else if (_group == SessionGroup.project) {
@@ -489,19 +492,89 @@ class NgSessionsModel extends ChangeNotifier {
 
   String? error;
   String query = '';
-  SessionSort sort = SessionSort.recent;
+  SessionSort _sort = SessionSort.recent;
+  SessionSort get sort => _sort;
+  set sort(SessionSort value) {
+    if (_sort == value) return;
+    _sort = value;
+    notifyListeners();
+    _persistOrganisation();
+  }
+
   SessionGroup _group = SessionGroup.standard;
   SessionGroup get group => _group;
   set group(SessionGroup value) {
     if (_group == value) return;
     _group = value;
     notifyListeners();
+    _persistOrganisation();
     if (value == SessionGroup.project) {
       unawaited(loadProjectsOverview(refresh: _projectsOverviewStale));
     }
   }
 
-  bool details = false;
+  bool _details = false;
+  bool get details => _details;
+  set details(bool value) {
+    if (_details == value) return;
+    _details = value;
+    notifyListeners();
+    _persistOrganisation();
+  }
+
+  String get _organisationKey =>
+      NextGenPreferences.sidebarOrganisationKeyPrefix + _scope.connection.id;
+
+  void _persistOrganisation() {
+    unawaited(
+      _scope.prefs
+          .setString(
+            _organisationKey,
+            jsonEncode({
+              'sort': _sort.name,
+              'group': _group.name,
+              'details': _details,
+            }),
+          )
+          .catchError((Object _) => false),
+    );
+  }
+
+  /// Reads the stored choices for the current connection. Never writes: a
+  /// load that persisted would re-materialise defaults over a value the
+  /// unsupported-projects fallback only shadows for display.
+  void _loadOrganisation() {
+    var sort = SessionSort.recent;
+    var group = SessionGroup.standard;
+    var details = false;
+    final raw = _scope.prefs.getString(_organisationKey);
+    if (raw != null) {
+      try {
+        final data = jsonDecode(raw);
+        if (data is Map) {
+          sort = SessionSort.values.firstWhere(
+            (v) => v.name == data['sort'],
+            orElse: () => SessionSort.recent,
+          );
+          group = SessionGroup.values.firstWhere(
+            (v) => v.name == data['group'],
+            orElse: () => SessionGroup.standard,
+          );
+          details = data['details'] == true;
+        }
+      } on FormatException {
+        // A corrupt value must never brick the sidebar: keep the defaults.
+      }
+    }
+    _sort = sort;
+    // A stored project group on a gateway that already reports project
+    // grouping unsupported is shadowed for display only; the stored value
+    // survives so it returns with a capable gateway.
+    _group = group == SessionGroup.project && !projectsGroupingSupported
+        ? SessionGroup.standard
+        : group;
+    _details = details;
+  }
   Timer? _debounce;
   int _generation = 0;
   Future<void>? _refreshing;
