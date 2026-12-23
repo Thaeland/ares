@@ -19,6 +19,55 @@ Both run the same Linux bundle the official release ships.
 
 ---
 
+## 0. Quick install from another computer (one command)
+
+You do not need this repo to make a stick. From any Linux machine — or from
+Windows via WSL2 — one command downloads the release image, verifies its
+sha256, helps you pick the USB stick safely, writes it with the guarded
+writer, and can pre-seed a Tailscale auth key.
+
+**Linux (or inside a WSL2 distro):**
+
+```bash
+curl -fsSL https://github.com/Thaeland/ares/releases/download/usb-live-5.5.7/install-ares-usb.sh | bash
+```
+
+**Windows (PowerShell; relays into WSL2, which must already have a distro —
+`wsl --install` if not):**
+
+```powershell
+iex (iwr -useb https://github.com/Thaeland/ares/releases/download/usb-live-5.5.7/install-ares-usb.ps1)
+```
+
+What it asks you:
+
+1. **Flavor** — "Is the target PC UEFI-only? [y/N]". The raw `.img` boots
+   BIOS/legacy (MBR) only; the `.iso` is hybrid and boots UEFI *and* BIOS.
+   (The release ships the image gzipped as `ares-live-5.5.7.img.gz` because
+   of GitHub's 2 GiB asset cap; the installer gunzips and checksums the
+   decompressed file for you.)
+2. **Target disk** — a numbered table of candidate disks (never loop devices,
+   never a disk with mounted partitions, never the disk containing `/`).
+   You then type the exact device path to confirm.
+3. **Tailscale key (optional)** — paste a `tskey-...` auth key or leave blank.
+   If given, a 16 MiB FAT32 partition labeled `ARESKEY` is created holding
+   `tailscale.key`, and the stick auto-enrolls on first boot.
+
+Non-interactive automation: `--device /dev/sdX --flavor iso --yes` (plus
+`--file`, `--url`, `--release`, `--tailscale-key`, `--full`, `--dry-run`,
+`--list-disks`; see `--help`). `--yes` skips the typed-path confirmation and
+is for automation only.
+
+Inside WSL2 there is no udev database, so the writer's removable-media guard
+cannot see USB evidence; the installer passes
+`--force-removable-check-override` to `write_usb.sh` only in that case and
+prints why — safety then rests on the mounted-disk/root-disk exclusions plus
+the typed-path confirmation.
+
+Manual build-and-write flow (this repo, no installer): §1 and §2 below.
+
+---
+
 ## 1. Build
 
 All builds happen in this repo checkout and need only Docker on the host.
@@ -106,6 +155,9 @@ the stick (live-boot scans all disks) — see §2.
 ---
 
 ## 2. Write the USB
+
+> If you just want a stick from another computer without this repo, use the
+> one-command installer in §0 — it wraps this writer.
 
 Use the guarded writer (self-elevates via `sudo`; `--dry-run` does not):
 
