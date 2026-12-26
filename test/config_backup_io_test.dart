@@ -16,6 +16,29 @@ void main() {
     }
   });
 
+  test('purgeStaleExports never follows a planted symlink', () {
+    final dir = Directory.systemTemp.createTempSync('purge-symlink-test');
+    try {
+      final secretDir = Directory.systemTemp.createTempSync('outside-cache');
+      addTearDown(() {
+        if (secretDir.existsSync()) secretDir.deleteSync(recursive: true);
+      });
+      final victim = File('${secretDir.path}/secrets.json')
+        ..writeAsStringSync('do not zero me');
+      Link('${dir.path}/ares-config-stale.json').createSync(victim.path);
+      final real = File('${dir.path}/ares-config-real.json')
+        ..writeAsStringSync('mine');
+
+      purgeStaleExports(dir);
+
+      expect(victim.existsSync(), isTrue);
+      expect(victim.readAsStringSync(), 'do not zero me');
+      expect(real.existsSync(), isFalse);
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
+
   test('zeroAndDelete is best-effort and never throws', () {
     zeroAndDelete(File('/nonexistent/hermes-config-none.json'));
   });

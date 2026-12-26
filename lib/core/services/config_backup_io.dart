@@ -62,7 +62,11 @@ void zeroAndDelete(File file) {
 void purgeStaleExports(Directory directory) {
   for (final path in <String>[directory.path, '${directory.path}/share_plus']) {
     try {
-      for (final stale in Directory(path).listSync()) {
+      // Links are listed as themselves, never followed: the cache directory
+      // name may be predictable, and a planted `ares-config-*.json` symlink
+      // would otherwise make the next export zero and unlink its target
+      // anywhere the app can write.
+      for (final stale in Directory(path).listSync(followLinks: false)) {
         if (stale is! File) continue;
         final name = stale.uri.pathSegments.last;
         // The export was renamed from hermes-config-* to ares-config-*;
