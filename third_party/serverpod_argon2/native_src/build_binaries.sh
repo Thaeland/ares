@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Rebuild libserverpod_argon2.so for the Android ABIs (NDK) and the host
 # linux-x64 (cc), replacing the broken upstream prebuilts in binary/.
+# The vendored glibc linux-arm64 blob was removed, not rebuilt: it was built
+# for bionic, references getauxval with no NEEDED libc, and fails at dlopen.
+# linux-arm64 consumers get a source build from the hook; rebuild here (or
+# with zig cc --target=aarch64-linux-gnu) only if a prebuilt is ever needed.
 # See native_src/shim.c for why.
 set -euo pipefail
 cd "$(dirname "$0")/.."
