@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/services/config_backup.dart';
 import 'package:hermes_android/core/services/config_backup_io.dart';
 
 void main() {
@@ -78,27 +79,45 @@ void main() {
   // only: POSIX unlink permission lives on the directory; on Windows the
   // read-only attribute blocks the open instead and the test would measure
   // the wrong mechanism.
-  test(
-    'zeroAndDelete overwrites the bytes in place before unlinking',
-    () {
-      final dir = Directory.systemTemp.createTempSync('zero-content-test');
-      try {
-        final file = File('${dir.path}/hermes-config-secret.json');
-        file.writeAsStringSync('super secret contents ' * 100);
-        dirchmod(dir.path, '755'); // writable dir so setup works
-        dirchmod(dir.path, '555'); // unlink inside now fails
-        zeroAndDelete(file); // best-effort: the failed delete is swallowed
-        expect(file.existsSync(), isTrue);
-        final bytes = file.readAsBytesSync();
-        expect(bytes.length, 'super secret contents '.length * 100);
-        expect(bytes.every((b) => b == 0), isTrue);
-      } finally {
-        dirchmod(dir.path, '755');
-        dir.deleteSync(recursive: true);
-      }
-    },
-    skip: !Platform.isLinux,
-  );
+  test('zeroAndDelete overwrites the bytes in place before unlinking', () {
+    final dir = Directory.systemTemp.createTempSync('zero-content-test');
+    try {
+      final file = File('${dir.path}/hermes-config-secret.json');
+      file.writeAsStringSync('super secret contents ' * 100);
+      dirchmod(dir.path, '755'); // writable dir so setup works
+      dirchmod(dir.path, '555'); // unlink inside now fails
+      zeroAndDelete(file); // best-effort: the failed delete is swallowed
+      expect(file.existsSync(), isTrue);
+      final bytes = file.readAsBytesSync();
+      expect(bytes.length, 'super secret contents '.length * 100);
+      expect(bytes.every((b) => b == 0), isTrue);
+    } finally {
+      dirchmod(dir.path, '755');
+      dir.deleteSync(recursive: true);
+    }
+  }, skip: !Platform.isLinux);
+
+  test('readPickedBackup refuses a file too large to be a backup', () {
+    // Picking a disk image or video by mistake must not pull it whole into
+    // memory; genuine exports are kilobytes to a few megabytes.
+    final dir = Directory.systemTemp.createTempSync('oversize-backup-test');
+    try {
+      final huge = File('${dir.path}/hermes-config-huge.json');
+      final raf = huge.openSync(mode: FileMode.write);
+      raf.setPositionSync(ConfigBackupIo.maxBackupFileBytes);
+      raf.writeByteSync(0);
+      raf.closeSync();
+      expect(
+        () => ConfigBackupIo.readPickedBackup(huge.path),
+        throwsA(isA<ConfigBackupException>()),
+      );
+      final small = File('${dir.path}/ares-config-ok.json')
+        ..writeAsStringSync('{}');
+      expect(ConfigBackupIo.readPickedBackup(small.path), '{}');
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
 }
 
 /// chmod for the test above; keeps the mode in the shell's native octal form.

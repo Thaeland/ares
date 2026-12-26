@@ -164,7 +164,21 @@ class ConfigBackupIo {
         serviceStrings.rel_svc_backup_selected_file_unreadable,
       );
     }
-    return File(path).readAsString();
+    return readPickedBackup(path);
+  }
+
+  /// Largest file accepted as a picked backup.
+  static const int maxBackupFileBytes = 32 * 1024 * 1024;
+
+  @visibleForTesting
+  static String readPickedBackup(String path) {
+    final file = File(path);
+    if (file.lengthSync() > maxBackupFileBytes) {
+      throw ConfigBackupException(
+        serviceStrings.rel_svc_backup_selected_file_too_large,
+      );
+    }
+    return file.readAsStringSync();
   }
 
   /// Decrypts a backup and computes what importing it would do, without
