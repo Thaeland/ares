@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
@@ -497,9 +498,14 @@ class ConfigBackupCodec {
       aad,
     );
     if (box == null) {
+      // The raw worker error goes to the debug console only; the toast a
+      // shoulder-surfer can read says just that the export failed.
+      developer.log(
+        'serverpod_argon2 seal failed: $workerError',
+        name: 'config_backup',
+      );
       throw ConfigBackupException(
-        '${serviceStrings.rel_svc_backup_could_not_protect_safely} '
-        '[$workerError]',
+        serviceStrings.rel_svc_backup_could_not_protect_safely,
       );
     }
 
