@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/l10n/service_strings.dart';
 import 'package:hermes_android/core/models/client_certificate.dart';
 import 'package:hermes_android/core/services/chat_density_preference.dart';
 import 'package:hermes_android/core/services/client_certificate_service.dart';
 import 'package:hermes_android/core/services/config_backup.dart';
+import 'package:hermes_android/core/services/config_backup_io.dart';
 import 'package:hermes_android/core/services/config_backup_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/nextgen/chat_toolbar_selection.dart';
@@ -908,5 +910,76 @@ void main() {
         );
       },
     );
+  });
+
+  group('ConfigBackupIo.applyPlan', () {
+    test(
+      'refuses when connections changed between preview and apply',
+      () async {
+        final (service, manager, _) = await buildService(<String, Object>{});
+        await manager.saveConnection(
+          'Alpha',
+          'https://alpha.example',
+          8642,
+          'sk-alpha',
+        );
+        final io = ConfigBackupIo(connectionManager: manager);
+        final backup = ConfigBackup(
+          createdAt: DateTime.utc(2026),
+          appVersion: 'test',
+          connections: await manager.loadConnectionsWithSecrets(),
+          preferences: const <String, Object>{},
+        );
+        final plan = ConfigImportPlan(
+          backup: backup,
+          mode: ConfigImportMode.replace,
+          preview: service.planImport(backup, mode: ConfigImportMode.replace),
+        );
+        // A connection created while the confirmation sheet is open would be
+        // silently deleted by replace mode; apply must notice the drift.
+        await manager.saveConnection(
+          'Bravo',
+          'https://bravo.example',
+          8643,
+          'sk-bravo',
+        );
+
+        await expectLater(
+          io.applyPlan(plan),
+          throwsA(
+            isA<ConfigBackupException>().having(
+              (e) => e.message,
+              'message',
+              serviceStrings.rel_svc_backup_changed_during_review,
+            ),
+          ),
+        );
+        expect(manager.getConnections().map((c) => c.label), contains('Bravo'));
+      },
+    );
+
+    test('applies when nothing changed since the preview', () async {
+      final (service, manager, _) = await buildService(<String, Object>{});
+      await manager.saveConnection(
+        'Alpha',
+        'https://alpha.example',
+        8642,
+        'sk-alpha',
+      );
+      final io = ConfigBackupIo(connectionManager: manager);
+      final backup = ConfigBackup(
+        createdAt: DateTime.utc(2026),
+        appVersion: 'test',
+        connections: await manager.loadConnectionsWithSecrets(),
+        preferences: const <String, Object>{},
+      );
+      final plan = ConfigImportPlan(
+        backup: backup,
+        mode: ConfigImportMode.merge,
+        preview: service.planImport(backup, mode: ConfigImportMode.merge),
+      );
+      final result = await io.applyPlan(plan);
+      expect(result.connectionsAdded + result.connectionsUpdated, 1);
+    });
   });
 }

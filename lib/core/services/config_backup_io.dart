@@ -186,7 +186,46 @@ class ConfigBackupIo {
   }
 
   /// Applies a plan the user already confirmed in the preview.
-  Future<ConfigImportResult> applyPlan(ConfigImportPlan plan) {
+  ///
+  /// The preview can go stale while its confirmation sheet is open: a
+  /// connection created in the meantime would be silently deleted by replace
+  /// mode, or an "added" entry would overwrite a live connection. Re-plan
+  /// against the current state and refuse unless the user reviewed exactly
+  /// what this apply would do.
+  Future<ConfigImportResult> applyPlan(ConfigImportPlan plan) async {
+    final current = _service.planImport(plan.backup, mode: plan.mode);
+    if (!_sameReview(plan.preview, current)) {
+      throw ConfigBackupException(
+        serviceStrings.rel_svc_backup_changed_during_review,
+      );
+    }
     return _service.import(plan.backup, mode: plan.mode);
+  }
+
+  static bool _sameReview(
+    ConfigImportPreview reviewed,
+    ConfigImportPreview now,
+  ) {
+    if (reviewed.entries.length != now.entries.length) {
+      return false;
+    }
+    for (var i = 0; i < reviewed.entries.length; i++) {
+      // Entries follow backup order, so index alignment is stable; only
+      // per-device state (`isNew`) can drift between review and apply.
+      if (reviewed.entries[i].isNew != now.entries[i].isNew) {
+        return false;
+      }
+    }
+    final wasRemoved = [...reviewed.removedConnectionLabels]..sort();
+    final wouldRemove = [...now.removedConnectionLabels]..sort();
+    if (wasRemoved.length != wouldRemove.length) {
+      return false;
+    }
+    for (var i = 0; i < wasRemoved.length; i++) {
+      if (wasRemoved[i] != wouldRemove[i]) {
+        return false;
+      }
+    }
+    return true;
   }
 }
