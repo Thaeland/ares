@@ -65,9 +65,11 @@ void purgeStaleExports(Directory directory) {
       // Links are listed as themselves, never followed: the cache directory
       // name may be predictable, and a planted `ares-config-*.json` symlink
       // would otherwise make the next export zero and unlink its target
-      // anywhere the app can write.
+      // anywhere the app can write. An export-named link is removed outright
+      // (deleting a symlink never touches its target), so it cannot sit in
+      // the cache and capture a future export written through its
+      // second-precision name.
       for (final stale in Directory(path).listSync(followLinks: false)) {
-        if (stale is! File) continue;
         final name = stale.uri.pathSegments.last;
         // The export was renamed from hermes-config-* to ares-config-*;
         // legacy files must keep being purged or pre-rename exports would
@@ -75,6 +77,11 @@ void purgeStaleExports(Directory directory) {
         if ((name.startsWith('ares-config-') ||
                 name.startsWith('hermes-config-')) &&
             name.endsWith('.json')) {
+          if (stale is Link) {
+            stale.deleteSync();
+            continue;
+          }
+          if (stale is! File) continue;
           zeroAndDelete(stale);
         }
       }
@@ -157,7 +164,7 @@ class ConfigBackupIo {
     if (picked == null) return null;
 
     final bytes = picked.bytes;
-    if (bytes != null) return utf8.decode(bytes, allowMalformed: true);
+    if (bytes != null) return decodePickedBackup(picked);
     final path = picked.path;
     if (path == null) {
       throw ConfigBackupException(
@@ -169,6 +176,20 @@ class ConfigBackupIo {
 
   /// Largest file accepted as a picked backup.
   static const int maxBackupFileBytes = 32 * 1024 * 1024;
+
+  @visibleForTesting
+  static String decodePickedBackup(PlatformFile picked) {
+    // On Android the picker returns the whole file in `bytes`, so the cap
+    // must run here too; checking `size` first rejects the oversize case
+    // without trusting how much the plugin already buffered.
+    if (picked.size > maxBackupFileBytes ||
+        (picked.bytes?.lengthInBytes ?? 0) > maxBackupFileBytes) {
+      throw ConfigBackupException(
+        serviceStrings.rel_svc_backup_selected_file_too_large,
+      );
+    }
+    return utf8.decode(picked.bytes!, allowMalformed: true);
+  }
 
   @visibleForTesting
   static String readPickedBackup(String path) {

@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/config_backup.dart';
 import 'package:hermes_android/core/services/config_backup_io.dart';
@@ -27,6 +30,10 @@ void main() {
       final victim = File('${secretDir.path}/secrets.json')
         ..writeAsStringSync('do not zero me');
       Link('${dir.path}/ares-config-stale.json').createSync(victim.path);
+      // An unrelated link must survive: purge only removes entries that
+      // match the export-name pattern, and deleting a symlink (never its
+      // target) is always safe.
+      Link('${dir.path}/unrelated-link.json').createSync(victim.path);
       final real = File('${dir.path}/ares-config-real.json')
         ..writeAsStringSync('mine');
 
@@ -34,11 +41,19 @@ void main() {
 
       expect(victim.existsSync(), isTrue);
       expect(victim.readAsStringSync(), 'do not zero me');
+      expect(
+        Link('${dir.path}/ares-config-stale.json').existsSync(),
+        isFalse,
+        reason:
+            'planted export-named link must not linger and capture '
+            'a future export written through it',
+      );
+      expect(Link('${dir.path}/unrelated-link.json').existsSync(), isTrue);
       expect(real.existsSync(), isFalse);
     } finally {
       dir.deleteSync(recursive: true);
     }
-  });
+  }, skip: Platform.isWindows);
 
   test('zeroAndDelete is best-effort and never throws', () {
     zeroAndDelete(File('/nonexistent/hermes-config-none.json'));
@@ -96,6 +111,20 @@ void main() {
       dir.deleteSync(recursive: true);
     }
   }, skip: !Platform.isLinux);
+
+  test('decodePickedBackup refuses bytes too large to be a backup', () {
+    // On Android the picker loads the whole file into `bytes` before we see
+    // it, so the cap must also run on the decoded side; without this the
+    // size limit never guards the primary platform path.
+    final big = Uint8List.fromList(utf8.encode('x' * 1024));
+    final picked = PlatformFile(name: 'huge', size: 1 << 40, bytes: big);
+    expect(
+      () => ConfigBackupIo.decodePickedBackup(picked),
+      throwsA(isA<ConfigBackupException>()),
+    );
+    final small = PlatformFile(name: 'ok', size: 2, bytes: utf8.encode('{}'));
+    expect(ConfigBackupIo.decodePickedBackup(small), '{}');
+  });
 
   test('readPickedBackup refuses a file too large to be a backup', () {
     // Picking a disk image or video by mistake must not pull it whole into
