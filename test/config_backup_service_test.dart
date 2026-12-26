@@ -651,6 +651,41 @@ void main() {
       expect(reexported.clientCertificates, hasLength(1));
     });
 
+    test('preview flags a bundled identity on a decoded backup', () async {
+      // planImport runs on a decoded backup: the connection JSON carries
+      // only the `requires_client_certificate` marker and the PEM lives in
+      // `client_certificates`, so the preview must derive the flag from
+      // the map — the in-memory reference never survives the round trip.
+      final (service, _, _) = await buildService(<String, Object>{});
+      final backup = ConfigBackup.fromJson(<String, dynamic>{
+        'format': ConfigBackup.format,
+        'version': ConfigBackup.currentVersion,
+        'created_at': '2026-01-01T00:00:00.000Z',
+        'app_version': 'test',
+        'connections': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 'c1',
+            'label': 'mTLS proxy',
+            'host': 'https://host.ts.net',
+            'port': 443,
+            'api_key': '***',
+            'requires_client_certificate': true,
+          },
+        ],
+        'client_certificates': <String, dynamic>{
+          'c1': <String, dynamic>{
+            'label': 'proxy.p12',
+            'certificate_pem': 'cert',
+            'private_key_pem': 'key',
+          },
+        },
+      });
+
+      final preview = service.planImport(backup, mode: ConfigImportMode.merge);
+      expect(preview.entries.single.hasClientCertificate, isTrue);
+      expect(preview.certificatesCount, 1);
+    });
+
     test(
       'merge-import on the same device restores mTLS instead of dropping it',
       () async {

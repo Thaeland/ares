@@ -291,7 +291,9 @@ class ConfigBackupService {
         port: connection.port,
         isNew: !existing.containsKey(connection.id),
         hasSecrets: hasSecrets,
-        hasClientCertificate: connection.clientCertificate != null,
+        hasClientCertificate:
+            connection.clientCertificate != null ||
+            backup.clientCertificates.containsKey(connection.id),
       );
     }).toList();
 
