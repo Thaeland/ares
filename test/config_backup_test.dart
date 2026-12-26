@@ -267,9 +267,12 @@ void main() {
       await expectFloorRejection({'memory_kib': 262143});
     });
 
-    test('rejects a v2 file with one pass below the high-memory profile', () async {
-      await expectFloorRejection({'iterations': 1});
-    });
+    test(
+      'rejects a v2 file with one pass below the high-memory profile',
+      () async {
+        await expectFloorRejection({'iterations': 1});
+      },
+    );
 
     test('rejects a v2 file with a too-short salt as a backup error', () async {
       // serverpod_argon2 requires salt >= 8 bytes and throws RangeError
@@ -392,7 +395,10 @@ void main() {
     });
 
     test('the passphrase examples shown in the UI pass the policy', () {
-      expect(PassphrasePolicy.weaknessOf('violet glacier monkey thunder'), isNull);
+      expect(
+        PassphrasePolicy.weaknessOf('violet glacier monkey thunder'),
+        isNull,
+      );
       expect(PassphrasePolicy.weaknessOf('Qz7!mR2#xK9@pL4&'), isNull);
     });
 
@@ -418,6 +424,25 @@ void main() {
     test('flags four filler tokens that are not words', () {
       expect(
         PassphrasePolicy.weaknessOf('a b c d'),
+        PassphraseWeakness.weakStructure,
+      );
+    });
+
+    test('flags leading or trailing whitespace', () {
+      // Whitespace padding must not smuggle a denylisted or short
+      // passphrase past the policy, and an edge-whitespace key silently
+      // becomes part of the derivation — the user who pastes it without
+      // the invisible character can never decrypt their own backup.
+      expect(
+        PassphrasePolicy.weaknessOf('password123   '),
+        PassphraseWeakness.weakStructure,
+      );
+      expect(
+        PassphrasePolicy.weaknessOf('  Xk9\$mP2qL8nR4vT7'),
+        PassphraseWeakness.weakStructure,
+      );
+      expect(
+        PassphrasePolicy.weaknessOf('        '),
         PassphraseWeakness.weakStructure,
       );
     });
@@ -453,10 +478,7 @@ void main() {
     });
 
     test('accepts a passphrase at the maximum length', () {
-      expect(
-        PassphrasePolicy.weaknessOf('aX7q' * 256),
-        isNull,
-      );
+      expect(PassphrasePolicy.weaknessOf('aX7q' * 256), isNull);
     });
 
     test('flags a passphrase over the maximum length', () {

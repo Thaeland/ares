@@ -389,6 +389,11 @@ class PassphrasePolicy {
     if (passphrase.isEmpty) {
       return PassphraseWeakness.weakStructure;
     }
+    if (passphrase != passphrase.trim()) {
+      // Edge whitespace would both pad a denylisted or short passphrase
+      // past the checks below and silently become part of the derived key.
+      return PassphraseWeakness.weakStructure;
+    }
     if (passphrase.length > maximumCharacters) {
       return PassphraseWeakness.tooLong;
     }
