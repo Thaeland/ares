@@ -16025,6 +16025,14 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie udało się odczytać tego pliku.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'Zapisane połączenia zmieniły się podczas przeglądania tej kopii zapasowej. Rozpocznij przywracanie ponownie, aby zobaczyć aktualną listę.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Ten plik jest zbyt duży, aby być kopią zapasową.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return 'dodano: $count';
   }

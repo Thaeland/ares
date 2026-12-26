@@ -16125,6 +16125,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce fichier n’a pas pu être lu.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'Les connexions enregistrées ont changé pendant la vérification de cette sauvegarde. Relancez la restauration pour voir la liste actuelle.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Ce fichier est trop volumineux pour être une sauvegarde.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '$count ajoutées';
   }

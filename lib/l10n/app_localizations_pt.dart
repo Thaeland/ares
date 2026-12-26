@@ -16069,6 +16069,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível ler esse ficheiro.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'As conexões guardadas mudaram enquanto esta cópia de segurança estava a ser revista. Reinicie a restauração para ver a lista atual.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Esse ficheiro é demasiado grande para ser uma cópia de segurança.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '$count adicionadas';
   }
@@ -39860,6 +39868,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get rel_svc_backup_selected_file_unreadable =>
       'Não foi possível ler esse arquivo.';
+
+  @override
+  String get rel_svc_backup_changed_during_review =>
+      'As conexões salvas mudaram enquanto este backup estava sendo revisado. Reinicie a restauração para ver a lista atual.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Esse arquivo é grande demais para ser um backup.';
 
   @override
   String rel_svc_backup_connections_added(int count) {

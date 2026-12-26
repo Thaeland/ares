@@ -15408,6 +15408,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rel_svc_backup_selected_file_unreadable => 'そのファイルを読み取れませんでした。';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'このバックアップを確認している間に保存された接続が変更されました。復元をもう一度開始して、現在のリストを確認してください。';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'このファイルは大きすぎてバックアップとして使用できません。';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '$count 件追加';
   }

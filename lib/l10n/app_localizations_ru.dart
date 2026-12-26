@@ -16041,6 +16041,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось прочитать этот файл.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'Сохранённые подключения изменились во время проверки этой резервной копии. Запустите восстановление заново, чтобы увидеть текущий список.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Этот файл слишком велик, чтобы быть резервной копией.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return 'добавлено: $count';
   }

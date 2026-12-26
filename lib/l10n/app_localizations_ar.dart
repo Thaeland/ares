@@ -15841,6 +15841,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذرت قراءة هذا الملف.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'تغيّرت الاتصالات المحفوظة أثناء مراجعة هذه النسخة الاحتياطية. أعد بدء الاستعادة لرؤية القائمة الحالية.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'هذا الملف كبير جدًا بحيث لا يمكن أن يكون نسخة احتياطية.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return 'تمت إضافة $count';
   }

@@ -7322,6 +7322,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "Falsche Passphrase oder diese Sicherungsdatei wurde verändert.",
   "rel_svc_backup_share_subject": "Ares-Konfigurationssicherung",
   "rel_svc_backup_selected_file_unreadable": "Diese Datei konnte nicht gelesen werden.",
+  "rel_svc_backup_changed_during_review": "Die gespeicherten Verbindungen haben sich geändert, während diese Sicherung überprüft wurde. Starten Sie die Wiederherstellung erneut, um die aktuelle Liste zu sehen.",
+  "rel_svc_backup_selected_file_too_large": "Diese Datei ist zu groß für eine Sicherung.",
   "rel_svc_backup_connections_added": "{count} hinzugefügt",
   "rel_svc_backup_connections_updated": "{count} aktualisiert",
   "rel_svc_backup_connections_removed": "{count} entfernt",

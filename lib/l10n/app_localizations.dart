@@ -25911,6 +25911,18 @@ abstract class AppLocalizations {
   /// **'That file could not be read.'**
   String get rel_svc_backup_selected_file_unreadable;
 
+  /// Import refused because saved connections changed between preview and apply.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved connections changed while this backup was being reviewed. Start the restore again to see the current list.'**
+  String get rel_svc_backup_changed_during_review;
+
+  /// Selected file rejected for exceeding the backup size limit.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large to be a backup.'**
+  String get rel_svc_backup_selected_file_too_large;
+
   /// Count fragment in a restored-connections summary.
   ///
   /// In en, this message translates to:

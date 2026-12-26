@@ -7322,6 +7322,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "A frase-passe está errada ou este ficheiro de cópia de segurança foi alterado.",
   "rel_svc_backup_share_subject": "Cópia de segurança da configuração do Ares",
   "rel_svc_backup_selected_file_unreadable": "Não foi possível ler esse ficheiro.",
+  "rel_svc_backup_changed_during_review": "As conexões guardadas mudaram enquanto esta cópia de segurança estava a ser revista. Reinicie a restauração para ver a lista atual.",
+  "rel_svc_backup_selected_file_too_large": "Esse ficheiro é demasiado grande para ser uma cópia de segurança.",
   "rel_svc_backup_connections_added": "{count} adicionadas",
   "rel_svc_backup_connections_updated": "{count} atualizadas",
   "rel_svc_backup_connections_removed": "{count} removidas",

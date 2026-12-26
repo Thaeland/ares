@@ -7322,6 +7322,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "密码短语错误，或此备份文件已被篡改。",
   "rel_svc_backup_share_subject": "Ares 配置备份",
   "rel_svc_backup_selected_file_unreadable": "无法读取该文件。",
+  "rel_svc_backup_changed_during_review": "审核此备份期间，已保存的连接发生了变化。请重新开始还原，以查看当前列表。",
+  "rel_svc_backup_selected_file_too_large": "该文件太大，无法作为备份。",
   "rel_svc_backup_connections_added": "已添加 {count} 个",
   "rel_svc_backup_connections_updated": "已更新 {count} 个",
   "rel_svc_backup_connections_removed": "已移除 {count} 个",

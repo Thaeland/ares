@@ -8268,6 +8268,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "عبارة المرور غير صحيحة، أو تم تعديل ملف النسخة الاحتياطية هذا.",
   "rel_svc_backup_share_subject": "نسخة احتياطية لإعدادات Ares",
   "rel_svc_backup_selected_file_unreadable": "تعذرت قراءة هذا الملف.",
+  "rel_svc_backup_changed_during_review": "تغيّرت الاتصالات المحفوظة أثناء مراجعة هذه النسخة الاحتياطية. أعد بدء الاستعادة لرؤية القائمة الحالية.",
+  "rel_svc_backup_selected_file_too_large": "هذا الملف كبير جدًا بحيث لا يمكن أن يكون نسخة احتياطية.",
   "rel_svc_backup_connections_added": "تمت إضافة {count}",
   "rel_svc_backup_connections_updated": "تم تحديث {count}",
   "rel_svc_backup_connections_removed": "تمت إزالة {count}",

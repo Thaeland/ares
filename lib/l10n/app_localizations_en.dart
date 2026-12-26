@@ -15843,6 +15843,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'That file could not be read.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'The saved connections changed while this backup was being reviewed. Start the restore again to see the current list.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'That file is too large to be a backup.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '$count added';
   }

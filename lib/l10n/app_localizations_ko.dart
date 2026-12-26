@@ -15418,6 +15418,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rel_svc_backup_selected_file_unreadable => '해당 파일을 읽을 수 없습니다.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      '이 백업을 검토하는 동안 저장된 연결이 변경되었습니다. 복원을 다시 시작하여 현재 목록을 확인하세요.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      '파일이 너무 커서 백업으로 사용할 수 없습니다.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '$count개 추가됨';
   }

@@ -12582,6 +12582,8 @@
     "description": "Operating-system share sheet subject for an exported backup."
   },
   "rel_svc_backup_selected_file_unreadable": "Nie udało się odczytać tego pliku.",
+  "rel_svc_backup_changed_during_review": "Zapisane połączenia zmieniły się podczas przeglądania tej kopii zapasowej. Rozpocznij przywracanie ponownie, aby zobaczyć aktualną listę.",
+  "rel_svc_backup_selected_file_too_large": "Ten plik jest zbyt duży, aby być kopią zapasową.",
   "@rel_svc_backup_selected_file_unreadable": {
     "description": "Selected backup file could not be read."
   },

@@ -7322,6 +7322,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "Неверная парольная фраза или файл резервной копии был изменён.",
   "rel_svc_backup_share_subject": "Резервная копия конфигурации Ares",
   "rel_svc_backup_selected_file_unreadable": "Не удалось прочитать этот файл.",
+  "rel_svc_backup_changed_during_review": "Сохранённые подключения изменились во время проверки этой резервной копии. Запустите восстановление заново, чтобы увидеть текущий список.",
+  "rel_svc_backup_selected_file_too_large": "Этот файл слишком велик, чтобы быть резервной копией.",
   "rel_svc_backup_connections_added": "добавлено: {count}",
   "rel_svc_backup_connections_updated": "обновлено: {count}",
   "rel_svc_backup_connections_removed": "удалено: {count}",

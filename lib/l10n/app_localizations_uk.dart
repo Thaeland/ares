@@ -16033,6 +16033,14 @@ class AppLocalizationsUk extends AppLocalizations {
       'Не вдалося прочитати цей файл.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'Збережені з\'єднання змінилися під час перевірки цієї резервної копії. Запустіть відновлення знову, щоб побачити поточний список.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Цей файл завеликий, щоб бути резервною копією.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return 'додано: $count';
   }

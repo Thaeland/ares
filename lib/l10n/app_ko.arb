@@ -7322,6 +7322,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "암호가 잘못되었거나 이 백업 파일이 변경되었습니다.",
   "rel_svc_backup_share_subject": "Ares 구성 백업",
   "rel_svc_backup_selected_file_unreadable": "해당 파일을 읽을 수 없습니다.",
+  "rel_svc_backup_changed_during_review": "이 백업을 검토하는 동안 저장된 연결이 변경되었습니다. 복원을 다시 시작하여 현재 목록을 확인하세요.",
+  "rel_svc_backup_selected_file_too_large": "파일이 너무 커서 백업으로 사용할 수 없습니다.",
   "rel_svc_backup_connections_added": "{count}개 추가됨",
   "rel_svc_backup_connections_updated": "{count}개 업데이트됨",
   "rel_svc_backup_connections_removed": "{count}개 삭제됨",

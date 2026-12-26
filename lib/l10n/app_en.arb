@@ -12739,6 +12739,14 @@
     "description": "Operating-system share sheet subject for an exported backup."
   },
   "rel_svc_backup_selected_file_unreadable": "That file could not be read.",
+  "rel_svc_backup_changed_during_review": "The saved connections changed while this backup was being reviewed. Start the restore again to see the current list.",
+  "rel_svc_backup_selected_file_too_large": "That file is too large to be a backup.",
+  "@rel_svc_backup_selected_file_too_large": {
+    "description": "Selected file rejected for exceeding the backup size limit."
+  },
+  "@rel_svc_backup_changed_during_review": {
+    "description": "Import refused because saved connections changed between preview and apply."
+  },
   "@rel_svc_backup_selected_file_unreadable": {
     "description": "Selected backup file could not be read."
   },

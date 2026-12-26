@@ -8280,6 +8280,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "複雜密碼錯誤，或此備份檔案已遭修改。",
   "rel_svc_backup_share_subject": "Ares 設定備份",
   "rel_svc_backup_selected_file_unreadable": "無法讀取該檔案。",
+  "rel_svc_backup_changed_during_review": "在檢閱此備份期間，已儲存的連線發生了變更。請重新開始復原，以檢視目前的清單。",
+  "rel_svc_backup_selected_file_too_large": "該檔案太大，無法作為備份。",
   "rel_svc_backup_connections_added": "已新增 {count} 個",
   "rel_svc_backup_connections_updated": "已更新 {count} 個",
   "rel_svc_backup_connections_removed": "已移除 {count} 個",

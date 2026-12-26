@@ -16059,6 +16059,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Datei konnte nicht gelesen werden.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'Die gespeicherten Verbindungen haben sich geändert, während diese Sicherung überprüft wurde. Starten Sie die Wiederherstellung erneut, um die aktuelle Liste zu sehen.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Diese Datei ist zu groß für eine Sicherung.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '$count hinzugefügt';
   }

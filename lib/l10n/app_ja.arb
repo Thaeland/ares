@@ -7322,6 +7322,8 @@
   "rel_svc_backup_wrong_passphrase_or_altered": "パスフレーズが間違っているか、このバックアップファイルが変更されています。",
   "rel_svc_backup_share_subject": "Ares 設定バックアップ",
   "rel_svc_backup_selected_file_unreadable": "そのファイルを読み取れませんでした。",
+  "rel_svc_backup_changed_during_review": "このバックアップを確認している間に保存された接続が変更されました。復元をもう一度開始して、現在のリストを確認してください。",
+  "rel_svc_backup_selected_file_too_large": "このファイルは大きすぎてバックアップとして使用できません。",
   "rel_svc_backup_connections_added": "{count} 件追加",
   "rel_svc_backup_connections_updated": "{count} 件更新",
   "rel_svc_backup_connections_removed": "{count} 件削除",

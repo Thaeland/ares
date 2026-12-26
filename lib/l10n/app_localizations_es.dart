@@ -16075,6 +16075,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo leer ese archivo.';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      'Las conexiones guardadas cambiaron mientras se revisaba esta copia de seguridad. Inicia de nuevo la restauración para ver la lista actual.';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large =>
+      'Ese archivo es demasiado grande para ser una copia de seguridad.';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '$count añadidas';
   }

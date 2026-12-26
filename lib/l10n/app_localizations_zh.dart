@@ -15111,6 +15111,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rel_svc_backup_selected_file_unreadable => '无法读取该文件。';
 
   @override
+  String get rel_svc_backup_changed_during_review =>
+      '审核此备份期间，已保存的连接发生了变化。请重新开始还原，以查看当前列表。';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large => '该文件太大，无法作为备份。';
+
+  @override
   String rel_svc_backup_connections_added(int count) {
     return '已添加 $count 个';
   }
@@ -37419,6 +37426,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get rel_svc_backup_selected_file_unreadable => '无法读取该文件。';
+
+  @override
+  String get rel_svc_backup_changed_during_review =>
+      '审核此备份期间，已保存的连接发生了变化。请重新开始还原，以查看当前列表。';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large => '该文件太大，无法作为备份。';
 
   @override
   String rel_svc_backup_connections_added(int count) {
@@ -59737,6 +59751,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rel_svc_backup_selected_file_unreadable => '無法讀取該檔案。';
+
+  @override
+  String get rel_svc_backup_changed_during_review =>
+      '在檢閱此備份期間，已儲存的連線發生了變更。請重新開始復原，以檢視目前的清單。';
+
+  @override
+  String get rel_svc_backup_selected_file_too_large => '該檔案太大，無法作為備份。';
 
   @override
   String rel_svc_backup_connections_added(int count) {
