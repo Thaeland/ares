@@ -24,7 +24,10 @@ import 'connection_manager.dart';
 /// `FileMode.write` truncates first, which frees the original data blocks and
 /// writes the zeros into freshly allocated ones — on a log-structured file
 /// system (f2fs, the Android default) the original blocks would then be
-/// untouched, defeating the whole point.
+/// untouched, defeating the whole point. Despite its name, `FileMode.append`
+/// sets no `O_APPEND` in dart:io (checked against the 3.14.3 runtime), so the
+/// `setPositionSync(0)` rewrite lands at offset 0 on every platform; append
+/// is chosen only because it opens without truncating.
 @visibleForTesting
 void zeroAndDelete(File file) {
   try {
