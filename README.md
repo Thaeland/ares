@@ -42,12 +42,12 @@ Ares is a client for [Hermes Agent](https://hermes-agent.nousresearch.com/), the
 | Platform | Get it | Requires |
 | --- | --- | --- |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=com.hermesagent.hermes_android&amp;utm_source=github&amp;utm_campaign=ares_readme) · [F-Droid](https://f-droid.org/packages/com.hermesagent.hermes_android/) · [APK](https://github.com/rusty4444/ares/releases/latest) | Android 7.0 or later |
-| iPhone and iPad | [App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591) · [IPA for sideloading](https://github.com/rusty4444/ares/releases/latest) | iOS / iPadOS 15.0 or later |
-| Mac | [Mac App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591?platform=mac) · [DMG](https://github.com/rusty4444/ares/releases/latest) | macOS 13.0 or later, Apple silicon |
+| iPhone and iPad | [App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591) · [IPA for sideloading (5.5.7)](https://github.com/rusty4444/ares/releases/tag/v5.5.7) | iOS / iPadOS 16.4 or later |
+| Mac | [Mac App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591?platform=mac) · [DMG (5.5.7)](https://github.com/rusty4444/ares/releases/tag/v5.5.7) | macOS 13.0 or later, Apple silicon |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9nc2ds1m30dd) · [Installer](https://github.com/rusty4444/ares/releases/latest) | Windows 10 (1809) or 11, x64 |
 | Linux | Planned for a later release | |
 
-The App Store listing is one free download for iPhone, iPad and Mac. F-Droid builds from source and can lag the other stores.
+The App Store listing is one free download for iPhone, iPad and Mac. F-Droid builds from source and can lag the other stores. Not every GitHub release includes an IPA or a DMG, so those two links go to the newest release that has them.
 
 ## Screenshots
 
@@ -593,7 +593,7 @@ and connect to its port (9119 by default).
 
 ### Prerequisites
 
-- A device running Ares: Android 7.0+, iOS/iPadOS 15.0+, macOS 13.0+ (Apple silicon) or Windows 10 (1809)/11 x64.
+- A device running Ares: Android 7.0+, iOS/iPadOS 16.4+, macOS 13.0+ (Apple silicon) or Windows 10 (1809)/11 x64.
 - Hermes Agent installed on the host machine.
 - Hermes Gateway API Server reachable from that device.
 - `API_SERVER_KEY` from the Hermes host environment (`~/.hermes/.env`).
