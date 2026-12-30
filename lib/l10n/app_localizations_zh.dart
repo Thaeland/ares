@@ -7322,6 +7322,51 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catalog_scan_failed => '未通过';
 
   @override
+  String get connector_card_title => '连接应用';
+
+  @override
+  String get connector_card_connect => '连接';
+
+  @override
+  String get connector_card_retry => '重试';
+
+  @override
+  String get connector_card_not_now => '暂不连接';
+
+  @override
+  String get connector_card_skip_rest => '跳过其余应用';
+
+  @override
+  String get connector_card_continue => '继续';
+
+  @override
+  String get connector_card_waiting => '正在等待浏览器响应…';
+
+  @override
+  String get connector_card_connected => '已连接';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '已使用 $alias 连接';
+  }
+
+  @override
+  String get connector_card_skipped => '已跳过';
+
+  @override
+  String get connector_card_not_connected => '未连接';
+
+  @override
+  String get connector_card_retry_failed => '无法创建新链接。请重试。';
+
+  @override
+  String get connector_card_link_failed => '无法打开此链接。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes 希望你选择要连接的应用。请在“连接器”标签页中连接应用，然后继续。';
+
+  @override
   String get deployment_token_label => '部署令牌（可选）';
 
   @override
@@ -29607,6 +29652,51 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get catalog_scan_failed => '未通过';
+
+  @override
+  String get connector_card_title => '连接应用';
+
+  @override
+  String get connector_card_connect => '连接';
+
+  @override
+  String get connector_card_retry => '重试';
+
+  @override
+  String get connector_card_not_now => '暂不连接';
+
+  @override
+  String get connector_card_skip_rest => '跳过其余应用';
+
+  @override
+  String get connector_card_continue => '继续';
+
+  @override
+  String get connector_card_waiting => '正在等待浏览器响应…';
+
+  @override
+  String get connector_card_connected => '已连接';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '已使用 $alias 连接';
+  }
+
+  @override
+  String get connector_card_skipped => '已跳过';
+
+  @override
+  String get connector_card_not_connected => '未连接';
+
+  @override
+  String get connector_card_retry_failed => '无法创建新链接。请重试。';
+
+  @override
+  String get connector_card_link_failed => '无法打开此链接。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes 希望你选择要连接的应用。请在“连接器”标签页中连接应用，然后继续。';
 
   @override
   String get deployment_token_label => '部署令牌（可选）';
@@ -51900,6 +51990,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get catalog_scan_failed => '失敗';
+
+  @override
+  String get connector_card_title => '連接應用程式';
+
+  @override
+  String get connector_card_connect => '連接';
+
+  @override
+  String get connector_card_retry => '重試';
+
+  @override
+  String get connector_card_not_now => '暫不連接';
+
+  @override
+  String get connector_card_skip_rest => '略過其餘應用程式';
+
+  @override
+  String get connector_card_continue => '繼續';
+
+  @override
+  String get connector_card_waiting => '正在等候瀏覽器回應…';
+
+  @override
+  String get connector_card_connected => '已連接';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '已使用 $alias 連接';
+  }
+
+  @override
+  String get connector_card_skipped => '已略過';
+
+  @override
+  String get connector_card_not_connected => '未連接';
+
+  @override
+  String get connector_card_retry_failed => '無法建立新連結。請再試一次。';
+
+  @override
+  String get connector_card_link_failed => '無法開啟此連結。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes 希望你選擇要連接的應用程式。請在「連接器」分頁中連接應用程式，然後繼續。';
 
   @override
   String get deployment_token_label => '部署權杖（選填）';

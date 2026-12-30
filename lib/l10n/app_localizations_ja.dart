@@ -7461,6 +7461,51 @@ class AppLocalizationsJa extends AppLocalizations {
   String get catalog_scan_failed => '不合格';
 
   @override
+  String get connector_card_title => 'アプリを接続';
+
+  @override
+  String get connector_card_connect => '接続';
+
+  @override
+  String get connector_card_retry => '再試行';
+
+  @override
+  String get connector_card_not_now => '今はしない';
+
+  @override
+  String get connector_card_skip_rest => '残りをスキップ';
+
+  @override
+  String get connector_card_continue => '続ける';
+
+  @override
+  String get connector_card_waiting => 'ブラウザを待っています…';
+
+  @override
+  String get connector_card_connected => '接続済み';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '$alias として接続済み';
+  }
+
+  @override
+  String get connector_card_skipped => 'スキップ済み';
+
+  @override
+  String get connector_card_not_connected => '未接続';
+
+  @override
+  String get connector_card_retry_failed => '新しいリンクを作成できませんでした。もう一度お試しください。';
+
+  @override
+  String get connector_card_link_failed => 'このリンクは開けません。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes が接続するアプリの選択を求めています。「コネクター」タブでアプリを接続してから、続けてください。';
+
+  @override
   String get deployment_token_label => 'デプロイメントトークン(任意)';
 
   @override

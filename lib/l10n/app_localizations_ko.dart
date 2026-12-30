@@ -7471,6 +7471,51 @@ class AppLocalizationsKo extends AppLocalizations {
   String get catalog_scan_failed => '실패';
 
   @override
+  String get connector_card_title => '앱 연결';
+
+  @override
+  String get connector_card_connect => '연결';
+
+  @override
+  String get connector_card_retry => '다시 시도';
+
+  @override
+  String get connector_card_not_now => '나중에';
+
+  @override
+  String get connector_card_skip_rest => '나머지 건너뛰기';
+
+  @override
+  String get connector_card_continue => '계속';
+
+  @override
+  String get connector_card_waiting => '브라우저 응답을 기다리는 중…';
+
+  @override
+  String get connector_card_connected => '연결됨';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '$alias 계정으로 연결됨';
+  }
+
+  @override
+  String get connector_card_skipped => '건너뜀';
+
+  @override
+  String get connector_card_not_connected => '연결되지 않음';
+
+  @override
+  String get connector_card_retry_failed => '새 링크를 만들 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get connector_card_link_failed => '이 링크를 열 수 없습니다.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes가 연결할 앱을 선택해 달라고 요청했습니다. 커넥터 탭에서 앱을 연결한 후 계속하세요.';
+
+  @override
   String get deployment_token_label => '배포 토큰(선택 사항)';
 
   @override

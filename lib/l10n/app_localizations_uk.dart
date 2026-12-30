@@ -7703,6 +7703,52 @@ class AppLocalizationsUk extends AppLocalizations {
   String get catalog_scan_failed => 'не пройдено';
 
   @override
+  String get connector_card_title => 'Підключити застосунки';
+
+  @override
+  String get connector_card_connect => 'Підключити';
+
+  @override
+  String get connector_card_retry => 'Спробувати ще раз';
+
+  @override
+  String get connector_card_not_now => 'Не зараз';
+
+  @override
+  String get connector_card_skip_rest => 'Пропустити решту';
+
+  @override
+  String get connector_card_continue => 'Продовжити';
+
+  @override
+  String get connector_card_waiting => 'Очікування відповіді браузера…';
+
+  @override
+  String get connector_card_connected => 'Підключено';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Підключено як $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Пропущено';
+
+  @override
+  String get connector_card_not_connected => 'Не підключено';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Не вдалося створити нове посилання. Спробуйте ще раз.';
+
+  @override
+  String get connector_card_link_failed => 'Не вдається відкрити це посилання.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes просить вибрати застосунки для підключення. Підключіть їх на вкладці «Конектори», а потім продовжте.';
+
+  @override
   String get deployment_token_label => 'Токен розгортання (необов’язково)';
 
   @override
