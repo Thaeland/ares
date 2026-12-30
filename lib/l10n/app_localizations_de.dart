@@ -7719,6 +7719,53 @@ class AppLocalizationsDe extends AppLocalizations {
   String get catalog_scan_failed => 'fehlgeschlagen';
 
   @override
+  String get connector_card_title => 'Apps verbinden';
+
+  @override
+  String get connector_card_connect => 'Verbinden';
+
+  @override
+  String get connector_card_retry => 'Erneut versuchen';
+
+  @override
+  String get connector_card_not_now => 'Nicht jetzt';
+
+  @override
+  String get connector_card_skip_rest => 'Rest überspringen';
+
+  @override
+  String get connector_card_continue => 'Weiter';
+
+  @override
+  String get connector_card_waiting => 'Warten auf deinen Browser…';
+
+  @override
+  String get connector_card_connected => 'Verbunden';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Verbunden als $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Übersprungen';
+
+  @override
+  String get connector_card_not_connected => 'Nicht verbunden';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Es konnte kein neuer Link erstellt werden. Versuche es erneut.';
+
+  @override
+  String get connector_card_link_failed =>
+      'Dieser Link lässt sich nicht öffnen.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes möchte, dass du Apps zum Verbinden auswählst. Verbinde sie im Tab „Konnektoren“ und fahre dann fort.';
+
+  @override
   String get deployment_token_label => 'Bereitstellungstoken (optional)';
 
   @override

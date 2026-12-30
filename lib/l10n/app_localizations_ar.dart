@@ -7637,6 +7637,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catalog_scan_failed => 'فشل';
 
   @override
+  String get connector_card_title => 'ربط التطبيقات';
+
+  @override
+  String get connector_card_connect => 'ربط';
+
+  @override
+  String get connector_card_retry => 'إعادة المحاولة';
+
+  @override
+  String get connector_card_not_now => 'ليس الآن';
+
+  @override
+  String get connector_card_skip_rest => 'تخطّي الباقي';
+
+  @override
+  String get connector_card_continue => 'متابعة';
+
+  @override
+  String get connector_card_waiting => 'في انتظار المتصفح…';
+
+  @override
+  String get connector_card_connected => 'تم الربط';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'تم الربط باسم $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'تم التخطّي';
+
+  @override
+  String get connector_card_not_connected => 'غير مرتبط';
+
+  @override
+  String get connector_card_retry_failed =>
+      'تعذّر إنشاء رابط جديد. حاول مرة أخرى.';
+
+  @override
+  String get connector_card_link_failed => 'لا يمكن فتح هذا الرابط.';
+
+  @override
+  String get connector_card_display =>
+      'يطلب منك Hermes اختيار التطبيقات التي تريد ربطها. اربطها من تبويب «الموصّلات»، ثم تابع.';
+
+  @override
   String get deployment_token_label => 'رمز النشر (اختياري)';
 
   @override

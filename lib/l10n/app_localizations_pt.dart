@@ -7715,6 +7715,52 @@ class AppLocalizationsPt extends AppLocalizations {
   String get catalog_scan_failed => 'falhou';
 
   @override
+  String get connector_card_title => 'Ligar aplicações';
+
+  @override
+  String get connector_card_connect => 'Ligar';
+
+  @override
+  String get connector_card_retry => 'Tentar novamente';
+
+  @override
+  String get connector_card_not_now => 'Agora não';
+
+  @override
+  String get connector_card_skip_rest => 'Ignorar as restantes';
+
+  @override
+  String get connector_card_continue => 'Continuar';
+
+  @override
+  String get connector_card_waiting => 'A aguardar o navegador…';
+
+  @override
+  String get connector_card_connected => 'Ligado';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Ligado como $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Ignorado';
+
+  @override
+  String get connector_card_not_connected => 'Não ligado';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Não foi possível criar uma nova ligação. Tente novamente.';
+
+  @override
+  String get connector_card_link_failed => 'Não é possível abrir esta ligação.';
+
+  @override
+  String get connector_card_display =>
+      'O Hermes pede que escolha as aplicações a ligar. Ligue-as no separador Conectores e depois continue.';
+
+  @override
   String get deployment_token_label => 'Token de implementação (opcional)';
 
   @override
@@ -31507,6 +31553,52 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get catalog_scan_failed => 'falhou';
+
+  @override
+  String get connector_card_title => 'Conectar aplicativos';
+
+  @override
+  String get connector_card_connect => 'Conectar';
+
+  @override
+  String get connector_card_retry => 'Tentar novamente';
+
+  @override
+  String get connector_card_not_now => 'Agora não';
+
+  @override
+  String get connector_card_skip_rest => 'Pular os demais';
+
+  @override
+  String get connector_card_continue => 'Continuar';
+
+  @override
+  String get connector_card_waiting => 'Aguardando o navegador…';
+
+  @override
+  String get connector_card_connected => 'Conectado';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Conectado como $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Pulado';
+
+  @override
+  String get connector_card_not_connected => 'Não conectado';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Não foi possível criar um novo link. Tente novamente.';
+
+  @override
+  String get connector_card_link_failed => 'Não é possível abrir este link.';
+
+  @override
+  String get connector_card_display =>
+      'O Hermes pede que você escolha os aplicativos que deseja conectar. Conecte-os na aba Conectores e depois continue.';
 
   @override
   String get deployment_token_label => 'Token de implantação (opcional)';

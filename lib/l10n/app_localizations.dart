@@ -12837,6 +12837,90 @@ abstract class AppLocalizations {
   /// **'failed'**
   String get catalog_scan_failed;
 
+  /// Heading for a request to connect apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect apps'**
+  String get connector_card_title;
+
+  /// Button to open authorisation in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connector_card_connect;
+
+  /// Button to request another authorisation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get connector_card_retry;
+
+  /// Button to skip all requested apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get connector_card_not_now;
+
+  /// Button to skip the remaining apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the rest'**
+  String get connector_card_skip_rest;
+
+  /// Button to finish choosing apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get connector_card_continue;
+
+  /// Status after opening the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your browser…'**
+  String get connector_card_waiting;
+
+  /// Status of a linked app.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get connector_card_connected;
+
+  /// Account name for a linked app.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected as {alias}'**
+  String connector_card_connected_as(String alias);
+
+  /// Status of an app the user skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get connector_card_skipped;
+
+  /// Status of an app that is not linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get connector_card_not_connected;
+
+  /// Error requesting another authorisation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start a new link. Try again.'**
+  String get connector_card_retry_failed;
+
+  /// Error opening an authorisation link.
+  ///
+  /// In en, this message translates to:
+  /// **'This link cannot be opened.'**
+  String get connector_card_link_failed;
+
+  /// Instructions when Hermes asks the user to choose apps. Use the same word for Connectors as rel_ops_cap_connectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes wants you to choose apps to connect. Connect them on the Connectors tab, then continue.'**
+  String get connector_card_display;
+
   /// No description provided for @deployment_token_label.
   ///
   /// In en, this message translates to:

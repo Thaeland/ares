@@ -7735,6 +7735,52 @@ class AppLocalizationsFr extends AppLocalizations {
   String get catalog_scan_failed => 'échoué';
 
   @override
+  String get connector_card_title => 'Connecter des applications';
+
+  @override
+  String get connector_card_connect => 'Connecter';
+
+  @override
+  String get connector_card_retry => 'Réessayer';
+
+  @override
+  String get connector_card_not_now => 'Pas maintenant';
+
+  @override
+  String get connector_card_skip_rest => 'Ignorer le reste';
+
+  @override
+  String get connector_card_continue => 'Continuer';
+
+  @override
+  String get connector_card_waiting => 'En attente de votre navigateur…';
+
+  @override
+  String get connector_card_connected => 'Connexion établie';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Connexion en tant que $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Ignoré';
+
+  @override
+  String get connector_card_not_connected => 'Non connecté';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Impossible de créer un nouveau lien. Réessayez.';
+
+  @override
+  String get connector_card_link_failed => 'Impossible d’ouvrir ce lien.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes vous demande de choisir les applications à connecter. Connectez-les dans l’onglet Connecteurs, puis continuez.';
+
+  @override
   String get deployment_token_label => 'Jeton de déploiement (facultatif)';
 
   @override
