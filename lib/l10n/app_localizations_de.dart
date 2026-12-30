@@ -23453,6 +23453,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Integriertes Tailscale: Schlägt die erste Prüfung Ihres Servers fehl, behält Ares den Platz dieses Geräts in Ihrem Tailnet, sodass ein neuer Versuch keinen neuen Auth-Schlüssel mehr braucht. Die Verbindung bleibt auch bestehen, während Ares im Hintergrund läuft, und ein abgelehnter Auth-Schlüssel wird jetzt klar gemeldet.';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      'Apps im Chat verbinden: Wenn Hermes eine App verbinden möchte, erscheint jetzt eine Karte über dem Nachrichtenfeld. Tippe auf „Verbinden“, um dich im Browser anzumelden, oder auf „Nicht jetzt“, um es zu überspringen.';
+
+  @override
   String get whats_new_5510_icon =>
       'Das App-Symbol hat keine dünne äußere Linie mehr, sodass die abgerundeten Ecken sauber bleiben.';
 

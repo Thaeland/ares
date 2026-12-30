@@ -17858,6 +17858,8 @@
   "@whats_new_551_tailscale": {
     "description": "What's New 5.5.1 (phones and tablets with built-in Tailscale only): a failed first server check keeps the device's tailnet identity so a retry needs no new auth key; the connection stays up in the background; a refused key is reported. Keep 'Tailscale', 'tailnet' and 'Ares' untranslated. Do not name any operating system or store."
   },
+  "whats_new_5510_connect_apps": "Connect apps from a chat: when Hermes asks to connect an app, a card now appears above the message box. Tap Connect to sign in through your browser, or Not now to skip it.",
+  "@whats_new_5510_connect_apps": {"description": "What is new in 5.5.10 (every device): when Hermes asks to connect an app, a card appears above the message box with Connect and Not now. Use the same words as connector_card_connect and connector_card_not_now. Keep 'Hermes' untranslated. Do not name an operating system or store."},
   "whats_new_5510_icon": "The app icon no longer has a thin outer line, so the rounded corners stay clean.",
   "@whats_new_5510_icon": {"description": "What is new in 5.5.10 (phones, tablets and computers that round the app icon): the icon no longer has a thin outer line, so the rounded corners stay clean. Do not name an operating system or store."},
   "whats_new_5510_icon_unchanged": "This update keeps the current app icon.",

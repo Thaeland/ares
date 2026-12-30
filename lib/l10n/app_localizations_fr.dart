@@ -23550,6 +23550,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tailscale intégré : si la première vérification de votre serveur échoue, Ares conserve la place de cet appareil dans votre tailnet ; réessayer ne demande donc plus de nouvelle clé d’authentification. La connexion reste aussi active quand Ares est en arrière-plan, et une clé refusée est maintenant signalée.';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      'Connectez des applications depuis une discussion : quand Hermes demande à connecter une application, une carte apparaît désormais au-dessus du champ de message. Touchez Connecter pour vous identifier dans votre navigateur, ou Pas maintenant pour passer.';
+
+  @override
   String get whats_new_5510_icon =>
       'L’icône de l’app n’a plus de fine ligne extérieure, pour que les coins arrondis restent nets.';
 

@@ -21984,6 +21984,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      '在聊天中连接应用：当 Hermes 请求连接应用时，消息框上方现在会显示一张卡片。点按“连接”在浏览器中登录，或点按“暂不连接”跳过。';
+
+  @override
   String get whats_new_5510_icon => '应用图标不再带有细外框线，圆角显示更干净。';
 
   @override
@@ -44320,6 +44324,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      '在聊天中连接应用：当 Hermes 请求连接应用时，消息框上方现在会显示一张卡片。点按“连接”在浏览器中登录，或点按“暂不连接”跳过。';
 
   @override
   String get whats_new_5510_icon => '应用图标不再带有细外框线，圆角显示更干净。';
@@ -66670,6 +66678,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '內建 Tailscale：如果首次檢查伺服器失敗，Ares 會保留此裝置在 tailnet 中的位置，因此重試不再需要新的驗證金鑰。Ares 在背景執行時連線也會保持，驗證金鑰遭拒時會明確提示。';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      '在聊天中連接應用程式：當 Hermes 要求連接應用程式時，訊息框上方現在會顯示一張卡片。點一下「連接」在瀏覽器中登入，或點一下「暫不連接」略過。';
 
   @override
   String get whats_new_5510_icon => '應用圖示不再帶有細外框線，圓角顯示更乾淨。';

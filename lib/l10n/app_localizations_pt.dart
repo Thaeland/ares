@@ -23471,6 +23471,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, por isso tentar de novo já não precisa de uma nova chave de autenticação. A ligação também se mantém com o Ares em segundo plano, e uma chave recusada passa a ser indicada.';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      'Ligue aplicações a partir de uma conversa: quando o Hermes pede para ligar uma aplicação, surge agora um cartão por cima da caixa de mensagem. Toque em Ligar para iniciar sessão no navegador ou em Agora não para ignorar.';
+
+  @override
   String get whats_new_5510_icon =>
       'O ícone da app já não tem uma linha exterior fina, para que os cantos arredondados fiquem limpos.';
 
@@ -47286,6 +47290,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, então tentar de novo não precisa mais de uma nova chave de autenticação. A conexão também continua com o Ares em segundo plano, e uma chave recusada agora é informada.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'Conecte aplicativos em uma conversa: quando o Hermes pede para conectar um aplicativo, agora aparece um cartão acima da caixa de mensagem. Toque em Conectar para entrar pelo navegador ou em Agora não para pular.';
 
   @override
   String get whats_new_5510_icon =>

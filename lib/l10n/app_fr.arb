@@ -10411,6 +10411,7 @@
   "room_tasks_action_failed": "Cela n’a pas fonctionné. Rien n’a été modifié.",
   "whats_new_550_group_tasks": "Tâches du groupe : touchez le bouton des tâches en haut d'une discussion de groupe pour voir chaque tâche et qui s'en occupe. Les tâches bloquées s'affichent en rouge, et vous pouvez y répondre et les débloquer sur place. Vous pouvez aussi attribuer ou réattribuer des agents.",
   "whats_new_551_tailscale": "Tailscale intégré : si la première vérification de votre serveur échoue, Ares conserve la place de cet appareil dans votre tailnet ; réessayer ne demande donc plus de nouvelle clé d’authentification. La connexion reste aussi active quand Ares est en arrière-plan, et une clé refusée est maintenant signalée.",
+  "whats_new_5510_connect_apps": "Connectez des applications depuis une discussion : quand Hermes demande à connecter une application, une carte apparaît désormais au-dessus du champ de message. Touchez Connecter pour vous identifier dans votre navigateur, ou Pas maintenant pour passer.",
   "whats_new_5510_icon": "L’icône de l’app n’a plus de fine ligne extérieure, pour que les coins arrondis restent nets.",
   "whats_new_5510_icon_unchanged": "Cette mise à jour conserve l’icône actuelle de l’app.",
   "whats_new_559_menu_bar": "Écrivez depuis la barre des menus ou la zone de notification : activez l’option dans Paramètres → Intégration au bureau, puis cliquez sur l’icône d’Ares et écrivez. La petite zone s’agrandit pour afficher la réponse, et un bouton ouvre la fenêtre complète.",

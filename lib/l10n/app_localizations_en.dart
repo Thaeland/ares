@@ -23139,6 +23139,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Built-in Tailscale: if the first check of your server fails, Ares keeps this device\'s place in your tailnet, so trying again no longer needs a new auth key. The connection also stays up while Ares is in the background, and a refused auth key now says so.';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      'Connect apps from a chat: when Hermes asks to connect an app, a card now appears above the message box. Tap Connect to sign in through your browser, or Not now to skip it.';
+
+  @override
   String get whats_new_5510_icon =>
       'The app icon no longer has a thin outer line, so the rounded corners stay clean.';
 

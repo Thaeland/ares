@@ -88,8 +88,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -97,9 +96,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -37765,6 +37762,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Built-in Tailscale: if the first check of your server fails, Ares keeps this device\'s place in your tailnet, so trying again no longer needs a new auth key. The connection also stays up while Ares is in the background, and a refused auth key now says so.'**
   String get whats_new_551_tailscale;
+
+  /// What is new in 5.5.10 (every device): when Hermes asks to connect an app, a card appears above the message box with Connect and Not now. Use the same words as connector_card_connect and connector_card_not_now. Keep 'Hermes' untranslated. Do not name an operating system or store.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect apps from a chat: when Hermes asks to connect an app, a card now appears above the message box. Tap Connect to sign in through your browser, or Not now to skip it.'**
+  String get whats_new_5510_connect_apps;
 
   /// What is new in 5.5.10 (phones, tablets and computers that round the app icon): the icon no longer has a thin outer line, so the rounded corners stay clean. Do not name an operating system or store.
   ///

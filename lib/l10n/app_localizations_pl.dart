@@ -23436,6 +23436,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wbudowany Tailscale: jeśli pierwsze sprawdzenie serwera się nie powiedzie, Ares zachowuje miejsce tego urządzenia w Twoim tailnecie, więc ponowna próba nie wymaga już nowego klucza uwierzytelniającego. Połączenie działa też, gdy Ares jest w tle, a odrzucony klucz jest teraz wyraźnie zgłaszany.';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      'Łączenie aplikacji z czatu: gdy Hermes prosi o połączenie aplikacji, nad polem wiadomości pojawia się teraz karta. Stuknij „Połącz”, aby zalogować się w przeglądarce, albo „Nie teraz”, aby pominąć.';
+
+  @override
   String get whats_new_5510_icon =>
       'Ikona aplikacji nie ma już cienkiej zewnętrznej linii, więc zaokrąglone rogi wyglądają czysto.';
 

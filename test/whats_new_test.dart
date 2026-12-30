@@ -1239,7 +1239,7 @@ void main() {
   });
 
   test(
-    '5.5.10 notes show the icon change on Apple platforms and the current icon elsewhere, in every locale',
+    '5.5.10 notes show connecting apps everywhere, the icon change on Apple platforms and the current icon elsewhere, in every locale',
     () async {
       final prefs = await _prefs({
         ..._upgraded,
@@ -1252,6 +1252,7 @@ void main() {
       );
       const apple = {TargetPlatform.iOS, TargetPlatform.macOS};
       expect(en.whats_new_5510_icon, contains('thin outer line'));
+      expect(en.whats_new_5510_connect_apps, contains('Connect apps'));
       expect(en.whats_new_5510_icon_unchanged, contains('current app icon'));
       for (final locale in AppLocalizations.supportedLocales) {
         final l = lookupAppLocalizations(locale);
@@ -1262,6 +1263,7 @@ void main() {
               .map((item) => item.text(l))
               .toList();
           expect(texts, [
+            l.whats_new_5510_connect_apps,
             if (apple.contains(platform))
               l.whats_new_5510_icon
             else
@@ -1273,6 +1275,16 @@ void main() {
           }
         }
         if (locale.languageCode != 'en') {
+          expect(
+            l.whats_new_5510_connect_apps,
+            isNot(en.whats_new_5510_connect_apps),
+            reason: '$locale',
+          );
+          expect(
+            l.whats_new_5510_connect_apps,
+            contains(l.connector_card_connect),
+            reason: '$locale',
+          );
           expect(
             l.whats_new_5510_icon,
             isNot(en.whats_new_5510_icon),

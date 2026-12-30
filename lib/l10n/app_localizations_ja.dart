@@ -22478,6 +22478,10 @@ class AppLocalizationsJa extends AppLocalizations {
       '組み込み Tailscale: サーバーの最初の確認に失敗しても、Ares はこのデバイスの tailnet 上の登録を保持するため、再試行に新しい認証キーは不要になりました。Ares がバックグラウンドにあるときも接続は維持され、認証キーが拒否された場合はその旨が表示されます。';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      'チャットからアプリを接続：Hermes がアプリの接続を求めると、メッセージ欄の上にカードが表示されるようになりました。「接続」をタップしてブラウザでサインインするか、「今はしない」でスキップできます。';
+
+  @override
   String get whats_new_5510_icon => 'アプリアイコンの外側にあった細い線をなくしたので、角の丸みがきれいに表示されます。';
 
   @override
