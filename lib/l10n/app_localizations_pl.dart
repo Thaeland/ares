@@ -23390,6 +23390,14 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wbudowany Tailscale: jeśli pierwsze sprawdzenie serwera się nie powiedzie, Ares zachowuje miejsce tego urządzenia w Twoim tailnecie, więc ponowna próba nie wymaga już nowego klucza uwierzytelniającego. Połączenie działa też, gdy Ares jest w tle, a odrzucony klucz jest teraz wyraźnie zgłaszany.';
 
   @override
+  String get whats_new_5510_icon =>
+      'Ikona aplikacji nie ma już cienkiej zewnętrznej linii, więc zaokrąglone rogi wyglądają czysto.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Ta aktualizacja zachowuje obecną ikonę aplikacji.';
+
+  @override
   String get whats_new_559_menu_bar =>
       'Pisz z paska menu lub zasobnika systemowego: włącz tę opcję w Ustawienia → Integracja z pulpitem, a potem kliknij ikonę Aresa i pisz. Małe pole powiększa się, aby pokazać odpowiedź, a jeden przycisk otwiera pełne okno.';
 

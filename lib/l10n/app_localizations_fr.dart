@@ -23504,6 +23504,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tailscale intégré : si la première vérification de votre serveur échoue, Ares conserve la place de cet appareil dans votre tailnet ; réessayer ne demande donc plus de nouvelle clé d’authentification. La connexion reste aussi active quand Ares est en arrière-plan, et une clé refusée est maintenant signalée.';
 
   @override
+  String get whats_new_5510_icon =>
+      'L’icône de l’app n’a plus de fine ligne extérieure, pour que les coins arrondis restent nets.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Cette mise à jour conserve l’icône actuelle de l’app.';
+
+  @override
   String get whats_new_559_menu_bar =>
       'Écrivez depuis la barre des menus ou la zone de notification : activez l’option dans Paramètres → Intégration au bureau, puis cliquez sur l’icône d’Ares et écrivez. La petite zone s’agrandit pour afficher la réponse, et un bouton ouvre la fenêtre complète.';
 

@@ -23425,6 +23425,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, por isso tentar de novo já não precisa de uma nova chave de autenticação. A ligação também se mantém com o Ares em segundo plano, e uma chave recusada passa a ser indicada.';
 
   @override
+  String get whats_new_5510_icon =>
+      'O ícone da app já não tem uma linha exterior fina, para que os cantos arredondados fiquem limpos.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Esta atualização mantém o ícone atual da app.';
+
+  @override
   String get whats_new_559_menu_bar =>
       'Escreva a partir da barra de menus ou da área de notificação: ative em Configurações → Integração com a área de trabalho, clique no ícone do Ares e escreva. A pequena caixa cresce para mostrar a resposta e um botão abre a janela completa.';
 
@@ -47186,6 +47194,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, então tentar de novo não precisa mais de uma nova chave de autenticação. A conexão também continua com o Ares em segundo plano, e uma chave recusada agora é informada.';
+
+  @override
+  String get whats_new_5510_icon =>
+      'O ícone do app não tem mais uma linha externa fina, para que os cantos arredondados fiquem limpos.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Esta atualização mantém o ícone atual do app.';
 
   @override
   String get whats_new_559_menu_bar =>

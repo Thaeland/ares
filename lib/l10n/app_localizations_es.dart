@@ -23434,6 +23434,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tailscale integrado: si falla la primera comprobación de tu servidor, Ares conserva el lugar de este dispositivo en tu tailnet, así que volver a intentarlo ya no necesita una clave de autenticación nueva. La conexión también se mantiene mientras Ares está en segundo plano, y una clave rechazada ahora lo indica.';
 
   @override
+  String get whats_new_5510_icon =>
+      'El icono de la app ya no tiene una línea exterior fina, así que las esquinas redondeadas se ven limpias.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Esta actualización conserva el icono actual de la app.';
+
+  @override
   String get whats_new_559_menu_bar =>
       'Escribe desde la barra de menús o la bandeja del sistema: actívalo en Ajustes → Integración con el escritorio, haz clic en el icono de Ares y escribe. El pequeño cuadro crece para mostrar la respuesta y un botón abre la ventana completa.';
 

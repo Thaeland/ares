@@ -22443,6 +22443,12 @@ class AppLocalizationsKo extends AppLocalizations {
       '내장 Tailscale: 서버의 첫 확인이 실패해도 Ares가 tailnet에서 이 기기의 자리를 유지하므로 다시 시도할 때 새 인증 키가 필요하지 않습니다. Ares가 백그라운드에 있을 때도 연결이 유지되며, 인증 키가 거부되면 그렇게 알려 줍니다.';
 
   @override
+  String get whats_new_5510_icon => '앱 아이콘의 가늘한 바깥선을 없애서 둥근 모서리가 깔끔하게 보입니다.';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '이번 업데이트는 지금 앱 아이콘을 그대로 유지합니다.';
+
+  @override
   String get whats_new_559_menu_bar =>
       '메뉴 막대나 시스템 트레이에서 바로 입력: 설정 → 데스크톱 통합에서 켠 다음 Ares 아이콘을 클릭해 입력하세요. 작은 상자가 답변에 맞춰 커지고, 버튼 하나로 전체 창을 열 수 있습니다.';
 

@@ -23093,6 +23093,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Built-in Tailscale: if the first check of your server fails, Ares keeps this device\'s place in your tailnet, so trying again no longer needs a new auth key. The connection also stays up while Ares is in the background, and a refused auth key now says so.';
 
   @override
+  String get whats_new_5510_icon =>
+      'The app icon no longer has a thin outer line, so the rounded corners stay clean.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'This update keeps the current app icon.';
+
+  @override
   String get whats_new_559_menu_bar =>
       'Write from the menu bar or system tray: turn it on in Settings → Desktop integration, then click the Ares icon and type. The small box grows to show the reply, and one button opens the full window.';
 

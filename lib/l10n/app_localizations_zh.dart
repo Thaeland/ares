@@ -21939,6 +21939,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
 
   @override
+  String get whats_new_5510_icon => '应用图标不再带有细外框线，圆角显示更干净。';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '此更新保留当前的应用图标。';
+
+  @override
   String get whats_new_559_menu_bar =>
       '从菜单栏或系统托盘输入：在“设置 → 桌面集成”中开启，然后点击 Ares 图标即可输入。小消息框会随回复变大，按一下按钮即可打开完整窗口。';
 
@@ -44224,6 +44230,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
+
+  @override
+  String get whats_new_5510_icon => '应用图标不再带有细外框线，圆角显示更干净。';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '此更新保留当前的应用图标。';
 
   @override
   String get whats_new_559_menu_bar =>
@@ -66523,6 +66535,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '內建 Tailscale：如果首次檢查伺服器失敗，Ares 會保留此裝置在 tailnet 中的位置，因此重試不再需要新的驗證金鑰。Ares 在背景執行時連線也會保持，驗證金鑰遭拒時會明確提示。';
+
+  @override
+  String get whats_new_5510_icon => '應用圖示不再帶有細外框線，圓角顯示更乾淨。';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '此更新保留目前的應用圖示。';
 
   @override
   String get whats_new_559_menu_bar =>

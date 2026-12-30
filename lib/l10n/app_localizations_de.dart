@@ -23406,6 +23406,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Integriertes Tailscale: Schlägt die erste Prüfung Ihres Servers fehl, behält Ares den Platz dieses Geräts in Ihrem Tailnet, sodass ein neuer Versuch keinen neuen Auth-Schlüssel mehr braucht. Die Verbindung bleibt auch bestehen, während Ares im Hintergrund läuft, und ein abgelehnter Auth-Schlüssel wird jetzt klar gemeldet.';
 
   @override
+  String get whats_new_5510_icon =>
+      'Das App-Symbol hat keine dünne äußere Linie mehr, sodass die abgerundeten Ecken sauber bleiben.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Dieses Update behält das aktuelle App-Symbol.';
+
+  @override
   String get whats_new_559_menu_bar =>
       'Schreiben über die Menüleiste oder den Infobereich: Schalte es unter Einstellungen → Desktop-Integration ein, klicke auf das Ares-Symbol und schreibe los. Das kleine Feld wächst mit der Antwort, und eine Taste öffnet das ganze Fenster.';
 

@@ -88,7 +88,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -96,7 +97,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -37678,6 +37681,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Built-in Tailscale: if the first check of your server fails, Ares keeps this device\'s place in your tailnet, so trying again no longer needs a new auth key. The connection also stays up while Ares is in the background, and a refused auth key now says so.'**
   String get whats_new_551_tailscale;
+
+  /// What is new in 5.5.10 (phones, tablets and computers that round the app icon): the icon no longer has a thin outer line, so the rounded corners stay clean. Do not name an operating system or store.
+  ///
+  /// In en, this message translates to:
+  /// **'The app icon no longer has a thin outer line, so the rounded corners stay clean.'**
+  String get whats_new_5510_icon;
+
+  /// What is new in 5.5.10 (devices that keep the previous app icon): this update keeps the current app icon. Do not name an operating system or store.
+  ///
+  /// In en, this message translates to:
+  /// **'This update keeps the current app icon.'**
+  String get whats_new_5510_icon_unchanged;
 
   /// What is new in 5.5.9 (desktop computers only): Ares can work as a small message box opened from its menu bar or system tray icon. Use the same words as desktop_integration_title and desktop_panel_setting_*. Do not name an operating system or store.
   ///
